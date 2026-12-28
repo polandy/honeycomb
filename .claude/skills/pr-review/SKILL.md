@@ -74,7 +74,15 @@ carries a second change, and that one ships without tests.
 
 - **Test-first evidence.** From the `commits` list: each new behaviour's test lands in its own
   `test:` commit before the commit that changes the source under test (§2.3). A source change with
-  no earlier test commit is a finding. A pure refactor names the existing tests that hold it.
+  no earlier test commit is a finding that blocks `ready`. A pure refactor names the existing tests
+  that hold it. CI (`scripts/commit-order.sh`) already checks the first code commit and tests
+  bundled into `feat`, `fix` or `perf`; you still judge what it passes:
+  1. a later behaviour whose test comes after its code;
+  2. an unrelated or deleting change under `tests/` standing in for the behaviour's test;
+  3. a new test bundled with new code in a `refactor:` or `chore:` commit;
+  4. a branch named `dependabot/…` or `release-please--branches--…` that the bot did not open in
+     this repository;
+  5. a commit whose tree has no `scripts/commit-order.sh`, which skips the bundling check.
 - **Failure paths.** Every row whose code enforces a rule — a path recheck, a permission, a
   conflict, deleting, pairing ambiguity, an XMP that cannot be parsed — names a failure-path case
   too, not only the happy path. Missing ones are a gate failure.

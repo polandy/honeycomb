@@ -18,6 +18,7 @@ import { CLEANUP_RESTORED } from '../logic/duplicates-cleanup.ts'
 import { keeperName } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { failureReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{
@@ -95,20 +96,26 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 				<BusyButton
 					v-if="ended && props.cleanup.runKey.value !== null"
 					:busyLabel="t('honeycomb', 'Restoring…')"
-					:action="props.cleanup.restore">
+					:action="props.cleanup.restore"
+					v-bind="tip(t('honeycomb', 'Restore all'))">
 					{{ t('honeycomb', 'Restore all') }}
 				</BusyButton>
-				<BusyButton v-if="ended && retryable" :busyLabel="t('honeycomb', 'Trying again…')" :action="props.cleanup.retry">
+				<BusyButton
+					v-if="ended && retryable"
+					:busyLabel="t('honeycomb', 'Trying again…')"
+					:action="props.cleanup.retry"
+					v-bind="tip(t('honeycomb', 'Try again'))">
 					{{ t('honeycomb', 'Try again') }}
 				</BusyButton>
 				<NcButton
 					v-for="folder in emptyFolders"
 					:key="folder.folderId"
 					data-cleanup-remove-folder
+					v-bind="tip(removeFolderLabel(folder.path))"
 					@click="removing = folder">
 					{{ removeFolderLabel(folder.path) }}
 				</NcButton>
-				<NcButton variant="tertiary" @click="props.cleanup.dismiss()">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Close'))" @click="props.cleanup.dismiss()">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</div>

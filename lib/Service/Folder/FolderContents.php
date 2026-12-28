@@ -67,7 +67,7 @@ final readonly class FolderContents {
 				$this->walk($userId, $node, $extensions, $counts, $photoIds);
 			} elseif ($node instanceof File) {
 				$counts['bytes'] += (int)$node->getSize();
-				if (PhotoFiles::isPhoto($node)) {
+				if (PhotoFiles::isMedia($node)) {
 					$counts['photos']++;
 					$photoIds[] = $node->getId();
 					$photoNames[] = $node->getName();

@@ -5,9 +5,10 @@ release install, once the [smoke test](../user/admin/smoke-test.md) is green. It
 the same scenarios every release, plus one check per user-visible change of that release.
 
 The deterministic parts run as `npm run test:acceptance`, among them the loupe end card's *Back to
-the grid* in Browse, the loupe's ⋯ menu, the end card's *Mark done and open next* offer (read-only,
-never pressed; skipped with a reason on the last or a done folder, run on all three projects) and
-the switch from Cull to Browse and back (on a phone by the ⋯ menu), each its own short test. What
+the grid* in Browse, the loupe's ⋯ menu, the end card's *Mark done* offer in Cull (read-only,
+never pressed; skipped with a reason on a done folder, run on all three projects) and
+the switch from Cull to Browse and back (by the navigation, in the open page), each its own short
+test. What
 needs judgement (layout, look, real-life flow) is walked by hand or by an agent following the
 scenarios below. An agent's walk reuses the suite's steps (`tests/acceptance/app.acceptance.ts`):
 it waits on the settled app and on roles, never on time, and picks the phone's ⋯ menu by the
@@ -80,8 +81,9 @@ runs its checks on all three sizes.
   sent it. It matches the API with and without `/index.php`, as an instance with pretty URLs calls
   it without. The list holds the bookkeeping writes a folder open sends (`flags/sidecar-etags`,
   `flags/take-over`). It lets the POSTs through that only read (`READ_POSTS`): `immich/<connection>/assets`
-  and `immich/<connection>/counts`, so the Immich screen fills under the guard, and
-  `download/check` and `download`, so a walk can download the selection.
+  and `immich/<connection>/counts`, so the Immich screen fills under the guard,
+  `download/check` and `download`, so a walk can download the selection, and `flags/lookup`,
+  which reads the stored flags of the files it names.
   At the end of a test the harness first blocks every request the page starts from then on (the
   route aborts it, so the app cannot start a bookkeeping write such as `xmp-cache/lookup` between
   the settle and the close), then lets every write the page sent before settle, then closes the

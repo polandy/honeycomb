@@ -31,7 +31,26 @@ final class FolderPreviewsTest extends TestCase {
 
 	// spec: FOLDERS-005.18
 	public function testCarriesTheMtimeOfEachFile(): void {
-		$this->assertSame([['fileId' => 7, 'mtime' => 107]], FolderPreviews::pick([self::photo(7, 'a.jpg')], PairingExtensions::defaults()));
+		$this->assertSame([['fileId' => 7, 'mtime' => 107, 'sidecarIds' => []]], FolderPreviews::pick([self::photo(7, 'a.jpg')], PairingExtensions::defaults()));
+	}
+
+	// spec: FOLDERS-005.35
+	public function testEachPreviewNamesTheSidecarsOfItsPictureAndNoOthers(): void {
+		$files = [self::photo(1, 'a.nef', 1), self::photo(2, 'a.jpg', 1), self::photo(3, 'b.jpg', 2), self::photo(4, 'c.jpg', 3)];
+		$sidecars = [['fileId' => 11, 'name' => 'a.xmp'], ['fileId' => 12, 'name' => 'a.nef.xmp'], ['fileId' => 13, 'name' => 'B.JPG.XMP'], ['fileId' => 14, 'name' => 'gone.xmp']];
+
+		$picked = FolderPreviews::pick($files, PairingExtensions::defaults(), $sidecars);
+
+		$this->assertSame([[11, 12], [13], []], array_column($picked, 'sidecarIds'));
+	}
+
+	// spec: FOLDERS-005.35
+	public function testAPreviewNamesNoMoreSidecarsThanTheColumnHolds(): void {
+		$sidecars = array_map(static fn (int $n): array => ['fileId' => $n, 'name' => "a_0$n.jpg.xmp"], range(1, 6));
+
+		$picked = FolderPreviews::pick([self::photo(9, 'a.jpg')], PairingExtensions::defaults(), $sidecars);
+
+		$this->assertSame([1, 2, 3, 4], $picked[0]['sidecarIds']);
 	}
 
 	// spec: FOLDERS-005.18

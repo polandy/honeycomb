@@ -36,18 +36,41 @@ fi
 image_urls() {
   sections "$1" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
 }
-# Prints the URLs that are not an image answering 200.
+# Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
+own_type() {
+  local blob content
+  # The contents API also resolves a tag object, which the image host does not know.
+  gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq .sha >/dev/null 2>&1 || return
+  # As base64: gh does not pass binary answers through unchanged.
+  blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$2?ref=$1" --jq .sha 2>/dev/null) || return
+  content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>/dev/null) || return
+  base64 -d <<<"$content" >/dev/null 2>&1 || return
+  base64 -d <<<"$content" | file --brief --mime-type -
+}
+# Whether the URL is a PNG at a commit of this repository, by the API, as the image host refuses shared runners at times.
+# Only for a plain path, and no other type, as the first bytes do not prove what the host serves; gh fills placeholders in and the API folds dot and empty segments.
+own_image() {
+  local own='^https://raw\.githubusercontent\.com/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/([0-9a-f]{40})/([A-Za-z0-9._/-]+)$'
+  [[ $1 =~ $own ]] && [ "${BASH_REMATCH[1]}" = "${GITHUB_REPOSITORY-}" ] || return 1
+  local commit=${BASH_REMATCH[2]} path=${BASH_REMATCH[3]}
+  [[ /$path/ =~ //|/\.\.?/ ]] && return 1
+  [[ $path == *.png ]] || return 1
+  [ "$(own_type "$commit" "$path")" = image/png ]
+}
+# Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
   local url answer
   while IFS= read -r url; do
     [ -n "$url" ] || continue
+    own_image "$url" && continue
+    answer='no web address'
     case $url in
       http://* | https://*)
-        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer=
+        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
         case $answer in "200 image/"*) continue ;; esac
         ;;
     esac
-    echo "$url"
+    echo "$url ($answer)"
   done
 }
 if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then

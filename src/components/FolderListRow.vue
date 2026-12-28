@@ -14,8 +14,9 @@ import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
 import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedText } from '../folders/folders-text.ts'
 import { markDoneTip } from '../folders/grid-done-text.ts'
-import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
+import { coverPictures, folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { rawBadgeText } from '../trash/raws-text.ts'
 
 const props = withDefaults(defineProps<{
@@ -93,7 +94,7 @@ defineExpose({ focus })
 		@click="clickCard">
 		<FolderCover
 			class="folder-row__cover"
-			:previews="props.row.previews"
+			:previews="coverPictures(props.row)"
 			:done="!open"
 			:imageUrl="imageUrl" />
 		<div class="folder-row__head">
@@ -135,6 +136,7 @@ defineExpose({ focus })
 				:busyLabel="t('honeycomb', 'Marking…')"
 				:aria-label="t('honeycomb', 'Mark done: {name}', { name }, undefined, PLAIN_TEXT)"
 				:aria-description="cullable ? markDoneTip(props.row.undecided) : undefined"
+				v-bind="tip(t('honeycomb', 'Mark done: {name}', { name }, undefined, PLAIN_TEXT))"
 				@click="emit('markDone')">
 				{{ t('honeycomb', 'Mark done') }}
 			</BusyButton>
@@ -143,6 +145,7 @@ defineExpose({ focus })
 				class="folder-row__cull"
 				:variant="buttonVariant"
 				:aria-label="t('honeycomb', 'Cull {name}', { name }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Cull {name}', { name }, undefined, PLAIN_TEXT))"
 				@click="emit('cull')">
 				{{ t('honeycomb', 'Cull') }}
 			</NcButton>
@@ -151,6 +154,7 @@ defineExpose({ focus })
 				class="folder-row__cull-new"
 				:variant="buttonVariant"
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Cull new in {name}', { name }, undefined, PLAIN_TEXT))"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}
 			</NcButton>
@@ -159,6 +163,7 @@ defineExpose({ focus })
 				class="folder-row__raws"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'RAWs of {name}…', { name }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'RAWs of {name}…', { name }, undefined, PLAIN_TEXT))"
 				@click="emit('raws')">
 				{{ t('honeycomb', 'RAWs…') }}
 			</NcButton>
@@ -166,6 +171,7 @@ defineExpose({ focus })
 				ref="more"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'More for {name}', { name }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'More for {name}', { name }, undefined, PLAIN_TEXT))"
 				@click="emit('menu')">
 				<template #icon>
 					<AppIcon name="more" />

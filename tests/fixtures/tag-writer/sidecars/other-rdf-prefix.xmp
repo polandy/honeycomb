@@ -1,0 +1,15 @@
+<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Test &quot;Kit&quot; &lt;1&gt;">
+ <r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <r:Description r:about="" xmlns:z="http://example.org/z/" xmlns:xmp="http://example.org/not-xmp/" xmlns:a="http://ns.adobe.com/xap/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:mm="http://ns.adobe.com/xap/1.0/mm/" a:Rating="3" z:Note="a&#10;b	c">
+   <xmp:Own>1 &lt; 2 &amp; 3</xmp:Own>
+   <z:Link r:resource="http://example.org/?a=1&amp;b=2"/>
+   <z:Nothing></z:Nothing>
+   <z:Empty><r:Bag/></z:Empty>
+   <mm:History><r:Seq><r:li r:parseType="Resource"><z:when>now</z:when><a:Label>x</a:Label></r:li><r:li z:when="then"/></r:Seq></mm:History>
+   <dc:title><r:Alt><r:li xml:lang="x-default">T</r:li><r:li xml:lang="de">Ü</r:li></r:Alt></dc:title>
+   <dc:subject><r:Bag><r:li>trip-a-2010</r:li><r:li>  Sea </r:li><r:li>Sea</r:li><r:li r:parseType="Resource"><r:value>Q</r:value><z:by>me</z:by></r:li></r:Bag></dc:subject>
+  </r:Description>
+ </r:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>

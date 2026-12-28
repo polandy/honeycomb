@@ -11,8 +11,10 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ClassBar from './ClassBar.vue'
 import FolderPlace from './FolderPlace.vue'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderPlace } from '../folder-place.ts'
 import { removeEmptyFolderText, resolvedStateText } from '../selection-folders-move-text.ts'
+import { nothingToTrashStateText } from '../selection-folders-step-text.ts'
 import { includeFolderText, notScannedText, photosText, totalsText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -39,11 +41,16 @@ const emit = defineEmits<{
 
 const rows = computed(() => props.preview.folders.filter((row) => (!props.running || row.folder.scanned) && (props.only === null || props.only === undefined || props.only.has(row.folder.folderId))))
 
-/** The resolved state of a folder row, null for any other. */
-function resolved(folderId: number) {
-	const state = props.states?.get(folderId)
-	return state?.kind === 'resolved' ? state : null
-}
+/** What a row says once its folder is done with step 2, by folder id (SELFOLDERS-006.6, 006.10). */
+const doneRows = computed(() => {
+	const texts = new Map<number, { text: string, empty: boolean }>()
+	for (const [folderId, state] of props.states ?? []) {
+		if ('left' in state) {
+			texts.set(folderId, { text: state.kind === 'resolved' ? resolvedStateText(state.at, state.left) : nothingToTrashStateText(state.left), empty: state.empty })
+		}
+	}
+	return texts
+})
 </script>
 
 <template>
@@ -64,23 +71,25 @@ function resolved(folderId: number) {
 				<NcCheckboxRadioSwitch
 					:modelValue="row.folder.included"
 					:aria-label="includeFolderText(folderPlace(row.folder.path).full)"
+					v-bind="tip(includeFolderText(folderPlace(row.folder.path).full))"
 					@update:modelValue="(value: boolean) => emit('included', row.folder.folderId, value)" />
 				<button
 					type="button"
 					class="folder-list__open"
 					:aria-current="row.folder.folderId === props.openFolderId ? 'true' : undefined"
-					:disabled="!row.folder.scanned"
+					v-bind="blockedTip(folderPlace(row.folder.path).full, row.folder.scanned ? null : notScannedText())"
 					@click="emit('open', row.folder.folderId)">
 					<FolderPlace class="folder-list__name" :path="row.folder.path" />
 					<span class="folder-list__count">{{ row.folder.scanned ? photosText(row.verdicts.length) : notScannedText() }}</span>
 					<ClassBar v-if="row.folder.scanned && row.verdicts.length > 0" :counts="row.counts" />
 				</button>
-				<template v-if="resolved(row.folder.folderId) !== null">
-					<span class="folder-list__state" data-folder-state>{{ resolvedStateText(resolved(row.folder.folderId)!.at, resolved(row.folder.folderId)!.left) }}</span>
+				<template v-if="doneRows.has(row.folder.folderId)">
+					<span class="folder-list__state" data-folder-state>{{ doneRows.get(row.folder.folderId)!.text }}</span>
 					<NcButton
-						v-if="resolved(row.folder.folderId)!.empty && props.canRemove"
+						v-if="doneRows.get(row.folder.folderId)!.empty && props.canRemove"
 						class="folder-list__remove"
 						variant="tertiary"
+						v-bind="tip(removeEmptyFolderText())"
 						@click="emit('removeEmpty', row.folder.folderId)">
 						{{ removeEmptyFolderText() }}
 					</NcButton>
@@ -138,10 +147,6 @@ function resolved(folderId: number) {
 	color: inherit;
 	text-align: start;
 	cursor: pointer;
-}
-
-.folder-list__open:disabled {
-	cursor: default;
 }
 
 .folder-list__open .class-bar {

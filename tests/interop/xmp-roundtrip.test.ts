@@ -8,7 +8,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { writeSidecar } from '../../src/logic/xmp/merge.ts'
+import { mergeEdit } from '../../src/logic/xmp/edit-merge.ts'
+import { checkedSidecar, writeSidecar } from '../../src/logic/xmp/merge.ts'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
 import { mergeTags } from '../../src/logic/xmp/tags.ts'
@@ -63,6 +64,39 @@ function write(fixture: string | null, delta: DecisionDelta, isPair = false, tag
 	const file = join(work, `${written}.xmp`)
 	writeFileSync(file, bytes)
 	return file
+}
+
+/** The settings `writeEdited` writes, as both tools read them. */
+const EDITED = {
+	Exposure2012: '+0.65',
+	Shadows2012: '-12',
+	HasCrop: 'True',
+	CropLeft: '0.25',
+	CropTop: '0.25',
+	CropRight: '0.75',
+	CropBottom: '0.75',
+	CropAngle: '0',
+	HasSettings: 'True',
+} as const
+
+/** Writes an edit of a 6000 x 4000 photo into the fixture and returns the file. */
+function writeEdited(fixture: string): string {
+	const bytes = fixtureBytes(fixture)
+	const packet = readXmp(bytes)
+	const settings = { values: { exposure: 0.65, shadows: -12 }, grayscale: false, crop: { cx: 0, cy: 0, w: 3000, h: 2000, angle: 0 } }
+	const edited = mergeEdit(packet, { settings, size: { width: 6000, height: 4000 }, source: { kind: 'rendered' }, orientation: 1 })
+	written += 1
+	const file = join(work, `${written}.xmp`)
+	writeFileSync(file, checkedSidecar(edited, false, CANONICAL_TIME, { bytes, packet }))
+	return file
+}
+
+/** The Camera Raw settings of a reading by their bare names, numbers in one form. */
+function crsFields(reading: ToolReading): Record<string, string> {
+	return Object.fromEntries([...reading].flatMap(([key, value]) => {
+		const name = /^(?:Xmp\.crs\.|XMP-crs:)(\w+)$/.exec(key)?.[1]
+		return name === undefined ? [] : [[name, value]]
+	}))
 }
 
 /** The fixture copied, unchanged, for the tools to read. */
@@ -184,5 +218,13 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 
 		expect(before.size).toBeGreaterThan(0)
 		expect(after).toEqual(before)
+	})
+	// spec: XMP-001.39
+	it.each(['digikam.xmp', 'darktable.xmp'])('reads an edit written into %s, and everything else unchanged', (fixture) => {
+		const before = read(original(fixture))
+		const after = read(writeEdited(fixture))
+
+		expect(crsFields(after)).toMatchObject(EDITED)
+		expect(new Map([...after].filter(([key]) => !/crs[.:]/.test(key)))).toEqual(before)
 	})
 })

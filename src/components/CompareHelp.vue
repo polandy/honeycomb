@@ -7,6 +7,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** Where the compare is mounted, so the list opens over it. */
@@ -66,7 +67,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 			</template>
 		</dl>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

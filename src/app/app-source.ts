@@ -22,19 +22,25 @@ export interface FolderSetOpeningCull {
 	readonly shownFileId: () => PictureId | null
 	/** The view of the page, written into a Browse address. */
 	readonly pageView: () => PageView
-	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null (BROWSE-006.7, .8). */
-	readonly openBrowse: (address: BrowseAddress | null) => Promise<void>
+	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null, and names the folder set it asked to open (BROWSE-006.7, .8, .16). */
+	readonly openBrowse: (address: BrowseAddress | null) => Promise<FolderSet | null>
 	/** True while the folders list covers the cull. */
 	readonly hidden?: () => boolean
 	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */
 	readonly browsable?: (path: string) => boolean
+	/** Whether a folder set is on its way to open (BROWSE-006.16). */
+	readonly opening?: () => boolean
 	readonly open: (set: FolderSet, entries: ListingEntry[], access: ListedAccess) => void
 	/** Lists the folder set, opens its cull and then calls `opened`. */
 	readonly list: (set: FolderSet, openCull: RecentOpener['open'], opened: () => void) => Promise<void>
 	readonly openPosition: (position: ResumePosition, opener: RecentOpener) => Promise<void>
+	/** Decides the steps of the open cull that wait for a sidecar read, before another cull replaces it (XMP-008.24). */
+	readonly settleSteps: () => Promise<void>
 	readonly offer: () => void
 	readonly resumeAt: (fileId: PictureId) => void
 	readonly resume: () => void
+	/** Puts the open cull in the Cull view, its filters kept where it already is (BROWSE-002.14). */
+	readonly showCull: () => void
 	/** Closes the folder picker and the folders home before the loupe resumes. */
 	readonly leave: () => void
 	/** Opens what a page of its own asked for in the address (APP-001.26). */
@@ -47,6 +53,11 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	function openFolderSet(set: FolderSet, entries: ListingEntry[], access: ListedAccess) {
 		cull.open(set, entries, access)
 		cull.offer()
+	}
+
+	/** Opens the folder set confirmed in the picker once the steps of the open cull are decided. */
+	function confirm(set: FolderSet, entries: ListingEntry[], access: ListedAccess) {
+		fireAndLog(cull.settleSteps().then(() => openFolderSet(set, entries, access)), 'Could not open the confirmed folder set')
 	}
 
 	/** Lists the folder set and opens it, the loupe at the picture when one is given and still there (DECISIONS-002.17, .18). */
@@ -65,6 +76,7 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	/** Opens a folder set under *Recent* at its resume position. */
 	function openRecent(position: ResumePosition) {
 		fireAndLog(cull.openPosition(position, { open: cull.open, resumeAt: cull.resumeAt, resumeOpen: () => {
+			cull.showCull()
 			cull.leave()
 			cull.resume()
 		} }), 'Could not open the recent folder set')
@@ -74,8 +86,8 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	if (target !== null) {
 		cull.choose(target)
 	}
-	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }) }
-	useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
+	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }), ...(cull.opening === undefined ? {} : { opening: cull.opening }) }
+	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
 
-	return { openFolderSet, openAt, reload, openRecent }
+	return { confirm, openAt, reload, openRecent, restoreEntry }
 }

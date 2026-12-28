@@ -10,6 +10,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { subtreeNoticeText } from '../browse/view-text.ts'
 import { ambiguousNames } from '../logic/ambiguous-names.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The pictures the grid shows. */
@@ -53,7 +54,9 @@ const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the fir
 		data-ambiguous-notice
 		type="warning">
 		<details>
-			<summary>{{ ambiguousSummary }}</summary>
+			<summary v-bind="tip(ambiguousSummary)">
+				{{ ambiguousSummary }}
+			</summary>
 			<ul class="ambiguous-names">
 				<li v-for="notice in ambiguous" :key="notice.key">
 					{{ notice.text }}

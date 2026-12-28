@@ -273,3 +273,12 @@ from the sidecars: the cache save adds the tags of the rows it stores. The cull 
 picture as being refreshed while its sources are read (*Cache* 5); the fresh check of PR 8 reads
 the sidecars before a delete anyway. The grid notice of a failed database save goes, as there is
 no such save.
+
+## Amendment 2026-12-26: a row counts while its rules state the same decision (XMP-006.15)
+
+*Cache* 2 called a row valid only under the current reader. Reader 4 added a sidecar's edit and
+changed nothing else, yet the first opening after the update read every sidecar and embedded XMP
+again before the decided count was final: 315 s on 41,000 photos. A row is now valid from the
+oldest reader that states the same decision, orientation and tags; what a later reader added is
+read behind it. Raise that oldest reader together with `XMP_READER` when a rule for the decision,
+the orientation or the tags changes, and only `XMP_READER` when a row gains a value.

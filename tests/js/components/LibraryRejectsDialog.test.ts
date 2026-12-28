@@ -17,6 +17,7 @@ function folder(fileId: number, path: string, count: number, first: number, over
 	const pictures = Array.from({ length: count }, (_, index) => ({
 		members: [{ fileId: first + index, name: `IMG_${first + index}.CR2`, size: 3 * MB, etag: 'r' }, { fileId: first + index + 50, name: `IMG_${first + index}.JPG`, size: MB, etag: 'j' }],
 		sidecars: index === 0 ? [{ fileId: first + index + 90, name: `IMG_${first + index}.CR2.xmp`, size: 0, etag: 'x' }] : [],
+		keepRaw: false,
 	}))
 	return { fileId, path, done: false, shared: false, writable: true, pictures, ...overrides }
 }
@@ -124,11 +125,11 @@ describe('LibraryRejectsDialog', () => {
 		flow.toSummary()
 		await flushPromises()
 
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Type the word above first')
 		const field = wrapper.find('input[type="text"]')
 		expect([field.attributes('autocapitalize'), field.attributes('autocorrect')]).toEqual(['none', 'off'])
 		await field.setValue('Delete')
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(false)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBeNull()
 	})
 
 	// spec: DELETE-005.11, DELETE-005.23

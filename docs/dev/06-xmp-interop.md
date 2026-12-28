@@ -35,6 +35,7 @@ Properties are matched by namespace URI, never by prefix (CORE-009.6).
 | `darktable` | `http://darktable.sf.net/` | darktable `exif.cc:6788` |
 | `lr` | `http://ns.adobe.com/lightroom/1.0/` | ExifTool `XMP.pm:158` |
 | `dc` | `http://purl.org/dc/elements/1.1/` | ExifTool, CORE-009.6 |
+| `crs` | `http://ns.adobe.com/camera-raw-settings/1.0/` | ExifTool `XMP.pm`, the `crs` table |
 | `honeycomb` | `https://github.com/polandy/honeycomb/xmp/1.0/` | honeycomb's own (ADR 0008) |
 
 ## Field mapping
@@ -129,7 +130,8 @@ Same as Framehive (CORE-009 "Sidecar names", LIBRARY-001 "Metadata"):
   (`metaengine_fileio.cpp:42–59`, `collectionscanner_scan.cpp:716–733`).
 - **New sidecars follow the folder's naming:** where the folder's sidecars all are shared
   (`IMG_0001.xmp`) and none is `<member file>.xmp`, honeycomb creates one shared `<base>.xmp` next
-  to the RAW (or the only member); otherwise `<member file>.xmp` (XMP-003.52).
+  to the RAW (or the only member); otherwise `<member file>.xmp` (XMP-003.52). An ambiguous single
+  always gets `<member file>.xmp`, which does not count towards the folder's naming.
 - **Writing** goes to every rateable picture, without a setting (ADR 0040, XMP-008). It goes to every
   sidecar of the picture that exists, so none is left stale. When
   a member has none, honeycomb creates `<member file>.xmp` (CORE-009.21, `original_with_extension`,
@@ -211,6 +213,7 @@ Camera Raw settings and unknown namespaces (CORE-009.3, .23).
 | `xmp:Label` | as `digiKam:ColorLabel`, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
 | `darktable:colorlabels` | only in a darktable sidecar, only when the colour label changed | a `rdf:Seq` with the one darktable index; removed for none and for orange, gray, black and white |
 | `honeycomb:KeepRaw` | for a pair, when *Keep RAW* changes or into a new sidecar; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
+| edit | with an edit or its reset, to every sidecar of the picture (EDIT-001) | the `crs:` and `honeycomb:` properties of [Edit settings](#edit-settings) |
 | tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject`, plus digiKam's copies kept in step ([`07-tags.md`](07-tags.md)) |
 
 A rating, colour label or tag write leaves the three flag fields and `honeycomb:KeepRaw` as the
@@ -264,8 +267,10 @@ new sidecar's name that only the storage knows answers `changed` too (XMP-002.15
 that reports no out-of-band change, such as object storage, behaves as before. What is still not
 detected is a change between the check and the write: honeycomb does not lock the node across
 them (`OCP\Files` offers no lock handle, and `putContent` locks only its own write), so a change in
-that window is overwritten, and the replaced bytes stay as a version. It also compares no hash of
-the bytes read, which would cost a second read of every sidecar.
+that window is overwritten, and the replaced bytes stay as a version. A new sidecar is looked up
+again under a lock on its name, so one that another honeycomb request created meanwhile answers
+`changed` (XMP-002.22). It also compares no hash of the bytes read, which would cost a second read
+of every sidecar.
 
 **Reading is tolerant.** A property that two `rdf:Description` give different values reads as
 its first value, for display; the packet then refuses writing with the conflict, so no value is
@@ -279,7 +284,9 @@ namespace is declared after the Description's last declaration under a free pref
 starting with `xml` (XMP-001.37), and a declaration nothing uses any more after a removal is
 dropped. The XML declaration, `<?xpacket?>`, comments and the order of
 everything else stay, and no `xmp:MetadataDate` is added, so a flag write and its undo give the
-original bytes (XMP-001.33, .34). A removed property that comes back is written at the end of its
+original bytes (XMP-001.33, .34). An element that declares its own namespace is found by it and
+rewritten under a prefix of its Description, never written a second time (XMP-001.41). A removed
+property that comes back is written at the end of its
 Description, so undoing a removal can move it. A sidecar that binds the RDF namespace to another
 prefix than `rdf`, states a changed property twice, or has no `rdf:Description` is written in the
 canonical form instead (XMP-001.36).
@@ -300,7 +307,8 @@ size in place of BLAKE3, and the write is no part file and rename (CORE-009.16�
 XML 1.0's `Char` (control characters but tab, line feed and carriage return, U+FFFE, U+FFFF, a lone
 surrogate; `xmlSafe` in `serialize.ts`), as Exiv2 and ExifTool refuse a sidecar holding one, and
 with it every foreign field (XMP-001.31). **The written bytes are read back before they are sent:**
-they must parse and state the decision and the tags that were merged, or the write fails as
+they must parse, state the decision, the tags and the edit that were merged, and give no property
+two values, or the write fails as
 `selfCheck` without a save, is taken back as any failed write and is logged once with the picture's
 file ids, never with content (XMP-001.32). The bytes sent are the patch's or the serializer's,
 unchanged. Reading, the mapping and serializing are a pure TypeScript module, `src/logic/xmp/`
@@ -333,6 +341,93 @@ the pack goes once more as `keepalive`. A timed-out pack answers `failed` too, t
 have written it: a failed save forgets the sidecar's bytes, so the next write reads it again and
 saves over what landed, or meets `changed`, never with the stale bytes. Any other refusal starts no
 further pack and rejects once the packs in flight answered.
+
+## Edit settings
+
+ADR 0124, ADR 0126. `src/logic/edit/crs.ts` maps an edit to properties and back, and
+`src/logic/xmp/edit-props.ts` takes them out of a packet by namespace, never by prefix.
+`src/logic/xmp/edit-merge.ts` merges an edit into a packet and reads it from one; the sidecar sync
+writes it like every other field (XMP-003.58). No screen calls it yet; the first is task T13 of
+[`specs/edit-tasks.md`](specs/edit-tasks.md).
+
+- An edit is a set of `crs:` properties (`http://ns.adobe.com/camera-raw-settings/1.0/`) in every
+  sidecar of the picture; only values away from neutral are written (EDIT-001).
+- **White balance has one form per input kind.** A picture edited from its rendered file gets
+  `crs:IncrementalTemperature` and `crs:IncrementalTint`. A picture developed from its RAW gets
+  `crs:WhiteBalance`, `crs:Temperature` (Kelvin) and `crs:Tint`, and none of them for *As Shot*. A
+  picture is never written with both forms (EDIT-011.5).
+- **A RAW picture adds** `crs:LuminanceSmoothing` and a neutral `crs:Sharpness` of 40, which is not
+  written.
+- **Two honeycomb properties,** in the `honeycomb` namespace above, because no `crs:` property says
+  it truthfully: `honeycomb:Profile` (`Neutral` or `Vivid`; absent for Standard) and, only beside a
+  custom white balance, `honeycomb:AsShotTemperature` and `honeycomb:AsShotTint`, a note of the
+  photo's as-shot values. Other programs ignore them and show the RAW with their own profile.
+- `crs:CameraProfile`, `crs:Look` and every other setting honeycomb does not render are kept byte
+  for byte (EDIT-001.8, EDIT-011.7).
+
+### Properties honeycomb owns
+
+A save sets the properties away from neutral and removes the others of this table. A sign means `+`
+or the ASCII hyphen; 0 has none.
+
+| Setting | Property | Text | Picture |
+|---|---|---|---|
+| Exposure | `crs:Exposure2012` | sign, two decimals: `+0.65` | both |
+| Contrast, Highlights, Shadows, Whites, Blacks | `crs:Contrast2012`, `crs:Highlights2012`, `crs:Shadows2012`, `crs:Whites2012`, `crs:Blacks2012` | sign, whole: `-12` | both |
+| Vibrance, Saturation, Texture, Clarity, Dehaze | `crs:Vibrance`, `crs:Saturation`, `crs:Texture`, `crs:Clarity2012`, `crs:Dehaze` | sign, whole | both |
+| Black and white | `crs:ConvertToGrayscale` | `True` | both |
+| Vignette | `crs:PostCropVignetteAmount` | sign, whole | both |
+| beside a vignette, always | `crs:PostCropVignetteMidpoint`, `crs:PostCropVignetteFeather` | whole | both |
+| beside a vignette, constant | `crs:PostCropVignetteStyle` `1`, `crs:PostCropVignetteRoundness` `0`, `crs:PostCropVignetteHighlightContrast` `0` | | both |
+| Sharpening | `crs:Sharpness` | whole: `40` | both; neutral 0, on a RAW 40 |
+| Temp, Tint | `crs:IncrementalTemperature`, `crs:IncrementalTint` | sign, whole | rendered |
+| White balance | `crs:WhiteBalance` `Custom`, `crs:Temperature` (whole), `crs:Tint` (sign, whole) | all or none | RAW |
+| the as-shot note beside it | `honeycomb:AsShotTemperature`, `honeycomb:AsShotTint` | as Temperature and Tint | RAW |
+| Profile | `honeycomb:Profile` | `Neutral`, `Vivid` | RAW |
+| Noise reduction | `crs:LuminanceSmoothing` | whole | RAW; on a rendered picture it is foreign |
+| Crop | `crs:HasCrop` `True`, `crs:CropLeft`, `crs:CropTop`, `crs:CropRight`, `crs:CropBottom`, `crs:CropAngle` | sides with at most six decimals, angle with at most one: `0.07136`, `-1.2` | both |
+| any of the above | `crs:HasSettings` | `True` | both |
+
+`crs:ProcessVersion` and `crs:Version` are written only where the sidecar has none, and removed
+only by the undo of the save that wrote them (EDIT-004.13, `src/logic/xmp/edit-take-back.ts`).
+
+- **The other kind's white balance** in a sidecar is not applied. On a RAW picture the next save
+  removes the increments; on a rendered picture the absolute properties are another program's and stay.
+- **As Shot** in `crs:WhiteBalance` wins over numbers beside it. A preset name without numbers cannot
+  be applied: it reads as As Shot and is reported as unreadable.
+- **Unknown as-shot values:** a save leaves the note as it is, and with Temp and Tint at the stand-in
+  (5500 K, 0) the whole white balance, because it cannot tell a custom one from As Shot (EDIT-011).
+- **A crop needs `crs:HasCrop` `True`,** as in darktable. A missing side is the photo's edge.
+- **Foreign** is every other `crs:` property, except the bookkeeping (`Version`, `ProcessVersion`,
+  `HasSettings`, `HasCrop`, `AlreadyApplied`, `RawFileName`) and a setting at the value the other tool
+  writes unasked: `crs:LuminanceSmoothing` 0, `crs:ColorNoiseReduction` 25, and `crs:Sharpness` 40 on
+  a RAW honeycomb does not develop. The reader cannot tell the last case yet and takes that 40 as the
+  edit. Foreign too are a vignette companion away from the constant above, and on a rendered picture
+  an absolute white balance other than As Shot or a `Custom` without numbers. A save beside a kept
+  `As Shot` writes its increments; whether another program then applies them is unverified until the
+  owner's export fixture. `crs:HasSettings` stays while any foreign property is
+  there, at its default or not.
+
+### Conventions and what verified them
+
+`tests/fixtures/edit/crs/known-edit.xmp` was written with ExifTool 13.25 from the property names, for
+a 6000 x 4000 photo. It pins honeycomb's own reading and writing, **not** another program's. A
+fixture exported by a crs-aware program is still owed by the owner. Until then the evidence is
+arithmetic on public sidecars that Camera Raw based programs wrote (2026-12-23, not copied here), and
+darktable's importer (`src/develop/lightroom.c`, master of that day).
+
+| Convention | State | Evidence |
+|---|---|---|
+| Left and top are the turned frame's first corner, right and bottom the opposite one | supported by real sidecars, no fixture | two crops of a 6016 x 4016 photo at −1.6237° and 0.296813° come out with the photo's aspect, 1.4980, and one touches the photo's edge to 0.00 px; darktable does the same maths |
+| The sign: **a positive `CropAngle` turns the photo counter-clockwise** under the upright frame, the frame clockwise on the photo | supported by real sidecars, no fixture | with the other sign the same crops have the aspects 1.6992 and 1.4649, and the first leaves the photo by 32 px. The editing concept's task had assumed clockwise |
+| Sides and angle describe the **stored** photo, before `tiff:Orientation` | supported by one real sidecar and darktable's comment | a crop with orientation 8 touches the edge of the stored 3872 x 2592 photo to 0.00 px and leaves the turned one by 101 px |
+| `ProcessVersion` `15.4`, `Version` `17.0` | **unverified** | `15.4` stands in public presets; that a crs-aware program accepts the pair from honeycomb is not tested. Public sidecars also pair `6.7` with `9.10` and `11.0` with `11.2.1` |
+| Texts of the numbers, no trailing zeros in a crop | **unverified** | taken from the sidecars above and `corpus/lightroom-classic.xmp`, which is synthetic |
+
+The code holds the corners and the sign in one place, `cornersOf` and `cropOf` of `crs.ts`. Both take
+the crop and the photo's size in the same frame, that of the stored photo. `edit-merge.ts` turns the
+crop between the stored and the shown photo (`turn` and `flip` of `geometry.ts`): its callers pass the
+**stored** size and the orientation the photo is shown in, which the crop is drawn on (XMP-001.40).
 
 ## Test vectors
 

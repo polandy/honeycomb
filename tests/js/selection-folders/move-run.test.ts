@@ -42,7 +42,7 @@ function fake(results: Record<number, string> = {}, overrides: Partial<MoveRunDe
 
 describe('useSelectionMove', () => {
 	// spec: SELFOLDERS-006.4
-	it('shows the run from the first frame, sends chunks of 5 doubling to 50 photos and ends done', async () => {
+	it('shows the run from the first frame, sends chunks of 5 then 10 photos and ends done', async () => {
 		const { deps, sent, onError } = fake()
 		const job = useSelectionMove(deps, onError)
 
@@ -51,7 +51,7 @@ describe('useSelectionMove', () => {
 		expect(job.job.row()).toMatchObject({ title: 'Moving photos', status: 'running', done: 0, total: 40, pausable: false })
 		await running
 
-		expect(sent.map((chunk) => chunk.length)).toEqual([5, 10, 20, 5])
+		expect(sent.map((chunk) => chunk.length)).toEqual([5, 10, 10, 10, 5])
 		expect(job.status.value).toBe('done')
 		expect(job.report.value).toMatchObject({ moved: 40, total: 40, kept: [] })
 		expect(job.job.kind).toBe('selection-folders-move')
@@ -84,6 +84,16 @@ describe('useSelectionMove', () => {
 			kept: [{ leadId: 2, path: '/sel/2.jpg', reason: 'nameTaken' }, { leadId: 3, path: '/sel/3.jpg', reason: 'failed' }],
 		})
 		expect(job.report.value?.undo.map((files) => files[0]!.fileId)).toEqual([5001, 5004])
+	})
+
+	// spec: SELFOLDERS-006.5
+	it('names a taken name when only the sidecar meets one and the photo itself was skipped', async () => {
+		const { deps, onError } = fake({}, { move: async (chunk) => chunk.map((files) => [{ fileId: files[0]!.fileId, result: 'skipped', replaced: false }, { fileId: files[1]!.fileId, result: 'exists', replaced: false }]) })
+		const job = useSelectionMove(deps, onError)
+
+		await job.start(photos(1))
+
+		expect(job.report.value).toMatchObject({ moved: 0, kept: [{ leadId: 1, path: '/sel/1.jpg', reason: 'nameTaken' }], undo: [] })
 	})
 
 	// spec: SELFOLDERS-006.5

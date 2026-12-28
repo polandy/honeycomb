@@ -4,19 +4,25 @@
 -->
 <script setup lang="ts">
 import type { ShareRect } from '../logic/compare-view.ts'
+import type { SourceEntry } from '../logic/listing.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 
 import { computed, useTemplateRef } from 'vue'
+import SmallPicture from './SmallPicture.vue'
 import { t } from '../shared/l10n.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The small copy's source, the grid's large preview. */
 	src: string
+	/** The photo and its edit, null for an unedited one. */
+	thumb?: { readonly picture: Picture<SourceEntry>, readonly edit: EditWrite | null } | null
 	/** The photo's size, for the copy's aspect. */
 	image: Size
 	/** The visible part of the photo as shares of it. */
 	visible: ShareRect
-}>()
+}>(), { thumb: null })
 
 const emit = defineEmits<{
 	/** A drag moved the visible part by shares of the photo. */
@@ -64,11 +70,11 @@ function onMove(event: PointerEvent) {
 		@pointermove="onMove"
 		@pointerup="last = null"
 		@pointercancel="last = null">
-		<img
+		<SmallPicture
 			class="compare-two__navigator-image"
+			draggable="false"
 			:src="props.src"
-			alt=""
-			draggable="false">
+			:thumb="props.thumb" />
 		<span class="compare-two__navigator-rect" :style="rect" />
 	</div>
 </template>

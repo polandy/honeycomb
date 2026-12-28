@@ -257,3 +257,17 @@ describe('seriesNeighbours', () => {
 		expect(seriesNeighbours(series, null)).toEqual({ previous: null, next: null })
 	})
 })
+
+describe('a video among shots', () => {
+	// spec: GRID-001.41
+	it('is no candidate of a series and is never hashed, whatever its capture time', () => {
+		const pictures = picturesOf([
+			listingEntry(1, '/A.JPG', { captureTime: 100, camera: 'X' }),
+			listingEntry(2, '/clip.mp4', { captureTime: 101, camera: 'X', mime: 'video/mp4' }),
+			listingEntry(3, '/B.JPG', { captureTime: 102, camera: 'X' }),
+		])
+
+		expect(seriesCandidates(pictures).map((run) => run.map((picture) => picture.baseName))).toEqual([['A', 'B']])
+		expect(hashablePictures(pictures).map((picture) => picture.baseName)).toEqual(['A', 'B'])
+	})
+})

@@ -15,6 +15,7 @@ use OCP\Files\GenericFileException;
 use OCP\Files\Node;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class TrashServiceFailureTest extends TestCase {
 	use TrashServiceFixtures;
@@ -42,6 +43,35 @@ final class TrashServiceFailureTest extends TestCase {
 			[['fileId' => 4, 'result' => 'trashed']],
 		], self::results($results));
 		$this->assertSame([2, 3], array_keys($this->flags()->rows));
+	}
+
+	// spec: DELETE-001.26
+	public function testAFileThatReachedNoTrashBinIsFailedAndLoggedAndStopsItsPicture(): void {
+		$nodes = [1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3'), 2 => $this->file(2, 'IMG_0001.JPG'), 3 => $this->file(3, 'IMG_0002.JPG')];
+		foreach ([1, 2, 3] as $fileId) {
+			$this->flags()->rows[$fileId] = new FileFlag($fileId, Flag::Rejected, false, 100);
+		}
+		$this->notKept = [1];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('Nextcloud deleted a file for good instead of moving it to the trash bin', ['fileId' => 1, 'user' => 'alice']);
+
+		$results = $this->service($nodes, logger: $logger)->trash($this->user(), [self::picture(1, 2), self::picture(3)]);
+
+		$this->assertSame([
+			[['fileId' => 1, 'result' => 'failed'], ['fileId' => 2, 'result' => 'skipped']],
+			[['fileId' => 3, 'result' => 'trashed']],
+		], self::results($results));
+		$this->assertSame([1, 3], $this->trashed);
+		$this->assertSame([1, 2], array_keys($this->flags()->rows));
+	}
+
+	// spec: DELETE-001.11
+	public function testAFileDeletedForGoodAsAskedIsNotLookedForInTheTrashBin(): void {
+		$this->notKept = [1];
+
+		$results = $this->service([1 => $this->file(1, 'IMG_0001.JPG', trashBin: false)])->trash($this->user(), [[['fileId' => 1, 'etag' => 'etag-1', 'permanent' => true]]]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'deleted']]], self::results($results));
 	}
 
 	// spec: DELETE-001.20

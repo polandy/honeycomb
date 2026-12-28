@@ -16,12 +16,14 @@ import { logger } from '../shared/logger.ts'
 import { provideTurnOf } from '../shared/turn-context.ts'
 
 type Rows = Readonly<Ref<ReadonlyMap<number, XmpCacheRow>>>
-type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number) => Promise<{ written: number, failed: SidecarFailure[] }>
+type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number, asRead?: boolean) => Promise<{ written: number, failed: SidecarFailure[] }>
+
+type Current = (picture: Picture<ListingEntry>) => Picture<ListingEntry>
 
 const NO_TURN: DisplayTurn = { css: '', swapsAxes: false }
 
 /** Rotating photos in quarter turns: shown at once, written as `tiff:Orientation` to the sidecars, taken back when the write fails (LOUPE-004). */
-export function useRotation(rows: Rows, write: Write) {
+export function useRotation(rows: Rows, write: Write, current: Current) {
 	/** The orientation a turn set, by the file id of the shown member, until its write is answered. */
 	const turned = shallowRef<ReadonlyMap<number, number>>(new Map())
 	/** The orientation last written, by file id, while a turn of the file is in flight. */
@@ -37,7 +39,7 @@ export function useRotation(rows: Rows, write: Write) {
 		if (own !== undefined) {
 			return own
 		}
-		const stated = anyStated.value && isListingPicture(picture) ? pictureState(picture, rows.value).orientation : null
+		const stated = anyStated.value && isListingPicture(picture) ? pictureState(current(picture), rows.value).orientation : null
 		return stated ?? orientationOf(member.orientation)
 	}
 
@@ -49,16 +51,20 @@ export function useRotation(rows: Rows, write: Write) {
 		return displayTurn(orientationOfPicture(picture), imageMember(picture).orientation)
 	}
 
-	/** Turns the picture a quarter to the left or right and writes it; the turn is taken back when the write fails. */
-	async function rotate(picture: Picture<ListingEntry>, direction: TurnDirection): Promise<void> {
+	/** Turns the picture a quarter to the left or right and writes it. */
+	function rotate(picture: Picture<ListingEntry>, direction: TurnDirection): Promise<void> {
+		return set(picture, rotateOrientation(orientationOfPicture(picture), direction))
+	}
+
+	/** Shows the picture in the orientation and writes it; it is taken back when the write fails. */
+	async function set(picture: Picture<ListingEntry>, orientation: number, asRead?: boolean): Promise<void> {
 		const fileId = imageMember(picture).fileId
-		const orientation = rotateOrientation(orientationOfPicture(picture), direction)
-		set(fileId, orientation)
+		show(fileId, orientation)
 		pending.value += 1
 		inFlight.set(fileId, (inFlight.get(fileId) ?? 0) + 1)
 		let kept = false
 		try {
-			const { written: count } = await write([picture], () => orientation)
+			const { written: count } = await write([picture], () => orientation, asRead)
 			kept = count > 0
 			if (kept) {
 				written.set(fileId, orientation)
@@ -68,7 +74,7 @@ export function useRotation(rows: Rows, write: Write) {
 		} finally {
 			pending.value -= 1
 			if (turned.value.get(fileId) === orientation) {
-				set(fileId, kept ? undefined : written.get(fileId))
+				show(fileId, kept ? undefined : written.get(fileId))
 			}
 			const left = (inFlight.get(fileId) ?? 1) - 1
 			if (left === 0) {
@@ -80,8 +86,8 @@ export function useRotation(rows: Rows, write: Write) {
 		}
 	}
 
-	/** Sets or, for `undefined`, forgets the turn of the file. */
-	function set(fileId: number, orientation: number | undefined) {
+	/** Shows or, for `undefined`, forgets the turn of the file. */
+	function show(fileId: number, orientation: number | undefined) {
 		const next = new Map(turned.value)
 		if (orientation === undefined) {
 			next.delete(fileId)
@@ -91,15 +97,15 @@ export function useRotation(rows: Rows, write: Write) {
 		turned.value = next
 	}
 
-	return { turnOf, rotate, pending }
+	return { turnOf, rotate, set, pending }
 }
 
 /** The rotation of the app. */
 export type Rotation = ReturnType<typeof useRotation>
 
 /** The rotation over the sidecar sync, its turns provided to every image below. */
-export function useAppRotation(sync: { readonly rows: Rows, readonly writeOrientation: Write }): Rotation {
-	const rotation = useRotation(sync.rows, sync.writeOrientation)
+export function useAppRotation(sync: { readonly rows: Rows, readonly writeOrientation: Write, readonly current: Current }): Rotation {
+	const rotation = useRotation(sync.rows, sync.writeOrientation, sync.current)
 	provideTurnOf(rotation.turnOf)
 	return rotation
 }

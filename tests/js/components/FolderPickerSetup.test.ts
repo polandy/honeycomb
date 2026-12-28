@@ -48,7 +48,7 @@ describe('FolderPicker confirm button', () => {
 		await picker.tick('Trip')
 
 		expect(picker.confirm().text()).toBe(label)
-		expect(picker.confirm().attributes('disabled')).toBeUndefined()
+		expect(picker.confirm().attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LISTING-003.26
@@ -57,7 +57,7 @@ describe('FolderPicker confirm button', () => {
 		await picker.tick('Empty')
 
 		expect(picker.wrapper.text()).toContain('No photos in the ticked folders.')
-		expect(picker.confirm().attributes('disabled')).toBeDefined()
+		expect(picker.confirm().attributes('aria-disabled')).toBe('true')
 		await picker.turnOn()!.trigger('click')
 		await flushPromises()
 

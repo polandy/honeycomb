@@ -56,3 +56,23 @@ Options:
 - The cost grows with the scope, not with the library; it is measured with the PHPUnit benchmark
   fixture in the build PR, and the dwell hides about 250 ms.
 - A later need for pairs across the whole library is a new ADR, not a quiet extension of this route.
+
+## Note 2026-12-26: a bound per user and a narrower read
+
+On a production instance one person paging in the loupe had up to 23 look-ups computing at once, until
+the container ran out of memory: PHP computes on after the browser aborts a request. Two points of
+the decision change; the route, the answer and "no table, writes nothing about photos" stay.
+
+- **The client no longer aborts.** It keeps at most two requests open and sends the next when one
+  ended (LOUPE-005.28). The server lets one look-up per user compute and one more wait, and a newer
+  look-up of the same page ends the older between two steps (DUPLICATES-009.15 to .18). The bound is
+  a set of locks in core's file locking, as for previews (ADR 0050) and jobs (ADR 0099). Core
+  forgets the lock of a killed process only after an hour, so each lock covers two time slots of five
+  minutes instead. Rejected: a wait without a limit (each waiting request holds a worker), a cancel
+  route (needs a shared store of its own), and ending any older look-up (two tabs would end each
+  other's for ever).
+- **The copies no longer pair the whole library.** Pairing the file names of every library folder
+  for each photo took most of the time and memory. The look-up now compares the hashes alone and
+  pairs only the folders that hold a candidate; the scope is read 20 folders at a time. Measured
+  before and after in [performance.md](../performance.md). Rejected: a server cache of the paired
+  names, which every upload, move and pairing setting would have to clear.

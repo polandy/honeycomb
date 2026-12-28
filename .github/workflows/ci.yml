@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fanin/full, fanin/train]
   pull_request:
   schedule:
     - cron: '47 2 * * *'
@@ -17,8 +17,9 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # The nightly run has its own group: a later push would cancel it while it waits in main's.
+  group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full' || github.ref == 'refs/heads/fanin/train' }}
 
 jobs:
   changes:
@@ -26,10 +27,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      # The runs of fanin/train name the commits main may reuse.
+      actions: read
       contents: read
       pull-requests: read
       checks: read
     outputs:
+      costly: ${{ steps.groups.outputs.costly }}
       reuse: ${{ steps.groups.outputs.reuse }}
       markdown: ${{ steps.groups.outputs.markdown }}
       php: ${{ steps.groups.outputs.php }}
@@ -37,6 +41,7 @@ jobs:
       app: ${{ steps.groups.outputs.app }}
       scripts: ${{ steps.groups.outputs.scripts }}
       safety: ${{ steps.groups.outputs.safety }}
+      light: ${{ steps.groups.outputs.light }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,20 +51,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # The release pull request runs everything, as main would: the release gate accepts its CI gate (docs/dev/releasing.md).
+          # A release-please--* head lists no files, so all groups run; with FULL_AT_TURN ci-changes.sh makes the real one light on the first attempt (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          # Unset runs everything; `release` and `true` are described in docs/dev/ci.md.
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_AUTHOR: ${{ github.event.pull_request.user.login }}
           GH_REPO: ${{ github.repository }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          # A push to main whose tree passed as the merged PR head runs only the oldest-Nextcloud e2e (docs/dev/02-workflow.md §2.6).
-          if [ "$EVENT" = push ] && scripts/ci-tree-reuse.sh; then
+          # A push to main whose tree passed as the merged PR head runs no e2e (docs/dev/02-workflow.md §2.6).
+          scripts/ci-turn.sh mode >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && scripts/ci-tree-reuse.sh; then
             echo "reuse=true"
-            printf '%s\n' markdown=false php=false ts=false app=true scripts=false safety=false
+            printf '%s\n' markdown=false php=false ts=false app=false scripts=false safety=false
           else
             echo "reuse=false"
             if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
+            else
+              scripts/ci-turn.sh paths
             fi | scripts/ci-changes.sh
           fi >> "$GITHUB_OUTPUT"
 
@@ -112,26 +127,35 @@ jobs:
       - if: needs.changes.outputs.scripts == 'true'
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
+      - run: scripts/thumbnails.sh
       - run: scripts/pins.sh
+      - run: scripts/check-playwright-image.sh
       - run: scripts/docker-user.sh
       - run: scripts/image-mirrors.sh
       - run: scripts/e2e-shards.sh check
       - run: scripts/e2e-waits.sh
+      - run: scripts/e2e-user-delete.sh
       - run: scripts/words.sh
       - run: scripts/specs.sh
       - run: scripts/unique-lines.sh
       - run: scripts/adr-numbers.sh
-      - if: github.event_name == 'pull_request'
+      # On fanin/full this check replaces the one of the pull request run, so it runs the same steps.
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
         run: scripts/assertion-baseline.sh
         env:
-          BASE_REF: origin/${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
+        run: scripts/commit-order.sh
+        env:
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
+          SPEC_HEAD_REF: ${{ github.head_ref }}
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/release-fixture.sh
-      - if: github.event_name == 'pull_request'
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
         run: scripts/release-fixture-pr.sh
         env:
-          BASE_REF: origin/${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
       - run: scripts/audit.sh
 
   php:
@@ -198,19 +222,30 @@ jobs:
           scripts/php-coverage.sh build/coverage/clover.xml | tee -a "$GITHUB_STEP_SUMMARY"
 
   php-db:
-    name: PHP mappers on ${{ matrix.db }}
+    name: PHP mappers on ${{ matrix.db }}, ${{ matrix.part }}
     needs: changes
-    if: needs.changes.outputs.php == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         db: [sqlite, mariadb, postgres]
+        part: [upgrade, rest]
+    env:
+      UPGRADE_ARGS: --filter SchemaUpgradeTest
+      REST_ARGS: --exclude-filter SchemaUpgradeTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Both parts must name the same filter, else a test can fall into neither; six jobs are three databases times two parts.
+      - run: |
+          [ "$UPGRADE_ARGS" = "--filter ${REST_ARGS#--exclude-filter }" ]
+          [ "$REST_ARGS" = "--exclude-filter ${UPGRADE_ARGS#--filter }" ]
+          [ "$JOBS" = 6 ]
+        env:
+          JOBS: ${{ strategy.job-total }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
@@ -264,13 +299,16 @@ jobs:
         with:
           path: ~/nextcloud-image-oldest
           key: ${{ steps.old-image-cache.outputs.cache-primary-key }}
-      - run: scripts/php-db-tests.sh
+      - run: |
+          read -ra args <<<"$PART_ARGS"
+          scripts/php-db-tests.sh "${args[@]}" --fail-on-empty-test-suite
         env:
           HONEYCOMB_DB: ${{ matrix.db }}
+          PART_ARGS: ${{ matrix.part == 'upgrade' && env.UPGRADE_ARGS || env.REST_ARGS }}
       - run: scripts/no-root-files.sh
 
-  typescript:
-    name: TypeScript
+  typescript-static:
+    name: TypeScript static checks
     needs: changes
     if: needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
@@ -293,7 +331,74 @@ jobs:
       - run: scripts/unused-exports.sh
       - run: npx eslint
       - run: npx vue-tsc
-      - run: npx vitest run --coverage
+
+  typescript-tests:
+    name: TypeScript tests ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: npx vitest run --config tests/js/vitest.shard.config.ts --coverage --shard="$SHARD/$SHARDS" --outputFile="build/vitest-blobs/blob-$SHARD-$SHARDS.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: build/vitest-blobs
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  typescript:
+    name: TypeScript
+    needs: [changes, typescript-static, typescript-tests]
+    # always(): the CI gate passes a skip, so a skipped upstream job must turn this one red.
+    if: always() && needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-blob-*
+          path: build/vitest-blobs
+          merge-multiple: true
+      - env:
+          RESULTS: ${{ needs.typescript-static.result }} ${{ needs.typescript-tests.result }}
+        run: scripts/vitest-merge.sh build/vitest-blobs
 
   xmp-interop:
     name: XMP read back with ExifTool and Exiv2
@@ -330,19 +435,18 @@ jobs:
           key: ${{ steps.xmp-cache.outputs.cache-primary-key }}
 
   e2e:
-    name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, shard ${{ matrix.shard }}
+    name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, runner ${{ matrix.runner }}
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest;
-        # a reused main tree runs the oldest only.
-        nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
-        # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
-        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+        # Pull requests run the newest Nextcloud only; main, fanin/full, fanin/train, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
+        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
+        # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
+        runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
@@ -364,9 +468,10 @@ jobs:
       - run: npx vite build
       - id: webkit
         env:
-          SHARD: ${{ matrix.shard }}
+          RUNNER: ${{ matrix.runner }}
         run: |
-          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
+          list=$(scripts/e2e-runner.sh --list "$RUNNER")
+          mapfile -t specs <<< "$list"
           tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
           echo "os=${ImageOS}" >> "$GITHUB_OUTPUT"
@@ -418,24 +523,23 @@ jobs:
         with:
           path: ~/nextcloud-image
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
-      - run: |
-          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
-          npx playwright test "${specs[@]}"
+      - name: Run playwright test on both shards of the runner
+        run: scripts/e2e-runner.sh "$RUNNER"
         env:
-          SHARD: ${{ matrix.shard }}
+          RUNNER: ${{ matrix.runner }}
           HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
       - run: scripts/no-root-files.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces-${{ matrix.nextcloud }}-${{ strategy.job-index }}
-          path: test-results/
+          path: test-results*/
           retention-days: 7
 
   package-install:
     name: Release tarball installs into a clean Nextcloud
     needs: changes
-    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.reuse != 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -477,7 +581,7 @@ jobs:
   mutation-safety-php:
     name: Mutation floor, file-safety PHP code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -498,7 +602,7 @@ jobs:
   mutation-safety-ts:
     name: Mutation floor, file-safety TypeScript code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -521,7 +625,7 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript-static, typescript-tests, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -535,6 +639,56 @@ jobs:
           EVENT: ${{ github.event_name }}
           APP: ${{ needs.changes.outputs.app }}
           E2E: ${{ needs.e2e.result }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
+          REF: ${{ github.ref }}
+          COSTLY: ${{ needs.changes.outputs.costly }}
+          LIGHT: ${{ needs.changes.outputs.light }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           echo "results: $RESULTS"
           scripts/ci-gate.sh
+
+  full-set:
+    # A run that puts the costly jobs off must not answer for the required check `full set`.
+    name: ${{ needs.changes.outputs.costly == 'false' && 'full set (at the merge turn)' || 'full set' }}
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript-static, typescript-tests, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: scripts/ci-full-set.sh
+
+  nightly-issue:
+    name: nightly run issue
+    needs: [gate, full-set]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          # The first of `CI gate` and `full set` that did not succeed, else success.
+          GATE: ${{ needs.gate.result == 'success' && needs.full-set.result || needs.gate.result }}
+        run: scripts/nightly-issue.sh "$EVENT" "$GATE"

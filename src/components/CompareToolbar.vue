@@ -13,7 +13,9 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionText from '@nextcloud/vue/components/NcActionText'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { vEntry } from '../edit/aria-disabled.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 /** Which of the toggles are on. */
 export interface ToolbarToggles {
@@ -64,9 +66,9 @@ const MORE_TOOLS: readonly { toggle: keyof ToolbarToggles, label: string, key: s
 	{ toggle: 'winner', label: t('honeycomb', 'Winner mode'), key: 'W' },
 	{ toggle: 'info', label: t('honeycomb', 'Info'), key: 'I' },
 ]
-const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
-	{ kind: 'face', label: t('honeycomb', 'Face ▸'), title: t('honeycomb', 'Jump to the next face (J)') },
-	{ kind: 'eyes', label: t('honeycomb', 'Eyes ▸'), title: t('honeycomb', 'Jump to the eyes (Shift J)') },
+const JUMPS: readonly { kind: JumpKind, label: string, title: string, key: string }[] = [
+	{ kind: 'face', label: t('honeycomb', 'Face ▸'), title: t('honeycomb', 'Jump to the next face'), key: 'J' },
+	{ kind: 'eyes', label: t('honeycomb', 'Eyes ▸'), title: t('honeycomb', 'Jump to the eyes'), key: 'Shift J' },
 ]
 </script>
 
@@ -75,7 +77,7 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 		<NcButton
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Close')"
-			:title="t('honeycomb', 'Close (Esc)')"
+			v-bind="tip(t('honeycomb', 'Close'), 'Esc')"
 			@click="emit('close')">
 			<template #icon>
 				<AppIcon name="close" />
@@ -86,7 +88,7 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 				v-for="each in MODES"
 				:key="each.mode"
 				variant="tertiary"
-				:title="`${each.label} (${each.key})`"
+				v-bind="tip(each.label, each.key)"
 				:pressed="props.mode === each.mode"
 				@update:pressed="emit('mode', each.mode)">
 				<template #icon>
@@ -94,20 +96,24 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 				</template>
 				<span class="compare-two__label">{{ each.label }}</span>
 			</NcButton>
-			<NcButton v-if="props.mode === 'blink'" variant="secondary" @click="emit('flip')">
+			<NcButton
+				v-if="props.mode === 'blink'"
+				variant="secondary"
+				v-bind="tip(t('honeycomb', 'Show {side}', { side: props.other }))"
+				@click="emit('flip')">
 				{{ t('honeycomb', 'Show {side}', { side: props.other }) }}
 			</NcButton>
 		</div>
 		<NcButton
 			class="compare-two__zoom-step"
 			variant="tertiary"
-			:title="t('honeycomb', 'Zoom step: Fit, 100 %, 200 % (Z)')"
+			v-bind="tip(t('honeycomb', 'Zoom step: Fit, 100 %, 200 %'), 'Z')"
 			@click="emit('zoomStep')">
 			{{ props.zoomStep }}
 		</NcButton>
 		<NcButton
 			variant="tertiary"
-			:title="t('honeycomb', 'Link zoom and pan (L)')"
+			v-bind="tip(t('honeycomb', 'Link zoom and pan'), 'L')"
 			:pressed="props.toggles.linked"
 			@update:pressed="emit('toggle', 'linked')">
 			<template #icon>
@@ -115,7 +121,11 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 			</template>
 			<span class="compare-two__label">{{ props.toggles.linked ? t('honeycomb', 'Linked') : t('honeycomb', 'Unlinked') }}</span>
 		</NcButton>
-		<NcActions class="compare-two__more" forceMenu :ariaLabel="t('honeycomb', 'More')">
+		<NcActions
+			class="compare-two__more"
+			forceMenu
+			:ariaLabel="t('honeycomb', 'More')"
+			v-bind="tip(t('honeycomb', 'More'))">
 			<template #icon>
 				<AppIcon name="more" />
 			</template>
@@ -123,40 +133,39 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 			<NcActionText class="compare-two__origin">
 				{{ props.origin }}
 			</NcActionText>
-			<NcActionButton closeAfterClick @click="emit('help')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Keyboard shortcuts'), '?')" @click="emit('help')">
 				{{ t('honeycomb', 'Keyboard shortcuts') }}
 			</NcActionButton>
 			<NcActionButton
 				v-for="each in TOOLS"
 				:key="each.toggle"
+				v-entry="{ tip: tip(each.label, each.key) }"
 				type="checkbox"
 				:modelValue="props.toggles[each.toggle]"
-				:title="`${each.label} (${each.key})`"
 				@click="emit('toggle', each.toggle)">
 				{{ each.label }}
 			</NcActionButton>
 			<NcActionButton
+				v-entry="{ tip: tip(t('honeycomb', 'Say which photo is sharper')) }"
 				type="checkbox"
 				:modelValue="props.toggles.hint"
-				:title="t('honeycomb', 'Say which photo is sharper')"
 				@click="emit('toggle', 'hint')">
 				{{ t('honeycomb', 'Sharper hint') }}
 			</NcActionButton>
 			<NcActionButton
 				v-for="each in MORE_TOOLS"
 				:key="each.toggle"
+				v-entry="{ tip: tip(each.label, each.key) }"
 				type="checkbox"
 				:modelValue="props.toggles[each.toggle]"
-				:title="`${each.label} (${each.key})`"
 				@click="emit('toggle', each.toggle)">
 				{{ each.label }}
 			</NcActionButton>
 			<NcActionButton
 				v-for="each in JUMPS"
 				:key="each.kind"
+				v-entry="{ tip: blockedTip(each.title, props.noFaces, each.key) }"
 				closeAfterClick
-				:title="props.noFaces ?? each.title"
-				:disabled="props.noFaces !== null"
 				@click="emit('jump', each.kind)">
 				{{ each.label }}
 			</NcActionButton>

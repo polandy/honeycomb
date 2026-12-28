@@ -10,7 +10,7 @@ export type HotkeyHandlers = {
 	readonly decide?: (intent: HotkeyIntent, advance: boolean) => boolean | void
 } & { readonly [C in HotkeyCommand]?: () => boolean | void }
 
-/** The window event every key listener here listens to. */
+/** The event every key listener here hears on the document, ahead of Nextcloud's own on the window, which prevent its default (KEYS-001.22). */
 const KEYDOWN = 'keydown'
 
 /** Whether a key goes to a text field rather than to the screen. */
@@ -50,18 +50,18 @@ export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => 
 	}
 }
 
-/** The one window keydown listener of the app, for the screen `handlers` returns. */
+/** The one keydown listener of the app, for the screen `handlers` returns. */
 export function useHotkeys(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
 	const listener = hotkeyListener(handlers, vi)
-	onMounted(() => window.addEventListener(KEYDOWN, listener))
-	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+	onMounted(() => document.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => document.removeEventListener(KEYDOWN, listener))
 }
 
 /** The key map's keys of a dialog while the calling component is mounted: its handlers run while the dialog is open, without the vi keys (LOUPE-005.13). */
 export function useDialogHotkeys(handlers: () => HotkeyHandlers) {
 	const listener = hotkeyListener(handlers, () => false, true)
-	onMounted(() => window.addEventListener(KEYDOWN, listener))
-	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+	onMounted(() => document.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => document.removeEventListener(KEYDOWN, listener))
 }
 
 /** Runs `close` on a plain press of `key` while the calling component is mounted, unless a text field has the key (LOUPE-005.6). */
@@ -72,8 +72,8 @@ export function useCloseKey(key: string, close: () => void) {
 			close()
 		}
 	}
-	onMounted(() => window.addEventListener(KEYDOWN, listener))
-	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+	onMounted(() => document.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => document.removeEventListener(KEYDOWN, listener))
 }
 
 /** Whether the keyboard has ⌘ in place of Ctrl. */

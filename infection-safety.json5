@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 {
 	"$schema": "vendor/infection/infection/resources/schema.json",
-	"source": { "directories": ["lib/Service/Sidecar", "lib/Service/Trash", "lib/Service/Move", "lib/Service/Safety"] },
+	"source": { "directories": ["lib/Service/Sidecar", "lib/Service/Trash", "lib/Service/Move", "lib/Service/Safety", "lib/Service/Export"] },
 	"logs": {
 		"text": "reports/mutation/infection-safety-mutants.txt",
 		"json": "reports/mutation/infection-safety.json"

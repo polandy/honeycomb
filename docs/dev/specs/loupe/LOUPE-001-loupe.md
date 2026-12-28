@@ -33,6 +33,7 @@ or on a quick flick.
 | `F` | browser fullscreen |
 | `I` | info panel |
 | `N` | compare the shown picture's series (LOUPE-001.25) |
+| `Shift+E` | edit the shown picture (EDIT-004.1) |
 
 The title row's *Fit / 100 %*, *Move*, *Info* and *Fullscreen* are icon buttons on a transparent
 fill, pressed while zoomed, open or on; the position count never wraps.
@@ -48,6 +49,11 @@ its tags (TAGS-004) in compact rows; its width can be dragged. The panel's width
 and the Nextcloud navigation choice are kept in the browser; whether the panel is open and whether
 the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 
+- **Edited pictures (EDIT-004).** A picture with an edit is drawn with it, in the place, size and
+  turn its image has. Edit opens over the loupe, which keeps its picture and zoom behind it, and
+  closing it gives the focus back to *Edit*.
+  Its filmstrip thumbnail shows the edit too, with a 16 px *Edited* mark in the top corner at the
+  inline end, above the flag mark, and is named "⟨name⟩, edited" (EDIT-007).
 - **Browse and results (ADR 0092).** Past the last picture the loupe shows the end card of
   BROWSE-003 when the open folder is one folder of the tree. Over search
   results the position reads "⟨i⟩ / ⟨n⟩ results", the subtitle names the photo's folder and
@@ -74,8 +80,8 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 - **When** the user presses an arrow key, `Home` or `End`, or *Previous* or *Next*
 - **Then** it shows the previous, next, first or last picture; on the first picture the key does
   nothing and *Previous* is not shown; on the last picture Right Arrow shows the end card when the
-  open folder is one folder of the tree (LOUPE-001.37), else it does nothing, and *Next* is not
-  shown
+  open folder is one folder of the tree, or may be one while the tree is read (LOUPE-001.37), else it
+  does nothing, and *Next* is not shown
 
 ### LOUPE-001.4 – Tap zones
 
@@ -233,6 +239,14 @@ IMAGES-001.
 | 2026-12-16 | LOUPE-001.41: one tap on the name or the "…" toggles the sheet exactly once; the same path handed again keeps it open |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-17 | LOUPE-001.35, .42: every button of the title row is 44 px high on touch |
+| 2026-12-21 | The loupe plays a video with native controls (.45, ADR 0125) |
+| 2026-12-23 | .45: a video takes no part in lookalikes (ADR 0125) |
+| 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
+| 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
+| 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
+| 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
+| 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
+| 2026-12-26 | LOUPE-001.3, .37: the end card shows at once while the folder tree is read (BROWSE-003.29) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -353,9 +367,10 @@ IMAGES-001.
 
 - **Given** the loupe shows a picture on a phone (390 or 427 px wide)
 - **When** the title row shows
-- **Then** the picture's name is visible, never squeezed to no width: it keeps at least 9 em on a
-  phone, 5 em beside a series chip (at 360 px too) while every control stays inside the row (the control
-  row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons first)
+- **Then** the picture's name is visible, never squeezed to no width: it keeps at least 2.5 em,
+  with or without a series chip (at 360 px too), its end shown, while every control stays inside
+  the row (the control row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons
+  last)
 
 ### LOUPE-001.30 – The info sheet covers the series badges on a phone
 
@@ -369,7 +384,8 @@ IMAGES-001.
 - **When** the title row shows
 - **Then** it spans the full width and ends in a *More* menu holding *Move this photo* (only where
   the picture can be moved), and the toggles *Filmstrip* and *Show flag buttons*; the toggles are
-  checkboxes that show their state, and the header has no buttons of their own for them
+  checkboxes that show their state, and the header has no buttons of their own for them; with the
+  reject-first controls (LOUPE-002.21, .22) *Edit* is the menu's first entry
 
 ### LOUPE-001.32 – File names break only at dots
 
@@ -396,15 +412,15 @@ IMAGES-001.
 - **Given** the loupe on a window of 520 px or less, such as a 412 px phone
 - **When** the title row shows
 - **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, its buttons
-  at least 44 px high on touch, holds *Close*, the picture's name (middle cut, its end kept; it
+  at least 44 px high on touch, holds *Close*, the mode label's icon (BROWSE-002.18), the
+  picture's name (middle cut, its end kept; it
   opens the path sheet, LOUPE-001.41), the series
   chip, *Zoom*, *Info* and *More*; line 2, 28 px high and without a control, is the status line
   (LOUPE-001.36, .40), which also holds the *Not saved yet* ring (LOUPE-001.27) and the
   *Embedded preview* note (LOUPE-001.28), the note cut with an ellipsis before it costs a fallback;
   *Fullscreen* and *Nextcloud navigation* move into the More menu as checkable
   entries and leave the row
-- **And** above 520 px the title row is unchanged and has no line 2; the loupe stays dark in both
-  themes
+- **And** above 520 px the title row has no line 2; the loupe stays dark in both themes
 
 ### LOUPE-001.36 – The file kind shows in the title row and the filmstrip
 
@@ -422,7 +438,8 @@ IMAGES-001.
 - **Given** the loupe on the last picture of a folder with a next folder
 - **When** the user presses Right Arrow
 - **Then** the end card of BROWSE-003.1 shows over the picture, and stays while the loupe's
-  pictures come again unchanged, as after a sidecar read; it hides when they change
+  pictures come again unchanged, as after a sidecar read; it hides when they change; while the
+  folder tree is read it shows at once and stays when the answer comes (BROWSE-003.29)
 
 ### LOUPE-001.38 – Over search results the loupe counts results
 
@@ -456,6 +473,8 @@ IMAGES-001.
   (`src/logic/loupe-status-fit.ts`); "1,234 of 5,678" with 1,200 rejected and 1,034 picked fits
   without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
   (IMMICH-002.9) show no flags
+- **And** above 520 px, where the row would take a second line, the name gives way first, then
+  the flags turn into the same icons, stacked under the position
 
 ### LOUPE-001.41 – The title row shows where the photo comes from
 
@@ -475,11 +494,12 @@ IMAGES-001.
   one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
 - **And** the row stays one line: when it is short, the earlier segments shrink behind an
   ellipsis first, then the last segment is cut in the middle so its last 14 characters stay,
-  then the name is cut in the middle so its end stays; the name keeps at least 6em and never
-  sits under *Close*; a segment that takes taps keeps a whole 44 px target, so where one no
-  longer fits the earliest levels leave the row, a "…" in their place opens the sheet with every
-  level and the state, where not even the last level fits only the "…" stays, and where not even
-  the "…" fits the row shows no path and the name opens the sheet as on a phone
+  then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em once
+  the flags have turned into icons (LOUPE-001.40), and never sits under *Close*; a segment that
+  takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
+  row, a "…" in their place opens the sheet with every level and the state, where not even the last
+  level fits only the "…" stays, and where not even the "…" fits the row shows no path and the name
+  opens the sheet as on a phone
 - **And** each segment takes taps over the row's full height (44 px on touch, 34 px with a mouse)
   and leads to its level: a folder opens in *Browse*, the open folder, the filter, the results,
   the album or the month go back to the grid the loupe opened from, *Library* to *Folders*,
@@ -543,3 +563,37 @@ IMAGES-001.
 - **When** the chip shows
 - **Then** it reads *Check failed* (in words, with a warning icon), and a tap asks again at once
   instead of opening the group
+
+### LOUPE-001.45 – The loupe plays a video with native controls
+
+- **Given** the loupe on a video
+- **When** it opens, and the user pages to the next picture and back
+- **Then** it shows the browser's `<video>`, which plays the file from its WebDAV URL under the
+  user's files so the browser's range requests work, with native controls, `playsinline` and
+  `preload="metadata"`,
+  the preview frame as its poster, and never starts playing by itself (no autoplay, so no sound
+  without a tap); leaving the video pauses it; there is no zoom, pan or rotation on a video;
+  Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
+  (XMP-001.38); a file the browser cannot play shows the notice "This browser can't play this
+  video." and keeps every decision key; no lookalike lookup, chip, key or menu entry on a video
+
+### LOUPE-001.46 – The loupe marks when the first-series hint is decided
+
+- **Given** the loupe shows a photo
+- **When** the view state is read and either the first-series hint was dismissed for good, or the
+  gesture guide does not show and the series are known: the stored series have answered, no visual
+  hash is still to be computed and no sidecar is still read
+- **Then** the loupe's root carries `data-series-hint`, `open` where the hint of LOUPE-001.26 shows
+  and `none` where it does not; before that it carries no such attribute, also while a hint already
+  shows. The browser tests wait for it, as for APP-001.27
+
+### LOUPE-001.47 – A filmstrip thumbnail that cannot load shows the fallback
+
+- **Given** the filmstrip holds a photo and a video whose previews cannot be loaded
+- **When** their thumbnails fail
+- **Then** each shows the grid's fallback in the thumbnail's size, never the browser's broken-image
+  icon: the glyph and the file type, at least 12 px and above the flag mark, without the name and
+  the words *No preview*; the video's also has the grid's play mark, at the bottom left and without
+  a duration. The strip's layout does not move, and the file kind squares, the flag mark and the
+  series frame stay on top. A picture that loads shows no fallback; a tap on the thumbnail, or a
+  changed file, asks for the preview again

@@ -17,7 +17,8 @@ turned in digiKam too. Detecting by itself that a photo needs turning is a conce
 **Where.** The loupe's *More* menu has *Rotate left* and *Rotate right* on desktop and on touch,
 and the keys `,` and `.` (also `<` and `>`) do the same. A source that offers rotation turns its
 photos: a folder cull, also while the originals are protected; an Immich connection and the search
-results do not.
+results do not. *Left*, *Right* and *Flip* of the crop tool write the same value the same way, with
+the edit on *Done* (EDIT-005.5, EDIT-001.12).
 
 **What is stored.** The EXIF orientation 1 to 8 as `tiff:Orientation` in every sidecar of the
 picture, absolute to the stored image, so it replaces the file's own orientation tag in every
@@ -77,7 +78,8 @@ standard XMP form of the same tag, which Exiv2 and ExifTool read.
 - **Then** every sidecar of the picture is written in one pass with the latest orientation, none
   of its decision fields; two quick turns write the second from the first; while it runs the leave
   guard counts it as an open write; a failed write takes the turn back to the orientation last
-  written, not to an unwritten earlier turn, and the sidecar failure toast shows
+  written, not to an unwritten earlier turn, and the sidecar failure toast shows; a written turn
+  stays shown, and the next one starts from it, also where the write created the sidecar
 
 ### LOUPE-004.5 – The turn survives a reload
 
@@ -105,9 +107,12 @@ pixel off the server or the device. It needs its own ADR first (ADR 0001).
 
 - Rotating in the grid, in the series compare and for many selected photos at once (the grid's
   tiles do show a turned photo).
-- Undo through the undo history: the opposite turn undoes one.
+- Undo of these commands through the undo history: the opposite turn undoes one. A turn saved in
+  Edit is part of the edit's undo step (EDIT-005).
 - Writing the orientation into the file.
 
 ## History
 
 - 2026-12-12: added.
+- 2026-12-22: a written turn stays shown when the write created the sidecar.
+- 2026-12-24: Edit writes the orientation through the same path, with the crop.

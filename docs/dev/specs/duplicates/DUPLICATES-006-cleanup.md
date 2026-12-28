@@ -29,7 +29,19 @@ just before, the last copy is never removed and everything can be restored.
   copies that take a merge, per folder. *Cancel* has focus; the destructive button *Move 2 copies to
   trash* is not preselected. While picks and rejects are not written to sidecars (*write XMP* off) and
   the merge changes the flag, it says "Picks and rejects are merged in honeycomb only, not written to
-  sidecars."
+  sidecars." The merge it names is read from the files (*What the copies hold*, below). Until that is
+  read it says "Reading the ratings, labels and tags of the copies…" and the destructive button is
+  blocked with that reason; *Cancel* works. Groups that cannot be read are counted: "The ratings,
+  labels and tags of 2 groups could not be read. A group that still cannot be read when the cleanup
+  reaches it keeps its copies." "Nothing to merge" is said only when every group was read.
+- **What the copies hold.** The listing knows ratings, labels and tags only from the XMP cache, which
+  holds nothing of a folder never opened. So both the confirmation and the job read the sidecars of
+  every copy of the group, and the embedded XMP of a JPEG without a sidecar of its own (TAGS-002),
+  and compute the merge from those values; the job reads again right before it writes. A copy with
+  several sources has the highest of their ratings, the first colour label and all tags, as in the
+  listing. A pick, a reject or *Keep RAW* in them adds to the decision store's, a reject before a
+  pick. A sidecar that is gone, locked or no XMP packet, or a failed request, makes the group
+  unreadable: what it held is unknown, so the group keeps its copies.
 - **Merge,** computed from every copy of the group into the keeper, only the fields that change:
 
   | Field | Rule |
@@ -47,22 +59,26 @@ just before, the last copy is never removed and everything can be restored.
   keeper, and into the sidecars too while *write XMP* is on. No other file is written.
 - **The job.** A confirmed cleanup runs as the background job *Cleaning up duplicates* in the
   navigation's job list and as a card on the page: "Moving to trash: 3 of 24 groups", a bar and
-  *Stop*. Per group, the merge is written first; if it fails the group is skipped whole
-  (*its metadata could not be merged*) and nothing of it is trashed. Then its removed copies go in one
-  request. *Stop* ends the run between groups, never inside one.
+  *Stop*. Per group, the copies are read and the merge is written first; if either fails the group is
+  skipped whole (*its metadata could not be merged*) and nothing of it is trashed. Then its removed
+  copies go in one request. *Stop* ends the run between groups, never inside one.
 - **The server re-check.** `POST /apps/honeycomb/api/v1/duplicates/trash` takes
   `{"groups": [{"tier": "exact", "keeper": [{"fileId": 1, "etag": "…"}, …], "copies": [[{"fileId": 4,
   "etag": "…"}, …], …]}]}`: per group the keeper's photo files and each removed copy with its
   sidecars, each lead first. A group's copies are trashed (DELETE-001, without `permanent`) only while
   every keeper file is still at its etag and, in an `exact` group, the keeper's lead and every removed
-  copy's lead have one stored content hash of the etags sent; otherwise every file of the group answers
-  `keeperChanged` and none is touched. A malformed body (no list, a group without tier `exact` or
-  `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper among the copies,
-  more than 500 files) answers `400` and touches nothing. The answer is
+  copy's lead have one stored content hash of the etags sent, and every other photo file of a removed
+  copy has the hash of one of the keeper's files; otherwise every file of the group answers
+  `keeperChanged` and none is touched. One request of a user is checked and trashed at a time, so
+  two cleanups at once never remove each other's keeper (.22). A malformed body (no list, a group
+  without tier `exact` or `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper
+  among the copies, more than 500 files) answers `400` and touches nothing. The answer is
   `{"groups": [[[{"fileId": 4, "result": "trashed"}, …], …], …]}`, by group, copy and file in the
   order sent, with DELETE-001's results. The body may carry `"run": "<key>"`; the answer carries
   `"run"`, the key of the run log the trashed files were written to (below), or null while nothing
   of the run was trashed yet.
+  When the user keeps a copy without a RAW and removes one that holds a RAW, the client sends the
+  tier `same`: the removed RAW has no equal by the user's own choice, so only the etags are checked.
 - **`protect_originals`** (ADR 0079): the page shows "Removing is switched off by your admin" in place
   of the button; the endpoint answers `403 protected` and touches nothing, and a run that meets it ends
   at once. The scan and the list stay.
@@ -74,10 +90,19 @@ just before, the last copy is never removed and everything can be restored.
   slideshow and backup still loses its backup copy and the locked copy stays. A kept locked copy
   stays kept. `POST /api/v1/duplicates/trash` refuses a request in which any removed copy's lead lies
   in a locked folder with `400 locked` and touches nothing of any group, as for a malformed body.
-- **Release.** Once *Selection folders* marks a folder *Resolved* (its latest tag run logged a
-  `trashed` copy for it, SELFOLDERS-006) its remaining copies are not locked any more: they read
-  *Remove* or *Keep* as any copy, and the endpoint lets them go. An *Empty* folder is a resolved one
-  with nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
+- **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
+  `trashed` copy for it, SELFOLDERS-006) and no copy in it waits any more, its remaining copies are
+  not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
+  while the last scan matched it to an original and it is neither in the trash bin, nor excluded,
+  nor marked *Not a copy*, whatever the run log says about tags (SELFOLDERS-001.14). While one copy
+  waits, the whole folder stays locked. It also stays locked while it is in doubt: for any photo
+  file in it, seen by the user or not, that the last scan does not list, or whose original the
+  user cannot be shown. That is a copy for which the scan found no original, also an excluded one,
+  as the original may lie where the scan does not look, and a copy whose original is by now gone,
+  hidden or denied. A folder that cannot be read is in doubt too. The page never says which photo
+  keeps the lock, nor that hidden ones exist: it shows the same lock as for any selection folder. An
+  *Empty* folder is a resolved one with
+  nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
   photos stays done (FOLDERS-006); nothing here reopens it.
 - **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its
   rule, the note "Locked: selection folder. Copies in {folder} belong to Selection folders. It tags
@@ -126,10 +151,12 @@ just before, the last copy is never removed and everything can be restored.
 - **Remove empty folder…** After a run, the report offers *Remove empty folder {name}…* for each
   source folder of the run that is now empty (`GET …/cleanups/{run}/empty` answers `{"folders":
   [{"folderId", "path"}]}`: the run's folders that still exist and hold nothing, hidden files
-  included; never the user's root or a library root). Never automatic. It opens a confirm "Move the
-  empty folder {path} to the trash bin?" with *Cancel* in focus and the red *Move folder to trash*.
+  and what the user may not see included; never the user's root or a library root). Never automatic.
+  It opens a confirm "Move the empty folder {path} to the trash bin?" with *Cancel* in focus and the
+  red *Move folder to trash*.
   `POST …/cleanups/{run}/folders/{folderId}/trash` checks right before that the folder is one of the
-  run's and holds nothing (`409 notEmpty`, `404 notFound`), then moves it through *Delete folder*
+  run's and holds nothing (`409 notEmpty`, `404 notFound`; `409 unreadable` when its content cannot
+  be read, .26), then moves it through *Delete folder*
   (DELETE-007, ADR 0118) with its answers (`403 protected`, `409 libraryRoot`, `409 noTrashBin`, …).
   Done: the button goes and the card says "Moved the folder {name} to the trash bin."; a refusal
   says "Could not move the folder: it is not empty any more." or "Could not move the folder. Try
@@ -227,10 +254,23 @@ just before, the last copy is never removed and everything can be restored.
 
 ### DUPLICATES-006.14 – A resolved selection folder releases the lock
 
-- **Given** a selection folder for which the latest tag run of *Selection folders* logged a
-  `trashed` copy (*Resolved*, SELFOLDERS-006.6), with one copy left in it
+- **Given** a selection folder for which any tag run of *Selection folders* logged a `trashed` copy,
+  scanned in full, with one copy left in it that is excluded or marked *Not a copy* and whose
+  original the user can open
 - **Then** the listing marks that copy `locked: false`, and the trash endpoint moves it to the trash
   bin; without the module (ADR 0104) no folder is released
+- **Given** a matched copy in it that is not trashed yet
+- **Then** every copy of the folder stays `locked: true`, whether or not step 1 ran for it
+- **Given** a photo below it that the last scan does not list: hidden (its name or a folder above it
+  starts with a dot) or in a subfolder denied to the user, at the scan or now, also one that is
+  visible by now, or one added since
+- **Then** every copy of the folder stays `locked: true` and the trash endpoint answers `400
+  locked`, until the photo is gone or a scan lists it and the user settles it; a hidden file that is
+  no photo does not lock
+- **Given** a copy in it, excluded or not, for which the scan found no original, as when the only one
+  lies in a hidden library folder, or whose original is by now gone, hidden or denied
+- **Then** the folder stays locked the same way, until that copy left the folder or a scan finds an
+  original the user can open
 
 ### DUPLICATES-006.15 – *Open in Selection folders*
 
@@ -281,6 +321,51 @@ just before, the last copy is never removed and everything can be restored.
 - **When** the user confirms *Move folder to trash*
 - **Then** the folder is in the trash bin and the card says so; *Cancel* moves nothing
 
+### DUPLICATES-006.22 – Two cleanups at once never remove both copies
+
+- **Given** two requests of one user at about the same time, one keeping copy X and removing Y, the
+  other keeping Y and removing X
+- **When** both run
+- **Then** the second waits up to 10 s for the first to end and then checks its keeper, which is
+  gone (`keeperChanged`); when the first takes longer, every file of the second answers `locked` and
+  stays, and *Try again* sends it again
+
+### DUPLICATES-006.23 – The merge comes from the files, not from the listing
+
+- **Given** a listing that knows no rating of the keeper, whose sidecar says 5 stars and red, and a
+  copy of 3 stars and blue
+- **When** the group is confirmed and cleaned
+- **Then** the confirmation says nothing is merged and the keeper stays at 5 stars and red
+- **Given** the reverse: the copy the listing knows no rating of holds the 5 stars, a label and tags,
+  in its sidecar or embedded in its JPEG
+- **Then** the confirmation names them and they are in the keeper's sidecar before the copy goes
+
+### DUPLICATES-006.24 – A copy that cannot be read keeps its group
+
+- **Given** a group in which a copy's sidecar or embedded XMP cannot be read
+- **When** the cleanup is confirmed
+- **Then** the confirmation counts the group as not readable and never says "Nothing to merge", the
+  cleanup trashes nothing of it and reports *its metadata could not be merged*, and the other groups
+  go
+
+### DUPLICATES-006.25 – A removed RAW has its equal in the keeper
+
+- **Given** an `exact` group whose removed copy holds a RAW
+- **Then** its files go only while the RAW's stored hash of the etag sent equals that of one of the
+  keeper's files; another hash, or none on either side, answers `keeperChanged` for the whole group
+- **Given** the user keeps the copy without the RAW instead
+- **Then** the request is sent as `same`
+
+### DUPLICATES-006.26 – What the user cannot see keeps the folder
+
+- **Given** a source folder of a run that looks empty to the user, but holds something a Team
+  folder's advanced permissions hide from them, or a file Nextcloud has not scanned yet
+- **Then** it is not offered, the folder route answers `409 notEmpty`, and the folder stays with its
+  content
+- **Given** a source folder whose content cannot be read
+- **Then** it is not offered, the folder route answers `409 unreadable`, the folder stays, the card
+  says "Could not move the folder. Try again.", and the run's other empty folders are still offered
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
@@ -298,3 +383,8 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
+| 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
+| 2026-12-26 | The merge and its confirmation are computed from the sidecars and embedded XMP read just before (.23, .24); an exact group's removed RAWs need an equal in the keeper (.25) |
+| 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
+| 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
+| 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |

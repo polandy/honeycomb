@@ -19,7 +19,8 @@ done status writes, the ranking and the screen follow in their own specs.
   folders, external storage) are left out. A folder's own photos are the files directly in it.
 - A folder's **summary**, kept per folder for every user in `honeycomb_folder_summary`:
   - `photos`: its pictures as the default pairing lists count them (LISTING-002, LISTING-003.20):
-    a RAW and a rendered file of one base name are one picture, hidden files are left out.
+    a RAW and a rendered file of one base name are one picture, a video is one by itself
+    (LISTING-002.12), hidden files are left out.
   - `bytes`: the size of all its photo files, RAW included; `rawBytes`: the size of its RAW files.
   - A list row also answers `rawRemovable` and `rawRemovableBytes`: for a done, rateable folder,
     the pictures of one RAW and a rendered file that are neither rejected nor marked *Keep RAW*
@@ -36,13 +37,16 @@ done status writes, the ranking and the screen follow in their own specs.
     rendered file (a RAW alone is no candidate), taken from the candidates in capture time order
     (those without one come last, in name order) at the first, the middle and the last place
     (the first and the last of two, the one of one); empty without a candidate. The scan takes
-    them from the files it reads anyway.
+    them from the files it reads anyway. Each preview also has `sidecarIds`: the file ids of its
+    picture's sidecars in that folder (paired as LISTING-002, without subfolders), in ascending
+    order and at most 4, by which the cover reads the edit (EDIT-007.2); kept in the column
+    `preview_sidecars` (ADR 0128).
   - `shotDays`: how many of its pictures were shot on each day, `{day: "YYYY-MM-DD", photos: n}`
     in day order, empty without a photo. A picture's shot time is its earliest member's capture
     time, else its earliest member's modification time; its day is the scanning user's day in their
     Nextcloud time zone, UTC without one (STATS-001.81).
-  - It is **fresh** while it was taken from the folder's current etag. A stale summary is listed
-    with its stored values until a scan replaces it.
+  - It is **fresh** while it was taken from the folder's current etag by the current way of
+    counting. A stale summary is listed with its stored values until a scan replaces it.
 - `GET /apps/honeycomb/api/v1/library/folders?root=<path>&cursor=<fileId>&limit=<n>` answers
   `{"folders": [...], "nextCursor": <fileId>|null, "withoutPhotos": n,
   "scanning": {"done": d, "total": t}|null}`.
@@ -53,8 +57,8 @@ done status writes, the ranking and the screen follow in their own specs.
     same on every page (FOLDERS-005.25, ADR 0068); a folder not yet summarised is not counted.
   - Each row: `fileId`, `root` and `path` (paths in the user's files, `/` first), `photos`,
     `bytes`, `rawBytes`, `bursts`, `oldest`, `newest`, `lastActivity`, `picked`, `rejected`,
-    `undecided`, `unflagged`, `previews` and `shotDays` (the summary's), `permissions` (the
-    folder's Nextcloud permission bits) and `done`:
+    `undecided`, `unflagged`, `previews`, `scannedAt` and `shotDays` (the summary's),
+    `permissions` (the folder's Nextcloud permission bits) and `done`:
     `{"by": <user id>, "at": <Unix seconds>, "photos": n}` when the folder is marked done, else
     `null`.
   - `picked` and `rejected`: the folder's pictures with that flag now (DECISIONS-001; a picture
@@ -159,9 +163,13 @@ done status writes, the ranking and the screen follow in their own specs.
 
 ### FOLDERS-005.12 – Hidden folders and other storages are left out
 
-- **Given** a root with a hidden folder, a folder below a hidden one, and a share mounted below it
+- **Given** a root, whose name may hold `_` or `%`, with a hidden folder, a folder below a
+  hidden one, and a share mounted below it
 - **When** the user scans and lists the root
-- **Then** none of them is scanned, listed or counted in `scanning`
+- **Then** none of them is scanned, listed or counted in `scanning`; where the root's storage has a
+  Team folder's advanced permissions, a folder they deny the user is left out too, with everything
+  below it, and the others carry the user's own rights. The duplicates, rejects and RAWs across
+  folders read the same folders
 
 ### FOLDERS-005.13 – A root outside the home storage
 
@@ -245,6 +253,21 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** the first summary is gone, so the next scan writes it with its RAW's preview; the other
   two stay
 
+### FOLDERS-005.34 – Summaries from before videos were counted
+
+- **Given** a summary written before videos were counted, of a folder whose etag has not changed
+- **When** a scan runs
+- **Then** the folder is summarised again, its videos counted as pictures; until then the stored
+  values are listed
+
+### FOLDERS-005.35 – Previews name their sidecars
+
+- **Given** a folder of photos with sidecars, and a summary stored before previews named them
+- **When** a scan runs and the folders are listed
+- **Then** the folder is summarised again; each preview names the sidecars of its own picture in
+  its own folder, at most 4 of them, and `[]` without any; the row carries `scannedAt`, when the
+  summary was taken, and a cover reads its edits again once that changes
+
 ### FOLDERS-005.25 – Folders without photos are counted
 
 - **Given** summaries of two folders without photos and a folder without a summary yet
@@ -312,6 +335,9 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
 | 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |
 | 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0068; review 2026-12-02 U2). |
+| 2026-12-21 | Videos are counted as pictures, and summaries from before are scanned again (FOLDERS-005.34, ADR 0125). |
 | 2026-12-17 | `rawRemovable`, `rawRemovableBytes` and `rawsKeptAt` in the row, for *RAWs to decide* (FOLDERS-005.29, ADR 0114). |
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
 | 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |
+| 2026-12-25 | Previews name their sidecars and the row carries `scannedAt`; summaries from before are scanned again (FOLDERS-005.35, ADR 0128). |
+| 2026-12-26 | Hidden folders stay out below a root named with `_` or `%` on SQLite too, and folders advanced permissions deny (.12) |

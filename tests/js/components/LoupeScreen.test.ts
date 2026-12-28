@@ -12,6 +12,7 @@ import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
 import { useSearch } from '../../../src/search/search-flow.ts'
 import { SET } from '../app-cull.ts'
 import { fakeCullContext, mountInCullContext } from '../cull-context-fake.ts'
+import { listingEntry } from '../logic/listing-entries.ts'
 
 const PICK = { kind: 'flag', flag: 'picked' } as const
 
@@ -203,12 +204,22 @@ describe('LoupeScreen', () => {
 			folderSet: SET,
 			decisionOf: context.cull.decisionOf,
 			seriesOf: context.cull.seriesOf.value,
+			seriesSettled: context.cull.seriesSettled.value,
 			tagsOf: context.cull.tags.tagsOf,
 			writabilityOf: context.cull.writabilityOf,
 			storage: context.storage,
 			viewState: context.viewState,
 			settings: context.settings.value,
 		})
+	})
+
+	// spec: LOUPE-001.46
+	it('tells the loupe that the series are not settled while a visual hash is still computed', async () => {
+		const fake = await fakeCullContext([10, 11].map((time) => listingEntry(time, `/Trip/${time}.JPG`, { captureTime: time })))
+		fake.opening.loupe.value = { pictures: fake.context.cull.view.value, index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, fake.context, { PhotoLoupe: true })
+
+		expect(wrapper.findComponent(PhotoLoupe).props('seriesSettled')).toBe(false)
 	})
 
 	// spec: XMP-003.55

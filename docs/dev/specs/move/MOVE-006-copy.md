@@ -34,9 +34,16 @@ lies in one (FOLDERS-004); with no root set, every folder is.
 **Probe.** `POST /apps/honeycomb/api/v1/copy/plan` takes `{"target", "what", "pictures"}` (files
 without ETag check, `xmp` ignored) and answers `200` with `{"target": "/Sorted", "writable": true,
 "freeBytes": 12345 | null, "neededBytes": 678, "fits": true, "inLibrary": false, "existing":
-["A.RAF", …]}`: whether the user may create in the target, the free space of its storage (`null`
+["A.RAF", …], "notPermitted": 0}`: whether the user may create in the target,
+the free space of its storage (`null`
 when unknown or unlimited), the bytes the mode would copy, whether they fit, and the names of the
-files to copy that the target already holds, sorted.
+files to copy that the target already holds, sorted, and how many photos stay because their share
+allows no download; the bytes and names leave those photos out.
+
+**A share without download.** A file of a share whose sharer turned *Allow download* off is never
+copied out of that share: its photo fails `notPermitted` before anything is copied or replaced.
+Within the same share the copy is allowed, as it keeps the restriction. This is Nextcloud's own
+rule for a DAV copy.
 
 **Start.** `POST /apps/honeycomb/api/v1/copy/jobs` takes `{"target", "what", "conflict",
 "writeDecisions", "permanent", "pictures"}`; `conflict` is `suffix`, `skip` or `replace`,
@@ -56,7 +63,16 @@ one after the other, with no further request of the client, while the page is op
 A taken name that is a folder fails the photo with `exists` under every rule but `suffix`.
 `replace` never sends a file of the job's own photos to the trash bin: a taken name that is any
 photo's source file, such as a copy into the source's own folder or a name a later photo still
-needs, fails the photo with `source` on that file, and nothing of the photo is copied.
+needs, fails the photo with `source` on that file, and nothing of the photo is copied. Nor does it
+send a copy the job itself made there: of two photos with the same name the first is copied and the
+second fails with `exists`. A copy an earlier job made is replaced like any other file.
+
+The copy is flat. A photo two of whose files have the same name ignoring case, as the sidecars
+`raw/IMG.xmp` and `jpg/IMG.xmp` of a photo in separate subfolders, fails under every rule with
+`exists` on those files, and nothing of it is copied.
+
+A name taken after this check is never overwritten: right before each copy the server looks again
+under the lock of MOVE-002.22, and a taken name fails the photo with `exists` under every rule.
 
 **Per photo all or nothing.** Each file is copied with `OCP\Files` (`File::copy`), the members
 before the sidecars. Before its copy each file is looked up again by id in the user's files; it
@@ -83,17 +99,18 @@ honeycomb's tables.
 
 **The job.** `{"id": 3, "state": "running", "reason": null, "target": "/Sorted", "what": "whole",
 "conflict": "suffix", "writeDecisions": false, "total": 120, "counts": {"pending": 80, "copied":
-38, "skipped": 1, "failed": 1, "undone": 0}, "photos": [{"pictureId": 7, "result": "failed",
-"files": [{"fileId": 7, "name": "A.RAF", "result": "failed", "reason": "changed"}, …]}, …],
-"createdAt": 1765800000, "updatedAt": 1765800042}`. `photos` lists the photos that are not
-`pending`, in the order sent; a copied file carries `newFileId`, `path` and `replaced`, a failed
-one `reason`.
+38, "skipped": 1, "failed": 1, "undone": 0}, "halfCopy": false, "photos": [{"pictureId": 7,
+"result": "failed", "files": [{"fileId": 7, "name": "A.RAF", "result": "failed", "reason":
+"changed"}, …]}, …], "createdAt": 1765800000, "updatedAt": 1765800042}`. `photos` lists the photos
+that are not `pending`, in the order sent; `halfCopy` says that an ended job left a photo half
+copied, which `counts` holds as `pending` (MOVE-006.42); a copied file carries `newFileId`, `path`
+and `replaced`, a failed one `reason`.
 
 | State | Meaning |
 |---|---|
 | `running` | Photos are waiting or being copied |
 | `stopping` | *Stop* was asked; ends after the photo in flight |
-| `stopped` | Stopped; the waiting photos stay `pending` |
+| `stopped` | Stopped, or an *Undo* that could not remove a half copy; the waiting photos stay `pending` |
 | `done` | Every photo has its result |
 | `failed` | The target vanished or lost its create permission (`reason` `targetGone`), or the user's account is gone (`userGone`) |
 | `undoing` | *Undo* is moving the job's copies to the trash bin |
@@ -103,10 +120,10 @@ one `reason`.
 |---|---|
 | `notFound` | Vanished, foreign, a folder or not a type the listing lists |
 | `changed` | Another ETag than at the start |
-| `exists` | Its name is taken (`skip`, or a folder under `replace`) |
+| `exists` | Its name is taken: under `skip`; by a folder or a copy of the same job under `replace`; by another file of the photo; or by a file that came after the check |
 | `source` | Under `replace`, its name is taken by a source file of the job, which is never replaced |
-| `notPermitted` | The user may not create in the target or delete the file to replace |
-| `locked` | Locked by another request for the whole wait of MOVE-002.14 |
+| `notPermitted` | The user may not create in the target or delete the file to replace, or the file's share allows no download |
+| `locked` | The file or the copy's name locked by another request for the whole wait of MOVE-002.14 |
 | `noTrashBin`, `tooLarge` | The file to replace would not be kept by the trash bin, see *Conflicts* |
 | `quota` | The target's storage had no room left |
 | `failed` | Any other storage error |
@@ -125,6 +142,8 @@ file the job created to the trash bin, photo by photo, in the job runner; a copi
 renews it after each photo. A runner stopped mid-job (a restart, a killed process) leaves its lease
 to run out; the next run goes on from the job's rows. A photo that was being copied loses the
 copies saved for it to the trash bin and is copied once more; a copied photo is never copied again.
+A job that ends before that, by *Stop* or because the target is gone, removes those copies the same
+way and the photo is `pending` again; a copy that cannot be removed then is removed by *Undo*.
 The one window left: a runner killed between a file's copy and the save of its id leaves that copy
 unknown to the job, so the resumed photo finds its name taken and the rule applies to it (`suffix`
 copies it beside it, `skip` skips the photo); *Undo* does not see that copy.
@@ -309,6 +328,47 @@ reason (APP-004). A refused start stores nothing.
 - **When** the job runner runs
 - **Then** the job is `failed` with `userGone`, nothing is copied, and the job leaves the queue
 
+### MOVE-006.38 – The job runner acts in the user's name
+
+- **Given** started copy jobs of two users
+- **When** the job runner copies, and later undoes
+- **Then** Nextcloud's activity records each job's files as created or trashed by its user, not by a
+  "remote account"; the actor is named only around that job's work and put back after it, also when
+  it throws (as DELETE-005.57)
+
+### MOVE-006.39 – A copy never overwrites a file that took its name
+
+- **Given** a photo whose names were free at its turn, and another request or program that creates
+  a file at one of them while the photo's earlier files are copied
+- **When** the job copies the file of that name, or creates the sidecar of that name
+- **Then** the other file stays as it is, the photo is `failed` with `exists` on that file, and its
+  copies so far go to the trash bin, under every conflict rule
+
+### MOVE-006.40 – `replace` never trashes a copy of its own job
+
+- **Given** two photos `100/IMG.JPG` and `101/IMG.JPG` and a target that holds `IMG.JPG`
+- **When** they are copied with `replace`
+- **Then** only the old `IMG.JPG` is in the trash bin, the first photo's copy has the name and the
+  second photo is `failed` with `exists`; a copy made by an earlier job is replaced
+
+### MOVE-006.41 – Files of one photo with the same name are not copied
+
+- **Given** a photo of `raw/IMG.RAF`, `jpg/IMG.JPG`, `raw/IMG.xmp` and `jpg/IMG.xmp`, or one whose
+  names differ in case only
+- **When** it is copied under any conflict rule
+- **Then** nothing of it is copied or replaced, the photo is `failed`, and the files that share a
+  name carry `exists`
+
+### MOVE-006.42 – A job that ends early leaves no half copy
+
+- **Given** a job whose runner was killed after the first file of a photo was copied
+- **When** the user stops it, a runner ends the stopping job, or the target takes no more files
+- **Then** the half copy is in the trash bin and the photo is `pending`, before the job is
+  `stopped` or `failed`
+- **And** when the half copy could not be removed, the job says `halfCopy`; the message and the panel
+  name it and offer *Undo*, also with no photo copied; *Undo* moves it to the trash bin, or, when it
+  still cannot, ends the job `stopped` so that *Undo* can be asked again
+
 ## The dialog and the job in the UI
 
 **The action.** *Copy…* stands in the grid's selection bar right after *Move…* and falls into *More*
@@ -324,7 +384,8 @@ files), with *New folder…*. A folder carries the badge *Library* or *Outside t
 the probe says is not writable carries *Read only* and cannot be copied to. Under the tree a note
 says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole
 photos*, *RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the
-photos with no file of the choice named, the free space of the target, and, when the probe lists
+photos with no file of the choice named, the photos in a share without download counted (with only
+those the copy cannot start), the free space of the target, and, when the probe lists
 taken names, the photos in conflict with the rule *Add suffix* (`suffix`, the default, as in
 *Move…*), *Skip* or *Replace*, and the new names of the first photo in conflict. A taken name is the
 probe's `existing`; the new names follow the server's rule of *Conflicts* (a space and the number in
@@ -422,7 +483,36 @@ the failed ones in a new job.
 - **When** the dialog opens, and a job runs
 - **Then** the dialog is a full-height sheet with 44 px buttons, and the job bar is a full-width
   bar at the foot of the screen, over the grid; at every width, while the selection bar shows, the
-  job bar stands above its row and covers none of its buttons
+  job bar stands above its row and covers none of its buttons; on a phone it never covers the
+  grid's end row either (BROWSE-003.28)
+
+### MOVE-006.37 – A share without download keeps its photos
+
+- **Given** a photo in a folder shared with the user with *Allow download* off, and one of their own
+- **When** the client probes a target outside the share and the job copies both
+- **Then** the probe answers `notPermitted` 1 and leaves the photo out of the bytes and names; the
+  dialog says "1 photo is in a share without download and is not copied." and, when no other photo
+  is chosen, disables *Copy* and shows no summary of what goes to the target; the job fails the
+  photo with `notPermitted` on its files, creates no file of it and copies the other one; a copy
+  into a folder of the same share is allowed
+
+### MOVE-006.43 – honeycomb's own sidecar writes are copied too
+
+- **Given** chosen photos whose existing sidecar honeycomb saved and whose missing sidecar it
+  created since the folder was listed, the last write still waiting or its decision save still on
+  the way
+- **When** the user confirms *Copy…*, or taps *Try again* on the photos that failed
+- **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last save
+  and a created one goes with its photo, so the copies hold the ratings, labels and tags just
+  given; when the decision saves do not answer in time, nothing is copied and an error says *Your
+  flags are still saving, so nothing was copied. Try again in a moment.*
+
+### MOVE-006.44 – One cron process keeps every user's files in their own trash bin
+
+- **Given** copy jobs of two users that one cron process runs one after the other
+- **When** each job replaces a taken file, or undoes its copies
+- **Then** each user's replaced or undone files lie in that user's own trash bin, as the job runner
+  tears the file system down before each job
 
 ## UI decisions
 
@@ -450,3 +540,8 @@ the failed ones in a new job.
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
+| 2026-12-26 | A photo of a share without download is not copied out of it (MOVE-006.37) |
+| 2026-12-26 | The job runner's copies and undos are attributed to the job's user in Nextcloud's activity (MOVE-006.38) |
+| 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.39–.42) |
+| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.43) |
+| 2026-12-28 | The job runner tears the file system down before each copy job, so a second user's replaced or undone files are no longer deleted for good (MOVE-006.44) |

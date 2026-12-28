@@ -42,18 +42,26 @@ session.
   request. A *Keep RAW* or a reject set after the listing, the review or the start still wins:
   every file of the picture answers `decisionChanged`, stays in place, and the end reports it as
   kept.
+- **The JPEG must still be there** (amended 2026-12-26, data-safety review, finding 2). A missing
+  decision row does not tell an undecided JPEG from a deleted one, so right before each move the
+  trash path also looks up every `keep` file as a photo in the RAW's folder, and on its storage
+  before a delete for good. One that is gone or elsewhere, or an empty `keep`, answers
+  `decisionChanged`: the RAW is the photo and stays. The ETag of a `keep` file is not compared,
+  because the run does not hold it.
 - **JPEG sidecar first.** The browser seeds the JPEG's sidecar from the RAW's (DELETE-003.12)
   before the start, for the pairs that need it; a pair whose seed fails is not started and is
   named in a toast.
 - **Restore.** `POST /trash/restore` accepts a picture as `{files, keep}`: its restored files
   take the flag of the first `keep` file that has a row, `keepRaw` false, instead of
-  `rejected`; with no such row they get no row.
+  `rejected`; with no such row they get no row. A `keep` file the user does not reach counts as one
+  without a row here. In the re-check it answers `decisionChanged`, whatever its row says
+  (DELETE-006.15).
 
 ## Consequences
 
 - No new store, lock, cron or strip: the RAW removal inherits the run's resume, budget, *Stop*
   and *Restore*.
-- The per-picture re-read costs one decision query per picture of a chunk; chunks stay small
-  (ADR 0108), so this is a few milliseconds per chunk.
+- The per-picture re-read costs one decision query per picture of a chunk, and one lookup of
+  each `keep` file; chunks stay small (ADR 0108), so this is a few milliseconds per chunk.
 - The end's counts do not tell RAW pictures from rejected ones in a joined run; the strip says
   *photos* for both.

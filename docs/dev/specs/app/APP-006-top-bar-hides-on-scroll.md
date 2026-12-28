@@ -12,7 +12,7 @@ slides away while the user scrolls down through the photos and comes back as soo
 
 ## Behaviour
 
-*Top bar* means the grid toolbar of the cull page (the rows with the folder, the view switch, the
+*Top bar* means the grid toolbar of the cull page (the rows with the mode label, the folder, the
 filters and the search field). Nextcloud's own header is not touched, and neither is the *Folders*
 screen, whose title row scrolls away with its list, or the Immich grid's own toolbar. The decision
 is a pure function of the scroll position (`src/logic/bar-visibility.ts`); the grid only feeds it

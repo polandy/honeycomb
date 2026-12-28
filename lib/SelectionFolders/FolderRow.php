@@ -23,6 +23,8 @@ final readonly class FolderRow {
 		public bool $stopped,
 		/** The kind the user switched the folder to; null for the kind of its name. */
 		public ?string $kind = null,
+		/** When the scan last started or ended a chunk; null for a scan before the reading ahead. */
+		public ?int $workedAt = null,
 	) {
 	}
 }

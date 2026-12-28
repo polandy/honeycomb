@@ -1,0 +1,15 @@
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+# What's new
+
+<!-- markdownlint-disable-file MD013 -->
+
+languages: en
+since: 0.22.0
+
+## 0.22.0
+
+### en
+
+- **Scan and tag without waiting.** Start a scan of your selection folders or tag their photos, close the window and find it done later. `Selection folders`
+- **See what's new after an update.** A note shows it once on Folders; every release stays readable in Settings. `Settings > About`

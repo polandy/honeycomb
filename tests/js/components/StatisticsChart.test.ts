@@ -44,6 +44,17 @@ const detail = (wrapper: Wrapper) => wrapper.find('.statistics-bars__detail')
 const heights = (wrapper: Wrapper, from: string) => bar(wrapper, from).findAll('.statistics-bars__part').map((each) => [each.classes().find((name) => name.startsWith('statistics-bars__part--')), each.attributes('style')])
 
 describe('the statistics chart', () => {
+	// spec: STATS-001.64, APP-002.15
+	it('gives a bar its numbers in the panel and no tooltip, while the controls around it have one', async () => {
+		const wrapper = await mountChart()
+
+		await bar(wrapper, DAY).trigger('pointerenter', { pointerType: 'mouse' })
+
+		expect(detail(wrapper).text()).toContain(DAY_NAME)
+		expect(wrapper.findAll('.statistics-bars__chart [data-tip]')).toHaveLength(0)
+		expect(chip(wrapper, 'Decided').attributes('data-tip')).toBe('Decided')
+	})
+
 	// spec: STATS-001.63
 	it('stacks picked under rejected by default and switches to space freed and active time', async () => {
 		const wrapper = await mountChart()

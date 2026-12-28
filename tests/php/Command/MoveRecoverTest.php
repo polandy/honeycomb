@@ -45,7 +45,7 @@ final class MoveRecoverTest extends TestCase {
 			unset($context['exception']);
 			$this->logged[] = [$message, $context];
 		});
-		return new CommandTester(new MoveRecover($users, new AppVisits($config), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit()), $logger));
+		return new CommandTester(new MoveRecover($users, new AppVisits($config), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit(), $this->nameLock()), $logger));
 	}
 
 	private function strand(): void {
@@ -89,7 +89,7 @@ final class MoveRecoverTest extends TestCase {
 	// spec: MOVE-002.19
 	public function testALockedFileFailsTheCommandAndTheOthersGoOn(): void {
 		$this->strand();
-		$this->heldLocks[4] = 1;
+		$this->heldLocks[4] = PHP_INT_MAX;
 		$tester = $this->tester();
 
 		$this->assertSame(Command::FAILURE, $tester->execute(['user' => 'alice']));
@@ -156,7 +156,7 @@ final class MoveRecoverTest extends TestCase {
 
 	// spec: MOVE-002.19
 	public function testTheHelpSaysItRestoresWhileTheOriginalsAreProtected(): void {
-		$command = new MoveRecover($this->createStub(IUserManager::class), new AppVisits($this->createStub(IUserConfig::class)), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $this->createStub(IMimeTypeDetector::class), $this->fileAudit()), $this->createStub(LoggerInterface::class));
+		$command = new MoveRecover($this->createStub(IUserManager::class), new AppVisits($this->createStub(IUserConfig::class)), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $this->createStub(IMimeTypeDetector::class), $this->fileAudit(), $this->nameLock()), $this->createStub(LoggerInterface::class));
 
 		$this->assertSame('honeycomb:move:recover', $command->getName());
 		$this->assertStringContainsString('also while the originals are protected', $command->getDescription());

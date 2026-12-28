@@ -14,6 +14,7 @@ import { albumLine, albumsFailedText } from '../immich/immich-album-text.ts'
 import { albumRow } from '../logic/immich-albums.ts'
 import { formatCaptureDate, t } from '../shared/l10n.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	list: AlbumList
@@ -60,6 +61,7 @@ onBeforeUnmount(() => stop?.())
 					type="button"
 					class="immich-albums__item"
 					:aria-pressed="props.albumId === null"
+					v-bind="tip(t('honeycomb', 'Library'))"
 					@click="emit('open', null)">
 					<AppIcon name="folder" />
 					<span class="immich-albums__text">
@@ -73,6 +75,7 @@ onBeforeUnmount(() => stop?.())
 					type="button"
 					class="immich-albums__item"
 					:aria-pressed="props.albumId === row.album.albumId"
+					v-bind="tip(row.album.name)"
 					@click="emit('open', row.album.albumId)">
 					<AppIcon name="folder" />
 					<span class="immich-albums__text">
@@ -90,7 +93,7 @@ onBeforeUnmount(() => stop?.())
 	</li>
 	<li v-if="props.list.state === 'failed'" class="immich-albums__note" role="alert">
 		{{ albumsFailedText(props.list.failure) }}
-		<NcButton @click="emit('retry')">
+		<NcButton v-bind="tip(t('honeycomb', 'Try again'))" @click="emit('retry')">
 			{{ t('honeycomb', 'Try again') }}
 		</NcButton>
 	</li>

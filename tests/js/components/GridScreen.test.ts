@@ -34,6 +34,7 @@ describe('GridScreen', () => {
 			progress: { decided: 0, total: 3, shown: null, cut: false },
 			selection: { selecting: false, selected: 0 },
 			searching: false,
+			modeView: 'cull',
 			tasks: { moveBlocked: null, rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9', resumeOffered: true, originalsProtected: false, filesOff: null },
 			done: null,
 		})
@@ -170,18 +171,6 @@ describe('GridScreen', () => {
 
 		expect(context.cull.filters.value.flags).toEqual(flags)
 		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(true)
-	})
-
-	// spec: BROWSE-002.2, BROWSE-002.4
-	it('switches the view, shows every photo in Browse and says what changed', async () => {
-		const { wrapper, context, calls } = await mountScreen()
-
-		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'browse')
-		await flushPromises()
-
-		expect(context.cull.pageView.value).toBe('browse')
-		expect(context.cull.filters.value.flags).toEqual(new Set())
-		expect(calls).toContainEqual(['toast', 'Browse view: every photo, stays on the photo', null])
 	})
 
 	it('clears the filters to the Browse view\'s own from the empty state', async () => {

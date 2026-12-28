@@ -6,7 +6,8 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
+import { switchView } from './view-switch.ts'
 
 /** A library root without photos of its own: a year with a trip of two days, and a folder beside the year. */
 const PHOTOS: Record<string, number> = { '2024/Iceland/Day 1': 2, '2024/Iceland/Day 2': 1, Jura: 1 }
@@ -18,10 +19,7 @@ const DEVICES = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'ipad-mi
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `tree-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -38,10 +36,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Clicks the navigation's entry, opening the navigation where it starts closed. */
@@ -69,7 +65,7 @@ for (const device of DEVICES) {
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 1/)
 			await expect(grid.getByRole('gridcell')).toHaveCount(2)
-			await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Browse' })).toHaveAttribute('aria-pressed', 'true')
+			await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
 			await expect(tree.getByRole('treeitem')).toHaveText([/^2024/, /^Iceland/, /^Day 1/, /^Day 2/, /^Jura/])
 			await page.screenshot({ path: testInfo.outputPath(`browse-tree-${device.name}.png`) })
 
@@ -80,7 +76,7 @@ for (const device of DEVICES) {
 			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 2/)
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 			await expect(page.getByRole('status').filter({ hasText: 'Day 2, 1 photo' })).toBeAttached()
-			await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Browse' })).toHaveAttribute('aria-pressed', 'true')
+			await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
 
 			await page.getByRole('button', { name: 'Folder tree', exact: true }).click()
 			await expect(tree).toBeHidden()
@@ -97,14 +93,14 @@ for (const device of DEVICES) {
 
 			const tree = page.getByRole('tree', { name: 'Folders' })
 			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Jura/)
-			await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
+			await switchView(page, 'Cull')
 			await tree.getByRole('treeitem', { selected: true }).focus()
 			for (const key of ['Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter']) {
 				await page.keyboard.press(key)
 			}
 
 			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 1/)
-			await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' })).toHaveAttribute('aria-pressed', 'true')
+			await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Cull')
 			await page.screenshot({ path: testInfo.outputPath(`cull-tree-${device.name}.png`) })
 		})
 

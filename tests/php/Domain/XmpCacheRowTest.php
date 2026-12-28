@@ -31,6 +31,7 @@ final class XmpCacheRowTest extends TestCase {
 			'colourLabel' => 'red',
 			'keepRaw' => true,
 			'orientation' => 6,
+			'edit' => '{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}',
 			'tags' => ['People/Anna', 'Holiday'],
 			...$changes,
 		];
@@ -40,7 +41,7 @@ final class XmpCacheRowTest extends TestCase {
 	public function testReadsEveryFieldOfARequestItem(): void {
 		$row = XmpCacheRow::fromRequest(self::item());
 
-		$this->assertEquals(new XmpCacheRow(9, XmpSource::Sidecar, 'etag-9', 1, XmpReadState::Read, null, 4, Flag::Rejected, ColourLabel::Red, true, ['Holiday', 'People/Anna'], 6), $row);
+		$this->assertEquals(new XmpCacheRow(9, XmpSource::Sidecar, 'etag-9', 1, XmpReadState::Read, null, 4, Flag::Rejected, ColourLabel::Red, true, ['Holiday', 'People/Anna'], 6, '{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}'), $row);
 	}
 
 	// spec: XMP-006.1
@@ -59,14 +60,14 @@ final class XmpCacheRowTest extends TestCase {
 
 	// spec: XMP-006.1
 	public function testEveryValueMayBeNull(): void {
-		$item = self::item(['kind' => 'embedded', 'state' => 'none', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'tags' => null]);
+		$item = self::item(['kind' => 'embedded', 'state' => 'none', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'edit' => null, 'tags' => null]);
 
 		$this->assertSame($item, XmpCacheRow::fromRequest($item)->jsonSerialize());
 	}
 
 	// spec: XMP-006.1
 	public function testARefusedRowKeepsItsReason(): void {
-		$item = self::item(['state' => 'refused', 'reason' => 'not-utf-8', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'tags' => null]);
+		$item = self::item(['state' => 'refused', 'reason' => 'not-utf-8', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'edit' => null, 'tags' => null]);
 
 		$this->assertSame($item, XmpCacheRow::fromRequest($item)->jsonSerialize());
 	}
@@ -77,6 +78,34 @@ final class XmpCacheRowTest extends TestCase {
 		unset($item['orientation']);
 
 		$this->assertNull(XmpCacheRow::fromRequest($item)->orientation);
+	}
+
+	// spec: EDIT-001.16
+	public function testARowOfAnOlderPageWithoutAnEditStatesNone(): void {
+		$item = self::item();
+		unset($item['edit']);
+
+		$this->assertNull(XmpCacheRow::fromRequest($item)->edit);
+	}
+
+	// spec: EDIT-001.16
+	public function testWithoutEditKeepsEveryOtherField(): void {
+		$row = XmpCacheRow::fromRequest(self::item());
+
+		$this->assertEquals(XmpCacheRow::fromRequest(self::item(['edit' => null])), $row->withoutEdit());
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function editsThatAreNoText(): array {
+		return ['a number' => [1], 'a boolean' => [false], 'an object' => [['crs:Exposure2012' => '+0.65']]];
+	}
+
+	// spec: EDIT-001.16, XMP-006.4
+	#[DataProvider('editsThatAreNoText')]
+	public function testRefusesAnEditThatIsNoText(mixed $edit): void {
+		$this->expectException(InvalidRequestException::class);
+		$this->expectExceptionMessage('edit of file 9 must be a string or null');
+		XmpCacheRow::fromRequest(self::item(['edit' => $edit]));
 	}
 
 	/** @return array<string, array{mixed}> */

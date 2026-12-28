@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 /** Whether the first element's box lies within the second's. */
 async function inside(inner: Locator, outer: Locator): Promise<boolean> {
@@ -41,9 +41,8 @@ test.describe('Immich acceptance', () => {
 	})
 
 	test.afterEach(async ({ page }) => {
-		await leavePage(page)
+		await deleteUser(ALICE.username, page)
 		await resetStub()
-		occ(['user:delete', ALICE.username])
 	})
 
 	// spec: IMMICH-002.38

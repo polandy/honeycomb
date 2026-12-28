@@ -14,9 +14,9 @@ import TagFilter from './TagFilter.vue'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
-import { activeFilterCount, DEFAULT_FILTERS, toggleChip } from '../logic/picture-filter.ts'
+import { activeFilterCount, DEFAULT_FILTERS, EDITED, toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	filters: Filters
@@ -40,7 +40,7 @@ const emit = defineEmits<{
 const clearTo = computed(() => props.defaults ?? DEFAULT_FILTERS)
 
 /** The filter groups that select several chips by value. */
-type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
+type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints' | typeof EDITED
 
 const textGroups = computed(() => {
 	const groups: { group: ChipGroup, label: string, chips: { value: string, label: string }[] }[] = [
@@ -55,6 +55,9 @@ const textGroups = computed(() => {
 		] },
 		{ group: 'hints', label: t('honeycomb', 'Hints'), chips: [
 			{ value: 'shake-risk', label: t('honeycomb', 'Shake risk') },
+		] },
+		{ group: EDITED, label: t('honeycomb', 'Edit'), chips: [
+			{ value: EDITED, label: t('honeycomb', 'Edited') },
 		] },
 	]
 	if (props.folders.length > 1) {
@@ -117,6 +120,7 @@ function toggle(group: ChipGroup, value: string) {
 					type="button"
 					class="filter-bar__chip"
 					:aria-pressed="pressed(group.group, chip.value)"
+					v-bind="tip(chip.label)"
 					@click="toggle(group.group, chip.value)">
 					{{ chip.label }}
 				</button>
@@ -128,7 +132,7 @@ function toggle(group: ChipGroup, value: string) {
 			<span class="filter-bar__count">
 				{{ t('honeycomb', '{shown} of {total}', { shown: formatNumber(props.shown), total: formatNumber(props.total) }) }}
 			</span>
-			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters, clearTo.flags) === 0" @click="emit('update:filters', clearTo)">
+			<NcButton variant="tertiary" v-bind="blockedTip(t('honeycomb', 'Clear filters'), activeFilterCount(props.filters, clearTo.flags) === 0 ? t('honeycomb', 'No filter is set') : null)" @click="emit('update:filters', clearTo)">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

@@ -12,6 +12,9 @@ export const FLAG_ICONS: Readonly<Record<Flag, IconName>> = {
 	unflagged: 'flagOutline',
 }
 
+/** The entry of the key map that sets each flag. */
+export const FLAG_KEYS: Readonly<Record<Flag, string>> = { picked: 'pick', rejected: 'reject', unflagged: 'unflag' }
+
 /** The word of each flag's button and swipe hint. */
 export function flagLabel(flag: Flag): string {
 	return { picked: t('honeycomb', 'Pick'), rejected: t('honeycomb', 'Reject'), unflagged: t('honeycomb', 'Unflag') }[flag]

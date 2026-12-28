@@ -3,7 +3,6 @@
 
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, StoredDecision } from '../logic/decision.ts'
-import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { OpenedSource } from '../logic/opened-source.ts'
@@ -15,7 +14,7 @@ import type { SavedSidecar } from '../logic/sidecar-sync.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { CountSign } from '../logic/stats-counts.ts'
 import type { TagChange } from '../logic/tag.ts'
-import type { DecisionStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
+import type { DecisionStep, EditStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { CullApi } from './cull-seams.ts'
@@ -25,7 +24,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { sharpnessBy } from '../hashes/quality-of.ts'
 import { warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
-import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
+import { COUNT_STATE, countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { doneFolderDecided } from '../logic/done-folder.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
@@ -40,7 +39,7 @@ import { readEtags, savedEtags } from '../logic/sidecar-etags.ts'
 import { inDoneSeries } from '../logic/stored-series.ts'
 import { inverseChange } from '../logic/tag.ts'
 import { withoutFiles } from '../logic/trash-report.ts'
-import { clearEntry, pickRestEntry, reductionEntry, tagStep, undoEntry } from '../logic/undo.ts'
+import { clearEntry, EDIT_STEP, pickRestEntry, reductionEntry, tagStep, undoEntry } from '../logic/undo.ts'
 import { NO_ACCESS } from '../logic/writability.ts'
 import { useSeriesEdits } from '../series/series-edits.ts'
 import { useSeries } from '../series/series-flow.ts'
@@ -59,12 +58,14 @@ import { stepGone } from './cull-gone.ts'
 import { useCullTags } from './cull-tags.ts'
 import { useCullView } from './cull-view.ts'
 import { useCullWrites } from './cull-writes.ts'
+import { useFolderRows } from './folder-rows.ts'
+import { useWaitingSteps } from './waiting-steps.ts'
 
 /** A step of the cull's undo history. */
 export type CullStep = UndoStep<Picture<ListingEntry>>
 
-/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos. */
-export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined) {
+/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos; `onEditStep` puts a saved edit into effect again, or takes it back when `back` (EDIT-004.13). */
+export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined, onEditStep: (step: EditStep, back: boolean) => void = () => undefined) {
 	const compareNames = nameComparer()
 	const source = shallowRef<OpenedSource | null>(null)
 	const folderSet = computed(() => folderSetOf(source.value))
@@ -88,17 +89,18 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** The file ids whose sidecars are not read yet, so the photo shows as loading and a rating waits (XMP-003.55). */
 	const unread = shallowRef<ReadonlySet<PictureId>>(new Set())
 	const readings = new Map<PictureId, Promise<void>>()
-	const stepsWaiting = new Set<Promise<unknown>>()
+	const waitingSteps = useWaitingSteps()
 	const access = useCullAccess()
 	const flags = useCullFlags(api.flags)
+	sidecars.withholdEtags?.(flags.isTakeOverUnsaved)
 	let opening = 0
 	const storedSeries = useStoredSeries(api, () => opening)
-	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep>({
+	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep | EditStep>({
 		storedOf: () => UNDECIDED,
 		write: ({ to, before, back }) => store(to, before, back ? -1 : 1),
 		effects: (step, back) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
-			: fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
+			: step.kind === EDIT_STEP ? onEditStep(step, back) : fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
 		gone: (step) => stepGone(step, liveIds()),
 	})
 
@@ -114,15 +116,14 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const sectioned = shallowRef(false)
 	const grouped = computed(() => sectioned.value || options.grouped.value)
 	const decisionOf = steps.decisionOf
-	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
-	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
-	/** The rows of *Folders*, from which the cull takes the done folders (FOLDERS-006.19). */
-	const folderRows = shallowRef<{ rows: () => readonly FolderRow[], settled: () => boolean }>({ rows: () => [], settled: () => true })
+	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value, api.isEdited)
+	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped, isEdited: api.isEdited })
+	const folderRows = useFolderRows({ reading: () => unread.value.size > 0, open: () => folderSet.value !== null })
 	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	/** The open pictures of a folder set's done folders that count as decided (FOLDERS-006.19). */
 	const doneFolders = computed(() => (folderSet.value === null
 		? new Set<PictureId>()
-		: doneFolderDecided(pictures.value, folderRows.value.rows(), {
+		: doneFolderDecided(pictures.value, folderRows.rows(), {
 				key: positionFileId,
 				folder: (picture) => picture.folder,
 				open: (picture) => !decidedByFlagOrSeries(picture),
@@ -204,7 +205,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const unlisted = fresh.filter((picture) => pictureFlag(picture) === null)
 			const unlistedIds = new Set(unlisted.flatMap(memberIds))
 			flags.takeOver(rows.filter(({ fileId }) => unlistedIds.has(fileId)), new Map(unlisted.flatMap((picture) => [...readEtags(picture, fromSidecars.rows)])))
-			syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp })
+			fireAndLog(syncFlags(fresh, fromSidecars.rows, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp, isOpen: () => opening === cull }), 'Could not sync the flags with the sidecars')
 		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error })).finally(() => {
 			if (opening === cull) {
 				const done = new Set(waiting)
@@ -246,34 +247,21 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** The pictures with their decisions, as the decision rules take them. */
 	const decided = <P extends Picture<SourceEntry>>(chosen: readonly P[]) => chosen.map((picture) => ({ picture, decision: decisionOf(picture) }))
 
-	/** What the pictures share, for the action bar. */
-	const common = steps.common
-
 	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes, all are locked (XMP-008.9) or it waits for a sidecar read, which then hands its step to `deferred` (XMP-003.55). */
 	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], deferred?: (step: DecisionStep | null) => void): DecisionStep | null {
 		const waiting = intent.kind === 'rating' || intent.kind === 'colourLabel' ? chosen.filter(isUnread) : []
 		if (waiting.length > 0) {
 			const cull = opening
 			const reads = waiting.flatMap(memberIds).flatMap((fileId) => readings.get(fileId) ?? [])
-			const later: Promise<unknown> = Promise.all(reads).then(() => {
+			waitingSteps.after(reads, () => {
 				if (opening === cull) {
 					const step = decide(intent, chosen)
 					deferred?.(step)
 				}
 			})
-				.catch((error: unknown) => logger.error('Could not decide the photos once their sidecars were read', { error }))
-				.finally(() => stepsWaiting.delete(later))
-			stepsWaiting.add(later)
 			return null
 		}
 		return access.gate(listedPictures(chosen), (writable) => steps.record(undoEntry(decided(writable), resolveChange(intent, decided(writable)))))
-	}
-
-	/** Resolves once every step waiting for its sidecar read is decided, so its writes are queued (XMP-003.30). */
-	async function flushSteps() {
-		while (stepsWaiting.size > 0) {
-			await Promise.all([...stepsWaiting])
-		}
 	}
 
 	/** Gives the photos the flag their failed save had, as ordinary decisions, but not a photo whose flag changed since it was taken back (XMP-008.18). */
@@ -359,16 +347,12 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		restoreFiles(listed)
 	}
 
-	/** Takes the rows of *Folders* to read the done folders from, and whether their first read is in (FOLDERS-006.19). */
-	function takeFolderRows(rows: () => readonly FolderRow[], settled: () => boolean = () => true) {
-		folderRows.value = { rows, settled }
-	}
-
 	return {
 		writabilityOf: access.writabilityOf,
-		takeFolderRows,
+		takeFolderRows: folderRows.take,
 		flushFlags: flags.flush,
-		flushSteps,
+		flushSteps: waitingSteps.flush,
+		waitingSteps: waitingSteps.count,
 		pendingFlags: flags.pending,
 		savingFlags: flags.saving,
 		writesNotSaved: writes.notSaved,
@@ -405,20 +389,26 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		isUnread,
 		sidecarsLoading: computed(() => unread.value.size > 0),
 		/** Whether the decided count is not final: sidecars or the first folder rows are still read (DECISIONS-002.24). */
-		countSettling: computed(() => unread.value.size > 0 || !folderRows.value.settled()),
+		countSettling: computed(() => folderRows.countState.value === COUNT_STATE.SETTLING),
+		countState: folderRows.countState,
 		readFirst,
 		adopt,
-		/** Shows rows saved outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
+		saveFlags: writes.saveFlags,
+		/** Shows rows given outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
 		showSaved: (rows: readonly StoredDecision[]) => void (steps.put(rows), settle(rows)),
 		decidedOf,
 		passes,
-		common,
+		common: steps.common,
+		/** Keeps a saved edit for undo without writing it again (EDIT-004.13). */
+		note: (step: EditStep) => steps.note(step),
 		series: seriesState.series,
 		everySeries: seriesState.everySeries,
 		seriesOf: seriesState.seriesOf,
 		qualityOf: seriesState.qualityOf,
 		openSeries: seriesState.openSeries,
 		seriesLoading: storedSeries.loading,
+		/** Whether no read or hash still to come can change which pictures form a series (LOUPE-001.46). */
+		seriesSettled: computed(() => !storedSeries.loading.value && !seriesState.hashesPending.value && unread.value.size === 0),
 		holdHashes: seriesState.holdHashes,
 		hashProgress: seriesState.hashProgress,
 		/** Whether the grid hashes nothing while a Similarity run hashes (SERIES-003.33). */

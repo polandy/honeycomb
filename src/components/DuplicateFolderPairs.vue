@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { FolderKind, FolderPair, PathBreakpoint } from '../logic/folder-pairs.ts'
+import type { FolderKind, FolderPair } from '../logic/folder-pairs.ts'
 
 import { computed, ref } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -16,8 +16,10 @@ import ListFailedState from './ListFailedState.vue'
 import PathText from './PathText.vue'
 import { copiesText } from '../duplicates/duplicates-text.ts'
 import { coverageText, kindText, moreFoldersText, PAIR_ARROW, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
-import { ALL_KINDS, FOLDER_KINDS, visiblePairs } from '../logic/folder-pairs.ts'
+import { ALL_KINDS, FOLDER_KINDS, pairTexts, visiblePairs } from '../logic/folder-pairs.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
+import { usePathBudget } from '../shared/path-breakpoint.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	pairs: readonly FolderPair[]
@@ -27,8 +29,6 @@ const props = defineProps<{
 	failed: boolean
 	/** The library roots; the root filter is offered for more than one. */
 	roots: readonly string[]
-	/** Forces the width class of the paths; the window sets it otherwise. */
-	breakpoint?: PathBreakpoint | undefined
 }>()
 
 const emit = defineEmits<{
@@ -52,6 +52,8 @@ const search = ref('')
 const needsDecision = ref(false)
 
 const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.value, kind: kindChoice.value.value, search: search.value, needsDecision: needsDecision.value }))
+const budget = usePathBudget()
+const texts = computed(() => pairTexts(shown.value, budget.value))
 </script>
 
 <template>
@@ -77,21 +79,23 @@ const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.
 					data-folder-root
 					:inputLabel="t('honeycomb', 'Library folder')"
 					:options="rootOptions"
-					:clearable="false" />
+					:clearable="false"
+					v-bind="tip(t('honeycomb', 'Library folder'))" />
 				<NcSelect
 					v-model="kindChoice"
 					class="folder-pairs__select"
 					data-folder-kind
 					:inputLabel="t('honeycomb', 'Kind')"
 					:options="kindOptions"
-					:clearable="false" />
+					:clearable="false"
+					v-bind="tip(t('honeycomb', 'Kind'))" />
 				<NcTextField
 					v-model="search"
 					class="folder-pairs__search"
 					data-folder-search
 					type="search"
 					:label="t('honeycomb', 'Search a folder')" />
-				<NcCheckboxRadioSwitch v-model="needsDecision" data-folder-needs>
+				<NcCheckboxRadioSwitch v-model="needsDecision" data-folder-needs v-bind="tip(t('honeycomb', 'Needs a decision'))">
 					{{ t('honeycomb', 'Needs a decision') }}
 				</NcCheckboxRadioSwitch>
 			</div>
@@ -109,15 +113,16 @@ const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.
 						class="folder-pair"
 						:data-folder-pair="pair.id"
 						:aria-label="pairName(pair)"
+						v-bind="tip(pairName(pair))"
 						@click="emit('open', pair)">
 						<span class="folder-pair__sides">
 							<span class="folder-pair__side">
-								<PathText :path="pair.a.path" :breakpoint="props.breakpoint" />
+								<PathText :path="pair.a.path" :shown="texts.get(pair.id)?.a" />
 								<FolderKindBadge :kind="pair.a.kind" />
 							</span>
 							<span class="folder-pair__side">
 								<span aria-hidden="true">{{ PAIR_ARROW }}</span>
-								<PathText :path="pair.b.path" :breakpoint="props.breakpoint" />
+								<PathText :path="pair.b.path" :shown="texts.get(pair.id)?.b" />
 								<FolderKindBadge :kind="pair.b.kind" />
 							</span>
 						</span>

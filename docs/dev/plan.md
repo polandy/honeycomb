@@ -411,8 +411,9 @@ nowhere: neither over the photo nor in the info panel (UX M6).
 
 **Virtualised grid.** Only the visible rows are rendered, images load lazily.
 
-**Sources.** The browser never decodes RAW. A RAW+JPEG pair shows the JPEG; a RAW-only picture
-shows the embedded JPEG preview, extracted and cached on the server.
+**Sources.** For viewing, the browser never decodes RAW (Edit develops the RAW of a supported
+camera, ADR 0126). A RAW+JPEG pair shows the JPEG; a RAW-only picture shows the embedded JPEG
+preview, extracted and cached on the server.
 
 **Caching.** Image URLs are immutable and keyed by file id and mtime, with a long
 `Cache-Control` and an `ETag`; an edited file gets a new URL (endpoint shape: ADR 0010).
@@ -464,6 +465,12 @@ with the photos compared and with every photo hashed (0.11.0 finding F5, 2026-12
 the visible tiles show at 30, 60 and 95 %, budget in brackets: desktop 7, 6, 7 (7, 6, 7), iPad
 6, 6, 6 (6), phone 3, 3, 3 (3); hashed photos the same. No budget is breached, so no fix was
 made; the wait is the server's render, not the queue. The measure counts rounds, never time.
+The page sees four cores whatever the runner has, and one more case sees two, on the 1440 px
+desktop while the photos are compared. The cull asks for an image request for at most as many of
+its own hashes and measures as there are workers (SERIES-004.6); a Similarity run shares those
+workers and is not counted. With the one worker of two cores the background holds at most
+two, and the rounds before the jumps wait for that many. That case takes 7, 6, 7 rounds (7, 6, 7);
+while a waiting hash held a request, its 30 % jump took 8.
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real
@@ -750,6 +757,9 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
 | `Ctrl+/` | shortcut help (`?` also works, for a touch keyboard) | same keys |
 | `Delete` | delete summary for the selection or focused picture | |
 | `M` | *Move to…* (honeycomb only) | |
+| `Shift+E` | loupe: open *Edit* on the shown photo (EDIT-004.1; honeycomb only) | not checked against the Adobe text |
+| `A` | inside Edit: *Auto* | not checked against the Adobe text |
+| `Enter`, `Esc` | inside Edit: *Done*; `Esc` closes an open tooltip, menu or dialog first | not checked against the Adobe text |
 | `Shift+P` | *Pick this, reject the rest* in the series compare, the series viewer, the loupe and the grid on a series photo, which the undo toast's *Reject the other N* also names; outside a series a short hint (was `K`, which the vi keys need, then `Shift+K`) | differs: pick and go to the next photo in Lightroom; `Caps Lock` with `P` does that here |
 | `Shift+J` | show or hide the file names in the grid (honeycomb only; `J` is the vi keys' down) | differs: `J` cycles the grid's tile info in Lightroom |
 | `B` | show or hide the flag buttons in the loupe and the series viewer (honeycomb only) | differs: `B` adds to the Quick Collection in Lightroom, which honeycomb does not have |
@@ -758,6 +768,9 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
 - **Series compare and series viewer** act like Lightroom's Survey: `P`, `X`, `U` and `0`–`5`
   decide the *active* photo, and the arrow keys switch it. The keys `1`–`4` no longer choose the
   best photo; `Shift+P` does, as one undo step. The series compare dialog outlines the active photo.
+- **Inside Edit** the culling keys do nothing. `←` and `→` move a focused slider, elsewhere they save
+  and edit the previous or next photo; `Z` switches between fit and 100 %; `Ctrl+Z` and
+  `Ctrl+Shift+Z` undo and redo a change of the open edit (EDIT-004).
 - **Where a key has no function** on a screen (`Z` in the grid) it does nothing; `Shift+P` outside
   a series only gives a short hint, and `Tab` keeps moving focus while a control has it.
 - **Verification.** Each key was checked against Adobe's [Keyboard shortcuts for Lightroom
@@ -956,8 +969,9 @@ used.
 
 - **Show.** Mouse: after 400 ms of hover, at once when moving on from a tooltip shown less than
   300 ms ago. Keyboard: on focus when the focus ring shows (`:focus-visible`). Touch and pen: a
-  long-press of 500 ms; the release hides it and the click that follows is swallowed, so the
-  long-press never triggers the action.
+  long-press of 500 ms; the bubble stays 1.5 s after the lift and the click that follows is
+  swallowed, so the long-press never triggers the action. A decision control and a hold or drag
+  control (*Before*, a slider, a crop handle) has no long-press: `hoverOnly` keeps its own gesture.
 - **Hide.** Leaving the control (the bubble itself can be hovered, WCAG 1.4.13), blur, a click or
   tap, scrolling the control's container, the control leaving the page, the loupe's and the
   series viewer's controls fading out (`data-tips-off`), and *Escape*.
@@ -983,7 +997,9 @@ used.
   - Tile badges show their tooltip on mouse hover only; keyboard focus is on the tile, whose
     `aria-label` carries the same words.
 
-  A disabled control shows its tooltip only where the browser sends hover to it.
+  A control that cannot run is `aria-disabled`, never `disabled`, so it keeps the focus; its
+  tooltip says why, and a tap, click, *Enter* or *Space* on it does nothing (`blockedTip`,
+  APP-002.14).
 - **Accessibility.** While shown, the control has `aria-describedby="honeycomb-tip"`; the bubble
   (`role="tooltip"`) never takes focus. Every icon-only control keeps its `aria-label`. Colours
   come from `--tip-bg` and `--tip-fg`, Nextcloud's main text and background colours swapped. It

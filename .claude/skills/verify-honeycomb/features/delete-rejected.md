@@ -32,14 +32,21 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
 ## Sub-features
 
 - The card line "1 rejected photo · about … in 1 folder" with *Delete rejected…*
-- Scope (*Library and subfolders*, *Include folders shared by you*), review with rescue, summary
-  with the file count
+- Scope (*Only ⟨folder⟩*, *⟨level⟩ and subfolders* and *Whole library*, as far as the entry point
+  offers them; the switches *Include folders shared by you* and *Only folders marked done*), review
+  with rescue, summary with the file count
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
-- Stop, Hide, a partial failure with *Try again*, Restore, the queued and moving tile marks in the
-  grid, a listing that times out, the phone layout and a reload mid-run (the page takes the server
-  run up and the strip ends at its final state): not part of the journey, covered by
+- The cron job goes on with every user's run, each user's files into that user's own trash bin
+  (DELETE-005.56): not part of the journey, covered by `tests/e2e/cron-trash-users.spec.ts`
+- Restore, a listing that times out, the phone layout and a reload mid-run (the page takes the
+  server run up and the strip ends at its final state): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
+- Stop, Hide and a partial failure with *Try again*: not part of the journey, covered by
+  `tests/js/components/JobStrip.test.ts` and `tests/js/components/JobsIndicator.test.ts`
+- The queued and moving tile marks in the grid (DELETE-005.26): not part of the journey, the queued
+  mark covered by `tests/e2e/delete-rejected.spec.ts`, both by
+  `tests/js/components/PhotoTile.failed.test.ts`
 
 - *RAWs to decide* (DELETE-006): the Folders chip *RAWs to decide N* lists the done folders that
   still hold the RAW of a pair neither rejected nor marked *Keep RAW*; each row shows *RAW n · size*
@@ -55,12 +62,21 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   gone, *Restore* brings RAW and chip back; no chip with `protect_originals`)
 
 Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
-library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18).
+library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18). A RAW
+whose JPEG is gone since the folder was read stays (DELETE-001.27): covered by
+`tests/e2e/remove-raws.spec.ts`.
+
+- The review thumbnails of edited photos show the edit and the *Edited* mark (EDIT-007.2): not part
+  of the journey, which edits no photo, covered by `tests/e2e/edit-thumbs-views.spec.ts`
 
 ## How to get to it (user POV)
 
 Reject a photo in the Cull view (it is saved to the database), then open *Folders* in the app
 navigation and press *Delete rejected…* on the library card.
+
+Not this dialog: the *Cull finished* card also has a *Delete rejected…*, only in its RAW section
+while rejected pairs are still present; it opens the reject review of the open folder (FOLDERS-008,
+not part of the journey).
 
 ## Driving it with Playwright (journey `cull-grid`, steps 6-7)
 
@@ -84,7 +100,9 @@ Preconditions: as `browse`; `IMG_0002` is rejected.
 - Rejects saved only in XMP sidecars are not listed; the journey rejects through the app, so the flag
   is in the database.
 - The restore request may carry a picture as `{files, keep}` (a RAW of *Remove RAWs…*); a rejected
-  picture is still a plain list and comes back rejected, so step 4's *Restore* is unchanged.
+  picture is still a plain list and comes back rejected, so step 4's *Restore* is unchanged. A `keep`
+  file the user does not reach, or that is gone, gives the restored RAW no flag, and in a run it
+  leaves the picture in its folder (DELETE-006.15).
 - To see *RAWs to decide* by hand: mark a folder done that holds a picked RAW+JPEG pair; the chip
   then shows on Folders with count 1. Marking done from the *Cull finished* card asks about the RAWs
   first (FOLDERS-008.26): choose *Decide later*, since the primary button stays disabled until a

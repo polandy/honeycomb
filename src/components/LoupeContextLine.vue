@@ -12,6 +12,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** Where the shown photo comes from, inside the loupe's title row after the name (LOUPE-001.41). */
 const props = withDefaults(defineProps<{
@@ -46,6 +47,8 @@ const MORE_MARK = '…'
 const SEPARATOR_MARK = '›'
 const stateText = computed(() => (props.state === 'done' ? t('honeycomb', '✓ Done') : t('honeycomb', 'Open')))
 
+/** What a failed fit is logged as. */
+const FIT_TASK = 'fit the path into the title row'
 let fitting = 0
 /** Starts from the whole path and lets the earliest levels leave until the rest fits the row; a newer call ends an older one. */
 async function fit() {
@@ -66,20 +69,36 @@ async function fit() {
 	}
 }
 
+/** The words of the name and the chips beside the path; the row's own "·" and the path itself do not count. */
+const besideText = () => [...nav.value?.parentElement?.children ?? []].filter((part) => !part.matches('.loupe-context, [aria-hidden]')).map((part) => part.textContent).join('\n')
+let fittedBeside = ''
+/** The name and the chips take their room from the path without a change of the box's width. */
+const beside = new MutationObserver(() => {
+	const text = besideText()
+	if (text !== fittedBeside) {
+		fittedBeside = text
+		fireAndLog(fit(), FIT_TASK)
+	}
+})
 let stopObserving: (() => void) | null = null
 let observedWidth: number | null = null
 onMounted(() => {
 	const box = nav.value?.parentElement
 	if (box) {
+		fittedBeside = besideText()
+		beside.observe(box, { childList: true, subtree: true, characterData: true })
 		stopObserving = props.observeSize(box, (width) => {
 			if (width !== observedWidth) {
 				observedWidth = width
-				fireAndLog(fit(), 'fit the path into the title row')
+				fireAndLog(fit(), FIT_TASK)
 			}
 		})
 	}
 })
-onBeforeUnmount(() => stopObserving?.())
+onBeforeUnmount(() => {
+	stopObserving?.()
+	beside.disconnect()
+})
 
 // The loupe hands a new list on unrelated updates; only a different path closes the sheet and refits.
 watch(() => props.segments, (now, before) => {
@@ -89,7 +108,7 @@ watch(() => props.segments, (now, before) => {
 	if (props.sheetOpen) {
 		emit('update:sheetOpen', false)
 	}
-	fireAndLog(fit(), 'fit the path into the title row')
+	fireAndLog(fit(), FIT_TASK)
 })
 
 /** Leads to the segment's level and closes the sheet. */
@@ -118,6 +137,7 @@ function open(segment: ContextSegment) {
 				class="loupe-context__more"
 				:aria-label="t('honeycomb', 'Show the whole path')"
 				:aria-expanded="props.sheetOpen"
+				v-bind="tip(t('honeycomb', 'Show the whole path'))"
 				@click="emit('update:sheetOpen', !props.sheetOpen)">
 				{{ MORE_MARK }}
 			</button>
@@ -128,7 +148,7 @@ function open(segment: ContextSegment) {
 					:type="segment.to === null ? undefined : 'button'"
 					class="loupe-context__segment"
 					:class="{ 'loupe-context__segment--last': index === props.segments.length - 1 }"
-					:title="segment.label"
+					v-bind="tip(segment.label)"
 					translate="no"
 					@click="open(segment)">
 					<template v-if="index === props.segments.length - 1">
@@ -149,6 +169,7 @@ function open(segment: ContextSegment) {
 						type="button"
 						class="loupe-context__level"
 						translate="no"
+						v-bind="tip(segment.label)"
 						@click="open(segment)">
 						{{ segment.label }}
 					</button>

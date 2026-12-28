@@ -9,7 +9,8 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 /** The search outward from each selection folder: level 1 is its parent's subtree, each level one folder higher, up to the user root (ADR 0113). */
 final class SearchLevels {
-	private const string ROOT = '/';
+	/** The user root, the folder the last level searches. */
+	public const string ROOT = '/';
 
 	/** The folder whose subtree the level searches for a selection folder; null above the user root. */
 	public static function ancestor(string $folderPath, int $level): ?string {
@@ -57,6 +58,38 @@ final class SearchLevels {
 		}
 		ksort($found);
 		return array_values($found);
+	}
+
+	/**
+	 * Whether the path lies below one of the folders.
+	 * @param list<string> $folders
+	 */
+	public static function isBelow(string $path, array $folders): bool {
+		$wanted = array_fill_keys($folders, true);
+		while ($path !== self::ROOT && $path !== '') {
+			$path = self::parent($path);
+			if (isset($wanted[$path])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The deepest folder that holds all of the folders, with a slash at its end.
+	 * @param non-empty-list<string> $folders
+	 */
+	public static function common(array $folders): string {
+		$names = self::names($folders[0]);
+		foreach ($folders as $folder) {
+			$other = self::names($folder);
+			$same = 0;
+			while (isset($names[$same], $other[$same]) && $names[$same] === $other[$same]) {
+				$same++;
+			}
+			$names = array_slice($names, 0, $same);
+		}
+		return $names === [] ? self::ROOT : self::ROOT . implode(self::ROOT, $names) . self::ROOT;
 	}
 
 	/**

@@ -21,6 +21,13 @@
 	position: relative;
 }
 
+/* Room past the last row, so a phone's job strip covers none of the end row (BROWSE-003.28). */
+.photo-grid__scroller::after {
+	content: '';
+	display: block;
+	height: var(--honeycomb-strip-room, 0px);
+}
+
 .photo-grid__start {
 	position: absolute;
 	top: 0;

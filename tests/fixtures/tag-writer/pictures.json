@@ -1,0 +1,19 @@
+{
+  "a JPEG without a sidecar": { "photos": ["IMG_1.jpg"], "added": ["Selektion/trip-a-2010"], "removed": [] },
+  "a RAW without a sidecar": { "photos": ["IMG_2.dng"], "added": ["Selektion/trip-a-2010"], "removed": [] },
+  "a TIFF the pairing does not know, beside a JPEG of its base name": { "photos": ["IMG_3.tiff", "IMG_3.jpg"], "added": ["Selektion/trip-a-2010"], "removed": [] },
+  "a pair without a sidecar": { "photos": ["IMG_4.NEF", "IMG_4.JPG"], "added": ["Derivative", "Selektion/trip-a-2010"], "removed": [] },
+  "a pair whose RAW has a sidecar with a decision": { "photos": ["IMG_5.NEF", "IMG_5.jpg"], "sidecars": { "IMG_5.NEF.xmp": { "fixture": "digikam.xmp", "mtime": 5 } }, "added": ["Selektion/2010"], "removed": [] },
+  "a pair whose newer sidecar decides for the missing one": { "photos": ["IMG_6.NEF", "IMG_6.jpg"], "sidecars": { "IMG_6.xmp": { "fixture": "lightroom.xmp", "mtime": 9 } }, "added": ["Selektion/2010"], "removed": [] },
+  "a pair with two sidecars of different tags": { "photos": ["IMG_7.NEF", "IMG_7.jpg"], "sidecars": { "IMG_7.NEF.xmp": { "fixture": "digikam.xmp", "mtime": 5 }, "IMG_7.jpg.xmp": { "fixture": "lightroom.xmp", "mtime": 5 } }, "added": ["Selektion/2010"], "removed": [] },
+  "a JPEG with embedded XMP": { "photos": ["IMG_8.jpg"], "embedded": "corpus/lightroom-classic.xmp", "added": ["Selektion/2010"], "removed": [] },
+  "a pair with a RAW sidecar and embedded XMP": { "photos": ["IMG_9.NEF", "IMG_9.jpg"], "sidecars": { "IMG_9.NEF.xmp": { "fixture": "darktable.xmp", "mtime": 9 } }, "embedded": "lightroom.xmp", "added": ["Selektion/2010"], "removed": [] },
+  "a JPEG whose embedded XMP is refused": { "photos": ["IMG_10.jpg"], "embedded": "refused/doctype.xmp", "added": ["Selektion/2010"], "removed": [] },
+  "every embedded tag removed": { "photos": ["IMG_11.jpg"], "embedded": "forms/elements.xmp", "added": [], "removed": ["Beach", "Sea", "Lisbon"] },
+  "a removal without a sidecar": { "photos": ["IMG_12.jpg"], "added": [], "removed": ["Selektion/2010"] },
+  "a darktable duplicate stays as it is": { "photos": ["IMG_13.NEF"], "sidecars": { "IMG_13.NEF.xmp": { "fixture": "darktable.xmp", "mtime": 5 }, "IMG_13_01.NEF.xmp": { "fixture": "darktable.xmp", "mtime": 9 } }, "added": ["Selektion/2010"], "removed": [] },
+  "a folder that shares its sidecars": { "photos": ["IMG_14.NEF", "IMG_14.jpg", "IMG_15.NEF"], "sidecars": { "IMG_15.xmp": { "fixture": "lightroom.xmp", "mtime": 5 } }, "added": ["Selektion/2010"], "removed": [] },
+  "two RAWs of one base name": { "photos": ["IMG_16.NEF", "IMG_16.dng"], "sidecars": { "IMG_16.xmp": { "fixture": "lightroom.xmp", "mtime": 5 } }, "added": ["Selektion/2010"], "removed": [] },
+  "names that differ only in case": { "photos": ["IMG_17.JPG", "img_17.jpg"], "sidecars": { "IMG_17.JPG.xmp": { "fixture": "digikam.xmp", "mtime": 5 } }, "added": ["Selektion/2010"], "removed": [] },
+  "names in capitals and beyond ASCII": { "photos": ["ÄRGER.NEF"], "sidecars": { "ärger.nef.XMP": { "fixture": "digikam.xmp", "mtime": 5 } }, "added": ["Selektion/Zürich 𝟚", "Selektion/ｚ"], "removed": [] }
+}

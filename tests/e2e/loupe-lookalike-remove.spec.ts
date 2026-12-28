@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -29,12 +29,10 @@ const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
 /** The file id of each uploaded photo by its path. */
 let ids: Record<string, number> = {}
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `remove-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -54,10 +52,9 @@ test.beforeEach(async ({ page }) => {
 	await scanAndHash(page, 'Scan library')
 })
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
 	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-	await drainRequests()
-	occ(['user:delete', user.username])
+	await deleteUser(user.username, page)
 })
 
 /** Culls `folder`, opens the loupe on IMG_0001 past its guide, shown on the first opening only, and the group by `S` once the chip found the copy. */
@@ -105,6 +102,8 @@ for (const device of DEVICES) {
 			const { group } = await openGroup(page, TRIP)
 			const remove = group.locator('[data-lookalike-remove]')
 			await expect(remove).toHaveText('Move 1 copy to trash…')
+			// The press itself scrolls the button into view, so its place is measured from there.
+			await remove.scrollIntoViewIfNeeded()
 			const before = await remove.boundingBox()
 
 			await remove.click()
@@ -165,7 +164,7 @@ test('lists a file the server left where it was, with its reason, and offers Try
 })
 
 // spec: LOUPE-005.22
-test('refuses a copy whose folder became a selection folder with 400 locked, and shows the admin\'s note while originals are protected', async ({ page }) => {
+test('refuses a copy whose folder became a selection folder with 400 locked', async ({ page }) => {
 	const { group } = await openGroup(page, TRIP)
 	const kind = await page.request.put(`${API}/duplicates/folder-kinds`, { data: { path: BACKUP, kind: 'selection' }, headers: await apiHeaders(page) })
 	expect(kind.status(), await kind.text()).toBe(200)
@@ -177,13 +176,14 @@ test('refuses a copy whose folder became a selection folder with 400 locked, and
 	expect((await refused).status()).toBe(400)
 	await expect(group.locator('[data-duplicates-cleanup]')).toContainText('A copy lies in a selection folder now, so nothing was moved.')
 	expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
+})
 
-	const reset = await page.request.put(`${API}/duplicates/folder-kinds`, { data: { path: BACKUP, kind: null }, headers: await apiHeaders(page) })
-	expect(reset.status(), await reset.text()).toBe(200)
+// spec: LOUPE-005.22
+test('shows the admin\'s note instead of the removal while originals are protected', async ({ page }) => {
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
-	const again = await openGroup(page, TRIP, false)
-	await expect(again.group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
-	await expect(again.group.locator('[data-lookalike-remove]')).toHaveCount(0)
+	const { group } = await openGroup(page, TRIP)
+	await expect(group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
+	await expect(group.locator('[data-lookalike-remove]')).toHaveCount(0)
 })
 
 // spec: LOUPE-005.24, LOUPE-005.23

@@ -15,10 +15,11 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import { vEntry } from '../edit/aria-disabled.ts'
 import { captureTime } from '../logic/picture-order.ts'
 import { formatNumber, formatTime, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useReportedMenu } from '../shared/reported-menu.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The shown series. */
@@ -68,8 +69,8 @@ const merges = computed(() => [
 		<NcActionButton
 			v-for="entry in merges"
 			:key="entry.direction"
+			v-entry="{ tip: blockedTip(entry.name, entry.other === null ? entry.description : null) }"
 			closeAfterClick
-			:disabled="entry.other === null"
 			:description="entry.description"
 			@click="emit('merge', entry.direction)">
 			<template #icon>
@@ -82,13 +83,18 @@ const merges = computed(() => [
 			closeAfterClick
 			:modelValue="done"
 			:description="t('honeycomb', 'Its unflagged photos count as decided')"
+			v-bind="tip(t('honeycomb', 'Series done'))"
 			@click="emit('markDone', !done)">
 			<template #icon>
 				<ActionIcon name="check" />
 			</template>
 			{{ t('honeycomb', 'Series done') }}
 		</NcActionButton>
-		<NcActionButton closeAfterClick :description="t('honeycomb', 'Its photos are never grouped again automatically')" @click="emit('dissolve')">
+		<NcActionButton
+			closeAfterClick
+			:description="t('honeycomb', 'Its photos are never grouped again automatically')"
+			v-bind="tip(t('honeycomb', 'Dissolve this series'))"
+			@click="emit('dissolve')">
 			<template #icon>
 				<ActionIcon name="minus" />
 			</template>

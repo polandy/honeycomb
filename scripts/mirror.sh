@@ -36,11 +36,14 @@ default_steps() {
   cat <<STEPS
 full|gate-tests|scripts/gate-tests.sh
 both|source-sizes|scripts/source-sizes.sh
+both|thumbnails|scripts/thumbnails.sh
 both|pins|scripts/pins.sh
+both|playwright-image|scripts/check-playwright-image.sh
 both|docker-user|scripts/docker-user.sh
 both|image-mirrors|scripts/image-mirrors.sh
 both|e2e-shards|scripts/e2e-shards.sh check
 both|e2e-waits|scripts/e2e-waits.sh
+both|e2e-user-delete|scripts/e2e-user-delete.sh
 both|words|scripts/words.sh
 both|specs|scripts/specs.sh
 both|union-lists|scripts/unique-lines.sh
@@ -49,6 +52,7 @@ both|assertion-baseline|scripts/assertion-baseline.sh
 both|nextcloud-versions|scripts/nextcloud-versions.sh
 both|release-version|scripts/release-version.sh
 both|release-fixture|scripts/release-fixture.sh
+both|whatsnew|scripts/whatsnew-check.sh --base $BASE
 both|release-fixture-pr|scripts/release-fixture-pr.sh
 both|audit|scripts/audit.sh
 both|pull-request-message|scripts/check-pr-message.sh

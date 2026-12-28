@@ -33,6 +33,14 @@ describe('ConfirmDialog', () => {
 		expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Cull 2 folders'])
 	})
 
+	// spec: SELFOLDERS-006.15
+	it('reserves the room of the widest label, and none without one', () => {
+		const reserved = (props = {}) => mountDialog(props).find('.confirm-dialog__label').attributes('data-widest')
+
+		expect(reserved({ confirmWidest: 'Cull 12 folders' })).toBe('Cull 12 folders')
+		expect(reserved()).toBeUndefined()
+	})
+
 	it('orders the footer Back, Cancel, then the confirm button', () => {
 		const wrapper = mountDialog({ back: true, cancel: true })
 
@@ -84,8 +92,10 @@ describe('ConfirmDialog', () => {
 		wrapper.unmount()
 	})
 
-	it('disables the confirm button on request', () => {
-		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBe('')
+	it('blocks the confirm button with the reason it is given', () => {
+		const confirm = mountDialog({ confirmBlocked: 'Pick a folder first' }).find('button')
+
+		expect(confirm.attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip-reason': 'Pick a folder first' })
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17

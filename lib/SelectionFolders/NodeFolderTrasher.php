@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCP\App\IAppManager;
 use OCP\Files\Folder;
@@ -27,7 +29,9 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 	public function __construct(
 		private UserPhotos $photos,
 		private IAppManager $apps,
+		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
+		private FolderContents $contents,
 	) {
 	}
 
@@ -35,7 +39,7 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 	public function isEmpty(IUser $user, int $folderId): ?bool {
 		try {
 			$folder = $this->folder($user, $folderId);
-			return $folder === null ? null : $folder->getDirectoryListing() === [];
+			return $folder === null ? null : $this->contents->isEmpty($folder);
 		} catch (\Throwable $failure) {
 			$this->logger->warning('A selection folder could not be read.', ['folderId' => $folderId, 'exception' => $failure]);
 			return null;
@@ -53,7 +57,7 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 			if (!$this->apps->isEnabledForUser(self::TRASH_BIN_APP, $user) || !$folder->getStorage()->instanceOfStorage(self::TRASH_BIN_STORAGE)) {
 				return TrashResult::NoTrashBin;
 			}
-			$folder->delete();
+			$this->spacing->trash($user->getUID(), $folder, $folder->delete(...));
 			return TrashResult::Trashed;
 		} catch (NotPermittedException) {
 			return TrashResult::NotPermitted;

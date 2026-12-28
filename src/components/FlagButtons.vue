@@ -6,32 +6,35 @@
 import type { Flag } from '../logic/decision.ts'
 
 import AppIcon from './AppIcon.vue'
-import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
+import { FLAG_ICONS, FLAG_KEYS, flagLabel } from '../cull/flag-icons.ts'
+import { FLAG } from '../logic/decision.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The flag, or undefined where a selection's flags differ. */
 	flag: Flag | undefined
-	disabled?: boolean
+	/** Why the buttons cannot run; null when they can (APP-002.14). */
+	blocked?: string | null
 	/** Large buttons carry their label: a row of their own in portrait, the side edges and the bottom centre in landscape. */
 	size?: 'small' | 'large'
 	/** Whom the buttons decide, named in their labels: "Pick A" (SERIES-010.4). */
 	subject?: string | undefined
-}>(), { disabled: false, size: 'small', subject: undefined })
+}>(), { blocked: null, size: 'small', subject: undefined })
 
 const emit = defineEmits<{ flag: [flag: Flag] }>()
+
+defineSlots<{
+	/** One more button after *Unflag*, such as the loupe's *Edit* (EDIT-004.1). */
+	afterUnflag?: () => unknown
+}>()
 
 /** A button's accessible name, with the subject where there is one. */
 const labelOf = (flag: Flag) => props.subject === undefined ? flagLabel(flag) : t('honeycomb', '{action} {subject}', { action: flagLabel(flag), subject: props.subject })
 
 // One order everywhere, so a hand learns it once (GRID-003.15).
-const FLAGS: readonly { flag: Flag, key: string }[] = [
-	{ flag: 'picked', key: 'pick' },
-	{ flag: 'unflagged', key: 'unflag' },
-	{ flag: 'rejected', key: 'reject' },
-]
+const FLAGS: readonly Flag[] = [FLAG.PICKED, FLAG.UNFLAGGED, FLAG.REJECTED]
 </script>
 
 <template>
@@ -40,20 +43,22 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		:class="{ 'flag-buttons--large': props.size === 'large' }"
 		role="group"
 		:aria-label="t('honeycomb', 'Flag')">
-		<button
-			v-for="button in FLAGS"
-			:key="button.flag"
-			type="button"
-			class="flag-buttons__button"
-			:class="`flag-buttons__button--${button.flag}`"
-			:disabled="props.disabled"
-			:aria-pressed="props.flag === button.flag"
-			:aria-label="labelOf(button.flag)"
-			v-bind="tip(labelOf(button.flag), keyCap(button.key), true)"
-			@click="emit('flag', button.flag)">
-			<AppIcon :name="FLAG_ICONS[button.flag]" />
-			<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
-		</button>
+		<template v-for="each in FLAGS" :key="each">
+			<button
+				type="button"
+				class="flag-buttons__button"
+				:class="`flag-buttons__button--${each}`"
+				:aria-pressed="props.flag === each"
+				:aria-label="labelOf(each)"
+				v-bind="blockedTip(labelOf(each), props.blocked, keyCap(FLAG_KEYS[each]), true)"
+				@click="emit('flag', each)">
+				<AppIcon :name="FLAG_ICONS[each]" />
+				<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(each) }}</span>
+			</button>
+			<div v-if="each === FLAG.UNFLAGGED && $slots.afterUnflag" class="flag-buttons__extra">
+				<slot name="afterUnflag" />
+			</div>
+		</template>
 	</div>
 </template>
 
@@ -122,11 +127,6 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	color: #fff;
 }
 
-.flag-buttons__button:disabled {
-	cursor: default;
-	opacity: .5;
-}
-
 @media (pointer: coarse) {
 	.flag-buttons__button {
 		min-width: 44px;
@@ -136,6 +136,13 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 
 .flag-buttons--large {
 	gap: calc(2.5 * var(--default-grid-baseline));
+}
+
+.flag-buttons--large .flag-buttons__extra {
+	flex: 1;
+	min-height: 56px;
+	/* The margin Nextcloud gives the buttons beside it. */
+	margin: 3px;
 }
 
 .flag-buttons--large .flag-buttons__button {
@@ -151,7 +158,7 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		position: absolute;
 		inset: 0 var(--photo-loupe-panel, 0px) 0 0;
 		display: grid;
-		grid-template-columns: var(--flag-buttons-rail) 1fr var(--flag-buttons-rail);
+		grid-template-columns: var(--flag-buttons-rail) 1fr auto 1fr var(--flag-buttons-rail);
 		grid-template-rows: 1fr auto 1fr;
 		gap: 0;
 		pointer-events: none;
@@ -172,17 +179,29 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	}
 
 	.flag-buttons--large .flag-buttons__button--rejected {
-		grid-area: 2 / 3;
+		grid-area: 2 / 5;
+	}
+
+	.flag-buttons--large .flag-buttons__button--unflagged,
+	.flag-buttons--large .flag-buttons__extra {
+		grid-row: 3;
+		align-self: end;
+		width: auto;
+		height: 56px;
+		min-height: 0;
+		margin: 0 6px calc(var(--photo-loupe-row, 56px) + var(--photo-loupe-filmstrip, 0px) + 2 * var(--default-grid-baseline));
+		pointer-events: auto;
+	}
+
+	/* Beside Unflag, which stays in the middle whether or not the photo has it. */
+	.flag-buttons--large .flag-buttons__extra {
+		grid-column: 4;
+		justify-self: start;
 	}
 
 	.flag-buttons--large .flag-buttons__button--unflagged {
-		grid-area: 3 / 2;
+		grid-column: 3;
 		flex-direction: row;
-		align-self: end;
-		justify-self: center;
-		width: auto;
-		height: 56px;
-		margin-bottom: calc(var(--photo-loupe-row, 56px) + var(--photo-loupe-filmstrip, 0px) + 2 * var(--default-grid-baseline));
 		padding: 0 calc(4 * var(--default-grid-baseline));
 	}
 }
@@ -193,7 +212,8 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		font-size: 13px;
 	}
 
-	.flag-buttons--large .flag-buttons__button--unflagged {
+	.flag-buttons--large .flag-buttons__button--unflagged,
+	.flag-buttons--large .flag-buttons__extra {
 		height: 44px;
 	}
 }

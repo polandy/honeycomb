@@ -9,6 +9,7 @@ import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
 import { formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { forecastNote, forecastText } from '../statistics/library-words.ts'
 
 const props = defineProps<{
@@ -100,7 +101,7 @@ const foldersUrl = generateUrl('/apps/honeycomb/')
 			<p v-if="props.card !== null && props.card.doneRawBytes > 0" class="statistics-library__raws">
 				{{ t('honeycomb', 'Up to {size} of RAW files lie in folders marked done.', { size: formatFileSize(props.card.doneRawBytes) }, undefined, PLAIN_TEXT) }}
 			</p>
-			<NcButton :href="foldersUrl">
+			<NcButton :href="foldersUrl" v-bind="tip(t('honeycomb', 'Open Folders'), undefined, true)">
 				{{ t('honeycomb', 'Open Folders') }}
 			</NcButton>
 		</div>

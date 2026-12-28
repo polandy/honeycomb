@@ -18,9 +18,33 @@ export function qualitySaved(page: Page): Promise<unknown> {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/quality-values') && response.request().method() === 'PUT' && response.ok())
 }
 
+/** Resolves once the server stored a sidecar's row of the XMP cache; the rows of embedded XMP come in requests of their own, in any order (XMP-006.16). */
+export function sidecarCached(page: Page): Promise<unknown> {
+	return page.waitForResponse((response) => {
+		const request = response.request()
+		return response.url().endsWith('/api/v1/xmp-cache') && request.method() === 'PUT' && response.ok()
+			&& (request.postDataJSON() as { entries: { kind: string }[] }).entries.some(({ kind }) => kind === 'sidecar')
+	})
+}
+
 /** Waits until the grid's stored series have been read: the grid is busy from the render that shows the cells (SERIES-005.30). */
 export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')
+}
+
+/** Waits until the series compare's photo sizes are those of its grid's current size (SERIES-001.27). */
+export async function compareMeasured(compare: Locator): Promise<void> {
+	const grid = compare.locator('ul.series-compare')
+	// Before the first measurement the cards have their fallback size, which may still move the grid's.
+	await expect(grid).toHaveAttribute('data-measured', /x/)
+	const size = await grid.evaluate((element) => new Promise<string>((resolve) => {
+		const observer = new ResizeObserver(([entry]) => {
+			observer.disconnect()
+			resolve(`${entry!.contentRect.width}x${entry!.contentRect.height}`)
+		})
+		observer.observe(element)
+	}))
+	await expect(grid).toHaveAttribute('data-measured', size)
 }
 
 /** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
@@ -28,9 +52,14 @@ export async function writesSettled(page: Page): Promise<void> {
 	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
 }
 
+/** Waits until a modal's focus trap has taken the focus, which it does after the fade-in and which scrolls the modal to its top. */
+export async function focusTaken(dialog: Locator): Promise<void> {
+	await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+}
+
 /** Closes a modal by Escape once its focus trap has taken the focus: the modal closes on Escape only from then on, after its fade-in. */
 export async function closeByEscape(page: Page, dialog: Locator): Promise<void> {
-	await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+	await focusTaken(dialog)
 	await page.keyboard.press('Escape')
 	await expect(dialog).toBeHidden()
 }
@@ -74,6 +103,12 @@ export async function dismissXmpSetup(page: Page): Promise<void> {
 	expect(stored.status(), await stored.text()).toBe(200)
 }
 
+/** Stores a seen version above every release, so the admin's first visit of a run writes none of its own and no notice covers a test (APP-007.6). */
+export async function dismissWhatsNew(page: Page): Promise<void> {
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { data: { viewState: { whats_new_seen: '999.0.0' } }, headers: await apiHeaders(page) })
+	expect(stored.status(), await stored.text()).toBe(200)
+}
+
 /** Opens the app and culls `folder` from the folder picker (with its subfolders on or off when given), a nested one (levels joined by "/") by opening each level above it; the navigation is left as the app started it. */
 export async function cullFolder(page: Page, folder: string, subfolders?: boolean): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
@@ -105,9 +140,19 @@ export async function resetViewState(page: Page, seriesHintSeen = true): Promise
 	expect(reset.status(), await reset.text()).toBe(200)
 }
 
-/** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten. */
+/** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten; the seen version a first visit stores by itself does not count (APP-007.4). */
 export function viewStateSaved(page: Page) {
-	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.ok())
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('whats_new_seen') !== true && response.ok())
+}
+
+/** Resolves once the server has answered a delete, however long it took to move the files. */
+export function trashAnswered(page: Page) {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/trash') && response.request().method() === 'POST' && response.ok())
+}
+
+/** Resolves once the app has stored a resume position, which the next visit of the folder offers. */
+export function positionSaved(page: Page) {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/positions') && response.request().method() === 'PUT' && response.ok())
 }
 
 /** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide unless `keepGuide`. */

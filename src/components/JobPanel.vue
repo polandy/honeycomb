@@ -3,7 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { DeleteJob, DeleteJobAction, FolderRow } from '../trash/delete-job.ts'
+import type { StripJob } from '../shared/jobs.ts'
+import type { DeleteJobAction, FolderRow } from '../trash/delete-job.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -12,9 +13,10 @@ import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
-	job: DeleteJob
+	job: StripJob
 	/** A bottom sheet over a scrim, modal, on a phone. */
 	phone: boolean
 }>()
@@ -81,6 +83,7 @@ function primary(index: number) {
 				class="job-panel__collapse"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'Collapse')"
+				v-bind="tip(t('honeycomb', 'Collapse'))"
 				@click="props.job.collapse()">
 				<template #icon>
 					<AppIcon name="down" />
@@ -147,10 +150,15 @@ function primary(index: number) {
 				<BusyButton
 					v-if="action === 'retry'"
 					:busyLabel="t('honeycomb', 'Listing the failed photos…')"
-					:action="props.job.retry">
+					:action="props.job.retry"
+					v-bind="tip(t('honeycomb', 'Try again'))">
 					{{ t('honeycomb', 'Try again') }}
 				</BusyButton>
-				<NcButton v-else :variant="primary(index) ? 'primary' : 'secondary'" @click="act(action)">
+				<NcButton
+					v-else
+					:variant="primary(index) ? 'primary' : 'secondary'"
+					v-bind="tip(actionLabel(action))"
+					@click="act(action)">
 					{{ actionLabel(action) }}
 				</NcButton>
 			</template>

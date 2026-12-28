@@ -22,7 +22,9 @@ import StarRating from './StarRating.vue'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { barActions, COARSE_POINTER, planActionBar, targetFor } from '../logic/action-overflow.ts'
 import { clearBottomInset, setBottomInset } from '../shared/bottom-inset.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** What the selected pictures share. */
@@ -43,11 +45,19 @@ const props = defineProps<{
 	originalsProtected?: boolean
 	/** How many selected pictures would lose their RAW to *Remove RAWs…* (DELETE-003.16). */
 	rawRemovable?: number
+	/** Whether *Paste settings* stands in More, as the source offers Edit (EDIT-006.12). */
+	pasteOffered?: boolean
+	/** Why *Paste settings* cannot run; null when it can. */
+	pasteBlocked?: string | null
+	/** Whether *Export* stands in More, as the source offers Edit (EDIT-008.16). */
+	exportOffered?: boolean
+	/** Why *Export* cannot run; null when it can. */
+	exportBlocked?: string | null
 	/** Whether a download is being prepared (DOWNLOAD-001.15). */
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], copy: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], copy: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [], pasteSettings: [], export: [] }>()
 
 const bar = ref<HTMLElement | null>(null)
 const available = ref(0)
@@ -78,11 +88,11 @@ onBeforeUnmount(() => {
 	clearBottomInset()
 })
 
-const off = computed(() => props.selected === 0 || props.readOnly)
-const moveOff = computed(() => props.selected === 0 || (props.moveBlocked ?? null) !== null)
-const copyOff = computed(() => props.selected === 0 || (props.copyBlocked ?? null) !== null)
-const deleteOff = computed(() => props.selected === 0 || (props.deleteBlocked ?? null) !== null)
-const present = computed(() => barActions(props.originalsProtected === true))
+/** Why nothing runs without a selection; null with one. */
+const none = computed(() => (props.selected === 0 ? t('honeycomb', 'Select photos first') : null))
+const off = computed(() => (props.readOnly ? t('honeycomb', 'Read only') : none.value))
+const rawsBlocked = computed(() => none.value ?? props.deleteBlocked ?? ((props.rawRemovable ?? 0) === 0 ? t('honeycomb', 'No selected photo has a RAW to remove') : null))
+const present = computed(() => barActions(props.originalsProtected === true, props.pasteOffered === true, props.exportOffered === true))
 const plan = computed(() => planActionBar({ available: available.value, present: present.value, target: target.value }))
 const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 </script>
@@ -94,30 +104,30 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		:class="{ 'selection-bar--labels': plan.labels }">
 		<FlagButtons
 			:flag="props.common.flag"
-			:disabled="off"
+			:blocked="off"
 			@flag="emit('decide', { kind: 'flag', flag: $event })" />
 		<RatingButton
 			v-if="plan.ratingFolded"
 			:rating="props.common.rating"
-			:disabled="off"
+			:blocked="off"
 			@rate="emit('decide', { kind: 'rating', rating: $event })" />
 		<StarRating
 			v-else
 			:rating="props.common.rating"
-			:disabled="off"
+			:blocked="off"
 			@rate="emit('decide', { kind: 'rating', rating: $event })" />
 		<ColourLabels
 			v-if="shown('label')"
 			:colourLabel="props.common.colourLabel"
-			:disabled="off"
+			:blocked="off"
 			@choose="emit('decide', { kind: 'colourLabel', colourLabel: $event })" />
 		<button
 			v-if="shown('keepRaw')"
 			type="button"
 			class="selection-bar__button"
-			:disabled="off || !props.common.canKeepRaw"
 			:aria-pressed="props.common.keepRaw === true"
 			:aria-label="props.common.canKeepRaw ? t('honeycomb', 'Keep RAW') : t('honeycomb', 'Keep RAW: only for pairs')"
+			v-bind="blockedTip(t('honeycomb', 'Keep RAW'), off ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), keyCap('keep-raw'), true)"
 			@click="emit('decide', { kind: 'keepRaw' })">
 			<AppIcon name="lock" />
 			<span class="selection-bar__text">{{ t('honeycomb', 'Keep RAW') }}</span>
@@ -126,21 +136,20 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			v-if="shown('tags')"
 			type="button"
 			class="selection-bar__button"
-			:disabled="off"
 			:aria-label="t('honeycomb', 'Tags')"
+			v-bind="blockedTip(t('honeycomb', 'Tags'), off, keyCap('tag'))"
 			@click="emit('tag')">
 			<AppIcon name="tag" />
 			<span class="selection-bar__text">{{ t('honeycomb', 'Tags') }}</span>
 		</button>
 		<DownloadButton
 			v-if="shown('download')"
-			:disabled="props.selected === 0"
+			:blocked="none"
 			:busy="props.downloadBusy ?? false"
 			@download="emit('download')" />
 		<NcButton
 			v-if="props.originalsProtected !== true && shown('move')"
-			:disabled="moveOff"
-			:title="props.moveBlocked ?? undefined"
+			v-bind="blockedTip(t('honeycomb', 'Move…'), none ?? props.moveBlocked, keyCap('move'))"
 			@click="emit('move')">
 			<template #icon>
 				<AppIcon name="move" />
@@ -149,8 +158,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		</NcButton>
 		<NcButton
 			v-if="shown('copy')"
-			:disabled="copyOff"
-			:title="props.copyBlocked ?? undefined"
+			v-bind="blockedTip(t('honeycomb', 'Copy…'), none ?? props.copyBlocked, keyCap('copy'))"
 			@click="emit('copy')">
 			<template #icon>
 				<AppIcon name="copy" />
@@ -160,8 +168,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		<NcButton
 			v-if="props.originalsProtected !== true"
 			variant="error"
-			:disabled="deleteOff"
-			:title="props.deleteBlocked ?? undefined"
+			v-bind="blockedTip(t('honeycomb', 'Delete…'), none ?? props.deleteBlocked, keyCap('delete'))"
 			@click="emit('delete')">
 			<template #icon>
 				<AppIcon name="trash" />
@@ -171,8 +178,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		<SeriesMenu v-if="shown('series')" :offer="props.seriesOffer" @edit="emit('series', $event)" />
 		<NcButton
 			v-if="shown('compare')"
-			:disabled="props.selected !== COMPARED"
-			:title="t('honeycomb', 'Compare the 2 selected photos side by side')"
+			v-bind="props.selected === COMPARED ? tip(t('honeycomb', 'Compare the 2 selected photos side by side')) : blockedTip(t('honeycomb', 'Compare'), t('honeycomb', 'Select exactly two photos'))"
 			@click="emit('compare')">
 			<template #icon>
 				<AppIcon name="compare" />
@@ -182,8 +188,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		<NcButton
 			v-if="props.originalsProtected !== true && shown('removeRaws')"
 			variant="secondary"
-			:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
-			:title="props.deleteBlocked ?? undefined"
+			v-bind="blockedTip(t('honeycomb', 'Remove RAWs…'), rawsBlocked)"
 			@click="emit('removeRaws')">
 			<template #icon>
 				<AppIcon name="imageBroken" />
@@ -194,10 +199,12 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			:overflow="plan.overflow"
 			:common="props.common"
 			:selected="props.selected"
-			:decisionsOff="off"
+			:decisionsBlocked="off"
 			:moveBlocked="props.moveBlocked ?? null"
 			:copyBlocked="props.copyBlocked ?? null"
 			:deleteBlocked="props.deleteBlocked ?? null"
+			:pasteBlocked="props.pasteBlocked ?? null"
+			:exportBlocked="props.exportBlocked ?? null"
 			:rawRemovable="props.rawRemovable ?? 0"
 			:downloadBusy="props.downloadBusy ?? false"
 			:seriesOffer="props.seriesOffer"
@@ -208,6 +215,8 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			@move="emit('move')"
 			@copy="emit('copy')"
 			@removeRaws="emit('removeRaws')"
+			@pasteSettings="emit('pasteSettings')"
+			@export="emit('export')"
 			@series="emit('series', $event)"
 			@compare="emit('compare')" />
 		<span v-if="props.readOnly" class="action-bar__note">{{ t('honeycomb', 'Read only') }}</span>
@@ -254,7 +263,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 	cursor: pointer;
 }
 
-.selection-bar__button:hover:not(:disabled, [aria-pressed='true']) {
+.selection-bar__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
 }
 
@@ -262,11 +271,6 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 	border-color: var(--color-primary-element);
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
-}
-
-.selection-bar__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 @media (pointer: coarse) {

@@ -71,7 +71,7 @@
   },
   "src/app/App.vue": {
     "literals/no-magic-string": {
-      "count": 11
+      "count": 10
     }
   },
   "src/app/app-delete-job.ts": {
@@ -102,11 +102,6 @@
   "src/browse/subtree-sections-flow.ts": {
     "literals/no-magic-string": {
       "count": 4
-    }
-  },
-  "src/browse/view-text.ts": {
-    "literals/no-magic-string": {
-      "count": 3
     }
   },
   "src/components/ActionBar.vue": {
@@ -1432,12 +1427,7 @@
   },
   "src/logic/pair-badge.ts": {
     "literals/no-magic-string": {
-      "count": 4
-    }
-  },
-  "src/logic/pairing.ts": {
-    "literals/no-magic-string": {
-      "count": 7
+      "count": 2
     }
   },
   "src/logic/pane-gesture.ts": {
@@ -1526,7 +1516,7 @@
       "count": 3
     },
     "literals/no-magic-string": {
-      "count": 17
+      "count": 13
     }
   },
   "src/logic/shake-risk.ts": {
@@ -1552,7 +1542,7 @@
       "count": 3
     },
     "literals/no-magic-string": {
-      "count": 10
+      "count": 6
     }
   },
   "src/logic/similarity-folders.ts": {
@@ -1713,7 +1703,7 @@
   },
   "src/logic/xmp/patch.ts": {
     "literals/no-magic-string": {
-      "count": 19
+      "count": 16
     }
   },
   "src/logic/xmp/rdf.ts": {
@@ -1731,7 +1721,7 @@
   },
   "src/logic/xmp/source.ts": {
     "literals/no-magic-string": {
-      "count": 5
+      "count": 3
     }
   },
   "src/logic/xmp/tags.ts": {
@@ -1797,7 +1787,7 @@
   },
   "src/move/move-text.ts": {
     "literals/no-magic-string": {
-      "count": 16
+      "count": 15
     }
   },
   "src/move/name-template-text.ts": {
@@ -1830,11 +1820,6 @@
       "count": 1
     }
   },
-  "src/selection-folders/components/MoveRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
-    }
-  },
   "src/selection-folders/components/ScopeScreen.vue": {
     "literals/no-magic-string": {
       "count": 6
@@ -1842,17 +1827,7 @@
   },
   "src/selection-folders/components/SelectionFoldersView.vue": {
     "literals/no-magic-string": {
-      "count": 23
-    }
-  },
-  "src/selection-folders/components/TagRunPanel.vue": {
-    "literals/no-magic-string": {
       "count": 13
-    }
-  },
-  "src/selection-folders/components/TrashRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
     }
   },
   "src/selection-folders/components/TripMoveConfirm.vue": {
@@ -1882,12 +1857,12 @@
   },
   "src/selection-folders/register.ts": {
     "literals/no-magic-string": {
-      "count": 29
+      "count": 24
     }
   },
   "src/selection-folders/scan-run.ts": {
     "literals/no-magic-string": {
-      "count": 27
+      "count": 6
     }
   },
   "src/selection-folders/selection-folders-move-text.ts": {
@@ -1902,12 +1877,7 @@
   },
   "src/selection-folders/tag-plan.ts": {
     "literals/no-magic-string": {
-      "count": 7
-    }
-  },
-  "src/selection-folders/tag-run.ts": {
-    "literals/no-magic-string": {
-      "count": 32
+      "count": 6
     }
   },
   "src/selection-folders/trash-plan.ts": {
@@ -1918,11 +1888,6 @@
   "src/selection-folders/trash-run.ts": {
     "literals/no-magic-string": {
       "count": 15
-    }
-  },
-  "src/selection-folders/trip-move-plan.ts": {
-    "literals/no-magic-string": {
-      "count": 1
     }
   },
   "src/selection-folders/trip-tag.ts": {
@@ -2107,7 +2072,7 @@
   },
   "src/shared/tooltip-flow.ts": {
     "literals/no-magic-string": {
-      "count": 13
+      "count": 7
     }
   },
   "src/shared/unexpected-errors.ts": {
@@ -2125,7 +2090,7 @@
   },
   "src/sidecars/sidecar-sync-run.ts": {
     "literals/no-magic-string": {
-      "count": 6
+      "count": 4
     }
   },
   "src/sidecars/sidecar-text.ts": {

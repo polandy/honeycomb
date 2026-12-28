@@ -2,34 +2,69 @@
 
 For the maintainer. How a release becomes a tarball on GitHub and in the Nextcloud App Store.
 
+## The full run of the release pull request
+
+The release pull request is rebuilt after every merge to `main`. The repository variable
+`FULL_AT_TURN` decides what its `pull_request` run does ([`ci.md`](ci.md)): while it is unset, every
+attempt runs every job group on both Nextcloud versions. With `release` or `true` the first attempt
+is light: changed paths, workflow lint, REUSE lint, markdownlint, Convention gates, `CI gate` and
+`full set`. Both checks are then **red** on purpose ("the full set did not run"): a green `full set`
+always means that every job ran or was not needed. Only the branch
+`release-please--branches--main--components--honeycomb` of this repository, opened by
+`polandy-release[bot]`, runs light; any other branch that starts with `release-please--`, a fork's
+included, runs every job group on both Nextcloud versions.
+
+When a release is wanted, re-run the light run, all jobs, and merge once it is green. The red
+`CI gate` names the command with the run id, and this finds it too:
+
+```sh
+gh run list --workflow ci.yml --event pull_request --limit 1 \
+  --branch release-please--branches--main--components--honeycomb
+gh run rerun <run id>
+```
+
+A second or later attempt runs every job group on both the oldest and the newest Nextcloud, and its
+`CI gate` and `full set` replace the red ones on the pull request. The release pull request
+never waits for the merge turn, with `true` neither. Do not pass `--failed`:
+it keeps the light result of `changed paths`, so both checks stay red. A later merge to `main` moves
+the branch: the new head has only the red light checks, so re-run its run. A problem that only the
+version-bump tree has (changelog, version files, release fixture) shows in this run, not after each
+merge.
+
+GitHub allows a re-run only for 30 days after the first attempt. For an older light run, close and
+reopen the release pull request: that starts a new light run, which you then re-run.
+
+Do not start the full run with `gh workflow run`: a `workflow_dispatch` run's `CI gate` does not
+count for the required check of a pull request. On release pull request #973 such a run was green on
+the head commit and the pull request stayed blocked (2026-12-23).
+
 ## What happens on a release
 
 Merging the release pull request makes release-please tag the release and publish it on GitHub.
 The `package and publish` job of `.github/workflows/release-please.yml` first runs
-`scripts/release-gate.sh`: the released tree must have a successful `CI gate` check run (the
-newest one decides), or the job fails and publishes nothing.
+`scripts/release-gate.sh`: the released tree must have a successful `CI gate` and a successful
+`full set` check run (the newest one of each decides), or the job fails and publishes nothing.
 
-The release commit is the squashed release pull request, so its tree usually equals the tree of
-that pull request's head, whose CI already ran. The script therefore first asks GitHub for the
-merged pull requests of the released commit whose head branch starts with `release-please--`; when
-one's head has exactly the released tree (the same git tree hash) and its newest `CI gate` run is a
-success, the gate passes at once. A different tree, a red, pending or missing gate on that head, no
-such pull request or any API doubt skips this shortcut. CI on a release pull request runs every job
-group and both the oldest and the newest Nextcloud, as on `main`, so its gate covers what the main
-run would.
+The release commit is the squashed release pull request, so its tree usually equals the tree of that
+pull request's head, whose CI already ran. The script therefore first asks GitHub for the merged
+pull requests of the released commit whose head branch starts with `release-please--`; when one's
+head has exactly the released tree (the same git tree hash) and its newest `CI gate` and `full set`
+runs are a success, the gate passes at once. A different tree, a red, pending or missing check on
+that head, no such pull request or any API doubt skips this shortcut.
 
-Without the shortcut, the released commit itself needs the green gate. CI on it is often still
-queued when the job starts, so the script waits for the gate run to appear and finish (every 20 s,
-up to 90 polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change
-this). A red gate fails at once naming the result; a gate that does not finish in time fails with
-"CI gate did not finish": re-run the job once CI is done. A commit that still has no gate run after
-the wait, for example because the release pull request was opened without CI, gets one by running
-the CI workflow on it by hand (*Actions → CI → Run workflow*, or
+Without the shortcut, the released commit itself needs both checks green. CI on it is often still
+queued when the job starts, so the script waits for both to appear and finish (every 20 s, up to 90
+polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change this). A red check
+fails at once naming the result; one that does not finish in time fails with "CI gate did not
+finish": re-run the job once CI is done. A commit that still lacks one of them after the wait gets
+one by running the CI workflow on it by hand (*Actions → CI → Run workflow*, or
 `gh workflow run ci.yml --ref <branch>`) and then re-running the job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs
-   `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE` and `README.md`
-   into `build/artifacts/honeycomb-<version>.tar.gz`, with the single folder `honeycomb/`;
+   `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE`,
+   `README.md` and `licenses/` (the RAW decoder's `NOTICE.md` and the texts of LGPL-2.1-only, MIT,
+   Apache-2.0 and the LLVM exception) into `build/artifacts/honeycomb-<version>.tar.gz`, with the
+   single folder `honeycomb/`;
 2. with the signing secrets, signs the code first (`appinfo/signature.json`, made by
    `occ integrity:sign-app` in a throwaway Nextcloud container, `scripts/sign-app.sh`) and then the
    tarball (`honeycomb-<version>.tar.gz.sig`, the SHA-512 signature the App Store checks);
@@ -71,6 +106,14 @@ honeycomb and the app page would answer 404.
 Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
 
+## The text people read after the update
+
+`whatsnew.md` holds it ([APP-007](specs/app/APP-007-whats-new.md)). A release with Features and no
+section for its version makes the full run of the release pull request red in *Convention gates*.
+Then run `/whatsnew release`: it adds the section through a
+`docs(whatsnew):` pull request to `main`, never onto the release branch, and release-please rebuilds
+the release pull request.
+
 ## The schema fixture of a release
 
 `SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table,
@@ -86,22 +129,65 @@ commit (with the app token, so CI runs on it):
 2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
    table with only the columns that release had. A release without a schema change keeps the file
    and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`. The workflow
-   writes exactly that when the new schema file equals the previous release's.
+   writes exactly that when no rows file is pending and the new schema file equals the previous
+   release's.
 
-When the release changed the schema, the workflow commits the schema file, fails with "write
-tests/fixtures/schema/release-<version>.php by hand" and the pull request stays red until you add
-that file on its branch (the one case a person writes it: migrations and rows cannot be derived).
-A rows file that already exists (landed on `main` before the release) is kept; the workflow then
-writes only the schema file and passes.
-To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
+**Pending rows files.** A pull request with a migration writes its rows before anyone knows the
+version of the next release, so its file may carry another version than the release gets. A rows
+file of a version after the last released one is *pending*, and the script folds every pending file
+into `release-<version>.php` and deletes it:
+
+- The last released version is the newest one with a `honeycomb-<version>.json` on `main`. The script
+  always fetches `main` and lists the tags of the remote (in the workflow with the step's token), as
+  a local `origin/main` may be older than the last release.
+- The arrays of the pending files become steps of one file, each on the `$previous` of the step
+  before it. The steps follow the number of their first migration; a file that builds on another
+  pending file comes after that one. The author's doc comments are not kept.
+- A second run changes nothing. When release-please raises the version of the open release pull
+  request, the fixtures of the version it was to have count as pending and move into the new one.
+- A rows file of this version stays as it is when no other file is pending. The fixtures of a version
+  that is on `main` with both files are never changed: when the manifest names such a version, the
+  script passes and writes nothing. No schema file that is on `main` is deleted.
+- The script folds only on the release pull request's branch (`release-please--*`). On any other
+  branch it writes nothing: it passes when both fixtures of the manifest's version exist, else it
+  fails and says where to run it.
+
+Before it writes anything, the script fails, names the cause and leaves every fixture as it was when
+
+- `main` or the tags of the remote cannot be read, or the manifest's version is not newer than the last
+  release on `main`.
+- a version it would write, fold or delete has a tag `v<version>`: it is released, although its
+  fixtures are not on `main`.
+- a PHP file under `lib/Migration`, in a subfolder too and whatever its name, is in the `migrations`
+  array of no released and no pending rows file (a comment or a row that names it does not count):
+  "<file> is listed in no rows file: write tests/fixtures/schema/release-<version>.php by hand".
+  This is the case a person writes the file: migrations and rows cannot be derived.
+  Exempt by name are only 000206, 000208 and 000209, which were released unlisted, and the helper
+  classes `ExistingTablesException` and `ReinstallBeforeBaseline`; a new helper class goes into
+  `HELPERS` of the script.
+- the fold would lose something: a step, the first included, does not start from
+  `$previous['migrations']` and `$previous['rows']`, replaces the row of a released table or of
+  another pending file instead of extending `$previous['rows']['<table>']`, or lists a migration that
+  another pending file lists with other rows.
+- a pending file is not in the form of the existing ones (`$previous = require …;`, then
+  `return [` to `];` on their own lines, no code on the line of a comment outside the arrays), or
+  pending files build on each other in a circle.
+- the steps, compared as sets with the pending files, do not hold every migration and every line of
+  code of them.
+
+Fix the pending file on `main` then. When the schema changed although no migration is unlisted or
+pending, the script writes the schema file and fails with "Release <version> changes the schema:
+write tests/fixtures/schema/release-<version>.php by hand". To run the script by hand, run
+`scripts/release-fixture-write.sh` on the pull request branch.
 
 A pull request that adds or changes a migration writes that fixture itself, in the same pull
 request: `scripts/release-fixture-pr.sh` (the `Convention gates` job, pull requests only) fails
 with "write tests/fixtures/schema/release-<next>.php by hand" while no release after the manifest's
 version has a `release-<version>.php`, and while a migration of the pull request is missing from
 those files. `<next>` is the manifest's minor version plus one; a second schema pull request in the
-same release adds its migration and rows to the same file (any pending version counts, so a
-`fix` release may use a patch version). The release workflow's check above stays as the backstop.
+same release adds its migration and rows to the same file or to a pending file of its own (any
+pending version counts, whatever version the release gets). The release workflow's check above
+stays as the backstop.
 
 A fixture is never edited afterwards once its release is tagged. Run
 `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with `HONEYCOMB_DB=mariadb` or `postgres` for

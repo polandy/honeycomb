@@ -7,7 +7,7 @@ import type { TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
 import type { TrashPair } from './trash-plan.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { CHUNK_LIMITS, requestChunks } from '../logic/request-chunks.ts'
+import { COUNTED_CHUNK_LIMITS, requestChunks } from '../logic/request-chunks.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { trashJobTitle } from './selection-folders-text.ts'
 
@@ -73,7 +73,7 @@ export function useCopyTrash(deps: TrashRunDeps, onError: (error: unknown) => vo
 		done.value = 0
 		report.value = null
 		const byLead = new Map(pairs.map((pair) => [pair.copy[0]?.fileId, pair]))
-		const chunks = requestChunks(pairs.map((pair) => pair.copy), deps.limits ?? CHUNK_LIMITS).map((chunk) => chunk.map((files) => byLead.get(files[0]?.fileId)!))
+		const chunks = requestChunks(pairs.map((pair) => pair.copy), deps.limits ?? COUNTED_CHUNK_LIMITS).map((chunk) => chunk.map((files) => byLead.get(files[0]?.fileId)!))
 		const kept: TrashKept[] = []
 		let moved = 0
 		let freed = 0

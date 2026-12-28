@@ -267,4 +267,27 @@ describe('SeriesCompare', () => {
 		expect(wrapper.emitted('markDone')).toEqual([[true]])
 		expect(mountCompare(null).find('.series-compare__head').exists()).toBe(false)
 	})
+
+	// spec: SERIES-001.27
+	it('marks the grid with the size its layout is made for, and keeps the mark in step', async () => {
+		let report: (width: number, height: number) => void = () => undefined
+		const wrapper = mountSeriesCompare({}, SERIES, () => 0, false, {
+			observeSize: (_element: Element, onSize: (width: number, height: number) => void) => {
+				report = onSize
+				return () => undefined
+			},
+		})
+		await flushPromises()
+		const grid = wrapper.get('ul.series-compare')
+
+		expect(grid.attributes('data-measured')).toBeUndefined()
+		report(1416, 760)
+		await flushPromises()
+		expect(grid.attributes('data-measured')).toBe('1416x760')
+		const wide = grid.attributes('style')
+		report(357.5, 640)
+		await flushPromises()
+		expect(grid.attributes('data-measured')).toBe('357.5x640')
+		expect(grid.attributes('style')).not.toBe(wide)
+	})
 })

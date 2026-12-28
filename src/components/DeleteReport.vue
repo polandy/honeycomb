@@ -68,7 +68,7 @@ const stats = computed(() => [
 		:title="title"
 		:confirmLabel="props.busy ? runningText(props.progress) : confirmLabel"
 		:progress="props.progress"
-		:confirmDisabled="props.busy || !failed"
+		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : failed ? null : t('honeycomb', 'No file failed')"
 		:cancelLabel="t('honeycomb', 'Close')"
 		cancel
 		wide
@@ -92,7 +92,7 @@ const stats = computed(() => [
 			:folderSet="props.folderSet"
 			:label="t('honeycomb', 'Photos skipped')" />
 		<p v-if="props.skipped.length > 0">
-			{{ t('honeycomb', 'A skipped photo stays in the grid because a sidecar changed or does not say what this delete needs. Reload the folder to see its current state.') }}
+			{{ t('honeycomb', 'A skipped photo stays in the grid for the reason listed with it. Reload the folder to see its current state.') }}
 		</p>
 	</ConfirmDialog>
 </template>

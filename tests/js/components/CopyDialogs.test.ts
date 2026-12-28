@@ -75,7 +75,7 @@ describe('CopyDialogs', () => {
 		expect(wrapper.find('[role="alert"]').text()).toContain('You may not create files')
 		flow.next()
 		await flushPromises()
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 	// spec: MOVE-006.27
 	it('offers the three choices with their counts, and names the photos with nothing to copy', async () => {
@@ -98,7 +98,7 @@ describe('CopyDialogs', () => {
 		flow.next()
 		await flushPromises()
 		expect(wrapper.text()).toContain('The target folder has no room for these files.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 
 		const none = await openDialog({ settings: { moveRecent: ['/Sorted'] } })
 		none.flow.open([SINGLE])
@@ -106,6 +106,27 @@ describe('CopyDialogs', () => {
 		none.flow.what.value = 'raw'
 		await flushPromises()
 		expect(none.wrapper.text()).toContain('No photo has a file of this choice.')
+	})
+	// spec: MOVE-006.37
+	it('says how many photos the share does not let go, and refuses a copy of only those', async () => {
+		const { wrapper, flow } = await openDialog({ settings: { moveRecent: ['/Sorted'] }, probe: { notPermitted: 1 } })
+		flow.next()
+		await flushPromises()
+		expect(wrapper.text()).toContain('1 photo is in a share without download and is not copied.')
+		expect(confirmButton(wrapper).attributes('aria-disabled')).not.toBe('true')
+		expect(wrapper.find('.copy-what__summary').exists()).toBe(true)
+
+		const none = await openDialog({ settings: { moveRecent: ['/Sorted'] }, probe: { notPermitted: 2 } })
+		none.flow.next()
+		await flushPromises()
+		expect(none.wrapper.text()).toContain('2 photos are in a share without download and are not copied.')
+		expect(none.wrapper.find('.copy-what__summary').exists()).toBe(false)
+		expect(confirmButton(none.wrapper).attributes('aria-disabled')).toBe('true')
+
+		const open = await openDialog({ settings: { moveRecent: ['/Sorted'] } })
+		open.flow.next()
+		await flushPromises()
+		expect(open.wrapper.text()).not.toContain('share without download')
 	})
 	// spec: MOVE-006.28
 	it('shows the conflicts with the new names, skip and replace with its warning', async () => {

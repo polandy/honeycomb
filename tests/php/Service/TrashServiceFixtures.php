@@ -35,9 +35,15 @@ use Psr\Log\LoggerInterface;
 
 /** Alice's files and a `TrashService` over them, for the tests of `TrashService`. */
 trait TrashServiceFixtures {
+	use FakeFileIdSearch;
+	use KeepsTrash;
 	use StatsFixture;
 	use ProtectsOriginals;
 
+	/** Whether bob sees alice's files too, for runs of two users. */
+	private bool $bobSharesFiles = false;
+	/** What a test looks at while a file is deleted, given its id. */
+	private ?\Closure $whileDeleting = null;
 	/** @var list<int> file ids in the order they were trashed */
 	private array $trashed = [];
 
@@ -70,8 +76,8 @@ trait TrashServiceFixtures {
 		return $user;
 	}
 
-	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds; `$folder` its parent. */
-	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null, ?Folder $folder = null): File {
+	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds; `$folder` its parent; `$onCheck` runs at its first check, `$onDelete` in the middle of its delete. */
+	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null, ?Folder $folder = null, ?\Closure $onCheck = null, ?\Closure $onDelete = null): File {
 		$storage = $this->createStub(IStorage::class);
 		$cache = $this->createStub(ICache::class);
 		$entry = $this->createStub(ICacheEntry::class);
@@ -96,14 +102,27 @@ trait TrashServiceFixtures {
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn($mime);
 		$file->method('getEtag')->willReturn("etag-$id");
-		$file->method('isDeletable')->willReturn($deletable);
-		$file->method('delete')->willReturnCallback(function () use ($id, $failure, $seconds, &$heldTries): void {
+		$file->method('isDeletable')->willReturnCallback(static function () use ($deletable, &$onCheck): bool {
+			$run = $onCheck;
+			$onCheck = null;
+			if ($run !== null) {
+				$run();
+			}
+			return $deletable;
+		});
+		$file->method('delete')->willReturnCallback(function () use ($id, $failure, $seconds, $onDelete, &$heldTries): void {
 			if ($heldTries-- > 0) {
 				throw new LockedException("file $id");
 			}
 			$this->clock()->now += $seconds;
+			if ($onDelete !== null) {
+				$onDelete();
+			}
 			if ($failure !== null) {
 				throw $failure;
+			}
+			if ($this->whileDeleting !== null) {
+				($this->whileDeleting)($id);
 			}
 			$this->trashed[] = $id;
 			$this->trashedAt[$id] = $this->clock()->now;
@@ -114,9 +133,11 @@ trait TrashServiceFixtures {
 	/** @param array<int, Node> $nodes alice's nodes by file id */
 	private function service(array $nodes, bool $trashBin = true, ?LoggerInterface $logger = null): TrashService {
 		$userFolder = $this->createStub(Folder::class);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
+		$byId = static fn (int $id): ?Node => $nodes[$id] ?? null;
+		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($byId));
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
+		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder], ...($this->bobSharesFiles ? [['bob', $userFolder]] : [])]);
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'files_trashbin' && $trashBin);
 		$userConfig = $this->createStub(IUserConfig::class);
@@ -127,7 +148,7 @@ trait TrashServiceFixtures {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
 		$spacing = new TrashNameSpacing($time, $this->clock(), $this->trashLocks(), new FakeCacheFactory(), new LockWait($this->clock()), $logger ?? $this->createStub(LoggerInterface::class));
-		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit());
+		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit(), $this->trashArrival());
 	}
 
 	/**

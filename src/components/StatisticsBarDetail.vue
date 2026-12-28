@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { barDetail, drillTarget } from '../logic/stats-chart.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { barName, detailLines, drillLabel } from '../statistics/chart-words.ts'
 
 /** `bar` is the held or previewed bar, null for none; `hint` asks to select one, by default a bar. */
@@ -26,7 +27,11 @@ const target = computed(() => (props.bar ? drillTarget(props.bar, props.unit) : 
 		<template v-if="props.bar">
 			<strong class="statistics-bars__detail-name">{{ barName(props.bar, props.unit) }}</strong>
 			<span v-for="line in lines" :key="line">{{ line }}</span>
-			<NcButton v-if="target" class="statistics-bars__drill" @click="emit('drill', target)">
+			<NcButton
+				v-if="target"
+				class="statistics-bars__drill"
+				v-bind="tip(drillLabel(target))"
+				@click="emit('drill', target)">
 				{{ drillLabel(target) }}
 			</NcButton>
 		</template>

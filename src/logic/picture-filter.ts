@@ -21,6 +21,9 @@ export type KeepRawChip = 'marked' | 'not-marked'
 /** The chips of the Hints group (SERIES-009.5). */
 export type HintChip = 'shake-risk'
 
+/** The filter of the photos with an edit and its one chip (EDIT-007.4). */
+export const EDITED = 'edited'
+
 /** Why the filtered view is empty, for its empty state. */
 export type EmptyReason = 'no-pictures' | 'none-left' | 'no-match'
 
@@ -37,6 +40,8 @@ export interface Filters {
 	readonly tags: ReadonlySet<Tag>
 	/** A picture needs to show one of them (SERIES-009.5). */
 	readonly hints: ReadonlySet<HintChip>
+	/** With the chip a picture needs an edit (EDIT-007.4). */
+	readonly edited: ReadonlySet<typeof EDITED>
 }
 
 /** The filter groups a decision alone answers: rating, colour label and flag. */
@@ -53,6 +58,7 @@ export const DEFAULT_FILTERS: Filters = {
 	folders: new Set(),
 	tags: new Set(),
 	hints: new Set(),
+	edited: new Set(),
 }
 
 const NEXT_COMPARISON: Record<RatingComparison, RatingComparison> = { 'at-least': 'at-most', 'at-most': 'exactly', exactly: 'at-least' }
@@ -76,14 +82,18 @@ export function pairingKind(picture: Picture<unknown>): PairingKind {
 	return picture.rendered === null ? 'raw-only' : 'pair'
 }
 
-/** Whether a picture with this decision and these tags passes every active filter group. */
-export function matchesFilters(picture: Picture<SourceEntry>, decision: Decision, tags: readonly Tag[], filters: Filters): boolean {
+type IsEdited = (picture: Picture<SourceEntry>) => boolean
+const NEVER_EDITED: IsEdited = () => false
+
+/** Whether a picture with this decision and these tags passes every active filter group; `isEdited` is asked only for the *Edited* filter. */
+export function matchesFilters(picture: Picture<SourceEntry>, decision: Decision, tags: readonly Tag[], filters: Filters, isEdited = NEVER_EDITED): boolean {
 	return matchesDecision(decision, filters)
 		&& chosen(filters.pairings, pairingKind(picture))
 		&& chosen(filters.keepRaw, decision.keepRaw ? 'marked' : 'not-marked')
 		&& chosen(filters.folders, picture.folder)
 		&& hasEveryTag(tags, filters.tags)
 		&& (filters.hints.size === 0 || (filters.hints.has('shake-risk') && pictureShakeRisk(picture) !== null))
+		&& (filters.edited.size === 0 || isEdited(picture))
 }
 
 /** Whether a decision passes the rating, colour label and flag filters. */
@@ -94,11 +104,11 @@ export function matchesDecision(decision: Decision, filters: DecisionFilters): b
 }
 
 /** The pictures that pass the filters, in their given order, asking each decision once; a `kept` picture passes as if *Rejected* were pressed. */
-export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters, kept: (picture: P, decision: Decision) => boolean = () => false): P[] {
+export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters, kept: (picture: P, decision: Decision) => boolean = () => false, isEdited = NEVER_EDITED): P[] {
 	const withRejected = { ...filters, flags: new Set<Flag>([...filters.flags, 'rejected']) }
 	return pictures.filter((picture) => {
 		const decision = decisionOf(picture)
-		return matchesFilters(picture, decision, tagsOf(picture), kept(picture, decision) ? withRejected : filters)
+		return matchesFilters(picture, decision, tagsOf(picture), kept(picture, decision) ? withRejected : filters, isEdited)
 	})
 }
 
@@ -124,7 +134,7 @@ export function flagCounts<P>(pictures: readonly P[], decisionOf: (picture: P) =
 
 /** How many filter groups have a choice, each chosen tag counting as one; the flag filter has one when it is not the view's default. */
 export function activeFilterCount(filters: Filters, defaultFlags: ReadonlySet<Flag> = DEFAULT_FILTERS.flags): number {
-	const sets = [filters.colourLabels, filters.pairings, filters.keepRaw, filters.folders, filters.hints]
+	const sets = [filters.colourLabels, filters.pairings, filters.keepRaw, filters.folders, filters.hints, filters.edited]
 	return Number(filters.rating !== null) + Number(!isDefaultFlags(filters.flags, defaultFlags)) + sets.filter((chips) => chips.size > 0).length + filters.tags.size
 }
 

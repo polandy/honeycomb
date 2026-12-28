@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\DbTests;
 use OCA\Honeycomb\Db\FolderSummaryMapper;
 use OCA\Honeycomb\Domain\FolderSummary;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
 
@@ -28,7 +29,7 @@ final class FolderSummaryMapperTest extends DbTestCase {
 		$this->summaries = new FolderSummaryMapper($this->db, $this->logger);
 	}
 
-	private const array PREVIEWS = [['fileId' => 1_234_567_890, 'mtime' => 1_700_000_001], ['fileId' => 5, 'mtime' => 1_700_000_002], ['fileId' => 99, 'mtime' => 3]];
+	private const array PREVIEWS = [['fileId' => 1_234_567_890, 'mtime' => 1_700_000_001, 'sidecarIds' => [2_234_567_890, 7]], ['fileId' => 5, 'mtime' => 1_700_000_002, 'sidecarIds' => []], ['fileId' => 99, 'mtime' => 3, 'sidecarIds' => [8]]];
 	private const array SHOT_DAYS = ['2026-11-20' => 1, '2026-11-24' => 599];
 
 	private static function row(int $fileId, string $etag = ''): FolderSummary {
@@ -58,6 +59,26 @@ final class FolderSummaryMapperTest extends DbTestCase {
 		$this->expectException(\UnexpectedValueException::class);
 		$this->expectExceptionMessage('Malformed folder previews: 12:x');
 		$this->summaries->find([8]);
+	}
+
+	// spec: FOLDERS-005.35
+	#[DataProvider('corruptSidecars')]
+	public function testSidecarsThatDoNotFitThePreviewsFailLoud(string $stored): void {
+		$this->summaries->replace([self::row(8)]);
+		$update = $this->db->getQueryBuilder();
+		$update->update('honeycomb_folder_summary')
+			->set('preview_sidecars', $update->createNamedParameter($stored))
+			->where($update->expr()->eq('file_id', $update->createNamedParameter(8, IQueryBuilder::PARAM_INT)))
+			->executeStatement();
+
+		$this->expectException(\UnexpectedValueException::class);
+		$this->expectExceptionMessage("Malformed folder preview sidecars: $stored");
+		$this->summaries->find([8]);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function corruptSidecars(): array {
+		return ['no number' => ['x,,8'], 'too few' => ['7,8'], 'too many' => ['7,,8,9']];
 	}
 
 	// spec: FOLDERS-005.22

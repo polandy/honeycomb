@@ -31,7 +31,7 @@ function mountMenu(previous: Series<P> | null, next: Series<P> | null, series = 
 		global: { stubs: { NcActions: ActionsStub } },
 	})
 	const buttons = () => wrapper.findAllComponents(NcActionButton)
-	const entries = () => buttons().map((button) => [plain(button.findAll('.action-button__longtext-wrapper > span').map((part) => part.text()).join(' ')), button.props('disabled')])
+	const entries = () => buttons().map((button) => [plain(button.findAll('.action-button__longtext-wrapper > span').map((part) => part.text()).join(' ')), button.find('button').attributes('aria-disabled') === 'true'])
 	return { wrapper, buttons, entries }
 }
 

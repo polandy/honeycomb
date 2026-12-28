@@ -24,8 +24,8 @@ const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 /** Trip lists one pair, Alps the three of `ENTRIES`, so a loupe left on the old folder shows. */
 const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
-/** The app with the root /Photos holding Alps and Trip, and the folder sets it lists. */
-function openApp(stubs: Record<string, unknown> = {}) {
+/** The app with the root /Photos holding Alps and Trip, whose rows wait for `held` and are scanned by `scanned`, and the folder sets it lists. */
+function openApp(stubs: Record<string, unknown> = {}, held: Promise<void> = Promise.resolve(), scanned: Partial<LibraryApi> = {}, seams: Record<string, unknown> = {}) {
 	const listed: string[] = []
 	const reads: string[] = []
 	const marked: string[] = []
@@ -37,8 +37,10 @@ function openApp(stubs: Record<string, unknown> = {}) {
 		},
 		listLibraryFolders: async (root) => {
 			reads.push(root)
-			return { folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: null }
+			await held
+			return { folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: scanned.scanLibrary === undefined ? null : { done: 0, total: 1 } }
 		},
+		...scanned,
 	}
 	const mounted = mountApp({
 		library,
@@ -47,6 +49,7 @@ function openApp(stubs: Record<string, unknown> = {}) {
 			listed.push(`${path}${subfolders ? ' +' : ''}`)
 			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
+		...seams,
 	}, [], stubs)
 	return { ...mounted, listed, reads, marked }
 }
@@ -63,7 +66,7 @@ describe('App: Browse and the folder tree', () => {
 		const { wrapper, listed } = openApp()
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
@@ -92,7 +95,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 		announce.mockClear()
 
@@ -178,13 +181,120 @@ describe('App: Browse and the folder tree', () => {
 		expect(loupe().props('index')).toBe(2)
 	})
 
+	// spec: BROWSE-003.29, BROWSE-003.30, LOUPE-001.3
+	it.each([
+		['answers', '/Photos/Alps', { unread: 'reading', next: null }, { folder: 'Alps', next: 'Trip', count: 'final' }],
+		['fails', '/Photos/Alps', { unread: 'reading', next: null }, { unread: 'failed', next: null, count: 'unknown' }],
+		['answers for a folder outside the library', '/Other/Alps', null, null],
+	])('hands the loupe the folder\'s end while the tree is read, and what is known once the read %s', async (outcome, path, before, after) => {
+		let settle = () => {}
+		const held = new Promise<void>((resolve, reject) => (settle = outcome === 'fails' ? () => reject(new Error('unreadable')) : resolve))
+		const { wrapper } = openApp({}, held)
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: [path], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const end = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')
+		expect(end()).toEqual(before === null ? null : expect.objectContaining(before))
+		expect(wrapper.findComponent(GridEndRow).exists()).toBe(false)
+
+		settle()
+		await flushPromises()
+		expect(end()).toEqual(after === null ? null : expect.objectContaining(after))
+	})
+
+	// spec: BROWSE-003.29, BROWSE-003.30
+	it('ends in a card that says the folders could not be read when the scan that would add the folder fails', async () => {
+		let fail = () => {}
+		const scan = new Promise<never>((_resolve, reject) => (fail = () => reject(new Error('scan failed'))))
+		const { wrapper } = openApp({}, undefined, { scanLibrary: () => scan })
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/New'], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'New', unread: 'reading' })
+
+		fail()
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'New', previous: null, next: null, unread: 'failed' })
+	})
+
+	// spec: BROWSE-003.31
+	it('does not end the library while a scan runs on unseen after the page showed again', async () => {
+		let showAgain = () => {}
+		const onPageShow = (run: () => void) => {
+			showAgain = run
+			return () => undefined
+		}
+		const { wrapper, reads } = openApp({}, undefined, { scanLibrary: () => new Promise(() => undefined) }, { onPageShow })
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const end = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')
+		expect(end()).toMatchObject({ folder: 'Trip', next: null, unread: 'reading' })
+
+		showAgain()
+		await flushPromises()
+
+		expect(reads).toEqual(['/Photos', '/Photos'])
+		expect(end()).toMatchObject({ folder: 'Trip', next: null, unread: 'reading' })
+	})
+
+	// spec: BROWSE-004.10
+	it('opens only the folder chosen in Folders when a quiet scan ends while that folder is still listing', async () => {
+		let showAgain = () => {}
+		const onPageShow = (run: () => void) => {
+			showAgain = run
+			return () => undefined
+		}
+		let finishScan = () => {}
+		const scan = new Promise<{ done: number, total: number }>((resolve) => (finishScan = () => resolve({ done: 1, total: 1 })))
+		let finishListing = () => {}
+		const listing = new Promise<void>((resolve) => (finishListing = resolve))
+		let reads = 0
+		const listed: string[] = []
+		const { wrapper } = openApp({}, undefined, {
+			// The first read is complete; the one after the page showed again has a folder to scan.
+			listLibraryFolders: async () => ({ folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: ++reads === 2 ? { done: 0, total: 1 } : null }),
+			scanLibrary: () => scan,
+		}, {
+			onPageShow,
+			viewState: { loadViewState: async () => ({ browse_position: { path: '/Photos/Gone', subfolders: false, fileId: null } }), saveViewState: async () => undefined },
+			listEntries: async (path: string) => {
+				listed.push(path)
+				await listing
+				return { entries: TRIP_ENTRIES, truncated: false, folders: [] }
+			},
+		})
+		await flushPromises()
+		showAgain()
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
+		await flushPromises()
+		expect(listed).toEqual([])
+
+		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
+		await flushPromises()
+		finishScan()
+		await flushPromises()
+		finishListing()
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Trip'])
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+	})
+
 	// spec: BROWSE-003.9
 	it('marks the folder done and opens the next at its first photo from the loupe\'s end card', async () => {
 		const { wrapper, marked } = openApp()
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
@@ -206,7 +316,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 
 		wrapper.findComponent(GridEndRow).vm.$emit('markDone')
@@ -215,7 +325,7 @@ describe('App: Browse and the folder tree', () => {
 		expect(wrapper.findComponent(GridEndRow).props('offer')).toMatchObject({ state: 'done' })
 		expect(listed).toEqual(['/Photos/Alps'])
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
 		await flushPromises()
 		expect(marked).toHaveLength(1)
 		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
@@ -229,7 +339,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 
 		expect(wrapper.findComponent(GridEndRow).props('offer')).toBeNull()
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
 		await flushPromises()
 
 		expect(marked).toEqual([])
@@ -242,7 +352,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
@@ -254,5 +364,5 @@ describe('App: Browse and the folder tree', () => {
 
 /** Presses Alt with the key on the window, as the app listens. */
 function altKey(key: string) {
-	window.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true }))
+	document.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true }))
 }

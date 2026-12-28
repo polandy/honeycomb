@@ -8,9 +8,12 @@ import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import DecidedCount from './DecidedCount.vue'
 import FlagSplitBar from './FlagSplitBar.vue'
+import { photosText } from '../folders/folders-text.ts'
 import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	end: LoupeFolderEnd
@@ -45,6 +48,12 @@ function step(direction: 1 | -1) {
 		button.focus()
 	}
 }
+
+/** The end card's decided line with `label` for the decided number; the photos alone for null (DECISIONS-002.26). */
+function decidedLine(label: string | null): string {
+	const total = formatNumber(props.end.total)
+	return label === null ? photosText(props.end.total) : t('honeycomb', '{decided} of {total} decided.', { decided: label, total })
+}
 </script>
 
 <template>
@@ -60,6 +69,7 @@ function step(direction: 1 | -1) {
 				:aria-selected="tab === each ? 'true' : 'false'"
 				:aria-controls="`${id}-pane`"
 				:tabindex="tab === each ? 0 : -1"
+				v-bind="tip(each === 'summary' ? t('honeycomb', 'Summary') : t('honeycomb', 'Details'))"
 				@keydown.right.stop.prevent="step(1)"
 				@keydown.left.stop.prevent="step(-1)"
 				@click="tab = each">
@@ -74,7 +84,11 @@ function step(direction: 1 | -1) {
 			<template v-if="tab === 'summary'">
 				<FlagSplitBar v-if="props.end.flags" :counts="props.end.flags" rate />
 				<p v-else class="end-card-summary__line">
-					{{ t('honeycomb', '{decided} of {total} decided.', { decided: formatNumber(props.end.decided), total: formatNumber(props.end.total) }) }}
+					<DecidedCount
+						:decided="props.end.decided"
+						:total="props.end.total"
+						:count="props.end.count"
+						:text="decidedLine" />
 				</p>
 				<p v-if="summary !== null" class="end-card-summary__facts">
 					<span v-if="raw !== null" class="end-card-summary__raw">{{ raw }}</span>
@@ -82,7 +96,7 @@ function step(direction: 1 | -1) {
 					<span
 						class="end-card-summary__size"
 						:class="{ 'end-card-summary__size--deleting': summary.facts.deleting !== null }"
-						:title="t('honeycomb', 'Folder size now → after the rejects go, sidecars included')">{{ sizeText(summary.facts) }}</span>
+						v-bind="tapTip(t('honeycomb', 'Folder size now → after the rejects go, sidecars included'))">{{ sizeText(summary.facts) }}</span>
 				</p>
 				<div
 					class="end-card-summary__attention"
@@ -93,10 +107,15 @@ function step(direction: 1 | -1) {
 						v-if="attention.length > 1"
 						variant="tertiary"
 						:aria-label="t('honeycomb', '{count} more in Details', { count: formatNumber(attention.length - 1) })"
+						v-bind="tip(t('honeycomb', '{count} more in Details', { count: formatNumber(attention.length - 1) }))"
 						@click="tab = 'details'">
 						+{{ formatNumber(attention.length - 1) }}
 					</NcButton>
-					<NcButton v-if="first?.kind === 'notShown'" variant="tertiary" @click="emit('show', first.first)">
+					<NcButton
+						v-if="first?.kind === 'notShown'"
+						variant="tertiary"
+						v-bind="tip(t('honeycomb', 'Show'))"
+						@click="emit('show', first.first)">
 						{{ t('honeycomb', 'Show') }}
 					</NcButton>
 				</div>

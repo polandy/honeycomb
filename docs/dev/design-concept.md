@@ -129,8 +129,11 @@ defined once and listed here.
 | `--honeycomb-unflag-fill` | `#54585e` | Pressed *Unflag*, the *Undecided* bar segment; white icon and word. |
 | `--honeycomb-stage` | `#1a1a1a` | Background of the stage. |
 | `--honeycomb-stage-raised` | `#262626` | Bars, cards and the filmstrip on the stage. |
-| `--honeycomb-stage-border` | `#3d3d3d` | Borders on the stage. |
+| `--honeycomb-stage-hover` | `#2a2a2a` | Hover on the stage. |
+| `--honeycomb-stage-border`, `-strong` | `#3d3d3d`, `#8c8c8c` | Borders on the stage, and those of a control in Edit. |
 | `--honeycomb-stage-text`, `-muted` | `#f2f2f2`, `#b3b3b3` | Text on the stage. |
+| `--honeycomb-stage-text-success`, `-error`, `-warning` | `#5fd88a`, `#ff8c8c`, `#f5c26b` | Success, error and warning as text or icon on the stage. |
+| `--honeycomb-stage-tonal`, `-hover`, `-text` | `#1c3a4e`, `#26495f`, `#d5e8f4` | Tonal action in Edit. |
 | `--honeycomb-photo-shade` | `rgb(0 0 0 / 70%)` | The one shade behind white text or marks that lie on a photo. |
 | `--honeycomb-scrim` | `rgb(0 0 0 / 50%)` | Behind every drawer, sheet and dialog of ours. |
 | Colour labels | nine values in `src/cull/colour-labels.ts` | digiKam's labels; the file is their only definition. |
@@ -138,7 +141,8 @@ defined once and listed here.
 - Unpressed flag buttons are neutral with a coloured icon; only the pressed one fills.
 - **The stage is dark in every theme.** The loupe, the series viewer, the compare view and the
   filmstrip are one family: they set the stage tokens by redefining the `--color-*` variables on
-  their root, so every component inside them works unchanged. A photo is judged against a neutral
+  their root, so every component inside them works unchanged. The loupe and Edit take them from one
+  rule in `src/app/stage-tokens.css`. A photo is judged against a neutral
   dark surround, never against a themed or white one.
 - Text and marks on a photo are white on `--honeycomb-photo-shade` in both themes. A tile's
   bottom shade is a gradient from that shade to transparent.
@@ -177,6 +181,11 @@ Sizes follow the **primary pointer**, not the window width and not a prop.
 - A control may **look** smaller (a 28 px chip, a 16 px mark) when its hit area still has the
   full size, through padding or a pseudo-element. Two hit areas never overlap; neighbours are
   at least 4 px apart.
+- The crop handles are the one exception (EDIT-005): `src/edit/crop-layout.ts` computes their targets
+  as numbers, 44 px with every pointer, and neighbours touch without overlapping, so the whole
+  border of a small frame can be grabbed.
+- The mode label is status text, not a control: its short form is 34 px wide with a 44 px high
+  target for its bubble (BROWSE-002).
 
 ### 3.5 Type
 
@@ -222,7 +231,7 @@ content", in two strengths:
 | Level | Shadow | Use |
 |---|---|---|
 | Flat | none, 1 px border | Cards, rows, toolbars |
-| Raised | `0 2px 8px var(--color-box-shadow)` | Toast, job strip, popover, tooltip, a sticky band |
+| Raised | `0 2px 8px var(--color-box-shadow)` | Toast, job strip, what's new card, popover, tooltip, a sticky band |
 | Overlay | `0 4px 16px var(--color-box-shadow)` | Drawer, sheet, dialog |
 
 Layers, lowest first; a new `z-index` takes one of these names, never a new number:
@@ -231,11 +240,11 @@ Layers, lowest first; a new `z-index` takes one of these names, never a new numb
 |---|---|---|
 | content | 1–10 | Marks on tiles, sticky headers inside a list |
 | sticky | 1000 | The done band, a pinned bar |
-| job | 1500 | Job strip and its panel |
+| job | 1500 | Job strip and its panel, the what's new card |
 | drawer | 2000 | Drawers and non-modal sheets |
 | stage | 10000 | Loupe, series viewer, compare |
 | toast | 10001 | The toast |
-| tooltip | 10002 | The tooltip |
+| tooltip | 100001 | The tooltip, above Nextcloud's menus (100000) |
 
 Nextcloud's dialogs bring their own layer and are not given one.
 
@@ -272,7 +281,7 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 | Focus | `outline: 2px solid var(--color-primary-element); outline-offset: 2px` on `:focus-visible` | The same ring everywhere. `outline-offset: -2px` where a scroller would clip it. On a photo tile 3 px, on the stage the ring is `--honeycomb-stage-text`. Never `outline: none` on a control. A filled primary button the screen focuses itself (no `:focus-visible` after a click) takes the ring in `--color-main-text`, as the primary colour would vanish on it. |
 | Active (while pressed) | One step darker than hover | No movement, no scale. |
 | Pressed / selected | Filled with the accent (or the flag's fill), `aria-pressed` or `aria-selected` | Also carried by an icon or a check, not by colour alone. |
-| Disabled | 50 % opacity, `aria-disabled`, still in the focus order when it has a reason | Says why (tooltip or the line beside it). Disable rather than hide when the control would come back. |
+| Disabled | 50 % opacity, `aria-disabled` and never `disabled`, still in the focus order when it has a reason | Says why in its tooltip, "label: reason", written by `blockedTip(label, reason)`; a click, `Enter` or `Space` does nothing. Disable rather than hide when the control would come back. |
 | Loading | `BusyButton`: spinner and a gerund label in the first frame, `aria-busy`, repeat press blocked, width kept | Stays focusable. |
 | Error | The message beside the cause, in `--color-error-text` with an icon; the control keeps its value | Says what happened, what it means and the way out (§7). |
 
@@ -280,7 +289,7 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 
 | Component | Use | States beyond §4.1 |
 |---|---|---|
-| `NcButton` | Every button. `primary`: the one main action of a surface. `secondary`: other actions. `tertiary`: toolbar and row actions. `error`: the confirm of a delete, and nothing else. | Icon-only needs an `aria-label` and a tooltip. |
+| `NcButton` | Every button. `primary`: the one main action of a surface. `secondary`: other actions. `tertiary`: toolbar and row actions. `error`: the confirm of a delete, and nothing else. | Every one has a tooltip; icon-only needs an `aria-label` too. |
 | `BusyButton` | Any button whose action is not instant | Loading (F1) |
 | `FlagButtons`, `PickToggle`, `LoupeBar`, loupe edges | *Pick*, *Unflag*, *Reject*: neutral with a coloured icon; pressed fills with the flag's fill. One renderer for the flag button, four layouts. | Pressed; disabled while a save is in flight is **not** used (decisions queue) |
 | `StarRating` | 0–5, buttons or read-only stars | Pressed (the current rating), read-only |
@@ -290,14 +299,15 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 | Menus (`NcActions`) | Secondary actions behind *More* (`⋯`), grouped, one separator per group | A destructive entry is last and red |
 
 Order of actions is fixed: *Pick*, *Unflag*, *Reject* (the reject-first loupe bar: *Undo*,
-*Reject*, *Next*). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
+*Reject*, *Next*). The loupe's *Edit* stands between *Unflag* and *Reject*, neutral like *Unflag*
+(EDIT-004). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
 right.
 
 ### 4.3 Choices and inputs
 
 | Component | Use | States beyond §4.1 |
 |---|---|---|
-| Segment (`shared/segment.css`, `ViewSwitch`) | 2–4 exclusive views or modes, always visible | Selected (accent fill, `aria-pressed`); wraps to two rows on a phone, never scrolls |
+| Segment (`shared/segment.css`) | 2–4 exclusive views or modes, always visible | Selected (accent fill, `aria-pressed`); wraps to two rows on a phone, never scrolls |
 | Chip (`FlagFilter`, filter bar chips, `TagFilter`) | Filters: multi-select, none selected means no filter | Selected (accent ring and tonal fill), with count, icon-only on a phone |
 | `NcCheckboxRadioSwitch` | A setting that applies at once (switch) or a choice inside a form (checkbox, radio) | Checked, indeterminate, disabled |
 | `SearchField`, `TagEntry` | Text entry with suggestions | Empty (placeholder says what to type), with value (clear button), no result, error |
@@ -327,8 +337,13 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `PhotoTile` | Thumbnail with marks: `FileKindChip` top left, series badge, flag mark, stars once rated, colour dot, on the bottom shade | Default, hover (info), focus (3 px ring), selected (check and ring), dimmed (rejected, in flight), loading (skeleton), failed preview (`PreviewFallback` with the file name) |
 | `FileKindChip` | Which files a photo has: `RAW`, `JPG`, a missing one struck through | Complete, single, missing |
 | `FlagMark`, `SharpestMark`, `TilePills` | Read-only marks on a photo | — |
+| `PreviewFallback` | In place of a preview that cannot load: glyph, file type and *No preview*, with the name where nothing else says it | Full; compact (glyph and type only, filmstrip) |
+| `VideoMark` | The play mark of a video's tile, placed by the view that shows it | With duration (grid), without (filmstrip) |
+| `EditedMark` | The *Edited* mark: a round badge with a white sliders glyph on `--honeycomb-photo-shade`, not a button. Tile: 22 px, top corner at the inline end, 24 px further down for each of lock and ambiguous-name mark. Filmstrip: 16 px, top corner at the inline end, the flag mark keeps the bottom one | — |
+| `EditedThumb` | The small picture of an edited photo, in place of the plain preview (EDIT-007) | Waiting (neutral block of the result's shape), rendered, old render until the new one is ready, no WebGL2 (unedited, the mark stays) |
 | Stage (`PhotoLoupe`, `SeriesViewer`, `CompareTwo`) | One or two photos on the dark stage with title row, filmstrip and action bar | Loading (the thumbnail, then the preview), zoomed, chrome hidden, failed preview, end card |
-| `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks |
+| `EditScreen` | Edit of one photo on the dark stage: title row, photo, and the settings as side panel or bottom sheet (EDIT-004) | Loading, saving, failed save, photo not loaded, no WebGL2 |
+| `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks, *Edited* mark, failed preview (compact `PreviewFallback`, a video's with `VideoMark`) |
 
 ### 4.6 Feedback
 
@@ -339,8 +354,9 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `SaveState`, `LoupeStatusLine` | "Saving…", "All saved", "Not saved" with *Try again* | Nothing shifts: `SaveState` keeps a fixed height, `LoupeStatusLine` floats as a pill over the photo's top edge and reserves no height (LOUPE-002.26) |
 | `StatusRegion` | The one polite live region for runs | §8 |
 | `NcNoteCard` | A standing note inside a page: info, warning, error | Not for the result of an action (that is the toast) |
-| `AppTooltip` | Name and key of a control: "Pick `P`" | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press |
+| `AppTooltip` | On every control, one with a visible label too: its name and key, "Pick `P`", or why it cannot run | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press, then stays 1.5 s after the lift. A control whose own gesture is a hold or a drag and a decision control show it on hover and focus only (APP-002.10, APP-002.13). |
 | Coach marks (`GestureGuide`, `SeriesHint`) | One-time help at the first use, closed with *Got it*, shown again from Settings | Follows the pointer type: keys with a fine pointer, gestures with touch |
+| `WhatsNewCard` | Once after an update: what is new, bottom left on *Folders* (APP-007) | Never by itself a window; waits for a calm screen; takes no focus; *Got it*, `Esc` or opening a folder ends it |
 | Skeleton (`GridSkeleton`, `StatisticsSkeleton`) | The shape of what loads | Same size as the content it stands for |
 
 ### 4.7 Empty, loading and error of a whole view
@@ -355,15 +371,16 @@ Every list, grid and page has all three, and they take the place of the content 
 
 ### 4.8 Navigation
 
-`AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Folder*, *Similarity*,
+`AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Cull*, *Folder*, *Similarity*,
 *Duplicates*, *Statistics*, *Orphaned sidecars*, *Selection folders*), then *Recent*, with
 *Settings* at the bottom, and below it the version line "honeycomb 0.15.0" (13 px, maxcontrast;
-it opens *Settings › About*, APP-001.41). *Selection folders* is a removable module (ADR 0104):
-its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
-`FolderBreadcrumb` shows the
-place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row
-(LOUPE-001.41); `BackButton` returns to the screen one came from and says where
-("Back to the grid"). The current entry is marked with the accent and `aria-current`.
+it opens *Settings › About*, APP-001.41). *Browse* and *Cull* are the view switch (BROWSE-002): the
+shown view is the current entry, and a mode label (icon and word, or in a narrow row the icon with a
+bubble; never colour alone) says it on the cull page and in the loupe. *Selection folders* is a
+removable module (ADR 0104): its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
+`FolderBreadcrumb` shows the place inside the library, `LoupeContextLine` the shown photo's place
+inside the loupe's title row (LOUPE-001.41); `BackButton` returns to the screen one came from and
+says where ("Back to the grid"). The current entry is marked with the accent and `aria-current`.
 
 ## 5. Interaction
 
@@ -373,7 +390,8 @@ place inside the library, `LoupeContextLine` the shown photo's place inside the 
 - A press must not change the page between `touchstart` and `click`: re-render on `click`.
 - Gestures (swipe, pinch, long press, tap zones) are shortcuts. Each has a visible control that
   does the same, and the stage's tap zones are off while zoomed.
-- A long press of 480 ms on a tile enters selection; 500 ms on a control shows its tooltip.
+- A long press of 480 ms on a tile enters selection; 500 ms on a control shows its tooltip,
+  except where the hold, the drag or the decision belongs to the control (§4.2, `AppTooltip`).
 
 ### 5.2 Keyboard
 
@@ -550,9 +568,9 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
    `folder-tree.css`, `GridMoreMenu.vue`, `SaveState.vue`).
 2. The phone query is defined twice in JavaScript and 520/560 are repeated as constants
    (`LoupeTitleRow.vue`, `FolderLevelHeader.vue`, `CompareTwo.vue`, `src/logic/compare-grid.ts`).
-3. The stage: the filmstrip uses `#111`/`#333`, the loupe `#1a1a1a`/`#3d3d3d`; the series viewer
-   and the compare view follow the theme instead of the stage (`LoupeFilmstrip.vue`,
-   `photo-loupe.css`, `SeriesViewer.vue`, `CompareTwo.vue`).
+3. The stage: the filmstrip uses `#111`/`#333` instead of the stage tokens; the series viewer and
+   the compare view follow the theme instead of the stage (`LoupeFilmstrip.vue`,
+   `SeriesViewer.vue`, `CompareTwo.vue`).
 4. Shade on photos has five strengths, 55 % to 72 % (`ShakeHint.vue`, `TilePills.vue`,
    `SharpestMark.vue`, `SeriesCompareCard.vue`, `photo-tile.css`).
 5. Scrim and shadows with raw values where a token exists (`job-panel.css`, `GridDoneBand.vue`,
@@ -564,7 +582,7 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
 9. Radius: 23 distinct raw values; pills as 14, 17 and 22 px (`FlagFilter.vue`,
    `filter-bar.css`, `LoupeTitleRow.vue`, `job-strip.css`).
 10. Control sizes: 32 px and 28 px hit areas with a fine pointer (`grid-toolbar.css`,
-    `ViewSwitch.vue`, `FlagFilter.vue`, `SearchField.vue`); 48 px overrides (`GridDoneBand.vue`,
+    `FlagFilter.vue`, `SearchField.vue`); 48 px overrides (`GridDoneBand.vue`,
     `UndoToast.vue`); literal 44 px in 23 places.
 11. Fixed: *Try again* in the loupe's status line takes taps over 44 px on touch (`LoupeStatusLine.vue`).
 12. Motion: 150, 180, 200, 220 and 300 ms with six easings, `s` and `ms` mixed; transitions

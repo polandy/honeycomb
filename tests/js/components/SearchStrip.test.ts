@@ -37,7 +37,7 @@ describe('SearchStrip', () => {
 	it('disables This folder while the tree has no folder selected', () => {
 		const [, folder] = strip({ folder: null }).findAll('[role=group] button')
 
-		expect(folder!.attributes('disabled')).toBeDefined()
+		expect(folder!.attributes('aria-disabled')).toBe('true')
 	})
 
 	it('asks for 2 characters while the field holds fewer', () => {

@@ -16,7 +16,8 @@ afterEach(() => vi.clearAllMocks())
 
 const SET = { paths: ['/Trip', '/Home'], subfolders: false }
 const FOLDER = { paths: ['/Photos/A'], subfolders: false }
-const NO_BROWSE = () => Promise.resolve()
+const NO_BROWSE = () => Promise.resolve(null)
+const NO_CULL = () => Promise.resolve()
 
 describe('useCullLocation', () => {
 	// spec: DECISIONS-002.17
@@ -70,7 +71,7 @@ describe('useCullLocation', () => {
 		const view = ref<PageView>('browse')
 		const fileId = ref<number | null>(null)
 
-		effectScope().run(() => useCullLocation(api, { folderSet: () => folderSet.value, pageView: () => view.value, shownFileId: () => fileId.value }, { cull: NO_BROWSE, browse: NO_BROWSE }))
+		effectScope().run(() => useCullLocation(api, { folderSet: () => folderSet.value, pageView: () => view.value, shownFileId: () => fileId.value }, { cull: NO_CULL, browse: NO_BROWSE }))
 		expect(entries).toEqual(['#/browse/Photos/A?v=1'])
 
 		folderSet.value = { paths: ['/Photos/B'], subfolders: false }
@@ -93,7 +94,7 @@ describe('useCullLocation', () => {
 		const folderSet = ref<FolderSet | null>(null)
 		const browse = vi.fn(() => {
 			folderSet.value = { paths: ['/Photos/2026/B'], subfolders: false }
-			return Promise.resolve()
+			return Promise.resolve(folderSet.value)
 		})
 		const cull = vi.fn(() => Promise.resolve())
 
@@ -108,9 +109,9 @@ describe('useCullLocation', () => {
 	// spec: BROWSE-006.8
 	it('opens Browse as its navigation entry does for an address without its version', async () => {
 		const { api } = address('#/browse/Photos/2026/B?photo=4711')
-		const browse = vi.fn(() => Promise.resolve())
+		const browse = vi.fn(() => Promise.resolve(null))
 
-		effectScope().run(() => useCullLocation(api, { folderSet: () => null, pageView: () => 'browse', shownFileId: () => null }, { cull: NO_BROWSE, browse }))
+		effectScope().run(() => useCullLocation(api, { folderSet: () => null, pageView: () => 'browse', shownFileId: () => null }, { cull: NO_CULL, browse }))
 		await flushPromises()
 
 		expect(browse).toHaveBeenCalledWith(null)
@@ -121,7 +122,7 @@ describe('useCullLocation', () => {
 		const failure = new Error('gone')
 		const { api } = address('#/browse/Photos/B?v=1')
 
-		effectScope().run(() => useCullLocation(api, { folderSet: () => null, pageView: () => 'browse', shownFileId: () => null }, { cull: NO_BROWSE, browse: () => Promise.reject(failure) }))
+		effectScope().run(() => useCullLocation(api, { folderSet: () => null, pageView: () => 'browse', shownFileId: () => null }, { cull: NO_CULL, browse: () => Promise.reject(failure) }))
 		await flushPromises()
 
 		expect(vi.mocked(logger.error)).toHaveBeenCalledWith('Could not open the folder the address names', { error: failure })

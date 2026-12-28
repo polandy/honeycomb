@@ -66,8 +66,15 @@ states (the export's comparison, `src/logic/xmp-export.ts`):
 | Sidecars state the row | A member's sidecar changed since its ETag | Then |
 |---|---|---|
 | yes | – | record the ETags that differ |
-| no | yes | **take over** the picture's state by the reading rules (newest sidecar wins), save it as rows, then write it to the sidecars that still differ |
+| no | yes | **take over** the flag and the *Keep RAW* that the newest sidecar states, each only when it is stated, save them as rows, then write them to the sidecars that still differ |
 | no | no, or never known (`null`) | **write** the row's state to the sidecars that differ |
+
+A sidecar that leaves the flag or *Keep RAW* out states nothing about it (2026-12-26, data-safety
+review): the row keeps that value, and the ETag is recorded when all it states agrees with the row.
+Otherwise a rating changed in digiKam would wipe the picks of a library with the setting off, whose
+sidecars never state a flag. The price: a flag cleared elsewhere by removing its fields, as darktable
+does, is not taken over; digiKam writes `PickLabel` 0, which is. A take-over the server did not save
+records no ETag and writes no sidecar, so the next visit repeats it (XMP-003.62).
 
 A sidecar changed since its ETag is one whose listed ETag differs from a non-null stored one. A
 take-over here is no undo step and is not counted in the statistics. When both sides changed
@@ -94,3 +101,22 @@ synced: a reader may not change a row or a sidecar, and sees the row.
   a sidecar changed in digiKam is taken over with the setting off too (2026-12-04, review A5;
   XMP-003.49); the limit above on a pick changed before such a save no longer applies. ADR 0032
   *Truth* 1 holds for the flag again as far as the sync goes: a sidecar changed elsewhere wins.
+
+## Amendment 2026-12-26: the sidecar save records its ETag
+
+The client sent the new ETag in a request of its own after the save's answer. A page closed in
+between left the old ETag on the rows, so the next visit took the sidecar for changed in another
+program and put its older flag back over a newer one. `PUT /sidecars` now takes the `members` of
+each sidecar and records the ETag on their rows in the same request (XMP-002.21). The separate
+request stays for a member without a row at that moment. A member whose take-over is not saved is
+not named, so its row keeps the older ETag (XMP-003.62). No table changes.
+
+## Amendment 2026-12-26: a sidecar appearing after an undecided row
+
+A row that is *unflagged* without *Keep RAW* holds no decision to protect. Where its ETag is
+`null` and a sidecar states a pick or reject (on a pair also *Keep RAW*), the sidecar counts as
+changed and is taken over, instead of the row being written over it (XMP-003.64).
+
+Without an ETag the sync cannot tell whether such a sidecar is newer than the unflag. An unflag
+saved without a sidecar write therefore gives way at the next visit to a pick or reject in a
+sidecar the row never recorded.

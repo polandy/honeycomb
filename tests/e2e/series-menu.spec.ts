@@ -109,7 +109,10 @@ test('merges two series and removes a photo from its series on a desktop, kept a
 	await first.getByRole('button', { name: 'Series of 4 – compare' }).click()
 	await expect(page.locator('.series-compare__subtitle')).toHaveText(/ · edited by hand$/)
 	await page.screenshot({ path: testInfo.outputPath('series-compare-subtitle.png'), animations: 'disabled', clip: COMPARE_TOP })
-	await page.keyboard.press('Escape')
+	// Not Escape: a tooltip under the resting pointer takes the first one (APP-002).
+	const compare = page.getByRole('dialog', { name: /^Series of 4/ })
+	await compare.getByRole('button', { name: 'Close', exact: true }).click()
+	await expect(compare).toBeHidden()
 	await openMenu(page, ['IMG_0001', 'IMG_0002'], '1 photo in series ⧉ 4 · 1 loose')
 })
 

@@ -14,6 +14,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from './AppIcon.vue'
+import AppTooltip from './AppTooltip.vue'
 import DeleteStats from './DeleteStats.vue'
 import PageLayout from './PageLayout.vue'
 import StatisticsBars from './StatisticsBars.vue'
@@ -41,6 +42,7 @@ import { cleanUp, workDone } from '../logic/stats-work.ts'
 import { decidedIn, MIN_DECIDED_FOR_REVIEW, reviewYear, yearReview } from '../logic/year-review.ts'
 import { formatDay, formatDayRange, formatDuration, formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** How the page reads the counters, the library's folders below a root and the settings. */
 export interface StatisticsSeams {
@@ -182,7 +184,7 @@ onMounted(async () => {
 <template>
 	<PageLayout page="statistics" :seams="props.navigation" wide>
 		<template #actions>
-			<NcButton variant="tertiary" :href="cullUrl">
+			<NcButton variant="tertiary" :href="cullUrl" v-bind="tip(t('honeycomb', 'Back to the cull'), undefined, true)">
 				<template #icon>
 					<AppIcon name="back" />
 				</template>
@@ -243,6 +245,7 @@ onMounted(async () => {
 			</template>
 		</div>
 	</PageLayout>
+	<AppTooltip />
 </template>
 
 <style src="../shared/coarse-controls.css" />

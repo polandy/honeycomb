@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { NOTHING_STORED, parseLocalValue, parseViewState, planViewState } from '../../../src/logic/view-state.ts'
+import { NOTHING_STORED, parseLocalValue, parseViewState, planViewState, storedExportFolder, storedSeenVersion } from '../../../src/logic/view-state.ts'
 
 describe('parseViewState', () => {
 	// spec: LOUPE-003.5
@@ -64,5 +64,24 @@ describe('planViewState', () => {
 	// spec: LOUPE-003.8
 	it('without an answer takes the local values, else the defaults', () => {
 		expect(planViewState(NOTHING_STORED, { info_panel_open: true, gesture_guide_seen: null, series_hint_seen: null, reject_hint_seen: null, xmp_setup_seen: null }, new Set()).apply).toEqual({ info_panel_open: true, gesture_guide_seen: false, series_hint_seen: false, reject_hint_seen: false, xmp_setup_seen: false })
+	})
+})
+
+describe('storedExportFolder', () => {
+	// spec: LOUPE-003.14
+	it('is the stored path, and null for anything else', () => {
+		expect(storedExportFolder({ export_folder: '/Photos/Copies' })).toBe('/Photos/Copies')
+		expect(storedExportFolder({ export_folder: '/' })).toBe('/')
+		for (const state of [null, 'x', {}, { export_folder: null }, { export_folder: '' }, { export_folder: 5 }, { export_folder: 'Photos' }]) {
+			expect(storedExportFolder(state)).toBeNull()
+		}
+	})
+})
+
+describe('storedSeenVersion', () => {
+	// spec: LOUPE-003.15
+	it('reads a text and takes anything else as never stored', () => {
+		expect(storedSeenVersion({ whats_new_seen: '0.22.0' })).toBe('0.22.0')
+		expect([{ whats_new_seen: null }, { whats_new_seen: 22 }, {}, null, 'x'].map(storedSeenVersion)).toEqual([null, null, null, null, null])
 	})
 })

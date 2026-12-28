@@ -11,7 +11,7 @@ import { MARKER_STATES } from '../logic/file-marker.ts'
 import { placeTip } from '../logic/tooltip.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { t } from '../shared/l10n.ts'
-import { TIP_ID, useTooltip } from '../shared/tooltip-flow.ts'
+import { tip, TIP_ID, useTooltip } from '../shared/tooltip-flow.ts'
 import { markerLegend } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -22,14 +22,14 @@ const props = withDefaults(defineProps<{
 	/** The full-screen view to show in, as the browser shows nothing outside it; the page by default. */
 	container?: string | undefined
 }>(), {
-	schedule: () => browserSchedule,
-	now: () => () => performance.now(),
+	schedule: browserSchedule,
+	now: () => performance.now(),
 	container: 'body',
 })
 
 const bubble = useTemplateRef<HTMLElement>('bubble')
 const safe = useTemplateRef<HTMLElement>('safe')
-const { anchor, tapped, hide } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
+const { anchor, moves, drawn, tapped, hide } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
 const placement = ref<TipPlacement | null>(null)
 const label = computed(() => anchor.value?.dataset.tip ?? '')
 const key = computed(() => anchor.value?.dataset.tipKey)
@@ -54,15 +54,21 @@ function photo(): Box | null {
 	return shown === undefined ? null : boxOf(shown)
 }
 
-watch(anchor, async (next) => {
-	placement.value = null
+/** Puts the bubble at the control once it has rendered. */
+async function place(next: HTMLElement | null) {
 	await nextTick()
 	if (next === null || next !== anchor.value || bubble.value === null) {
 		return
 	}
 	const { width, height } = bubble.value.getBoundingClientRect()
-	placement.value = placeTip(boxOf(next.getBoundingClientRect()), { width, height }, frame(), photo())
+	placement.value = placeTip(boxOf(drawn(next).getBoundingClientRect()), { width, height }, frame(), photo())
+}
+
+watch(anchor, (next) => {
+	placement.value = null
+	return place(next)
 })
+watch(moves, () => place(anchor.value))
 
 const style = computed(() => placement.value === null
 	? { visibility: 'hidden' as const }
@@ -95,6 +101,7 @@ const style = computed(() => placement.value === null
 					type="button"
 					class="app-tooltip__got"
 					tabindex="-1"
+					v-bind="tip(t('honeycomb', 'Got it'))"
 					@click="hide">
 					{{ t('honeycomb', 'Got it') }}
 				</button>
@@ -103,6 +110,9 @@ const style = computed(() => placement.value === null
 		</div>
 	</Teleport>
 </template>
+
+<!-- Unscoped: the look of every control whose tooltip says why it cannot run. -->
+<style src="../app/blocked-controls.css" />
 
 <style scoped>
 .app-tooltip__safe {

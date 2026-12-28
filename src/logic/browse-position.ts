@@ -26,3 +26,16 @@ export function parseBrowsePosition(value: unknown): BrowsePosition | null {
 	}
 	return { path: normaliseBrowsePath(path), subfolders, fileId }
 }
+
+/** The name of the folder at the path, null without one. */
+export function browsePositionName(path: string | null): string | null {
+	return path?.split('/').pop() || null
+}
+
+/** The log line of a view state that cannot be read. */
+export const UNREAD_BROWSE_POSITION = 'Could not read the Browse position'
+
+/** The Browse position of a stored view state, null without a valid one. */
+export function storedBrowsePosition(state: unknown): BrowsePosition | null {
+	return parseBrowsePosition(typeof state === 'object' && state !== null && 'browse_position' in state ? state.browse_position : null)
+}

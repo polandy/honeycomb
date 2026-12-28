@@ -17,9 +17,11 @@ import FileKindChip from './FileKindChip.vue'
 import FlagButtons from './FlagButtons.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
+import SmallPicture from './SmallPicture.vue'
 import StarRating from './StarRating.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { isDecided } from '../logic/decision.ts'
-import { gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
+import { GRID_TIERS, gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -52,6 +54,13 @@ const emit = defineEmits<{
 	flag: [flag: Flag]
 }>()
 
+const thumbOf = useThumbEdits()
+
+/** The photo button's name, which says when its picture is edited. */
+function nameOfPhoto(): string {
+	const name = t('honeycomb', 'Photo {i}: {name}', { i: formatNumber(props.index + 1), name: props.picture.baseName }, undefined, PLAIN_TEXT)
+	return thumbOf(props.picture) === null ? name : t('honeycomb', '{name}, edited', { name }, undefined, PLAIN_TEXT)
+}
 const reportMenu = useReportedMenu((open) => emit('menu', open))
 
 </script>
@@ -63,15 +72,18 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 				type="button"
 				class="series-compare__photo"
 				:aria-pressed="props.active"
-				:aria-label="t('honeycomb', 'Photo {i}: {name}', { i: formatNumber(props.index + 1), name: props.picture.baseName }, undefined, PLAIN_TEXT)"
+				:aria-label="nameOfPhoto()"
 				v-bind="tip(t('honeycomb', 'Make active, double-tap to view full screen'))"
 				@click="emit('tap', $event)"
 				@keydown.enter.prevent="emit('view')">
-				<img
+				<SmallPicture
+					class="series-compare__image"
 					:src="smallSource(imageMember(props.picture), props.imageUrl)"
-					:srcset="gridSrcset(imageMember(props.picture), props.imageUrl)"
+					:srcset="thumbOf(props.picture) === null ? gridSrcset(imageMember(props.picture), props.imageUrl) : undefined"
 					:sizes="props.photoWidth === null ? '33vw' : `${props.photoWidth}px`"
-					alt="">
+					:thumb="thumbOf(props.picture)"
+					:tier="GRID_TIERS[1]"
+					contain />
 			</button>
 			<button
 				type="button"
@@ -93,13 +105,17 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 					<AppIcon name="more" />
 				</template>
 				<NcActionCaption :name="props.picture.baseName" />
-				<NcActionButton closeAfterClick :description="t('honeycomb', 'It stays in the folder, with its flags')" @click="emit('remove')">
+				<NcActionButton
+					closeAfterClick
+					:description="t('honeycomb', 'It stays in the folder, with its flags')"
+					v-bind="tip(t('honeycomb', 'Remove from this series'))"
+					@click="emit('remove')">
 					<template #icon>
 						<ActionIcon name="minus" />
 					</template>
 					{{ t('honeycomb', 'Remove from this series') }}
 				</NcActionButton>
-				<NcActionButton closeAfterClick @click="emit('view')">
+				<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'View full screen'), keyCap('open'))" @click="emit('view')">
 					<template #icon>
 						<ActionIcon name="expand" />
 					</template>
@@ -148,7 +164,7 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 }
 
 /* The frame takes the row's height; the photo sits fitted in it. */
-.series-compare__photo img {
+.series-compare__image {
 	display: block;
 	width: 100%;
 	height: var(--series-compare-photo-height, auto);
@@ -156,8 +172,13 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 	border-radius: var(--border-radius-element);
 }
 
-.series-compare__photo img {
+.series-compare__image {
 	object-fit: contain;
+}
+
+/* The top corners hold the menu and the full-screen button, the bottom left the sharpest mark. */
+.series-compare__image :deep(.small-picture__mark) {
+	inset-block: auto 2px;
 }
 
 /* Always shown on a dark disc, so it reads on any photo (owner point 4). */

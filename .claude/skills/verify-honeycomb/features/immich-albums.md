@@ -33,7 +33,9 @@ the navigation and culls one album (spec IMMICH-005).
   an identical file is skipped, a different one gets a suffix. The job runs in the job strip and
   ends done, partial or stopped. Its panel then offers *Remove N from Immich…* (spec IMMICH-009):
   a red confirmation with *Cancel* focused, each picture rechecked in Nextcloud before Immich's
-  trash, never `force`; *Keep in Immich* leaves *In Nextcloud* tiles to remove later. Not part of
+  trash, never `force`, and a live photo whose motion part has no record stays
+  (`tests/php/Service/ImmichCopy/ImmichRemovalTest.php`);
+  *Keep in Immich* leaves *In Nextcloud* tiles to remove later. Not part of
   the journey, covered by `tests/e2e/immich-copy.spec.ts` and `tests/e2e/immich-remove.spec.ts` at
   desktop and phone width
 - Writing decisions to Immich, the filter pills, keys and resume: not part of the journey, covered by
@@ -59,19 +61,21 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
 5. Press *Nextcloud* (the page reopens on the source last chosen, so press it before any
-   reload), open *Folders* of a library root; observable: only the folders show, no *Family phones*
-   heading, no album row, no *Mark done* for an album and no *Immich albums done* line
-   (`04-folders-no-immich.png`).
+   reload). The journey uploads `Library/Holiday/IMG_0001.jpg` over WebDAV, saves `/Library` as the
+   library root through the settings API and reloads; observable: the *Folders* page with exactly one
+   row, *Holiday* "1 photo" "1 undecided", no *Family phones* heading, no *Mark done* for an
+   album and no *Immich albums done* line (`04-folders-no-immich.png`).
 
 ## Gotchas
 
-- Expected console noise: eight `502` console errors in `result.json`, one per load of *Anna's phone*,
-  whose key the stub refuses on purpose. Any other `console error` step is a finding.
+- Expected console noise: none. *Anna's phone*, whose key the stub refuses on purpose, shows *The
+  API key is refused* and its status request still answers `200`. Any `console error` step in
+  `result.json` is a finding.
 - Only `alice` has connections; any other user sees no *Immich* button.
 - Without the fixed clock the default time filter may not hold the stub's uploads.
 - The loupe over an album shows the source in its title row after the name
   (`Immich › Albums › Favourites 2026`, LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey
   opens no loupe, so its steps stay true. The album's name reaches the loupe through `immich-app.ts`,
   which the album list reads.
-- The stub keeps its state for the container's life; the journey only reads, so a second run sees the
-  same albums.
+- The stub keeps its state for the container's life; the journey only reads Immich, so a second
+  run sees the same albums, and it reuses the folders it uploaded to Nextcloud.

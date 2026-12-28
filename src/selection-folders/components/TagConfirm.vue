@@ -7,6 +7,7 @@ import type { TagPlan } from '../tag-plan.ts'
 
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import { tagIntoText } from '../selection-folders-kind-text.ts'
+import { tagCloseWindowText } from '../selection-folders-tag-run-text.ts'
 import { noFileMovesText, tagConfirmButton, tagConfirmTitle, tagLineTexts } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -33,5 +34,8 @@ const emit = defineEmits<{
 			</li>
 		</ul>
 		<p>{{ noFileMovesText() }}</p>
+		<p data-tag-close-window>
+			{{ tagCloseWindowText() }}
+		</p>
 	</ConfirmDialog>
 </template>

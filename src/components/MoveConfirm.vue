@@ -8,6 +8,7 @@ import type { MoveFlow } from '../move/move-flow.ts'
 import { computed } from 'vue'
 import { confirmNote, conflictsText, photosAndFilesText } from '../move/move-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -34,7 +35,11 @@ const leaving = computed(() => flow.leaving.value.size)
 				<dt>{{ t('honeycomb', 'Into') }}</dt>
 				<dd>
 					<span translate="no">{{ flow.target.value }}</span>
-					<button type="button" class="move-confirm__change" @click="flow.go(1)">
+					<button
+						type="button"
+						class="move-confirm__change"
+						v-bind="tip(t('honeycomb', 'Change'))"
+						@click="flow.go(1)">
 						{{ t('honeycomb', 'Change') }}
 					</button>
 				</dd>
@@ -43,7 +48,11 @@ const leaving = computed(() => flow.leaving.value.size)
 				<dt>{{ t('honeycomb', 'First file') }}</dt>
 				<dd>
 					<code translate="no">{{ firstPath }}</code>
-					<button type="button" class="move-confirm__change" @click="flow.go(2)">
+					<button
+						type="button"
+						class="move-confirm__change"
+						v-bind="tip(t('honeycomb', 'Change'))"
+						@click="flow.go(2)">
 						{{ t('honeycomb', 'Change') }}
 					</button>
 				</dd>
@@ -58,7 +67,11 @@ const leaving = computed(() => flow.leaving.value.size)
 				<dt>{{ t('honeycomb', 'Conflicts') }}</dt>
 				<dd>
 					<span>{{ conflicts.text }}</span>
-					<button type="button" class="move-confirm__change" @click="flow.showFiltered('conflicts')">
+					<button
+						type="button"
+						class="move-confirm__change"
+						v-bind="tip(t('honeycomb', 'Review'))"
+						@click="flow.showFiltered('conflicts')">
 						{{ t('honeycomb', 'Review') }}
 					</button>
 				</dd>
@@ -67,7 +80,11 @@ const leaving = computed(() => flow.leaving.value.size)
 				<dt>{{ t('honeycomb', 'Not moved') }}</dt>
 				<dd>
 					<span>{{ n('honeycomb', '{count} photo', '{count} photos', leaving, { count: formatNumber(leaving) }, PLAIN_TEXT) }}</span>
-					<button type="button" class="move-confirm__change" @click="flow.showFiltered('not-moved')">
+					<button
+						type="button"
+						class="move-confirm__change"
+						v-bind="tip(t('honeycomb', 'Show'))"
+						@click="flow.showFiltered('not-moved')">
 						{{ t('honeycomb', 'Show') }}
 					</button>
 				</dd>
@@ -77,7 +94,7 @@ const leaving = computed(() => flow.leaving.value.size)
 			{{ confirmNote(replacing) }}
 		</p>
 		<label class="move-confirm__remember">
-			<input v-model="flow.template.remember.value" type="checkbox">
+			<input v-model="flow.template.remember.value" type="checkbox" v-bind="tip(t('honeycomb', 'Remember these patterns for the next move'))">
 			{{ t('honeycomb', 'Remember these patterns for the next move') }}
 		</label>
 	</div>

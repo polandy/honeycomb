@@ -3,10 +3,10 @@
 
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
-import type { ViewPreset } from '../logic/browse-preset.ts'
+import type { PageView, ViewPreset } from '../logic/browse-preset.ts'
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
-import type { Decision, Flag } from '../logic/decision.ts'
+import type { CountState, Decision, Flag } from '../logic/decision.ts'
 import type { Attention, EndFacts } from '../logic/end-summary.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
@@ -33,6 +33,8 @@ import type { LoupeStatus } from './loupe-status.ts'
 export interface LoupeFolderEnd extends FolderEnd {
 	readonly decided: number
 	readonly total: number
+	/** Whether the decided count can be shown; final when absent (DECISIONS-002.26). */
+	readonly count?: CountState | undefined
 	/** The grid's *Mark done* offer for the folder; absent or null where it may not be marked (BROWSE-003.9). */
 	readonly offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
@@ -57,6 +59,14 @@ export interface LoupeResults {
 	readonly running: boolean
 }
 
+/** The view the loupe shows, for its mode label and ⋯ entry (BROWSE-002). */
+export interface LoupeMode {
+	readonly view: PageView
+	readonly progress: { readonly decided: number, readonly total: number } | null
+	/** Whether ⋯ offers the other view; search results offer none. */
+	readonly switchable: boolean
+}
+
 /** What the loupe is given. */
 export interface PhotoLoupeProps {
 	/** The pictures the loupe pages through, the grid's order when it opened. */
@@ -77,6 +87,8 @@ export interface PhotoLoupeProps {
 	decidedOf?: (picture: Picture<SourceEntry>) => boolean
 	/** Each picture of a series mapped to its whole series, for the filmstrip's frame (LOUPE-001.19). */
 	seriesOf?: ReadonlyMap<Picture<SourceEntry>, Series<Picture<SourceEntry>>>
+	/** Whether no read or hash still to come can change the series (LOUPE-001.46); true where none does. */
+	seriesSettled?: boolean
 	/** The series members' quality values, for the *Sharpest* mark, the rank and the zoom onto the focus tile (SERIES-007). */
 	qualityOf?: QualityOf
 	/** The picture's tags for the info panel (TAGS-004.8). */
@@ -95,11 +107,13 @@ export interface PhotoLoupeProps {
 	settings: Settings
 	/** The view the loupe opened from, which says whether it advances and swipes decide; the Cull view's unless given (BROWSE-002). */
 	preset?: ViewPreset
+	/** The shown view; a source without views passes none (BROWSE-002). */
+	mode?: LoupeMode | null
 	imageUrl?: ImageUrlFor
 	decode?: (src: string) => Promise<void>
 	schedule?: Schedule
-	/** Looks up the copies and similar photos of a photo, aborting with the signal (LOUPE-005). */
-	lookalikesOf?: (fileId: number, signal: AbortSignal) => Promise<LookalikeAnswer>
+	/** Looks up the copies and similar photos of a photo (LOUPE-005). */
+	lookalikesOf?: (fileId: number) => Promise<LookalikeAnswer>
 	toggleFullscreen?: (element: HTMLElement) => void
 	devicePixelRatio?: number
 	observeSize?: ObserveSize
@@ -120,6 +134,8 @@ export interface PhotoLoupeProps {
 /** What the loupe emits. */
 export type PhotoLoupeEmits = {
 	'update:index': [index: number]
+	/** The user asks for the other view (BROWSE-002). */
+	switchView: []
 	decide: [intent: DecisionIntent, picture: Picture<SourceEntry>]
 	toast: [toast: Toast]
 	allDecided: []

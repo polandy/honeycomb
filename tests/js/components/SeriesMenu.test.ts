@@ -12,6 +12,7 @@ import SeriesMenu from '../../../src/components/SeriesMenu.vue'
 import { seriesOffer } from '../../../src/logic/series-menu.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
+import { mountTooltip } from './mount-tooltip.ts'
 import { ActionsStub } from './stubs.ts'
 
 type P = Picture<ListingEntry>
@@ -31,9 +32,10 @@ function mountMenu(selected: readonly P[]) {
 	const wrapper = mount(SeriesMenu, {
 		props: { offer: seriesOffer(selected, seriesOf) },
 		global: { stubs: { NcActions: ActionsStub } },
+		attachTo: document.body,
 	})
 	const buttons = () => wrapper.findAllComponents(NcActionButton)
-	const entries = () => buttons().map((button) => [plain(button.findAll('.action-button__longtext-wrapper > span').map((part) => part.text()).join(' ')), button.props('disabled')])
+	const entries = () => buttons().map((button) => [plain(button.findAll('.action-button__longtext-wrapper > span').map((part) => part.text()).join(' ')), button.find('button').attributes('aria-disabled') === 'true'])
 	return { wrapper, buttons, entries }
 }
 
@@ -86,11 +88,12 @@ describe('SeriesMenu', () => {
 		const last = wrapper.findAllComponents(NcActionButton).at(-1)!
 
 		expect(plain(last.text())).toContain('Reopen series')
-		expect(last.props('disabled')).toBe(false)
+		expect(last.find('button').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: SERIES-005.4, SERIES-005.7
 	it('emits the chosen edit', async () => {
+		mountTooltip()
 		const { wrapper, buttons } = mountMenu([A, D, F])
 
 		await buttons()[0]!.find('button').trigger('click')
@@ -102,6 +105,7 @@ describe('SeriesMenu', () => {
 
 	// spec: SERIES-005.4
 	it('emits nothing for an entry that does not fit', async () => {
+		mountTooltip()
 		const { wrapper, buttons } = mountMenu([F])
 
 		await buttons()[0]!.find('button').trigger('click')
@@ -112,6 +116,6 @@ describe('SeriesMenu', () => {
 	it('is disabled without a selection', () => {
 		const { wrapper } = mountMenu([])
 
-		expect(wrapper.findComponent(ActionsStub).attributes('disabled')).toBe('true')
+		expect(wrapper.findComponent(ActionsStub).attributes('aria-disabled')).toBe('true')
 	})
 })

@@ -39,8 +39,13 @@ For each picture:
 2. The files then move in order, sidecars (`.xmp`) after the members. Missing folders are created;
    a replaced file goes to the trash bin just before its file takes its place, or, marked
    `permanent` and not kept by the trash bin, is deleted for good, logged without its path.
+   Right before each file takes a name, the server looks again that the name is free, under a lock
+   no other honeycomb request passes (MOVE-002.22, ADR 0018).
 3. If a move fails, the picture's files already moved go back to their old paths, last first, and
-   its remaining files are `skipped`. One picture's failure does not stop the others.
+   its remaining files are `skipped`. A file whose old path was taken meanwhile stays at its new
+   path and is reported there. A file that was already at its path never moved back: it is
+   `moved`, or `skipped` when the move did not reach it. One picture's failure does not stop the
+   others.
 4. A file that gets a new file id anyway takes its flag row (DECISIONS-001) and every other row of
    the file along to the new id, every user's, also when it moves back: in a shared folder the file
    id is the same for all its users. The rows move in one transaction: when one cannot be carried
@@ -56,8 +61,8 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 | `notFound` | Vanished, foreign, a folder or not a type the listing lists |
 | `changed` | Another ETag than the listing's |
 | `notPermitted` | The user may not move it or create in the target folder |
-| `locked` | Locked by another request for the whole wait of MOVE-002.14 |
-| `exists` | The target path is taken, and not by the file `replace` names with its ETag |
+| `locked` | The file or its new name locked by another request for the whole wait of MOVE-002.14 |
+| `exists` | The target path is taken, at the check or since, and not by the file `replace` names with its ETag |
 | `failed` | Any other storage error (`OCP\Files`) |
 | `skipped` | Not tried, because another file of the picture failed |
 | `movedBack` | Moved, then moved back because another file of the picture failed |
@@ -96,8 +101,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **When** the client posts it
 - **Then** that file is reported as `notPermitted`, `locked`, `notFound`, `exists` or `failed`, the
   first file is moved back and reported `movedBack`, the rest are `skipped`; a file that cannot be
-  moved back stays `moved` at its new path, and each file that failed is logged as a warning with
-  its file id and result; an unexpected error fails its file the same way instead of the request
+  moved back stays `moved` at its new path, as does a file already at its path that the move had
+  reached, and each file that failed is logged as a warning with its file id and result; an
+  unexpected error fails its file the same way instead of the request
 
 ### MOVE-002.5 – Replace sends the target to the trash bin
 
@@ -190,7 +196,7 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   of MOVE-002.18 in the target folder, the file to replace goes to the trash bin, then the
   file takes its name; a file that cannot be placed leaves the other in place, a file to replace
   that cannot be trashed sends the file back; at the first failure the folders the move created,
-  deepest first, are removed when they are empty;
+  deepest first, are removed when they are empty (MOVE-002.23);
   a file that cannot go back keeps its temporary name (MOVE-002.18),
   logged with both ids, and
   its rows follow it to the id it has when it is back
@@ -224,8 +230,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** each such file is listed with its file id, its folder's file id and its path, and,
   without `--dry-run`, renamed in its folder to the name it had, the older form to
   `recovered-<file id>` plus the extension Nextcloud knows for its MIME type; its file id stays.
-  A file named otherwise, as `.honeycomb-notes`, is not touched. A file that cannot be renamed
-  (locked, not permitted, both names taken) is reported with that reason, keeps its temporary
+  A file named otherwise, as `.honeycomb-notes`, is not touched. The command waits up to 10 s for
+  a file another request holds. A file that cannot be renamed
+  (still locked, not permitted, both names taken) is reported with that reason, keeps its temporary
   name, the others go on, and the command exits non-zero. It renames only, never deletes, and
   also runs while the originals are protected (ADR 0079). The daily sweep counts these files of
   every user who opened honeycomb and logs one warning with the count when there are any; it
@@ -237,7 +244,11 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   name in one folder
 - **When** the admin command restores them
 - **Then** a file whose name is taken gets `<base> (recovered <file id>).<extension>` instead, so
-  every file keeps a name of its own and no file is overwritten
+  every file keeps a name of its own and no file is overwritten. The command looks and renames
+  while no other honeycomb request can take the name (MOVE-002.22); a name another request holds
+  for the whole wait of 10 s leaves the file under its temporary name, reported `locked`, also
+  when the recovered name would be free. A program that does not take honeycomb's lock keeps a
+  window of milliseconds between the look and the rename (ADR 0018)
 
 ### MOVE-002.21 – An admin switch forbids a permanent replace
 
@@ -245,6 +256,27 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **When** a move sends `replace.permanent: true` for a file the trash bin would not keep
 - **Then** that file is answered as without the flag (`tooLarge` or `noTrashBin`), nothing is
   moved and no file is deleted for good
+
+### MOVE-002.22 – A name taken after the check is never overwritten
+
+- **Given** a picture that passed its check, and another request or program that creates a file at
+  a path the picture still needs: a target, the target of a replace once the replaced file went to
+  the trash bin, a temporary name, or the old path of a file that has to go back
+- **When** the move reaches that path
+- **Then** the server looks again while no other honeycomb request can take the name; the other
+  file stays as it is, the picture's file is reported `exists` and the picture moves back; a file
+  whose old path is taken stays `moved` at its new path, or under its temporary name
+  (MOVE-002.15), and is logged. The wait for the name and the wait for a held file are at most 10 s
+  each. A program that does not take honeycomb's lock keeps a window of
+  milliseconds between the look and the rename (ADR 0018)
+
+### MOVE-002.23 – A created folder goes only when it is really empty
+
+- **Given** a failed move that created folders, one of which now holds something the user may not see
+  or a file Nextcloud has not scanned yet, or whose content cannot be read
+- **When** the move removes the folders it created
+- **Then** that folder and those above it stay with their content, and a folder that cannot be read
+  is logged as a warning; the files are reported as without it
 
 ## Out of scope
 
@@ -269,3 +301,7 @@ over.
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |
 | 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |
 | 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |
+| 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
+| 2026-12-28 | A folder a failed move created stays when it holds what the user cannot see or cannot be read (MOVE-002.23) |
+| 2026-12-28 | `occ honeycomb:move:recover` renames only while it holds the name (MOVE-002.20) |
+| 2026-12-28 | A file already at its path that the move had reached stays `moved` when a later file of its picture fails, not `movedBack` (MOVE-002.4) |

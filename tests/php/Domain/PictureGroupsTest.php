@@ -55,6 +55,16 @@ final class PictureGroupsTest extends TestCase {
 		$this->assertSame([['/P/IMG_1.xmp'], ['/P/IMG_2_01.NEF.xmp']], array_column($groups, 'sidecars'));
 	}
 
+	// spec: SELFOLDERS-004.15
+	public function testASidecarOfNamesThatDifferOnlyInCaseBelongsToTheExactOne(): void {
+		$groups = $this->groupsOf(['/P/IMG_1.JPG', '/P/img_1.jpg', '/P/img_1.jpg.xmp', '/P/IMG_1_01.JPG.xmp', '/P/Img_1.jpg.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/IMG_1.JPG'], 'sidecars' => ['/P/IMG_1_01.JPG.xmp']],
+			['members' => ['/P/img_1.jpg'], 'sidecars' => ['/P/img_1.jpg.xmp']],
+		], $groups);
+	}
+
 	// spec: LISTING-001.6
 	public function testSeparateSubfoldersPairAcrossTheirParent(): void {
 		$groups = $this->groupsOf(['/P/RAW/IMG_1.NEF', '/P/JPG/IMG_1.JPG', '/P/RAW/IMG_1.NEF.xmp'], ['RAW', 'JPG']);
@@ -64,7 +74,17 @@ final class PictureGroupsTest extends TestCase {
 
 	// spec: LISTING-001.6
 	public function testFilesOfNeitherRoleAreNoPicture(): void {
-		$this->assertSame([], $this->groupsOf(['/P/clip.mov', '/P/.jpg', '/P/orphan.xmp']));
+		$this->assertSame([], $this->groupsOf(['/P/song.mp3', '/P/.jpg', '/P/orphan.xmp']));
+	}
+
+	// spec: LISTING-002.12
+	public function testAVideoIsAPictureOfItsOwnWithItsMemberNamedSidecar(): void {
+		$groups = $this->groupsOf(['/P/IMG_1.MOV', '/P/IMG_1.HEIC', '/P/IMG_1.MOV.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/IMG_1.MOV'], 'sidecars' => ['/P/IMG_1.MOV.xmp']],
+			['members' => ['/P/IMG_1.HEIC'], 'sidecars' => []],
+		], $groups);
 	}
 
 	// spec: LISTING-001.25
@@ -78,5 +98,15 @@ final class PictureGroupsTest extends TestCase {
 		$this->assertSame(['/Q/ONLY.JPG'], $groups[0]['members']);
 		$this->assertSame(['/P/IMG_0.NEF', '/P/IMG_0.JPG'], $groups[1]['members']);
 		$this->assertSame(['/P/IMG_5999.NEF', '/P/IMG_5999.JPG'], $groups[$count]['members']);
+	}
+
+	// spec: LISTING-002.13
+	public function testNamesCompareIgnoringCaseBeyondAscii(): void {
+		$groups = $this->groupsOf(['/P/ÜBERSEE.NEF', '/P/übersee.jpg', '/P/übersee.xmp', '/P/ÉTÉ.NEF', '/P/été.nef.xmp', '/P/été_01.nef.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/ÜBERSEE.NEF', '/P/übersee.jpg'], 'sidecars' => ['/P/übersee.xmp']],
+			['members' => ['/P/ÉTÉ.NEF'], 'sidecars' => ['/P/été.nef.xmp', '/P/été_01.nef.xmp']],
+		], $groups);
 	}
 }

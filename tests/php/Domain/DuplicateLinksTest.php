@@ -53,29 +53,43 @@ final class DuplicateLinksTest extends TestCase {
 		$this->assertGreaterThanOrEqual(self::LIBRARY / 2, DuplicateLinks::compared($copies));
 	}
 
-	// spec: DUPLICATES-009.2
-	public function testReachesTheCopiesLinkedToOneThroughAnother(): void {
-		$copies = [
-			self::copy(1, self::HASH, 'sha'),
-			self::copy(2, null, 'sha'),
-			self::copy(3, self::flipped(self::HASH, [0, 9, 18, 27, 36, 45])),
-			self::copy(4, self::flipped(self::flipped(self::HASH, [0, 9, 18, 27, 36, 45]), [1, 10, 19, 28, 37, 46])),
-			self::copy(5, self::flipped(self::HASH, [2, 6, 13, 22, 30, 41, 50, 58, 63])),
-			self::copy(6, null, 'other'),
+	public function testNearFindsTheHashesWithinTheSameImageDistanceOfAnyGivenOne(): void {
+		$visuals = [
+			7 => [1 => 0b0, 2 => 0b111111, 3 => 0b1111111],
+			8 => [4 => ~0b0, 5 => ~0b1111111],
 		];
 
-		$this->assertSame([0, 1, 2, 3], DuplicateLinks::reach($copies, 0));
-		$this->assertSame([0, 1, 2, 3], DuplicateLinks::reach($copies, 1));
-		$this->assertSame([4], DuplicateLinks::reach($copies, 4));
+		$this->assertSame([1 => 7, 2 => 7], DuplicateLinks::near([str_repeat('0', 16)], $visuals));
+		$this->assertSame([1 => 7, 2 => 7, 4 => 8], DuplicateLinks::near([str_repeat('0', 16), str_repeat('f', 16)], $visuals));
+		$this->assertSame([], DuplicateLinks::near([], $visuals));
 	}
 
 	// spec: DUPLICATES-009.12
-	public function testTheReachOfALoneCopyComparesEachCopyOnce(): void {
+	public function testNearReadsEachHashOfTheLibraryOncePerGivenHash(): void {
 		foreach ([10_000, 100_000] as $library) {
-			$copies = array_map(static fn (int $index): DuplicateCopy => self::copy($index, self::random("g$index")), range(1, $library));
+			$read = 0;
+			$visuals = new /** @implements \IteratorAggregate<int, int> */ class($library, $read) implements \IteratorAggregate {
+				public function __construct(
+					private int $library,
+					private int &$read,
+				) {
+				}
 
-			$this->assertSame([0], DuplicateLinks::reach($copies, 0));
-			$this->assertSame($library - 1, DuplicateLinks::reachCompared($copies, 0));
+				#[\Override]
+				/** @return \Generator<int, int> */
+				public function getIterator(): \Generator {
+					for ($fileId = 1; $fileId <= $this->library; $fileId++) {
+						$this->read++;
+						yield $fileId => $fileId;
+					}
+				}
+			};
+
+			DuplicateLinks::near([self::HASH, self::HASH], [7 => $visuals]);
+			$this->assertSame($library, $read);
+
+			DuplicateLinks::near([self::HASH, self::random('near')], [7 => $visuals]);
+			$this->assertSame(3 * $library, $read);
 		}
 	}
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useLeavePrompt } from '../../src/cull/leave-prompt.ts'
@@ -149,6 +150,88 @@ describe('useLeavePrompt: a folder switch', () => {
 		expect(prompt.asking.value).toBe(false)
 	})
 
+	/** Whether the prompt says its question is over. */
+	async function isAnswered(prompt: ReturnType<typeof useLeavePrompt>) {
+		let over = false
+		void prompt.answered().then(() => (over = true))
+		await flushPromises()
+		return over
+	}
+
+	/** A prompt asking after a failed write whether to switch by `go`. */
+	async function askingToSwitch(go: () => Promise<void>) {
+		const { state, prompt, answer } = writes()
+		const switched = prompt.switchFolder(go)
+		answer(true)
+		await switched
+		expect(await isAnswered(prompt)).toBe(false)
+		return { state, prompt }
+	}
+
+	// spec: BROWSE-006.14
+	it('is answered from the start, and after Leave only once the chosen folder has opened', async () => {
+		expect(await isAnswered(writes().prompt)).toBe(true)
+		let opened = () => {}
+		const { prompt } = await askingToSwitch(() => new Promise((resolve) => (opened = resolve)))
+
+		prompt.confirm()
+		expect(await isAnswered(prompt)).toBe(false)
+		opened()
+		expect(await isAnswered(prompt)).toBe(true)
+	})
+
+	// spec: BROWSE-006.14
+	it('is answered on Cancel', async () => {
+		const { prompt } = await askingToSwitch(async () => undefined)
+
+		prompt.cancel()
+
+		expect(await isAnswered(prompt)).toBe(true)
+	})
+
+	// spec: BROWSE-006.14
+	it('is answered when another question takes over', async () => {
+		const { state, prompt } = await askingToSwitch(async () => undefined)
+		state.pending = 1
+
+		prompt.request(() => undefined)
+
+		expect(prompt.asking.value).toBe(true)
+		expect(await isAnswered(prompt)).toBe(true)
+	})
+
+	// spec: BROWSE-006.16
+	it('is switching from the first write until the chosen folder has opened, a question between them included', async () => {
+		const { prompt, answer } = writes()
+		let opened = () => {}
+		expect(prompt.switching()).toBe(false)
+
+		const switched = prompt.switchFolder(() => new Promise((resolve) => (opened = resolve)))
+		expect(prompt.switching()).toBe(true)
+		answer(true)
+		await switched
+		await flushPromises()
+		expect(prompt.asking.value).toBe(true)
+		expect(prompt.switching()).toBe(true)
+		prompt.confirm()
+		await flushPromises()
+		expect(prompt.switching()).toBe(true)
+		opened()
+		await flushPromises()
+
+		expect(prompt.switching()).toBe(false)
+	})
+
+	// spec: BROWSE-006.16
+	it('is no longer switching after a switch that failed', async () => {
+		const { prompt } = writes(0)
+
+		await expect(prompt.switchFolder(() => Promise.reject(new Error('gone')))).rejects.toThrow('gone')
+		await flushPromises()
+
+		expect(prompt.switching()).toBe(false)
+	})
+
 	// spec: XMP-008.26
 	it('does not ask for a failure that came before the switch', async () => {
 		const { state, prompt, answer } = writes()
@@ -211,5 +294,47 @@ describe('useLeavePrompt: a folder switch', () => {
 
 		expect(prompt.asking.value).toBe(true)
 		expect(prompt.failed.value).toBe(false)
+	})
+
+	// spec: EDIT-004.11
+	it('saves an open edit first, then leaves', async () => {
+		const order: string[] = []
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: async () => {
+			order.push('saved')
+			return true
+		} })
+
+		prompt.request(() => order.push('left'))
+		await prompt.switchFolder(async () => void order.push('switched'))
+		await flushPromises()
+
+		expect(order.filter((each) => each === 'saved')).toHaveLength(2)
+		expect(order.indexOf('saved')).toBeLessThan(order.indexOf('left'))
+		expect(order.at(-1)).toBe('switched')
+		expect(prompt.asking.value).toBe(false)
+	})
+
+	// spec: EDIT-004.11, EDIT-004.12
+	it('stays when the open edit could not be saved', async () => {
+		const go = vi.fn()
+		const stay = vi.fn()
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: async () => false })
+
+		prompt.request(go, stay)
+		await flushPromises()
+		expect(await prompt.switchFolder(async () => void go(), stay)).toBe(false)
+
+		expect(go).not.toHaveBeenCalled()
+		expect(stay).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: EDIT-004.11
+	it('leaves in the same task while no edit is open', () => {
+		const go = vi.fn()
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: () => null })
+
+		prompt.request(go)
+
+		expect(go).toHaveBeenCalledTimes(1)
 	})
 })

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { HotkeyIntent } from '../logic/hotkeys.ts'
 import type { LoupeBarControls } from '../logic/loupe-bar.ts'
+import type { TurnDirection } from '../logic/orientation.ts'
 import type { Writability } from '../logic/writability.ts'
 import type { PhotoLoupeEmits, PhotoLoupeProps } from '../loupe/photo-loupe-props.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
@@ -34,11 +35,12 @@ import { NO_SWIPES } from '../logic/loupe-gesture.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
+import { isVideoEntry } from '../logic/video.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
-import { useEndShown } from '../loupe/use-end-shown.ts'
 import { useLoupeLookalikes } from '../loupe/use-loupe-lookalikes.ts'
+import { useLoupePaging } from '../loupe/use-loupe-paging.ts'
 import { useLoupeSeries } from '../series/loupe-series.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useSeriesHint } from '../series/series-hint.ts'
@@ -52,6 +54,7 @@ import { useWaitingPress } from '../shared/waiting-press.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	seriesOf: () => new Map(),
+	seriesSettled: true,
 	qualityOf: () => null,
 	tagsOf: () => [],
 	writabilityOf: (): Writability => 'writable',
@@ -74,15 +77,18 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	flagCounts: null,
 	status: null,
 	context: null,
+	mode: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
+/** Paging, and whether the end card shows over the last photo (LOUPE-001.37). */
+const { endShown, go, forward } = useLoupePaging(props, (index) => emit('update:index', index))
 
 const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')
 const panels = useLoupePanels(props.storage, props.viewState)
 const { infoOpen, infoWidth, navigationShown, gestureGuideSeen } = panels
-const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!))
+const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!), () => props.seriesSettled)
 const filmstripOpen = ref(true)
 /** Whether the loupe shows file kinds: not in a set without any RAW (LOUPE-001.36, GRID-001.28). */
 const kindsShown = computed(() => props.fileKinds && hasRaw(props.pictures))
@@ -108,6 +114,8 @@ const decisions = useLoupeDecisions({
 })
 
 const picture = computed(() => props.pictures[props.index]!)
+const isVideo = computed(() => picture.value.rendered !== null && isVideoEntry(picture.value.rendered))
+const rotatable = computed(() => props.capabilities.rotate && !isVideo.value)
 /** The swipes the stage hints at and the guide shows: none in Browse. */
 const swipes = computed(() => (props.preset.swipeDecides ? props.settings.swipes : NO_SWIPES))
 const loupeSeries = useLoupeSeries({
@@ -122,16 +130,13 @@ const loupeSeries = useLoupeSeries({
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
 /** The shown photo's copies and similar photos, looked up after a dwell where the source offers it (LOUPE-001.44). */
-const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
+const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && !isVideo.value && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
 /** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
 const others = computed(() => (props.capabilities.series ? (loupeSeries.series.value?.members ?? []).filter((member) => member !== picture.value) : []))
 const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[index]!), props.imageUrl)
 
 watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
 watch(seriesHint.shown, (shown) => shown && overlays.wake())
-
-/** Whether the end card shows over the last photo (LOUPE-001.37). */
-const endShown = useEndShown(() => props.index, () => props.folderEnd?.folder, () => props.pictures)
 
 /** Whether the loupe is in landscape on touch, where the controls sit at the edges (LOUPE-002.22). */
 const touchLandscape = useMediaQuery('(orientation: landscape) and (pointer: coarse)')
@@ -177,23 +182,6 @@ function undo() {
 	emit('undo')
 }
 
-/** Shows the picture at `index` if there is one. */
-function go(index: number) {
-	endShown.value = false
-	if (index >= 0 && index < props.pictures.length && index !== props.index) {
-		emit('update:index', index)
-	}
-}
-
-/** Pages forward; past the last photo shows the end card, which only its buttons act on (BROWSE-003.2, SEARCH-003.16). */
-function forward() {
-	if (props.index < props.pictures.length - 1 || (props.folderEnd === null && props.results === null)) {
-		go(props.index + 1)
-	} else {
-		endShown.value = true
-	}
-}
-
 /** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
 const backFromEnd = () => dismissAndFocus(() => (endShown.value = false))
 
@@ -217,13 +205,19 @@ const hotkeys: HotkeyHandlers = {
 	'zoom-in': () => stage.value!.toggleZoom(false),
 	'zoom-out': () => stage.value!.toggleZoom(true),
 	info: () => panels.setInfoOpen(!infoOpen.value),
+	'info-overlay': () => stage.value!.stepInfoOverlay(),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
 	...(props.undoable !== null && { undo }),
-	...(props.capabilities.rotate && { 'rotate-left': () => emit('rotate', picture.value, 'left'), 'rotate-right': () => emit('rotate', picture.value, 'right') }),
+	...(props.capabilities.rotate && { 'rotate-left': () => turn('left'), 'rotate-right': () => turn('right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
-	...(props.capabilities.similarity && { lookalikes: () => emit('openLookalikes', picture.value) }),
+	...(props.capabilities.similarity && { lookalikes: () => !isVideo.value && emit('openLookalikes', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && !waitsForPaint(intent) && decisions.decideByKey(intent, advance),
+}
+
+/** Turns the shown picture by key; a video does not turn (LOUPE-001.45). */
+function turn(direction: TurnDirection) {
+	return rotatable.value && emit('rotate', picture.value, direction)
 }
 
 /** Whether a reject by key waits for the photo to paint, under the bar only (LOUPE-002.28). */
@@ -261,17 +255,21 @@ onMounted(() => {
 		:aria-label="t('honeycomb', 'Loupe')"
 		tabindex="-1"
 		data-hotkeys-screen
+		:data-series-hint="seriesHint.decision.value"
 		@pointermove="$event.pointerType === 'mouse' && overlays.wake()">
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow
+				:picture="picture"
 				:name="picture.baseName"
+				:mode="props.mode"
 				:context="props.context"
 				:index="props.index"
 				:count="props.pictures.length"
 				:counter="props.counter"
 				:movable="props.capabilities.move"
 				:downloadable="props.capabilities.download"
-				:rotatable="props.capabilities.rotate"
+				:rotatable="rotatable"
+				:zoomable="!isVideo"
 				:downloadBusy="props.downloadBusy"
 				:zoom="zoom"
 				:infoOpen="infoOpen"
@@ -296,6 +294,7 @@ onMounted(() => {
 				@close="emit('close')"
 				@openContext="emit('openContext', $event)"
 				@showInFolder="emit('showInFolder')"
+				@switchView="emit('switchView')"
 				@move="emit('move')"
 				@download="emit('download')"
 				@rotate="emit('rotate', picture, $event)"
@@ -328,6 +327,7 @@ onMounted(() => {
 				:observeSize="props.observeSize"
 				:swipes="swipes"
 				:qualityOf="props.qualityOf"
+				:info="{ decision: props.decisionOf(picture), counter: props.counter }"
 				@page="$event > 0 ? forward() : go(props.index + $event)"
 				@overlays="overlays.toggle"
 				@chromeFree="chromeFree = !chromeFree"
@@ -405,7 +405,7 @@ onMounted(() => {
 				<PickToggle
 					v-if="controls.bar"
 					:pressed="controls.pickPressed"
-					:disabled="!controls.pick"
+					:blocked="controls.pick ? null : t('honeycomb', 'No photo here to decide, or it is read only')"
 					@toggle="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 			</template>
 			<template v-else-if="loupeSeries.series.value !== null" #end>

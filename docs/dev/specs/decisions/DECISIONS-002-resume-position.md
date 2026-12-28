@@ -51,6 +51,14 @@ continues on another, and *Recent* can list the last folder sets with their prog
   `total`, which the client saved from that toolbar. The folder rows of *Folders* are no source:
   the server tallies them with the default pairing and per folder, so they can name another count
   than the toolbar (0.18.0 acceptance: 101 of 864 against 0 of 864).
+- **No decided number before it is final** (DECISIONS-002.26). While the open cull's sidecars or
+  the first read of the folder rows are out, every place that names the open folder set's count
+  (the toolbar, *Recent*, the picker, *Continue*) shows an empty placeholder as wide as the count
+  can become, and the progress bar is hidden but keeps its room; the loupe's mode label names no
+  count and its end card holds the same placeholder. When the folder rows could not be read, the
+  places show the photos alone ("867 photos"), as which folders are done is unknown. A stored count
+  of another folder set is always shown. A cache row that states the picture's decision makes it
+  final, also a row of an older reader whose sidecar is read again for its edit (XMP-006.15).
 - The open cull saves its count once it is final: its sidecars and the first read of the folder
   rows are in, so a stored count never misses the done folders. It saves when the loupe has shown a
   picture (DECISIONS-002.10), and, for a folder set with a stored position, whenever its final count
@@ -61,6 +69,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
   (0.19.0 acceptance: a position stored before the upgrade kept 101 of 864 and 4 of 8 on every
   surface, since its picture was gone and only a found picture kept the count in step). A count
   that changes shows at once in every list that names it, without the list opening again.
+- While the count cannot be known, the folder rows not readable, the cull saves no count of its
+  own (DECISIONS-002.27): a loupe save carries the count stored last with the picture shown, and
+  a folder set without a stored position is not saved until the count is final.
 - The positions and the folder rows are read again, the cull's decisions written first, when the
   picker opens and when the page shows again after another tab or device was used, so a count
   decided elsewhere reaches *Recent*.
@@ -263,6 +274,29 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **When** the page shows again after another tab, or the folder picker opens
 - **Then** the positions and the folder rows are read again, the cull's decisions written first
 
+### DECISIONS-002.26 – No decided number before it is final
+
+- **Given** a folder set opened from *Recent* with its stored position, and folder rows that have
+  not answered
+- **Then** neither the toolbar nor *Recent* says a decided number, both hold a placeholder, and the
+  page's root has no `data-settled` (APP-001.27)
+- **And when** the rows answer, both say the final count and `data-settled` is there
+- **And when** the rows cannot be read, both say the photos alone ("3 photos") and `data-settled`
+  is there
+- **And given** a picked photo whose cache row is of reader 3, both say the final count and
+  `data-settled` is there while its sidecar is still read again for the edit
+
+### DECISIONS-002.27 – No count replaces a stored one while it cannot be known
+
+- **Given** `Trip` with a stored position saying 1 of 3 decided, open with folder rows that cannot
+  be read
+- **When** the loupe shows another picture
+- **Then** that picture is saved with 1 of 3, also when the stored positions answer only after the
+  loupe showed it
+- **And** a decision in the grid saves nothing; once the rows are read, the final count is saved
+- **And** a count the cull saved while final is the one kept afterwards
+- **And** without a stored position, or when the positions cannot be read either, nothing is saved
+
 ## Out of scope
 
 The progress of the open cull (GRID-002).
@@ -289,3 +323,6 @@ The progress of the open cull (GRID-002).
 | 2026-12-18 | One decided count per folder set: the folder rows' tally on every surface, no save before the rows are read, both read again when the page shows (DECISIONS-002.24, .25, #548) |
 | 2026-12-19 | The toolbar's count on every surface: the folder rows' tally is no source; a grid decision saves the count of a stored position (DECISIONS-002.8, .10, .24, #579) |
 | 2026-12-20 | A stored position whose picture is gone keeps its count in step too (DECISIONS-002.10, .24) |
+| 2026-12-25 | No decided number before it is final (DECISIONS-002.26) |
+| 2026-12-26 | A save while the count cannot be known keeps the stored count (DECISIONS-002.27) |
+| 2026-12-26 | A cache row of an older reader that states the decision makes the count final (DECISIONS-002.26) |

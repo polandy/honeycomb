@@ -8,7 +8,7 @@
 	--tip-bg: var(--color-main-text);
 	--tip-fg: var(--color-main-background);
 	position: fixed;
-	z-index: 10002;
+	z-index: 100001;
 	max-width: min(280px, calc(100vw - 16px));
 	padding: 6px 10px;
 	border-radius: var(--border-radius-large, 8px);

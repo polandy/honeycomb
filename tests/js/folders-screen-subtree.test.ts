@@ -6,7 +6,7 @@ import { fakeList, MARK, mountScreen, row_, showAll } from './folders-screen-fix
 import { installMarkedCatalogue, uninstallMarkedCatalogue, untranslatedText } from './l10n/marked-catalogue.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
-const shot = (fileId: number) => ({ fileId, mtime: fileId })
+const shot = (fileId: number) => ({ fileId, mtime: fileId, sidecarIds: [] })
 const SARDINIA = row({ fileId: 20, path: '/Photos/2023/Sardinia', photos: 3, undecided: 3, picked: 0, rejected: 0, previews: [shot(201)] })
 const DRONE = doneRow({ fileId: 21, path: '/Photos/2023/Sardinia/Drone', photos: 14, picked: 14 }, 2)
 const CORSICA = doneRow({ fileId: 22, path: '/Photos/2023/Corsica/Beach', photos: 7, picked: 7 }, 7)
@@ -77,7 +77,7 @@ describe('FoldersScreen subtree rows', () => {
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
 		await wrapper.setProps({ includeSubfolders: true })
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
-		expect(card().find('button').attributes('disabled')).toBeUndefined()
+		expect(card().find('button').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	it('adds no line to the title row of a small subtree', async () => {

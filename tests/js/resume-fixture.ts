@@ -36,6 +36,7 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 	const progress = ref({ decided: 0, total: 3 })
 	const shown = shallowRef<Picture<ListingEntry> | null>(null)
 	const reading = ref(false)
+	const unknown = ref(false)
 	const resume = useResume({
 		loadPositions: positions,
 		savePosition: (position, activeSeconds) => {
@@ -49,7 +50,7 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 		view: () => view.value,
 		progress: () => progress.value,
 		decidedOf: () => false,
-		countSettling: () => reading.value,
+		countState: () => (reading.value ? 'settling' : unknown.value ? 'unknown' : 'final'),
 		shown: () => shown.value,
 		openLoupe: (index) => opened.push(index),
 		takeActiveSeconds: () => {
@@ -61,5 +62,5 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 			active += more
 		},
 	})
-	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading }
+	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading, unknown }
 }

@@ -35,7 +35,7 @@ final class UserPhotos {
 		if ($etags === []) {
 			return [];
 		}
-		$photos = $this->filesOf($user, array_keys($etags), PhotoFiles::isPhoto(...));
+		$photos = $this->filesOf($user, array_keys($etags), PhotoFiles::isMedia(...));
 		return array_values(array_filter(array_keys($etags), static fn (int $fileId): bool => ($photos[$fileId] ?? null)?->getEtag() === $etags[$fileId]));
 	}
 
@@ -45,11 +45,11 @@ final class UserPhotos {
 	 * @return list<int>
 	 */
 	public function photos(IUser $user, array $fileIds): array {
-		return $this->reached($user, $fileIds, PhotoFiles::isPhoto(...));
+		return $this->reached($user, $fileIds, PhotoFiles::isMedia(...));
 	}
 
 	/**
-	 * Whether the user may set the flag of each photo they reach, by file id; the rights are read once per folder.
+	 * Whether the user may set the flag of each photo they reach, by file id: a right on its folder, read once per folder, and on the file itself, which may be shared alone.
 	 * @param list<int> $fileIds
 	 * @return array<int, bool>
 	 */
@@ -66,13 +66,13 @@ final class UserPhotos {
 		$rateable = [];
 		$nonPhotos = [];
 		foreach ($this->filesOf($user, $fileIds, static fn (): bool => true) as $fileId => $file) {
-			if (!PhotoFiles::isPhoto($file)) {
+			if (!PhotoFiles::isMedia($file)) {
 				$nonPhotos[$fileId] = true;
 				continue;
 			}
 			$folder = dirname($file->getPath());
 			$folderRateable[$folder] ??= ($file->getParent()->getPermissions() & self::RATEABLE) === self::RATEABLE;
-			$rateable[$fileId] = $folderRateable[$folder];
+			$rateable[$fileId] = $folderRateable[$folder] && ($file->getPermissions() & Constants::PERMISSION_UPDATE) !== 0;
 		}
 		return new Reach($rateable, array_values(array_filter($fileIds, static fn (int $fileId): bool => isset($nonPhotos[$fileId]))));
 	}
@@ -106,7 +106,7 @@ final class UserPhotos {
 	 * @return array<int, File>
 	 */
 	public function photoFiles(IUser $user, array $fileIds): array {
-		return $this->filesOf($user, $fileIds, PhotoFiles::isPhoto(...));
+		return $this->filesOf($user, $fileIds, PhotoFiles::isMedia(...));
 	}
 
 	/** The user's folder, to look up many file ids in one request. */
@@ -116,7 +116,7 @@ final class UserPhotos {
 
 	/** The photo with `$fileId` in `$userFolder`, or null for a missing, foreign, folder or other id. */
 	public function photo(Folder $userFolder, int $fileId): ?File {
-		return self::fileOf($userFolder, $fileId, PhotoFiles::isPhoto(...));
+		return self::fileOf($userFolder, $fileId, PhotoFiles::isMedia(...));
 	}
 
 	/** The JPEG with `$fileId` in `$userFolder`, or null for a missing, foreign, folder or other id. */

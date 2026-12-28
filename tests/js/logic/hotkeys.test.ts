@@ -3,14 +3,14 @@
 import type { HotkeyEvent, HotkeyState } from '../../../src/logic/hotkeys.ts'
 
 import { describe, expect, it } from 'vitest'
-import { formatCaps, hotkey, KEYMAP, NO_HOTKEY_STATE, stepRating } from '../../../src/logic/hotkeys.ts'
+import { editKeyAction, formatCaps, hotkey, KEYMAP, NO_HOTKEY_STATE, stepRating } from '../../../src/logic/hotkeys.ts'
 
 const press = (key: string, fields: Partial<HotkeyEvent> = {}): HotkeyEvent => ({ key, code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, capsLock: false, ...fields })
 const action = (event: HotkeyEvent, state: HotkeyState = NO_HOTKEY_STATE) => hotkey(event, state).action
 const VI: HotkeyState = { vi: true, pendingG: false }
 
 describe('hotkey', () => {
-	// spec: KEYS-001.20
+	// spec: KEYS-001.21
 	it('goes on with Space and back with Shift+Space, and leaves fit and 100 % to Z', () => {
 		expect(action(press(' '))).toEqual({ kind: 'next' })
 		expect(action(press(' ', { shiftKey: true }))).toEqual({ kind: 'previous' })
@@ -19,7 +19,7 @@ describe('hotkey', () => {
 		expect(action(press(' '), VI)).toEqual({ kind: 'next' })
 	})
 
-	// spec: KEYS-001.20
+	// spec: KEYS-001.21
 	it('lists Space and Shift+Space as the next and previous photo, and Z alone as zoom', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'zoom')!.caps).toEqual(['Z'])
 		expect(KEYMAP.find((entry) => entry.id === 'space-next')!.caps).toEqual(['Space', 'Shift+Space'])
@@ -259,10 +259,10 @@ describe('KEYMAP', () => {
 	})
 
 	// spec: KEYS-001.13
-	it('lists Shift+P for pick-rest and only Shift+X and Shift+U for flag and advance, with no key twice', () => {
+	it('lists Shift+P for pick-rest and only Shift+X and Shift+U for flag and advance, with no key twice outside the vi keys and those inside Edit', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'pick-rest')?.caps).toEqual(['Shift+P'])
 		expect(KEYMAP.find((entry) => entry.id === 'flag-next')?.caps).toEqual(['Shift+X', 'Shift+U'])
-		const caps = KEYMAP.filter((entry) => entry.group !== 'vi').flatMap((entry) => entry.caps)
+		const caps = KEYMAP.filter((entry) => !['vi', 'edit'].includes(entry.group) || entry.id === 'edit').flatMap((entry) => entry.caps)
 		expect(caps.filter((cap, at) => caps.indexOf(cap) !== at)).toEqual([])
 	})
 
@@ -273,6 +273,16 @@ describe('KEYMAP', () => {
 	})
 
 	// spec: GRID-004.3
+	// spec: EDIT-008.1, KEYS-001.1
+	it('exports by Shift+S, in the loupe and inside Edit, and leaves S alone to the copies and similar photos', () => {
+		expect(action(press('S', { shiftKey: true }))).toEqual({ kind: 'export' })
+		expect(action(press('s'))).toEqual({ kind: 'lookalikes' })
+		const inEdit = (fields: Partial<HotkeyEvent>) => editKeyAction(press('s', fields))
+		expect(inEdit({ key: 'S', shiftKey: true })).toBe('export')
+		expect([inEdit({}), inEdit({ key: 'S', shiftKey: true, ctrlKey: true })]).toEqual([null, null])
+		expect(KEYMAP.find((entry) => entry.id === 'export')).toEqual({ id: 'export', group: 'edit', caps: ['Shift+S'] })
+	})
+
 	it('lists Shift+J for the file names among the views', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'file-names')).toEqual({ id: 'file-names', group: 'views', caps: ['Shift+J'] })
 	})
@@ -282,5 +292,32 @@ describe('KEYMAP', () => {
 		expect(formatCaps('Ctrl+Shift+Z', false)).toBe('Ctrl+Shift+Z')
 		expect(formatCaps('Ctrl+Shift+Z', true)).toBe('⌘+Shift+Z')
 		expect(formatCaps('P', true)).toBe('P')
+	})
+})
+
+describe('V', () => {
+	// spec: KEYS-001.21
+	it('toggles the view, with vi keys and Caps Lock too, and not with Ctrl; with Shift it pastes settings', () => {
+		const action = (fields: Partial<HotkeyEvent>, vi = false) => hotkey(press('v', fields), { ...NO_HOTKEY_STATE, vi }).action
+
+		expect(action({})).toEqual({ kind: 'toggle-view' })
+		expect(action({}, true)).toEqual({ kind: 'toggle-view' })
+		expect(action({ capsLock: true })).toEqual({ kind: 'toggle-view' })
+		expect(action({ shiftKey: true })).toEqual({ kind: 'paste-settings' })
+		expect(action({ ctrlKey: true })).toBeNull()
+		expect(KEYMAP.filter((entry) => entry.caps.includes('V'))).toEqual([{ id: 'toggle-view', group: 'views', caps: ['V'] }])
+	})
+})
+
+describe('the key that holds Before', () => {
+	const event = (fields: Partial<HotkeyEvent>): HotkeyEvent => ({ key: 'y', code: 'KeyY', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, capsLock: false, ...fields })
+
+	// spec: EDIT-004.15
+	it('is Y inside Edit, with Caps Lock too, and no other with a modifier', () => {
+		expect(editKeyAction(event({}))).toBe('before')
+		expect(editKeyAction(event({ key: 'Y' }))).toBe('before')
+		expect(editKeyAction(event({ shiftKey: true }))).toBeNull()
+		expect(editKeyAction(event({ ctrlKey: true }))).toBeNull()
+		expect(editKeyAction(event({ altKey: true }))).toBeNull()
 	})
 })

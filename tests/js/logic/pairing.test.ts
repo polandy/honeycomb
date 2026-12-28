@@ -3,7 +3,9 @@
 import type { PairingSettings, Picture } from '../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PAIRING_SETTINGS, PairingSettingsError, pairPictures } from '../../../src/logic/pairing.ts'
+import { DEFAULT_PAIRING_SETTINGS, PairingSettingsError, pairPictures, rawNamesAround } from '../../../src/logic/pairing.ts'
+import { pairingSettings, parseSettings } from '../../../src/logic/settings.ts'
+import exportNames from '../../fixtures/pairing/export-names.json' with { type: 'json' }
 import vectors from '../../fixtures/pairing/vectors.json' with { type: 'json' }
 
 interface Entry {
@@ -37,6 +39,7 @@ describe('pairPictures naming scheme', () => {
 		['both kinds, so no scheme', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.NEF', 'a/IMG_2.NEF.xmp'], [false, false]],
 		['no sidecar', ['a/IMG_1.NEF', 'a/IMG_2.NEF'], [false, false]],
 		['darktable duplicates only', ['a/IMG_1.NEF', 'a/IMG_1_01.NEF.xmp'], [false]],
+		['an ambiguous single\'s own sidecar, which says nothing about the naming', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.JPG', 'a/IMG_2.jpg', 'a/IMG_2.JPG.xmp'], [true, true, true]],
 		['another folder with shared sidecars', ['a/IMG_1.NEF', 'b/IMG_1.NEF', 'b/IMG_1.xmp'], [false, true]],
 	])('%s', (_, paths, expectedSchemes) => {
 		expect(schemeOf(paths)).toEqual(expectedSchemes)
@@ -44,11 +47,21 @@ describe('pairPictures naming scheme', () => {
 })
 
 describe('pairPictures on the shared vectors', () => {
-	// spec: LISTING-002.1, LISTING-002.2, LISTING-002.3, LISTING-002.4, LISTING-002.5, LISTING-002.6, LISTING-002.7, LISTING-002.9
+	// spec: LISTING-002.1, LISTING-002.2, LISTING-002.3, LISTING-002.4, LISTING-002.5, LISTING-002.6, LISTING-002.7, LISTING-002.9, LISTING-002.12
 	it.each(vectors.cases)('$name', (vector) => {
 		const settings = { ...VECTOR_DEFAULTS, ...('settings' in vector ? vector.settings : {}) } as PairingSettings
 
 		expect(pairPictures(entries(vector.files), settings).map(asVector)).toEqual(vector.pictures)
+	})
+})
+
+describe('rawNamesAround on the vectors shared with the server', () => {
+	// spec: EDIT-008.18
+	it.each(exportNames.cases)('$name', ({ copy, files, pairs, ...rest }) => {
+		const settings = pairingSettings(parseSettings('settings' in rest ? rest.settings : {}))
+		const name = copy.slice(copy.lastIndexOf('/') + 1, -'.jpg'.length).toLowerCase()
+
+		expect(rawNamesAround(files, copy, settings).has(name)).toBe(pairs)
 	})
 })
 

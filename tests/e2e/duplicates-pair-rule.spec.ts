@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -15,7 +15,7 @@ const PAGE = '/index.php/apps/honeycomb/duplicates'
 const PAIRS = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\?/
 const RULE = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\/rule/
 const PREVIEW = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\/preview\?/
-const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 } }
+const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-1194x834': { width: 1194, height: 834 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 }, 'phone-360x800': { width: 360, height: 800 } }
 const TRIP = 'Photos/2020/2020-08 Gardasee'
 const BACKUP = 'Photos/Backup'
 
@@ -63,20 +63,33 @@ test.describe('with a mocked pair', () => {
 				await expect(fieldset(page).getByRole('radio', { name: 'Keep the copies in Camera' })).toBeChecked()
 				await expect(preview(page)).toContainText('398 follow the rule · 10 decide · 4 check')
 				await expect(preview(page)).toContainText('The merge writes into the keepers: 37 ratings, 12 tag sets, 5 flags.')
+				await expect(preview(page)).toContainText('These counts can be incomplete or wrong: they hold only what honeycomb has read so far.')
 				await expect(preview(page)).toHaveAttribute('aria-live', 'polite')
 				expect(JSON.parse(saved[0]!)).toEqual({ a: TRIP, b: PAIR.b.path, keep: PAIR.b.path })
+				await expect(page.getByRole('tooltip')).toHaveText('Keep the copies in Camera')
 
 				const second = page.waitForRequest((request) => RULE.test(request.url()) && request.method() === 'PUT')
 				await page.keyboard.press('ArrowUp')
 				await expect(fieldset(page).getByRole('radio', { name: /^Keep the copies in 2020-08 Gardasee/ })).toBeChecked()
 				expect(JSON.parse((await second).postData() ?? '{}')).toEqual({ a: TRIP, b: PAIR.b.path, keep: TRIP })
 				expect(await noSidewaysScroll(page)).toBe(true)
+				expect(await fieldset(page).evaluate((rule) => [rule, ...rule.querySelectorAll('*')].filter((element) => element.getBoundingClientRect().right > window.innerWidth).length)).toBe(0)
 				await expectTouchTargets(fieldset(page), device)
 				await fieldset(page).scrollIntoViewIfNeeded()
 				await page.screenshot({ path: testInfo.outputPath(`duplicates-pair-rule-${device}.png`), animations: 'disabled' })
 			})
 		})
 	}
+
+	// spec: DUPLICATES-007.11
+	test('names the choice under the pointer in its tooltip', async ({ page }) => {
+		await openMockedPair(page)
+
+		await fieldset(page).getByText('Decide per group', { exact: true }).hover()
+		await expect(page.getByRole('tooltip')).toHaveText('Decide per group')
+		await fieldset(page).getByText('Keep the copies in Camera', { exact: true }).hover()
+		await expect(page.getByRole('tooltip')).toHaveText('Keep the copies in Camera')
+	})
 
 	// spec: DUPLICATES-007.12
 	test('keeps the stored rule and says a save failed', async ({ page }) => {
@@ -95,10 +108,7 @@ test.describe('against the server', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
 	let user = { username: '', password: '' }
-	let drainRequests = async (): Promise<void> => {}
-
 	test.beforeEach(async ({ page }) => {
-		drainRequests = trackRequests(page)
 		user = { username: `rule-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 		occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 		await logIn(page, user)
@@ -117,10 +127,9 @@ test.describe('against the server', () => {
 		await scanAndHash(page, 'Scan library')
 	})
 
-	test.afterEach(async () => {
+	test.afterEach(async ({ page }) => {
 		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-		await drainRequests()
-		occ(['user:delete', user.username])
+		await deleteUser(user.username, page)
 	})
 
 	// spec: DUPLICATES-007.7, DUPLICATES-007.10, DUPLICATES-007.11

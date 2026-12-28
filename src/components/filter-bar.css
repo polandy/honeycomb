@@ -58,11 +58,6 @@
 	font-weight: 600;
 }
 
-.filter-bar__chip:disabled {
-	opacity: .5;
-	cursor: default;
-}
-
 .filter-bar__chip:focus-visible {
 	outline: 2px solid var(--color-primary-element);
 	outline-offset: 2px;

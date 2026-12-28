@@ -59,7 +59,7 @@ const organising = computed(() => !props.originalsProtected || props.organise !=
 	<ConfirmDialog
 		:title="name"
 		:confirmLabel="t('honeycomb', 'Cull')"
-		:confirmDisabled="readOnly"
+		:confirmBlocked="readOnlyReason"
 		cancel
 		@confirm="emit('cull', false)"
 		@cancel="emit('close')">

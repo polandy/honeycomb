@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Folder;
 
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -35,6 +36,8 @@ trait FolderTreeFixture {
 	private array $undeletable = [];
 	/** @var list<string> the storage classes every node's storage is */
 	private array $storages = ['OCA\Files_Trashbin\Storage'];
+	/** @var array<string, \Exception> what listing a folder throws, by its path */
+	private array $listingFailures = [];
 	private ?\Exception $deleteFailure = null;
 	/** @var list<string> the folders whose delete was called */
 	private array $deleted = [];
@@ -83,6 +86,7 @@ trait FolderTreeFixture {
 	private function storage(): IStorage {
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => in_array($class, $this->storages, true));
+		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		return $storage;
 	}
 
@@ -100,6 +104,8 @@ trait FolderTreeFixture {
 		$file->method('getMimetype')->willReturn(match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
 			'jpg' => 'image/jpeg',
 			'nef' => 'image/x-dcraw',
+			'heic' => 'image/heic',
+			'mov' => 'video/quicktime',
 			default => 'application/octet-stream',
 		});
 		return $file;
@@ -117,7 +123,7 @@ trait FolderTreeFixture {
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		$folder->method('getOwner')->willReturnCallback(fn (): IUser => $this->user());
 		$folder->method('getParent')->willReturnCallback(fn (): Folder => $this->folderAt(dirname($path) === '/' ? '' : dirname($path)));
-		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => array_map(fn (string $each): Node => $this->nodeAt($each), $this->childrenOf($path)));
+		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => isset($this->listingFailures[$path]) ? throw $this->listingFailures[$path] : array_map(fn (string $each): Node => $this->nodeAt($each), $this->childrenOf($path)));
 		$folder->method('getRelativePath')->willReturnCallback(static fn (string $full): ?string => $full === self::HOME ? '/' : (str_starts_with($full, self::HOME . '/') ? substr($full, strlen(self::HOME)) : null));
 		$folder->method('getFirstNodeById')->willReturnCallback(function (int $id): ?Node {
 			$path = array_search($id, $this->folderIds, true);

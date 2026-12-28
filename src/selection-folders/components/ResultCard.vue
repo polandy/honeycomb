@@ -5,8 +5,11 @@
 <script setup lang="ts">
 import type { ResultCard } from '../folder-state.ts'
 
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
+import { copiesNoteText, moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
+import { noTagsToRemoveText, nothingToTrashText, staysText, stillRunningText } from '../selection-folders-step-text.ts'
 import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -15,6 +18,8 @@ const props = defineProps<{
 	originalsProtected: boolean
 	/** A run is busy. */
 	busy: boolean
+	/** Tags of step 1 are on photos of the ticked folders. */
+	removable: boolean
 	/** The list shows only the folders with photos left. */
 	stayedOnly: boolean
 }>()
@@ -25,6 +30,10 @@ const emit = defineEmits<{
 	showStayed: []
 	scanAgain: []
 }>()
+
+/** Why nothing may start now; null when it may. */
+const blocked = computed(() => (props.busy ? stillRunningText() : null))
+const untagBlocked = computed(() => blocked.value ?? (props.removable ? null : noTagsToRemoveText()))
 </script>
 
 <template>
@@ -35,22 +44,32 @@ const emit = defineEmits<{
 		<p class="result-card__facts" data-result-facts>
 			{{ resultFactsText(props.card.tagged, props.card.trashed, props.card.stayed) }}
 		</p>
-		<template v-if="props.card.selectionOnly > 0 && !props.originalsProtected">
-			<p class="result-card__note" data-result-note>
+		<p v-if="props.card.nothingToTrash > 0" class="result-card__facts" data-nothing-to-trash>
+			{{ nothingToTrashText(props.card.nothingToTrash) }}. {{ staysText(props.card.stays) }}
+		</p>
+		<template v-if="props.card.selectionOnly + props.card.copies > 0 && !props.originalsProtected">
+			<p v-if="props.card.selectionOnly > 0" class="result-card__note" data-result-note>
 				{{ selectionOnlyNoteText(props.card.selectionOnly) }}
 			</p>
-			<NcButton variant="primary" :disabled="props.busy" @click="emit('move')">
+			<p v-if="props.card.copies > 0" class="result-card__note" data-copies-note>
+				{{ copiesNoteText(props.card.copies) }}
+			</p>
+			<NcButton variant="primary" v-bind="blockedTip(moveIntoTripText(), blocked)" @click="emit('move')">
 				{{ moveIntoTripText() }}
 			</NcButton>
 		</template>
 		<div class="result-card__links">
-			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('untag')">
+			<NcButton variant="tertiary" v-bind="blockedTip(removeTagsText(), untagBlocked)" @click="emit('untag')">
 				{{ removeTagsText() }}
 			</NcButton>
-			<NcButton variant="tertiary" :pressed="props.stayedOnly" @click="emit('showStayed')">
+			<NcButton
+				variant="tertiary"
+				:pressed="props.stayedOnly"
+				v-bind="tip(showStayedText())"
+				@click="emit('showStayed')">
 				{{ showStayedText() }}
 			</NcButton>
-			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('scanAgain')">
+			<NcButton variant="tertiary" v-bind="blockedTip(scanAgainText(), blocked)" @click="emit('scanAgain')">
 				{{ scanAgainText() }}
 			</NcButton>
 		</div>

@@ -22,8 +22,19 @@ module is pure TypeScript; the clock and the request are injected, so a test adv
 **Dwell.** A photo is looked up only after it has been shown for 400 ms. Showing another photo
 before then restarts the wait and sends nothing.
 
-**Abort.** Showing another photo, or closing the loupe, aborts the request under way. An answer
-that arrives after that is dropped and never replaces the state of the photo now shown.
+**Paging on.** Showing another photo, or closing the loupe, does not abort the request under way: the
+server would compute on, and only the answer tells the page that it ended. An answer that arrives
+after that is dropped and never replaces the state of the photo now shown. Paging back to a photo
+whose request is still open waits for that one.
+
+**The bound.** At most two requests of a page are open, also over closing and opening the loupe: one
+the server computes and a newer one, which makes the server end the older (DUPLICATES-009). While
+both are open, the photo now shown is *checking*, and its request is sent as soon as one of them
+ends. The newest photo wins; the ones in between are never asked for.
+
+**Turned away.** An answer `busy` (another tab or device looks up, or a newer request took the
+place) is no failure: the state stays *checking*, and the page asks again after 1 s if the photo is
+still shown. A request without an answer after 2 minutes failed.
 
 **Cache.** An answer is kept for the session by file id and etag. Showing a photo with a cached
 answer of the same etag is *ready* at once, with no wait and no request. A changed etag is a new
@@ -34,7 +45,8 @@ without the dwell; paging on starts the next photo's look-up as usual.
 
 **Invalidation.** When photos are trashed, moved or flagged, the cache forgets the entry of each
 and every entry whose answer names one of them. If the shown photo is touched, it is looked up
-again from the dwell, and a request under way for it is aborted.
+again from the dwell. The answer of a request under way for it, or for a photo paged away from, is
+dropped.
 
 ## The group view
 
@@ -128,16 +140,21 @@ every member of each picture it changes, in one save (DECISIONS-001.23), and cou
 does (`pictures_rejected` and the others, STATS-001). It writes the flag rows only; with *Write
 picks, rejects and Keep RAW to XMP sidecars* on, the next visit of the folder writes them into its
 sidecars by the sync (XMP-003.48). A photo the open cull holds shows the new flag in the cull at
-once, without a step in the cull's undo history.
+once, without a step in the cull's undo history. The step goes through the cull's flag save queue,
+also while an earlier one is unanswered, so it counts as *Saving…*, is asked about on leaving and is
+sent when the page hides (XMP-008.19, .20, .22, .27).
 
 **Undo.** A step shows a toast that names it ("Rejected IMG_48213.JPG", "Picked IMG_48213.JPG,
 rejected 4") with *Undo*; *Undo* and `Ctrl+Z` in the group take back the latest group step once,
-saving each picture's state from before the step. The cull's own undo history is not touched.
+saving each picture's state from before the step. It does so also while
+the step is still being saved. The cull's own undo history is not touched.
 
-**Failure.** The card shows the new flag at once. A save that fails puts every card of the step
-back and shows the error toast "Could not save the flags. They were put back."; a picture the
-server skips (no right to change it) is put back and named in the toast "{n} photos could not be
-flagged and were put back.". A failed undo leaves the cards as they are and shows the error toast.
+**Failure.** The card, and the photo in the open cull, show the new flag at once. A save that fails
+puts every card of the step back and shows the error toast "Could not save the flags. They were put
+back."; a picture the server skips (no right to change it) is put back and named in the toast "{n}
+photos could not be flagged and were put back.". A failed undo puts the cards back to what they
+showed before it, keeps the step to undo and shows the error toast. A card or photo that a later
+step changed keeps that flag.
 
 ## Copies to the trash bin
 
@@ -187,7 +204,7 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** the request of a photo is under way
 - **When** another photo is shown and the first answer arrives afterwards
-- **Then** the request was aborted and the late answer changes nothing
+- **Then** the late answer changes nothing
 
 ### LOUPE-005.3 – A seen photo answers from the cache
 
@@ -205,7 +222,8 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** a photo's answer is cached
 - **When** that photo, or one its answer names, is trashed, moved or flagged
-- **Then** the entry is gone and the shown photo is looked up again
+- **Then** the entry is gone and the shown photo is looked up again; an answer asked for before the
+  change is never shown
 
 ### LOUPE-005.6 – The group opens on the stage and goes back
 
@@ -289,15 +307,17 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** a save of the flags that fails, and one in which the server skips a picture
 - **When** the user rejects a card
-- **Then** the card shows its state from before, and an error toast says the flags were put back
+- **Then** the card, and the photo in the open cull, show their state from before, and an error toast
+  says the flags were put back; two failed or skipped steps on one card, such as a reject and its
+  undo, end at the last state that was saved, whatever the order of the answers
 
 ### LOUPE-005.18 – The flags are read when the group shows
 
 - **Given** a group whose similar photos have flag rows, one held by the open cull
 - **When** the group shows, and when the flags cannot be read
 - **Then** each card says its flag, the cull's state for the photo it holds; then "The flags could
-  not be read." and the flag buttons are disabled; a flag saved for a photo the cull holds shows
-  in the cull on its JPEG and RAW, with no step in the cull's undo history
+  not be read." and the flag buttons are disabled; a flag given to a photo the cull holds shows
+  in the cull at once on its JPEG and RAW, with no step in the cull's undo history
 
 ### LOUPE-005.19 – The confirmation starts on Cancel
 
@@ -311,8 +331,9 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Given** the copy has a rating the keeper lacks
 - **When** the user confirms
 - **Then** the keeper's sidecar holds the rating, the copy is in the trash bin, the card says "Moved
-  1 copy to the trash bin." with *Restore all*, the button stays in place, disabled, and
-  `duplicates_removed_pictures` rose by 1, once
+  1 copy to the trash bin." with *Restore all*, the button stays in place, disabled,
+  with the focus, so the group does not scroll away from it, and `duplicates_removed_pictures` rose
+  by 1, once
 
 ### LOUPE-005.21 – A file that did not move is listed
 
@@ -365,6 +386,29 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Then** the group says "Could not start the comparison. Try again.", queues nothing more and
   keeps the button
 
+### LOUPE-005.28 – Paging never piles up requests
+
+- **Given** the user pages through 30 photos, each shown longer than the dwell, and no answer arrives
+- **When** the first request ends
+- **Then** until then two requests were sent, all naming the same page; now one more is sent, for the
+  last photo, and it gets its answer; none is sent for the photos in between, and paging back to a
+  photo whose request is open sends none
+- **And** the requests of a closed loupe count, so one opened again waits for a place too
+
+### LOUPE-005.29 – A look-up turned away is asked again
+
+- **Given** the server answers the look-up of the shown photo with `busy`
+- **When** 1 s passes
+- **Then** the loupe never said *Check failed* but *Checking…*, and the page asks again, as often as
+  needed, until the answer is there; it does not ask once another photo is shown or the loupe is
+  closed
+
+### LOUPE-005.30 – A request without an answer is given up
+
+- **Given** a look-up whose connection is lost
+- **When** 2 minutes pass
+- **Then** the request ends as failed and its place is free for the next photo
+
 ## Not in the spec
 
 - The chip and the keys: LOUPE-001.44.
@@ -382,3 +426,9 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - 2026-12-20: copies to the trash bin from the group, with the run, *Restore* and the hand-off of
   locked copies (step L6).
 - 2026-12-21: *Compare them* queues the server hash run from the group (step L7).
+- 2026-12-25: the button keeps the focus after a run, so the group no longer jumps to its top
+  (LOUPE-005.20, honeycomb-711).
+- 2026-12-26: at most two requests open, no abort, and a look-up turned away is asked again
+  (LOUPE-005.28, .29, .30, honeycomb-765).
+- 2026-12-26: the group's flags go through the cull's flag save queue, show in the cull at once and
+  are taken back there too (LOUPE-005.17, .18, honeycomb-792).

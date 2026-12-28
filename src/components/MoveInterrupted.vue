@@ -14,6 +14,7 @@ import DeleteStats from './DeleteStats.vue'
 import TrashFileList from './TrashFileList.vue'
 import { moveFailureReason } from '../move/move-text.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	record: MoveRecordFlow
@@ -48,10 +49,10 @@ const stats = computed(() => {
 	<NcNoteCard v-if="notice !== null" type="warning" class="move-interrupted">
 		<p>{{ notice }}</p>
 		<div class="move-interrupted__actions">
-			<NcButton @click="props.record.showReport()">
+			<NcButton v-bind="tip(t('honeycomb', 'Show report'))" @click="props.record.showReport()">
 				{{ t('honeycomb', 'Show report') }}
 			</NcButton>
-			<NcButton variant="tertiary" @click="props.record.dismiss()">
+			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Dismiss'))" @click="props.record.dismiss()">
 				{{ t('honeycomb', 'Dismiss') }}
 			</NcButton>
 		</div>

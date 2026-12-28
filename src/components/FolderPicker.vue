@@ -29,6 +29,7 @@ import { ownPhotosMissing } from '../logic/folder-tree.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { PICTURE_CAP } from '../logic/picture-order.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folder set of the open cull; null while none is open. */
@@ -104,6 +105,21 @@ const confirmLabel = computed(() => {
 /** Whether the ticked folders hold no photos and *Include subfolders* is off, so one tap may find some. */
 const offersSubfolders = computed(() => !set.value.subfolders && !counting.value && !failed.value && count.value?.pictures === 0)
 
+/** Whether the folder lists asked for on opening have answered; what follows the tree shows only then, so it never moves under a tap. */
+const listed = ref(false)
+let listsUnderway = 0
+
+/** Lists the child folders of `path` and notes when the last list underway has answered. */
+async function listAndNote(path: string): Promise<Folder[]> {
+	listsUnderway++
+	try {
+		return await props.listFolders(path)
+	} finally {
+		listsUnderway--
+		listed.value ||= listsUnderway === 0
+	}
+}
+
 /** Ticks, unticks, excludes or includes again a folder. */
 function onToggle(path: string) {
 	set.value = tapFolder(set.value, path)
@@ -122,9 +138,13 @@ function onPick(folder: Folder) {
 	}
 }
 
+/** Whether the cull was confirmed; the picker stays until the open cull's waiting steps are decided (XMP-008.24). */
+const opening = ref(false)
+
 /** Starts the cull of the counted folders. */
 function onConfirm() {
 	if (canCull.value) {
+		opening.value = true
 		emit('confirm', set.value, count.value!.entries, count.value!.access)
 	}
 }
@@ -132,10 +152,12 @@ function onConfirm() {
 
 <template>
 	<ConfirmDialog
+		class="folder-picker"
 		:title="t('honeycomb', 'Choose folders')"
 		:confirmLabel="confirmLabel"
-		:confirmDisabled="!canCull"
-		cancel
+		:confirmBlocked="canCull ? null : failed ? t('honeycomb', 'Could not count the photos.') : summary || t('honeycomb', 'Counting photos…')"
+		:busyLabel="opening ? t('honeycomb', 'Opening…') : undefined"
+		:cancel="!opening"
 		@cancel="emit('cancel')"
 		@confirm="onConfirm">
 		<p v-if="props.current === null" class="folder-picker__intro">
@@ -148,6 +170,7 @@ function onConfirm() {
 			type="switch"
 			:modelValue="set.subfolders"
 			:description="t('honeycomb', 'Any depth. Hidden folders, the trash bin and preview folders are skipped.')"
+			v-bind="tip(t('honeycomb', 'Include subfolders'))"
 			@update:modelValue="onSubfolders">
 			{{ t('honeycomb', 'Include subfolders') }}
 		</NcCheckboxRadioSwitch>
@@ -155,7 +178,7 @@ function onConfirm() {
 			:ticked="set.paths"
 			:subfolders="set.subfolders"
 			:excluded="set.excluded ?? []"
-			:listFolders="props.listFolders"
+			:listFolders="listAndNote"
 			:roots="props.roots"
 			:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 			@toggle="onToggle"
@@ -163,13 +186,13 @@ function onConfirm() {
 		<NcNoteCard v-if="count?.truncated" type="warning">
 			{{ t('honeycomb', 'More than {cap} photos. honeycomb shows the first {cap} by capture time; untick folders to see the rest.', { cap: formatNumber(PICTURE_CAP) }) }}
 		</NcNoteCard>
-		<section v-if="props.recent.length > 0" class="folder-picker__recent">
+		<section v-if="listed && props.recent.length > 0" class="folder-picker__recent">
 			<h3 class="folder-picker__heading">
 				{{ t('honeycomb', 'Recent') }}
 			</h3>
 			<PickerRecentSets :items="props.recent" @open="emit('openRecent', $event)" />
 		</section>
-		<p v-if="offersImmichOnly && immichOnlyBlocked !== null" class="folder-picker__immich-only-reason">
+		<p v-if="listed && offersImmichOnly && immichOnlyBlocked !== null" class="folder-picker__immich-only-reason">
 			{{ immichOnlyBlocked }}
 		</p>
 		<template #actions>
@@ -177,12 +200,16 @@ function onConfirm() {
 				<p class="folder-picker__count" aria-live="polite">
 					{{ summary }}
 				</p>
-				<NcButton v-if="offersSubfolders" variant="secondary" @click="onSubfolders(true)">
+				<NcButton
+					v-if="offersSubfolders"
+					variant="secondary"
+					v-bind="tip(t('honeycomb', 'Turn on Include subfolders'))"
+					@click="onSubfolders(true)">
 					{{ t('honeycomb', 'Turn on Include subfolders') }}
 				</NcButton>
 				<span v-if="failed" class="folder-picker__failed">
 					{{ t('honeycomb', 'Could not count the photos.') }}
-					<NcButton variant="secondary" @click="retry">
+					<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Try again'))" @click="retry">
 						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
 				</span>
@@ -191,7 +218,7 @@ function onConfirm() {
 				v-if="offersImmichOnly"
 				class="folder-picker__immich-only"
 				variant="tertiary"
-				:disabled="immichOnlyBlocked !== null"
+				v-bind="blockedTip(t('honeycomb', 'I only use Immich'), immichOnlyBlocked)"
 				@click="emit('immichOnly')">
 				{{ t('honeycomb', 'I only use Immich') }}
 			</NcButton>
@@ -200,6 +227,17 @@ function onConfirm() {
 </template>
 
 <style scoped>
+/* As high as a long list makes it, so the list moves nothing when it arrives; NcModal's max-height caps it. */
+.folder-picker.modal-mask :deep(.modal-wrapper .modal-container) {
+	height: calc(100% - var(--modal-header-offset, 0px));
+}
+
+@media only screen and (max-width: 520px) {
+	.folder-picker.modal-mask :deep(.modal-wrapper .modal-container) {
+		height: 100%;
+	}
+}
+
 .folder-picker__intro {
 	margin-bottom: calc(2 * var(--default-grid-baseline));
 }

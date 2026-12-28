@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import CopyStrip from '../../../src/components/CopyStrip.vue'
+import { STRIP_ROOM_PROPERTY } from '../../../src/shared/strip-room.ts'
 import { copyFixture, copyJobOf, counts } from '../copy-fixtures.ts'
 
 const FAILED = [{ pictureId: 4, result: 'failed', files: [{ fileId: 4, name: 'B.JPG', result: 'failed', reason: 'locked' }] }]
@@ -16,6 +17,10 @@ function mountStrip(job = copyJobOf({ counts: counts({ pending: 1, copied: 1 }) 
 	return { wrapper, ...fixture }
 }
 const button = (wrapper: ReturnType<typeof mountStrip>['wrapper'], text: string) => wrapper.findAll('button').find((each) => each.text() === text)!
+
+const room = () => document.documentElement.style.getPropertyValue(STRIP_ROOM_PROPERTY)
+
+enableAutoUnmount(afterEach)
 
 describe('CopyStrip', () => {
 	// spec: MOVE-006.32
@@ -93,5 +98,35 @@ describe('CopyStrip', () => {
 		expect(wrapper.find('.job-panel').attributes('aria-modal')).toBe('true')
 		await wrapper.find('.job-panel__scrim').trigger('click')
 		expect(wrapper.find('.job-strip').exists()).toBe(true)
+	})
+
+	// spec: BROWSE-003.28
+	it('holds room at the end of the content while it shows on a phone, the panel open too', async () => {
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(72)
+		const { wrapper, job } = mountStrip(undefined, true)
+		await flushPromises()
+		expect(room()).toBe('80px')
+
+		job.open()
+		await flushPromises()
+		expect(room()).toBe('80px')
+		job.collapse()
+		await flushPromises()
+		job.hide()
+		await flushPromises()
+
+		expect(wrapper.find('.copy-strip').exists()).toBe(false)
+		expect(room()).toBe('')
+		vi.restoreAllMocks()
+	})
+
+	// spec: BROWSE-003.28
+	it('holds no room on a wider screen', async () => {
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(72)
+		mountStrip(undefined, false)
+		await flushPromises()
+
+		expect(room()).toBe('')
+		vi.restoreAllMocks()
 	})
 })

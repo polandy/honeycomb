@@ -40,9 +40,9 @@ test('rotates the shown photo by a key and the menu, stores it in the sidecar an
 	await page.keyboard.press('.')
 
 	await expect(loupe.getByRole('img', { name: 'IMG_0001' })).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)')
-	expect((await renderedShape(page)).tall).toBe(true)
-	expect((await renderedShape(page)).transform).toBe('matrix(0, 1, -1, 0, 0, 0)')
 	await expect(loupe.locator('.save-state')).toHaveAttribute('data-settled', 'true')
+	// The write is answered and the sidecar it created is not in the listing: the photo must stay turned.
+	expect(await renderedShape(page)).toEqual({ transform: 'matrix(0, 1, -1, 0, 0, 0)', tall: true })
 
 	await page.reload()
 	const reloaded = await openFirst(page, folder)

@@ -4,6 +4,7 @@ import { recommended } from '@nextcloud/eslint-config'
 import tseslint from 'typescript-eslint'
 import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
 import noMagicString, { COMPARED_MESSAGE, REPEATED_MESSAGE } from './scripts/eslint-rules/no-magic-string.mjs'
+import noNativeTitle, { MESSAGE as NATIVE_TITLE } from './scripts/eslint-rules/no-native-title.mjs'
 import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
 import noSourceRead, { MESSAGE as SOURCE_READ } from './scripts/eslint-rules/no-source-read.mjs'
 import noTypeAssertion, { DOUBLE_MESSAGE, PLAIN_MESSAGE } from './scripts/eslint-rules/no-type-assertion.mjs'
@@ -15,12 +16,13 @@ const TEST_FILES = ['tests/**/*.ts']
 
 // The folders of src/ a folder may import besides itself and the layers (docs/dev/03-coding-standards.md §3.6).
 const LAYERS = ['logic', 'api', 'shared', 'components']
-const DOMAINS = ['cull', 'folders', 'grid', 'hashes', 'immich', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash']
+const DOMAINS = ['cull', 'edit', 'folders', 'grid', 'hashes', 'immich', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash']
 const FOLDER_IMPORTS = {
 	logic: [],
 	shared: ['logic'],
 	api: ['logic', 'shared', 'hashes'],
 	cull: [...LAYERS, 'folders', 'grid', 'hashes', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash'],
+	edit: [...LAYERS, 'cull', 'loupe', 'settings', 'sidecars'],
 	folders: LAYERS,
 	grid: LAYERS,
 	hashes: LAYERS,
@@ -40,10 +42,11 @@ const FOLDERS = ['app', ...Object.keys(FOLDER_IMPORTS)]
  * The import pattern that keeps a folder out of the folders it does not list.
  *
  * @param {string} folder the folder under src/
+ * @param {number} depth how many levels below src/ the importing file lies
  */
-function folderPattern(folder) {
+function folderPattern(folder, depth = 1) {
 	const forbidden = FOLDERS.filter((other) => other !== folder && !FOLDER_IMPORTS[folder].includes(other))
-	return { regex: `^(\\.\\./)+(${forbidden.join('|')})/`, message: `src/${folder} imports a folder it does not list. Use src/shared or src/logic, or list the folder in FOLDER_IMPORTS instead (${DOC}#folder-imports).` }
+	return { regex: `^(\\.\\./){${depth},}(${forbidden.join('|')})/`, message: `src/${folder} imports a folder it does not list. Use src/shared or src/logic, or list the folder in FOLDER_IMPORTS instead (${DOC}#folder-imports).` }
 }
 
 const WALL_CLOCK = [
@@ -123,6 +126,11 @@ export default checkMessageForm([
 		rules: { 'assertions/no-plain-assertion': 'error' },
 	},
 	{
+		files: ['src/**/*.vue'],
+		plugins: { tooltips: noNativeTitle },
+		rules: { 'tooltips/no-native-title': 'error' },
+	},
+	{
 		files: ['**/*.vue'],
 		rules: {
 			'vue/no-v-html': 'error',
@@ -135,15 +143,21 @@ export default checkMessageForm([
 	{
 		files: LOGIC_FILES,
 		rules: {
+			'no-restricted-syntax': ['error', ...WALL_CLOCK, RANDOMNESS],
+		},
+	},
+	// By depth: from src/logic/xmp/, `../edit/` is src/logic/edit and only `../../edit/` is src/edit.
+	...[1, 2, 3].map((depth) => ({
+		files: [`src/logic/${'*/'.repeat(depth - 1)}**/*.ts`],
+		rules: {
 			'no-restricted-imports': ['error', {
 				patterns: [{
 					group: ['vue', 'pinia', '@nextcloud/*', 'axios'],
 					message: `Logic modules stay pure (ADR 0006). Use a component or store to wire this import instead (${DOC}#logic-purity).`,
-				}, folderPattern('logic')],
+				}, folderPattern('logic', depth)],
 			}],
-			'no-restricted-syntax': ['error', ...WALL_CLOCK, RANDOMNESS],
 		},
-	},
+	})),
 	...Object.keys(FOLDER_IMPORTS).filter((folder) => folder !== 'logic').map((folder) => ({
 		files: [`src/${folder}/**/*.ts`, `src/${folder}/**/*.vue`],
 		rules: { 'no-restricted-imports': ['error', { patterns: [folderPattern(folder)] }] },
@@ -164,4 +178,4 @@ export default checkMessageForm([
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-], [RAW_ERROR_TEXT, SOURCE_READ, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
+], [NATIVE_TITLE, RAW_ERROR_TEXT, SOURCE_READ, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)

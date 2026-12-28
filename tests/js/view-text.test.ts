@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { countLineText, subtreeNoticeText, swipeInBrowseText, switchViewLabel, viewSwitchedText, viewTip } from '../../src/browse/view-text.ts'
+import { countLineText, subtreeNoticeText, swipeInBrowseText, switchViewLabel, viewEntryName, viewEntryTitle, viewSwitchedText } from '../../src/browse/view-text.ts'
 
 describe('countLineText', () => {
 	// spec: BROWSE-002.4
@@ -17,6 +17,11 @@ describe('countLineText', () => {
 	it('counts a single photo and groups large numbers', () => {
 		expect(countLineText(1, 0, null)).toBe('1 photo · 0 decided')
 		expect(countLineText(12000, 1500, 0)).toBe('12,000 photos · 1,500 decided · 0 shown')
+	})
+
+	// spec: DECISIONS-002.26
+	it('leaves the decided part out for a null label', () => {
+		expect(countLineText(10, 7, 4, false, null)).toBe('10 photos · 4 shown')
 	})
 
 	// spec: BROWSE-005.7
@@ -39,9 +44,9 @@ describe('view texts', () => {
 		expect(viewSwitchedText('cull')).toBe('Cull view: rejected hidden, goes to the next undecided photo, progress')
 	})
 
-	it('names each segment\'s view in its tooltip and the other view in the phone menu', () => {
-		expect(viewTip('browse')).toBe('Every photo, stays on the photo')
-		expect(viewTip('cull')).toBe('Rejected hidden, goes to the next undecided photo, progress')
+	it('names the navigation entries, their tooltips with the key, and the other view in the loupe menu', () => {
+		expect([viewEntryName('browse'), viewEntryName('cull')]).toEqual(['Browse', 'Cull'])
+		expect([viewEntryTitle('browse'), viewEntryTitle('cull')]).toEqual(['Browse view (V)', 'Cull view (V)'])
 		expect(switchViewLabel('browse')).toBe('Switch to Cull view')
 		expect(switchViewLabel('cull')).toBe('Switch to Browse view')
 	})

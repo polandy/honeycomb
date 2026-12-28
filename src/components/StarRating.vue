@@ -4,15 +4,16 @@
 -->
 <script setup lang="ts">
 import { formatNumber, n, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The rating, or undefined where a selection's ratings differ. */
 	rating: number | undefined
 	/** Shows the stars without buttons, as a tile does. */
 	readonly?: boolean
-	disabled?: boolean
-}>(), { readonly: false, disabled: false })
+	/** Why the buttons cannot run; null when they can (APP-002.14). */
+	blocked?: string | null
+}>(), { readonly: false, blocked: null })
 
 const emit = defineEmits<{ rate: [rating: number] }>()
 
@@ -43,10 +44,9 @@ function buttonText(value: number) {
 			:key="value"
 			type="button"
 			class="star-rating__button"
-			:disabled="props.disabled"
 			:aria-pressed="props.rating === value"
 			:aria-label="rateLabel(value)"
-			v-bind="tip(rateLabel(value), String(value), true)"
+			v-bind="blockedTip(rateLabel(value), props.blocked, String(value), true)"
 			@click="emit('rate', value)">
 			{{ buttonText(value) }}
 		</button>
@@ -80,7 +80,7 @@ function buttonText(value: number) {
 	color: var(--color-primary-element-text);
 }
 
-.star-rating__button:disabled {
+.star-rating__button[aria-disabled='true'] {
 	cursor: default;
 	opacity: .5;
 }

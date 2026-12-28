@@ -20,6 +20,9 @@ final class FakeExistingFiles implements ExistingFiles {
 	/** @var list<int> The file ids that are no photo. */
 	public array $nonPhotos = [];
 
+	/** @var list<int> The folder ids the file cache holds something in. */
+	public array $holding = [];
+
 	/** @var list<list<int>> The file ids of each call. */
 	public array $calls = [];
 
@@ -51,5 +54,14 @@ final class FakeExistingFiles implements ExistingFiles {
 			throw new FakeDbException(0);
 		}
 		return array_values(array_intersect($fileIds, $this->nonPhotos));
+	}
+
+	#[\Override]
+	public function holdsAny(int $folderId): bool {
+		$this->calls[] = [$folderId];
+		if ($this->fails) {
+			throw new FakeDbException(0);
+		}
+		return in_array($folderId, $this->holding, true);
 	}
 }

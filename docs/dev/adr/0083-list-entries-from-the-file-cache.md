@@ -45,6 +45,8 @@ number of folders, not with the files the user gets (arch review H09b).
   appears after the next scan, not on the next listing, as in the picker count
   (`FileCachePictures`).
 - A mount whose folder has no cache row is not listed.
+- `HiddenPath` drops hidden paths in PHP after the query: Nextcloud's `notLike` carries no `ESCAPE`
+  on SQLite and Oracle, so it misses them below a folder named with `_` or `%` (2026-12-26).
 - A Team folder's advanced permissions are checked per folder, not per file; a file the ACL hides
   inside a readable folder would be listed.
 - The entries come in listing order (subtree by subtree, then file id), not in walk order.

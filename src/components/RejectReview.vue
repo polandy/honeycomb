@@ -51,7 +51,7 @@ function caption(picture: Picture<ListingEntry>): string {
 	<ConfirmDialog
 		:title="t('honeycomb', 'Review rejects')"
 		:confirmLabel="n('honeycomb', 'Continue: delete {count}', 'Continue: delete {count}', props.pictures.length, { count: formatNumber(props.pictures.length) }, PLAIN_TEXT)"
-		:confirmDisabled="props.pictures.length === 0"
+		:confirmBlocked="props.pictures.length === 0 ? t('honeycomb', 'No rejected photos') : null"
 		cancel
 		wide
 		danger

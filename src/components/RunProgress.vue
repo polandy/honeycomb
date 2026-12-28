@@ -14,6 +14,7 @@ import { countOfText, stoppingText } from '../shared/feedback-text.ts'
 import { announcedStep, isRunEnd } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
 import { statusRegion } from '../shared/status-region.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The bar's accessible name, e.g. "Moving to trash". */
@@ -69,6 +70,7 @@ watch(announced, () => statusRegion.announce(props.text), { immediate: true })
 					class="run-progress__stop"
 					:busyLabel="stoppingText()"
 					:busy="props.state === 'stopping'"
+					v-bind="tip(t('honeycomb', 'Stop'))"
 					@click="emit('stop')">
 					{{ t('honeycomb', 'Stop') }}
 				</BusyButton>

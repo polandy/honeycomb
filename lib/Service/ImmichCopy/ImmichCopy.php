@@ -21,17 +21,21 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\CreatedFolders;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Sidecar\SidecarContent;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
+use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
 /** Copies one Immich picture into the user's files, verified before it gets its name, all members or none, and records the verified copy; nothing in Immich changes (IMMICH-008.12, IMMICH-009.1). */
@@ -45,8 +49,12 @@ final class ImmichCopy {
 		private CopyRecordStore $records,
 		private UserFolderResolver $folders,
 		private ITimeFactory $time,
+		private TrashNameSpacing $spacing,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
+		private NameLock $names,
+		private ISecureRandom $random,
+		private FolderContents $contents,
 	) {
 	}
 
@@ -107,12 +115,13 @@ final class ImmichCopy {
 			$this->record($connection, $picture, self::memberFiles($at, $picture, $suffix), $motionIds);
 			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
 		}
-		$created = new CreatedFolders($this->logger);
+		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger, $this->contents);
 		$parts = null;
 		$done = false;
 		try {
 			$into = $created->ensure($userFolder, $folder);
-			$parts = new PartFiles($into, $user->getUID(), $this->audit, $this->logger);
+			$parts = new PartFiles($into, $user->getUID(), $this->spacing, $this->audit, $this->logger, $this->names, $this->random->generate(PartFiles::TOKEN_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC));
+			$parts->clearLeftovers($picture->fileNames(null));
 			foreach ($picture->members as $member) {
 				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
 			}
@@ -188,16 +197,18 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Records each member's verified copy for the removal from Immich (IMMICH-009.1).
+	 * Records each member's verified copy for the removal from Immich; a motion part left out counts as a member without a record, so the picture stays there (IMMICH-009.1, .21).
 	 * @param list<File> $files the members' files in member order
 	 * @param list<string> $motionIds
 	 */
 	private function record(Connection $connection, CopyPicture $picture, array $files, array $motionIds): void {
 		$pictureId = (string)$picture->members[0]->assetId;
+		$copied = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
+		$members = count(array_unique([...$copied, ...$motionIds]));
 		$records = [];
 		foreach ($picture->members as $index => $member) {
 			$file = $files[$index] ?? throw new \LogicException('a verified member has no file');
-			$records[] = new CopyRecord((string)$member->assetId, $pictureId, count($picture->members), $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
+			$records[] = new CopyRecord((string)$member->assetId, $pictureId, $members, $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
 		}
 		$this->records->put($connection->user, $connection->id, $records, $this->time->getTime());
 	}

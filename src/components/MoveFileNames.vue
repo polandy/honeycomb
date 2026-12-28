@@ -14,6 +14,7 @@ import NameTemplateProblem from './NameTemplateProblem.vue'
 import { TOKEN_CHIPS } from '../logic/name-template/edit.ts'
 import { FILE_PRESETS } from '../logic/name-template/patterns.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -68,6 +69,7 @@ async function insert(token: string) {
 				role="radio"
 				class="move-template__chip"
 				:aria-checked="template.fileChosen.value === preset"
+				v-bind="tip(labelOf(preset))"
 				@click="template.chooseFile(preset)">
 				{{ labelOf(preset) }}
 			</button>
@@ -76,6 +78,7 @@ async function insert(token: string) {
 				role="radio"
 				class="move-template__chip"
 				:aria-checked="template.fileChosen.value === 'custom'"
+				v-bind="tip(t('honeycomb', 'Custom pattern'))"
 				@click="template.customFile()">
 				{{ t('honeycomb', 'Custom pattern') }}
 			</button>
@@ -101,6 +104,7 @@ async function insert(token: string) {
 					type="button"
 					class="move-template__token"
 					translate="no"
+					v-bind="tip(token)"
 					@click="insert(token)">
 					{{ token }}
 				</button>

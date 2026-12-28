@@ -172,11 +172,11 @@ describe('PhotoGrid tile info', () => {
 		window.addEventListener('keydown', record)
 		await rest(shown, 0)
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 		await flushPromises()
 		expect(bubble()).toBeNull()
 		expect(reached).toEqual([])
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 		expect(reached).toEqual(['Escape'])
 		window.removeEventListener('keydown', record)
 	})

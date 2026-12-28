@@ -6,11 +6,14 @@
 import type { RejectPicture } from '../logic/library-rejects.ts'
 import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
+import SmallPicture from './SmallPicture.vue'
 import { imageUrl } from '../api/index.ts'
+import { useCachedThumbs } from '../edit/thumb-edits.ts'
 import { smallSource } from '../logic/image-tiers.ts'
 import { pictureKey } from '../logic/library-rejects.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { formatNumber, t } from '../shared/l10n.ts'
+import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: LibraryRejectsFlow
@@ -19,11 +22,18 @@ const props = defineProps<{
 /** The listing carries no mtime, so the thumbnail's URL revalidates instead of being immutable. */
 const UNKNOWN_MTIME = 0
 
+const thumbOf = useCachedThumbs(() => props.flow.choice.value.chosen.flatMap(({ path, pictures }) => pictures.map((picture) => ({ fileId: pictureKey(picture), etag: picture.members[0]?.etag ?? '', folder: path, sidecarIds: picture.sidecars.map(({ fileId }) => fileId) }))))
+
 /**
  *
  */
 function nameOf(picture: RejectPicture): string {
 	return picture.members[0]?.name ?? ''
+}
+
+/** The picture's name, which says when it is edited. */
+function labelOf(picture: RejectPicture): string {
+	return thumbOf(pictureKey(picture)) === null ? nameOf(picture) : t('honeycomb', '{name}, edited', { name: nameOf(picture) }, undefined, PLAIN_TEXT)
 }
 
 /**
@@ -56,11 +66,15 @@ function toggle(picture: RejectPicture): void {
 					type="button"
 					class="rejects-review__picture"
 					:class="{ 'rejects-review__picture--rescued': rescued(picture) }"
-					:aria-label="nameOf(picture)"
+					:aria-label="labelOf(picture)"
 					:aria-pressed="rescued(picture) ? 'true' : 'false'"
-					:disabled="props.flow.saving.value"
+					v-bind="blockedTip(labelOf(picture), props.flow.saving.value ? t('honeycomb', 'Still saving') : null)"
 					@click="toggle(picture)">
-					<img :src="smallSource({ fileId: pictureKey(picture), mtime: UNKNOWN_MTIME }, imageUrl)" alt="" loading="lazy">
+					<SmallPicture
+						class="rejects-review__thumb"
+						loading="lazy"
+						:src="smallSource({ fileId: pictureKey(picture), mtime: UNKNOWN_MTIME }, imageUrl)"
+						:thumb="thumbOf(pictureKey(picture))" />
 					<span v-if="rescued(picture)" class="rejects-review__badge">{{ t('honeycomb', 'Rescued') }}</span>
 				</button>
 			</div>
@@ -90,7 +104,7 @@ function toggle(picture: RejectPicture): void {
 	background: var(--color-background-dark);
 }
 
-.rejects-review__picture img {
+.rejects-review__thumb {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -100,7 +114,7 @@ function toggle(picture: RejectPicture): void {
 	border-color: var(--color-success);
 }
 
-.rejects-review__picture--rescued img {
+.rejects-review__picture--rescued .rejects-review__thumb {
 	opacity: 0.5;
 }
 

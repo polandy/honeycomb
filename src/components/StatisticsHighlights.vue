@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { addDays } from '../logic/days.ts'
 import { formatDay, formatDuration, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** Null for a period without a counter (STATS-001.67). */
@@ -81,6 +82,7 @@ const streakLength = computed(() => props.highlights?.longestStreak?.length ?? 0
 						v-if="bestDay && props.kind !== 'week'"
 						variant="tertiary"
 						class="statistics-highlights__show"
+						v-bind="tip(t('honeycomb', 'Show day'))"
 						@click="emit('showDay', bestDay.day)">
 						{{ t('honeycomb', 'Show day') }}
 					</NcButton>

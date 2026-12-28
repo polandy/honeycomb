@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { FolderPreview, FolderRow } from './folder-row.ts'
+import type { CoverPicture, FolderRow } from './folder-row.ts'
 
-import { isRateable, newCount } from './folder-row.ts'
+import { coverPictures, isRateable, newCount } from './folder-row.ts'
 
 /** A level of the hierarchy: a root or a folder below it with photos in its subtree (ADR 0060). */
 export interface FolderNode {
@@ -143,9 +143,9 @@ export function scopeSums(node: FolderNode, includeSubfolders: boolean): FolderS
 }
 
 /** Up to 3 previews spread evenly over those of the scope's folders in subtree order (FOLDERS-009.20). */
-export function subtreePreviews(node: FolderNode, includeSubfolders: boolean): FolderPreview[] {
+export function subtreePreviews(node: FolderNode, includeSubfolders: boolean): CoverPicture[] {
 	const rows = includeSubfolders ? subtreeRows(node) : node.row === null ? [] : [node.row]
-	const all = rows.flatMap((row) => row.previews)
+	const all = rows.flatMap(coverPictures)
 	const count = Math.min(PREVIEW_COUNT, all.length)
 	return Array.from({ length: count }, (_, place) => all[count === 1 ? 0 : Math.floor(place * (all.length - 1) / (count - 1))]!)
 }

@@ -24,12 +24,18 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `6`–`9` | red, yellow, green, blue label |
 | `R` | Keep RAW |
 | `T` | tag entry (TAGS-003) |
+| `Shift+E` | *Edit* the loupe's photo (EDIT-004.1); inside Edit only the keys of EDIT-004 act |
+| `Y` (held, inside Edit) | *Before*: the unedited photo while the key is down (EDIT-004.15) |
+| `Shift+C`, `Shift+V` | *Copy settings*, *Paste settings* in the loupe and inside Edit (EDIT-006); nothing in the grid |
+| `Shift+S` | *Export* the photo in the loupe and inside Edit (EDIT-008.1); nothing in the grid |
+| `Shift+I` | step the info overlay in the loupe and inside Edit (EDIT-009); nothing in the grid; `I` stays the info panel |
 | `C` | *Copy…* the loupe's photo, the selection or the focused tile (MOVE-006.26) |
 | `Shift` + a decision key but `P`, or `Caps Lock` on | decide and go to the next picture |
 | `Shift+P` | *Pick this, reject the rest* of the picture's series (KEYS-001.13) |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo, redo |
 | `?`, `Ctrl+/` | open, close the shortcut sheet |
 | `h` `j` `k` `l`, `g g`, `G` | with *Vi keys* on: move, first, last |
+| `V` | switch between the *Browse* and the *Cull* view, in grid and loupe (KEYS-001.21) |
 | `/` | search field; from *Folders* opens *Browse* with it (KEYS-001.14) |
 | `\` | filter bar, with and without *Vi keys* (KEYS-001.15) |
 | `,` `.` (`<` `>`) | rotate left, right by a quarter turn (LOUPE-004) |
@@ -124,7 +130,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **When** the user presses `Ctrl+Z` or `Ctrl+Shift+Z`
 - **Then** the latest step is undone or redone, stored on the server, and the toast says so;
   with nothing to undo or redo nothing happens; a step whose pictures were all deleted since is
-  skipped
+  skipped; a saved edit is a step of the same history (EDIT-004.13), while an open edit has its own
 
 ### KEYS-001.11 – Undo history
 
@@ -203,6 +209,22 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   switches between fit and 100 %, which stays on `Z`, and the shortcut sheet and
   `docs/user/keyboard-shortcuts.md` say so
 
+### KEYS-001.21 – V switches the view
+
+- **Given** the grid or the loupe of a folder set, in either key profile
+- **When** the user presses `V`
+- **Then** the other view shows as by its navigation entry (BROWSE-002.2, .17), with Caps Lock on
+  too; over search results, under the loupe's group view, in an Immich grid and in the series
+  compare `V` does nothing
+
+### KEYS-001.22 – Nextcloud's own keys take none from the app
+
+- **Given** a part of Nextcloud that listens for a key of the app and prevents its default, as the
+  notifications menu does with `Esc`, loaded before or after the app
+- **When** the user presses the key on a screen, in a dialog with keys of its own or in Edit
+- **Then** the app acts on it, whichever was loaded first: the app listens on the document, which
+  hears a key before the window, where Nextcloud listens
+
 ## Out of scope
 
 What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Selection keys
@@ -226,3 +248,10 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-12 | Reject-first: `Space` is *Next* and `Shift+Space` goes back in the loupe; fit and 100 % stay on `Z` (KEYS-001.20; owner 2026-12-12) |
 | 2026-12-12 | `,` `.` rotate the shown photo left and right (LOUPE-004, honeycomb-353) |
 | 2026-12-16 | `C` opens *Copy…* on the loupe's photo, the selection or the focused tile (MOVE-006.26) |
+| 2026-12-22 | `V` switches between Browse and Cull (KEYS-001.21, honeycomb-603) |
+| 2026-12-24 | `Shift+E` opens Edit; its keys are a group of the sheet, and a saved edit is an undo step (EDIT-004, task T13) |
+| 2026-12-24 | Held `Y` inside Edit shows *Before* (EDIT-004.15, task T15) |
+| 2026-12-24 | `Shift+C` and `Shift+V` copy and paste settings in the loupe and in Edit (EDIT-006, task T16) |
+| 2026-12-25 | `Shift+S` exports a copy from the loupe and from Edit (EDIT-008.1, task T25) |
+| 2026-12-25 | `Shift+I` steps the info overlay in the loupe and in Edit (EDIT-009, task T30) |
+| 2026-12-26 | Nextcloud's own `Esc` hotkey no longer takes the key from the app (KEYS-001.22, honeycomb-761) |

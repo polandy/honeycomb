@@ -40,7 +40,8 @@ page and, with every page closed, by the cron job, until each has an answer. The
 the user leaves the view, reloads, closes the tab or the browser; the app takes it up when it opens
 again, on any device. In the tab it is one job of `useJobs()` (ADR 0086), kind *trash*, owned by
 the app shell, that mirrors the server's run. It shows in the **job strip**: on desktop a floating
-card at the bottom right of the app content, on a phone a full-width bar above the thumb zone. The
+card at the bottom right of the app content, on a phone a full-width bar above the thumb zone,
+where it never covers the grid's end row (DELETE-005.55). The
 strip shows a ring, the first line (*Moving to trash · X of N*), a bar and the second line (the
 current folder and the time left). Tapping it opens the **panel** (a popover above the strip on
 desktop, a bottom sheet on a phone): *X of N photos*, a bar, files and space moved, the time left,
@@ -95,7 +96,8 @@ every device. Restore and the strip's states after the end live in the tab only.
   rejected pair with an XMP sidecar, and a picture whose JPEG is rejected but whose RAW is not
 - **When** `GET /api/v1/library/rejects` runs for the folder with and without `subfolders=1`
 - **Then** it returns only the folders of the scope that hold a rejected picture, each picture with
-  its members and its sidecars as `{fileId, name, size, etag}`; the picked, undecided and half
+  its members and its sidecars as `{fileId, name, size, etag}` and `keepRaw`, true when any member
+  is marked *Keep RAW*; the picked, undecided and half
   rejected pictures are not in it
 
 ### DELETE-005.5 – The listing classifies shared, read-only and done folders
@@ -128,7 +130,10 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Given** the reject review of 3 folders
 - **When** the user taps a picture, then taps it again, then taps another
 - **Then** the first tap saves the picture's members as unflagged and shows it *Rescued*, the
-  second saves them rejected again, and *Continue: delete N* counts without the rescued one
+  second saves them rejected again, and *Continue: delete N* counts without the rescued one; both
+  saves keep the picture's *Keep RAW*
+- **And** the rescued picture's folder shows it unflagged when it is opened next, also while its
+  sidecar still states rejected (DECISIONS-001.47)
 
 ### DELETE-005.9 – The summary says what moves and what stays
 
@@ -420,7 +425,10 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   still held
 - **When** another worker runs before and after the lease of 300 s ran out
 - **Then** it leaves the run alone before, and after it sends the chunk again: the files moved
-  before answer `notFound`, so no file is deleted twice, and the run ends `done`
+  before answer `notFound`, so no file is deleted twice, and the run ends `done`. A worker that is
+  alive but slow keeps the run: it renews the lease after a picture once the lease is 60 s old, so a
+  chunk that takes longer than 300 s is not taken over and every file it moved answers `trashed`; a
+  renewal that fails is logged and the answers stand
 
 ### DELETE-005.48 – A trash call that throws is sent again, then fails
 
@@ -505,6 +513,32 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   tapped while the strip is shown (release acceptance 0.19.0: the strip covered Pick, Reject and
   Delete on 390x844 and 412x915)
 
+### DELETE-005.55 – The strip never covers the grid's end row on a phone
+
+- **Given** a phone width and a job strip over a grid
+- **When** the grid is scrolled to its end
+- **Then** the strip covers no control of the end row, as BROWSE-003.28 says
+
+### DELETE-005.56 – One cron run keeps every user's photos in their own trash bin
+
+- **Given** two users, each with a running run and every page closed
+- **When** one execution of the cron job goes on with both runs
+- **Then** each user's files lie in that user's own trash bin and both runs end `done`: the job
+  tears Nextcloud's file system down before each user, as it otherwise keeps the first user's root
+  for the whole process and the trash bin then deletes a later user's files for good; a file that
+  still reached no trash bin answers `failed` (DELETE-001.26)
+
+### DELETE-005.57 – A cron run acts in the user's name
+
+- **Given** running runs of two users and no page open
+- **When** the cron job goes on with them
+- **Then** Nextcloud's activity records each user's files as trashed by that user, not by a
+  "remote account", so it sends the user no notification about their own delete
+- **Then** the job names the user (`IManager::setCurrentUserId`) only around that user's step and
+  puts the previous actor back, also when the step throws; what is deleted, and when, is unchanged,
+  other people who share the folder are notified as before, with the user's name, and
+  notifications that already exist stay
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -542,3 +576,13 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: .47: a worker renews its lease in the middle of a chunk, so a slow chunk is not taken
+  over and *Restore* offers every photo it moved (data-safety review, finding 29).
+- 2026-12-26: a rescue keeps *Keep RAW* (.4, .8) and holds against a sidecar that still states
+  rejected (data-safety review).
+- 2026-12-26: .56 added: the cron job tears the file system down before each user (since #857 the
+  files of every user after the first were deleted for good and reported `trashed`).
+- 2026-12-26: .47: a worker renews its lease in the middle of a chunk, so a slow chunk is not taken
+  over and *Restore* offers every photo it moved (data-safety review, finding 29).
+- 2026-12-26: .57 added: a delete the cron job finishes is attributed to the user (seen in
+  production: 680 files recorded as deleted by a "remote account", one notification each).

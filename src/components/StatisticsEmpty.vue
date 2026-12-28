@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 defineProps<{ foldersUrl: string }>()
 
@@ -17,7 +18,7 @@ const HEXES = '⬡⬢⬡'
 		<span class="statistics-empty__hexes" aria-hidden="true">{{ HEXES }}</span>
 		<h3>{{ t('honeycomb', 'Nothing counted yet') }}</h3>
 		<p>{{ t('honeycomb', 'Cull a folder and the numbers show here.') }}</p>
-		<NcButton variant="primary" :href="foldersUrl">
+		<NcButton variant="primary" :href="foldersUrl" v-bind="tip(t('honeycomb', 'Open Folders'), undefined, true)">
 			{{ t('honeycomb', 'Open Folders') }}
 		</NcButton>
 	</section>

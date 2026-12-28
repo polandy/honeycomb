@@ -17,7 +17,7 @@ import { listingEntry } from './logic/listing-entries.ts'
 afterEach(() => vi.restoreAllMocks())
 
 /** A cull opened on the entries over the given endpoints, the rows in the flag table. */
-function openedCull(entries: readonly ListingEntry[], api: Partial<CullApi> = {}, rows: StoredDecision[] = []) {
+function openedCull(entries: readonly ListingEntry[], api: Partial<CullApi> = {}, rows: StoredDecision[] = [], sidecars = NO_SIDECARS) {
 	const flags = fakeFlags(rows)
 	const cull = useCull({
 		hashImage: () => new Promise(() => undefined),
@@ -31,7 +31,7 @@ function openedCull(entries: readonly ListingEntry[], api: Partial<CullApi> = {}
 		saveSeries: SAVED_SERIES,
 		tags: NO_TAGS,
 		...api,
-	}, fakeStorage(), () => DEFAULT_SETTINGS, NO_SIDECARS)
+	}, fakeStorage(), () => DEFAULT_SETTINGS, sidecars)
 	cull.open(SET, flags.listed(entries))
 	return cull
 }
@@ -52,6 +52,43 @@ describe('useCull: open series', () => {
 		])
 
 		expect([...cull.openSeries.value].map((each) => each.baseName)).toEqual(['C', 'D'])
+	})
+})
+
+describe('useCull: whether the series are settled', () => {
+	const HASH = { method: 1, hash: '0000000000000000' }
+	const HASHED = [10, 11].map((time, index) => listingEntry(index + 1, `/Trip/${index}.JPG`, { captureTime: time, visualHash: HASH }))
+
+	// spec: LOUPE-001.46
+	it('is settled once the stored series answered and no hash is still to come', async () => {
+		const cull = openedCull(HASHED)
+		await flushPromises()
+
+		expect(cull.seriesSettled.value).toBe(true)
+	})
+
+	// spec: LOUPE-001.46
+	it('is not settled while the stored series are read', async () => {
+		const cull = openedCull(HASHED, { lookupSeries: () => new Promise(() => undefined) })
+		await flushPromises()
+
+		expect(cull.seriesSettled.value).toBe(false)
+	})
+
+	// spec: LOUPE-001.46
+	it('is not settled while a visual hash is still computed', async () => {
+		const cull = openedCull(BURST)
+		await flushPromises()
+
+		expect(cull.seriesSettled.value).toBe(false)
+	})
+
+	// spec: LOUPE-001.46
+	it('is not settled while the sidecars are read', async () => {
+		const cull = openedCull(HASHED, {}, [], { ...NO_SIDECARS, read: () => new Promise(() => undefined) })
+		await flushPromises()
+
+		expect(cull.seriesSettled.value).toBe(false)
 	})
 })
 

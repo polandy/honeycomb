@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { apiHeaders } from './files.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { leavePage, logIn, occ, STUB_URL } from './server.ts'
+import { deleteUser, logIn, occ, STUB_URL } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1/immich'
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
@@ -31,12 +31,8 @@ test.describe('as a user with two Immich connections', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterEach(async ({ page }) => {
-		await leavePage(page)
-	})
-
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	test.beforeEach(async ({ page }) => {

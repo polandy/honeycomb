@@ -1,21 +1,19 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ListingEntry } from '../logic/listing.ts'
-import type { Picture } from '../logic/pairing.ts'
-import type { SidecarFailure } from '../logic/sidecar-sync.ts'
-import type { Tag, TagChange } from '../logic/tag.ts'
-import type { RunState } from '../shared/feedback.ts'
+import type { JobStatus } from '../shared/feedback.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
-import type { TagLogItem, TagRun } from './selection-folders-api.ts'
+import type { BreakReason, RunAsk } from './scan-break.ts'
+import type { ServerRunApi } from './server-run.ts'
+import type { TagFailureReason } from './tag-actions.ts'
 import type { TagTarget } from './tag-plan.ts'
+import type { TagRun, TagStatus } from './tag-run-api.ts'
 
 import { computed, ref, shallowRef } from 'vue'
+import { JOB_STATUS } from '../shared/feedback.ts'
 import { tagJobTitle, untagJobTitle } from './selection-folders-text.ts'
-
-type Pic = Picture<ListingEntry>
-
-/** Why a file did not get its tag, or lose it (SELFOLDERS-004 *Ends*). */
-export type TagFailureReason = 'changed' | 'read-only' | 'unsaved' | 'missing'
+import { useServerRun } from './server-run.ts'
+import { IDLE, TAG_FAILURE, TAG_MODE, TAGGED } from './tag-actions.ts'
+import { logKey } from './tag-log.ts'
 
 /** A file the run could not write. */
 export interface TagFailure {
@@ -30,240 +28,176 @@ export interface TagReport {
 	readonly failed: readonly TagFailure[]
 }
 
-/** The server's run log calls the job needs. */
-export interface TagRunApi {
-	readonly start: (folderIds: readonly number[]) => Promise<TagRun>
-	readonly log: (runId: string, items: readonly TagLogItem[]) => Promise<TagRun>
-	readonly removed: (runId: string, fileIds: readonly number[]) => Promise<TagRun>
+/** The server calls step 1 and *Remove these tags* need. */
+export interface TagRunApi extends ServerRunApi<TagStatus> {
+	readonly start: (folderIds: readonly number[], targets: readonly TagTarget[]) => Promise<TagStatus>
+	readonly remove: (folderIds: readonly number[]) => Promise<TagStatus>
+	/** Tries the failed photos of the ended run again. */
+	readonly retry: (runId: string) => Promise<TagStatus>
+	/** The run log with the open entries of every run. */
+	readonly latest: () => Promise<TagRun | null>
 }
 
-/** What the job needs of the app: the run log, the pictures behind the targets and the tag writer. */
-export interface TagRunDeps {
-	readonly api: TagRunApi
-	/** Pictures per chunk. */
-	readonly chunk?: number
-	/** The listed picture of each target, by file id; a target without one is missing. */
-	readonly pictures: (targets: readonly TagTarget[]) => Promise<ReadonlyMap<number, Pic>>
-	readonly writable: (picture: Pic) => boolean
-	readonly read: (pictures: readonly Pic[]) => Promise<{ readonly tagged: readonly { readonly picture: Pic, readonly tags: readonly Tag[] }[] }>
-	readonly writeTags: (pictures: readonly Pic[], change: TagChange) => Promise<{ readonly written: number, readonly failed: readonly Pick<SidecarFailure, 'picture' | 'reason'>[] }>
+/** What the run tells the page. */
+export interface TagRunTells {
+	readonly error: (error: unknown) => void
+	/** The run the page went along with ended or broke, or did not start. */
+	readonly ended: () => void
+	/** The page found a run that ended while it was away. */
+	readonly found: () => void
+	/** The start was refused; answers whether the user was told why, so the page shows what it showed before. */
+	readonly refused: (error: unknown) => boolean
+	/** The failed photos could not be tried again. */
+	readonly notRetried: (error: unknown) => void
+	readonly unsent: (ask: RunAsk, error: unknown) => void
 }
 
-const CHUNK = 100
-const READ_ONLY: ReadonlySet<string> = new Set(['notPermitted', 'locked'])
+/** Whether trying the photo again can succeed; a photo that is gone needs a new scan. */
+export const canRetry = (failure: TagFailure): boolean => failure.reason !== TAG_FAILURE.MISSING
 
-/**
- *
- */
-function reasonOf(reason: string): TagFailureReason {
-	return reason === 'changed' ? 'changed' : READ_ONLY.has(reason) ? 'read-only' : 'unsaved'
-}
+/** Whether the later answer brought anything new. */
+const moved = (before: TagStatus, after: TagStatus) => before.runId !== after.runId || before.done !== after.done || before.failedCount !== after.failedCount
 
-/** The tagging and tag-removal job of step 1: chunk by chunk, the log before each write (SELFOLDERS-004, ADR 0107). */
-export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
-	const status = ref<'idle' | RunState>('idle')
-	const mode = ref<'tag' | 'remove'>('tag')
+/** Step 1 and *Remove these tags*, which run on the server and go on with the page closed (SELFOLDERS-004.17, ADR 0134). */
+export function useTagRun(api: TagRunApi, tells: TagRunTells) {
 	const run = shallowRef<TagRun | null>(null)
-	const report = shallowRef<TagReport | null>(null)
-	const total = ref(0)
-	const done = ref(0)
-	let stopRequested = false
-	let failures: TagFailure[] = []
-	let targets: readonly TagTarget[] = []
+	/** The start on its way, or the one that failed: its run is not the server's yet. */
+	const pending = ref<Pick<TagStatus, 'mode' | 'done' | 'total'> | null>(null)
+	/** The photos the last tagging could not tag; they stay while the next one runs. */
+	const failedIds = shallowRef<readonly number[]>([])
+	/** The photos the last tagging logged but did not write, as `logKey` (SELFOLDERS-005.15). */
+	const unreached = shallowRef<ReadonlySet<string>>(new Set())
+	let reads = 0
+	let newest = 0
 
-	const place = computed(() => (status.value === 'idle' ? null : { done: done.value, total: total.value }))
-	const failedIds = computed(() => report.value?.failed.map((failure) => failure.fileId) ?? [])
-
-	/** Takes the log of a run read from the server as the current one. */
-	function load(next: TagRun | null) {
-		run.value = next
-	}
-
-	/** Whether the folder's tags are written and not all taken off: its tag is fixed (SELFOLDERS-004.8). */
-	function written(folderId: number): boolean {
-		return run.value?.folders.includes(folderId) === true && run.value.entries.some((entry) => entry.folderId === folderId && entry.action === 'tagged' && entry.removedAt === null)
-	}
-
-	/**
-	 *
-	 */
-	function begin(kind: 'tag' | 'remove', count: number, kept: number) {
-		stopRequested = false
-		mode.value = kind
-		status.value = 'running'
-		total.value = count
-		done.value = kept
-		failures = []
-		report.value = null
-	}
-
-	/**
-	 *
-	 */
-	function end(state: 'done' | 'partial' | 'stopped') {
-		report.value = { done: done.value, failed: failures }
-		status.value = state === 'done' && failures.length > 0 ? 'partial' : state
-	}
-
-	/** Ends after an error: failed when nothing was written, else partial. */
-	function failedEnd() {
-		end('partial')
-		status.value = done.value === 0 ? 'failed' : 'partial'
-	}
-
-	/** Resolves the chunk's pictures; a target without a writable picture fails at once. */
-	async function usable(chunk: readonly TagTarget[]) {
-		const found = await deps.pictures(chunk)
-		const ready: { target: TagTarget, picture: Pic }[] = []
-		for (const target of chunk) {
-			const picture = found.get(target.fileId)
-			if (picture === undefined) {
-				failures.push({ fileId: target.fileId, path: target.path, reason: 'missing' })
-			} else if (!deps.writable(picture)) {
-				failures.push({ fileId: target.fileId, path: target.path, reason: 'read-only' })
-			} else {
-				ready.push({ target, picture })
-			}
-		}
-		return ready
-	}
-
-	/** Writes the changes grouped by tag set; answers the files that were written. */
-	async function write(items: readonly { target: TagTarget, picture: Pic, tags: readonly string[] }[], change: (tags: readonly string[]) => TagChange): Promise<TagTarget[]> {
-		const groups = new Map<string, typeof items[number][]>()
-		for (const item of items) {
-			groups.set(item.tags.join('\n'), [...(groups.get(item.tags.join('\n')) ?? []), item])
-		}
-		const succeeded: TagTarget[] = []
-		for (const group of groups.values()) {
-			const { failed } = await deps.writeTags(group.map((item) => item.picture), change(group[0]!.tags))
-			const reasons = new Map(failed.map((failure) => [failure.picture, reasonOf(failure.reason)]))
-			for (const item of group) {
-				const reason = reasons.get(item.picture)
-				if (reason === undefined) {
-					succeeded.push(item.target)
-				} else {
-					failures.push({ fileId: item.target.fileId, path: item.target.path, reason })
-				}
-			}
-		}
-		return succeeded
-	}
-
-	/**
-	 *
-	 */
-	async function tagChunk(runId: string, chunk: readonly TagTarget[]) {
-		const ready = await usable(chunk)
-		const held = new Map((await deps.read(ready.map((item) => item.picture))).tagged.map((one) => [one.picture, new Set<string>(one.tags)]))
-		const missing = ready.map((item) => ({ ...item, tags: item.target.tags.filter((tag) => !held.get(item.picture)?.has(tag)) }))
-		const needed = missing.filter((item) => item.tags.length > 0)
-		done.value += missing.length - needed.length
-		if (needed.length > 0) {
-			run.value = await deps.api.log(runId, needed.map((item) => ({ folderId: item.target.folderId, fileId: item.target.fileId, tags: item.tags })))
-			done.value += (await write(needed, (tags) => ({ added: tags, removed: [] }))).length
-		}
-	}
-
-	/**
-	 *
-	 */
-	async function tagAll(runId: string, list: readonly TagTarget[]) {
-		let at = 0
+	/** Reads the run log; an answer older than one already shown is not shown. */
+	async function readLog() {
+		const read = ++reads
 		try {
-			do {
-				await tagChunk(runId, list.slice(at, at + (deps.chunk ?? CHUNK)))
-				at += deps.chunk ?? CHUNK
-			} while (at < list.length && !stopRequested)
+			const answer = await api.latest()
+			if (read > newest) {
+				newest = read
+				run.value = answer
+			}
 		} catch (error) {
-			onError(error)
-			const left = list.slice(at).filter((target) => !failures.some((failure) => failure.fileId === target.fileId))
-			left.forEach((target) => failures.push({ fileId: target.fileId, path: target.path, reason: 'unsaved' }))
-			failedEnd()
-			return
+			tells.error(error)
 		}
-		end(stopRequested && at < list.length ? 'stopped' : 'done')
+	}
+
+	/** Takes what an ended run left behind, then the log it wrote. */
+	async function settle(ended: TagStatus | null) {
+		if (ended?.mode === TAG_MODE.TAG) {
+			failedIds.value = ended.failed.map((failure) => failure.fileId)
+			unreached.value = new Set(ended.unreached.map(({ folderId, fileId }) => logKey(folderId, fileId)))
+		}
+		await readLog()
+	}
+
+	const server = useServerRun<TagStatus>(api, {
+		idOf: (status) => status.runId,
+		isUnfinished: (status) => status.state !== JOB_STATUS.DONE && status.state !== JOB_STATUS.STOPPED,
+		moved,
+		progressed: () => Promise.resolve(),
+		ended: async (status) => {
+			await settle(status)
+			if (status !== null) {
+				tells.ended()
+			}
+		},
+		found: async (status, before) => {
+			await settle(status)
+			if (before === null) {
+				tells.found()
+			}
+		},
+		gone: async (): Promise<TagStatus | null> => {
+			await readLog()
+			return null
+		},
+	}, tells.error, tells.unsent)
+
+	const status = computed<typeof IDLE | JobStatus>(() => {
+		const now = server.status.value
+		return now === JOB_STATUS.DONE && (server.current.value?.failedCount ?? 0) > 0 ? JOB_STATUS.PARTIAL : now
+	})
+	const mode = computed(() => (pending.value ?? server.current.value)?.mode ?? TAG_MODE.TAG)
+	/** Why the run does not go on, so the page offers *Resume*. */
+	const broken = computed<BreakReason | null>(() => (pending.value !== null || status.value === IDLE ? null : server.broken.value))
+	/** The photos handled so far, the failed ones included, of all. */
+	const place = computed(() => {
+		const now = server.current.value
+		if (status.value === IDLE) {
+			return null
+		}
+		return pending.value ?? (now === null ? null : { done: now.done + now.failedCount, total: now.total })
+	})
+	/** What an ended run did; null while one is on, broke or did not start. */
+	const report = computed<TagReport | null>(() => {
+		const now = server.current.value
+		const ended = status.value === JOB_STATUS.DONE || status.value === JOB_STATUS.PARTIAL || status.value === JOB_STATUS.STOPPED
+		return ended && now !== null ? { done: now.done, failed: now.failed } : null
+	})
+	const retryable = computed(() => mode.value === TAG_MODE.TAG && (report.value?.failed.some(canRetry) ?? false))
+
+	/** Whether tags written for the folder are not all taken off: its tag is fixed (SELFOLDERS-004.8). */
+	function written(folderId: number): boolean {
+		return run.value?.entries.some((entry) => entry.folderId === folderId && entry.action === TAGGED && entry.removedAt === null) === true
+	}
+
+	/** Sends a start, shown as `first` until the server answers; `refused` tells whether the user knows why it did not start. */
+	async function begin(first: Pick<TagStatus, 'mode' | 'done' | 'total'>, send: () => Promise<TagStatus>, refused: (error: unknown) => boolean) {
+		await server.start(async () => {
+			pending.value = first
+			const answer = await send()
+			pending.value = null
+			return answer
+		}, undefined, (error) => {
+			if (refused(error)) {
+				pending.value = null
+				return true
+			}
+			tells.ended()
+			return false
+		})
 	}
 
 	/** Tags the targets in a new run over the folders. */
-	async function start(list: readonly TagTarget[], folderIds: readonly number[]) {
-		begin('tag', list.length, 0)
-		targets = list
-		try {
-			run.value = await deps.api.start(folderIds)
-		} catch (error) {
-			onError(error)
-			status.value = 'failed'
-			return
-		}
-		await tagAll(run.value.runId, list)
-	}
+	const start = (targets: readonly TagTarget[], folderIds: readonly number[]) => begin({ mode: TAG_MODE.TAG, done: 0, total: targets.length }, () => api.start(folderIds, targets), tells.refused)
 
-	/** Tries the files that failed again in the same run. */
+	/** Takes the logged tags of the folders off their `total` photos (SELFOLDERS-004.7). */
+	const remove = (folderIds: readonly number[], total: number) => begin({ mode: TAG_MODE.REMOVE, done: 0, total }, () => api.remove(folderIds), tells.refused)
+
+	/** Tries the photos that failed again in the same run, but none that is gone. */
 	async function retryFailed() {
-		const again = new Set(failedIds.value)
-		const retry = targets.filter((target) => again.has(target.fileId))
-		const runId = run.value?.runId
-		if (runId === undefined || retry.length === 0) {
+		const now = server.current.value
+		if (now === null || !retryable.value) {
 			return
 		}
-		const kept = done.value
-		begin('tag', targets.length, kept)
-		await tagAll(runId, retry)
+		const gone = now.failed.filter((failure) => !canRetry(failure)).length
+		await begin({ mode: now.mode, done: now.done + gone, total: now.total }, () => api.retry(now.runId), (error) => {
+			tells.notRetried(error)
+			return true
+		})
 	}
 
-	/** Takes the logged tags off the files and marks their entries removed (SELFOLDERS-004.7). */
-	async function remove(runId: string, list: readonly TagTarget[]) {
-		begin('remove', list.length, 0)
-		let at = 0
-		try {
-			do {
-				const chunk = list.slice(at, at + (deps.chunk ?? CHUNK))
-				const ready = await usable(chunk)
-				const succeeded = await write(ready.map((item) => ({ ...item, tags: item.target.tags })), (tags) => ({ added: [], removed: tags }))
-				if (succeeded.length > 0) {
-					run.value = await deps.api.removed(runId, succeeded.map((target) => target.fileId))
-					done.value += succeeded.length
-				}
-				at += deps.chunk ?? CHUNK
-			} while (at < list.length && !stopRequested)
-		} catch (error) {
-			onError(error)
-			list.slice(at).filter((target) => !failures.some((failure) => failure.fileId === target.fileId)).forEach((target) => failures.push({ fileId: target.fileId, path: target.path, reason: 'unsaved' }))
-			failedEnd()
-			return
-		}
-		end(stopRequested && at < list.length ? 'stopped' : 'done')
-	}
-
-	/** Ends the run after the chunk in flight. */
-	function stop() {
-		if (status.value === 'running') {
-			stopRequested = true
-			status.value = 'stopping'
-		}
-	}
-
-	/** Lets the ended job leave the job list. */
+	/** Takes the ended run off the job list, on every device. */
 	function dismiss() {
-		if (status.value !== 'running' && status.value !== 'stopping') {
-			status.value = 'idle'
+		server.dismiss()
+		if (status.value === IDLE) {
+			pending.value = null
 		}
 	}
 
-	/**
-	 *
-	 */
+	/** The run in the job list, null without one. */
 	function row(): JobRow | null {
 		const at = place.value
-		const current = status.value
-		if (at === null || current === 'idle') {
+		if (at === null || status.value === IDLE) {
 			return null
 		}
-		return { title: mode.value === 'tag' ? tagJobTitle() : untagJobTitle(), status: current, done: at.done, total: at.total, detail: '', pausable: false }
+		return { title: mode.value === TAG_MODE.TAG ? tagJobTitle() : untagJobTitle(), status: status.value, done: at.done, total: at.total, detail: '', pausable: true, resumable: broken.value !== null }
 	}
 
-	const job: Job = { kind: 'selection-folders-tag', row, stop, dismiss }
+	const job: Job = { kind: 'selection-folders-tag', row, ...server.steer, dismiss }
 
-	return { status, mode, run, report, place, failedIds, job, load, written, start, retryFailed, remove, stop, dismiss }
+	return { status, mode, run, report, place, failedIds, unreached, retryable, broken, job, readLog, written, attach: server.attach, start, retryFailed, remove, pause: server.pause, resume: server.resume, stop: server.stop, dismiss }
 }

@@ -36,6 +36,11 @@ export function checkCauseText(): string {
 	return t('honeycomb', 'Check: the other copy is larger or has a RAW, has no capture time, or the keeper lies in another folder.')
 }
 
+/** Said below the merge totals: the preview reads no file, so they can differ from the merge (DUPLICATES-007.17). */
+export function incompleteCountsText(): string {
+	return t('honeycomb', 'These counts can be incomplete or wrong: they hold only what honeycomb has read so far. Before anything moves, the confirmation reads the files.')
+}
+
 /** "The merge writes into the keepers: 37 ratings, 12 tag sets." or "…: nothing." */
 export function mergeTotalsText(merge: MergeTotals): string {
 	const parts = [

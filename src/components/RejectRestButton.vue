@@ -6,6 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const emit = defineEmits<{ reject: [] }>()
 </script>
@@ -15,6 +16,7 @@ const emit = defineEmits<{ reject: [] }>()
 		class="reject-rest-button"
 		variant="secondary"
 		wide
+		v-bind="tip(t('honeycomb', 'Reject the rest'), undefined, true)"
 		@click="emit('reject')">
 		<template #icon>
 			<AppIcon name="flagX" />

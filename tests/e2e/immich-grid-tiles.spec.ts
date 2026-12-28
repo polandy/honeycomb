@@ -5,7 +5,7 @@ import type { Locator } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, PAGE_SIZE, tile } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 /** The pill's box lies in the top left quarter of its tile's box. */
 async function inTopLeft(pill: Locator, tileBox: Locator): Promise<boolean> {
@@ -20,8 +20,8 @@ test.describe('the tiles and the failed page of an Immich grid', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	test.beforeEach(async ({ page }) => {

@@ -3,7 +3,6 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { PageView } from '../logic/browse-preset.ts'
 import type { GridDoneState } from '../logic/grid-done.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
@@ -11,11 +10,10 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import GridMoreGroup from './GridMoreGroup.vue'
 import GridViewOptions from './GridViewOptions.vue'
-import { switchViewLabel } from '../browse/view-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** How many folders the cull's pictures are in. */
@@ -52,13 +50,11 @@ const props = withDefaults(defineProps<{
 	originalsProtected: boolean
 	/** Whether the pointer is coarse, which has no keys to hint at. */
 	touch?: boolean
-	/** The page's view, which a phone switches here; null without a view switch (BROWSE-002). */
-	pageView?: PageView | null
 	/** The open folder's done state, whose *Mark done* or *Reopen* a phone offers here; null without one (BROWSE-001.13). */
 	doneState?: GridDoneState | null
 	/** Why the file actions are off, shown under them; null in a folder (SEARCH-005.6). */
 	filesOff?: string | null
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null, moveBlocked: null })
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, doneState: null, filesOff: null, moveBlocked: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -76,7 +72,6 @@ const emit = defineEmits<{
 	compareTwo: []
 	reduceSeries: []
 	openSettings: []
-	switchView: []
 	markDone: []
 	reopen: []
 }>()
@@ -98,24 +93,13 @@ const emit = defineEmits<{
 		<hr class="grid-more-menu__separator">
 		<GridMoreGroup :heading="t('honeycomb', 'Cull')">
 			<NcButton
-				v-if="props.pageView !== null"
-				class="grid-more-menu__phone"
-				variant="tertiary"
-				alignment="start"
-				wide
-				@click="emit('switchView')">
-				<template #icon>
-					<AppIcon name="stack" />
-				</template>
-				{{ switchViewLabel(props.pageView) }}
-			</NcButton>
-			<NcButton
 				v-if="props.doneState !== null && props.doneState !== 'done'"
 				class="grid-more-menu__phone"
 				data-menu-mark-done
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Mark done'))"
 				@click="emit('markDone')">
 				<template #icon>
 					<AppIcon name="check" />
@@ -129,6 +113,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Reopen'))"
 				@click="emit('reopen')">
 				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>
@@ -137,6 +122,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Resume at {name}', { name: resumeName }))"
 				@click="emit('resume')">
 				<template #icon>
 					<AppIcon name="folder" />
@@ -148,7 +134,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="rejected === 0 || filesOff !== null"
+				v-bind="blockedTip(t('honeycomb', 'Review rejects'), filesOff ?? (rejected === 0 ? t('honeycomb', 'Nothing is rejected') : null), keyCap('review-rejects'))"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />
@@ -164,7 +150,7 @@ const emit = defineEmits<{
 				alignment="start"
 				wide
 				:ariaLabel="compareSeriesLabel(series)"
-				:disabled="series === 0"
+				v-bind="blockedTip(t('honeycomb', 'Compare series'), series === 0 ? t('honeycomb', 'No series left to compare') : null, keyCap('compare'))"
 				@click="emit('compareSeries')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -177,8 +163,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="!comparable"
-				v-bind="comparable ? {} : tip(t('honeycomb', 'Select exactly two photos'))"
+				v-bind="blockedTip(t('honeycomb', 'Compare 2 photos'), comparable ? null : t('honeycomb', 'Select exactly two photos'))"
 				@click="emit('compareTwo')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -190,7 +175,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="reducible === 0"
+				v-bind="blockedTip(t('honeycomb', 'Reduce series to the sharpest…'), reducible === 0 ? t('honeycomb', 'No series to reduce') : null)"
 				@click="emit('reduceSeries')">
 				<template #icon>
 					<AppIcon name="sharp" />
@@ -206,7 +191,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="rawRemovable === 0 || filesOff !== null"
+					v-bind="blockedTip(t('honeycomb', 'Remove RAWs…'), filesOff ?? (rawRemovable === 0 ? t('honeycomb', 'No photo here has a RAW to remove') : null))"
 					@click="emit('removeRaws')">
 					<template #icon>
 						<AppIcon name="trash" />
@@ -218,8 +203,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="movable === 0 || moveBlocked !== null || filesOff !== null"
-					:title="moveBlocked ?? undefined"
+					v-bind="blockedTip(moveFiltered ? t('honeycomb', 'Move filtered…') : t('honeycomb', 'Move picks…'), filesOff ?? moveBlocked ?? (movable === 0 ? t('honeycomb', 'No photo to move') : null))"
 					@click="emit('move')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -231,8 +215,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="allMovable === 0 || moveBlocked !== null || filesOff !== null"
-					:title="moveBlocked ?? undefined"
+					v-bind="blockedTip(t('honeycomb', 'Move all…'), filesOff ?? moveBlocked ?? (allMovable === 0 ? t('honeycomb', 'No photo to move') : null))"
 					@click="emit('moveAll')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -252,7 +235,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="clearable === 0"
+					v-bind="blockedTip(t('honeycomb', 'Clear picks/rejects'), clearable === 0 ? t('honeycomb', 'No picks or rejects to clear') : null)"
 					@click="emit('clearFlags')">
 					<template #icon>
 						<AppIcon name="undo" />
@@ -264,8 +247,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="xmpToWrite === 0"
-					v-bind="tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
+					v-bind="xmpToWrite === 0 ? blockedTip(t('honeycomb', 'Write picks/rejects to XMP'), t('honeycomb', 'No picks or rejects to write')) : tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
 					@click="emit('writeXmp')">
 					<template #icon>
 						<AppIcon name="flagPick" />
@@ -280,6 +262,7 @@ const emit = defineEmits<{
 			variant="tertiary"
 			alignment="start"
 			wide
+			v-bind="tip(t('honeycomb', 'Settings'))"
 			@click="emit('openSettings')">
 			<template #icon>
 				<AppIcon name="settings" />
@@ -331,7 +314,7 @@ const emit = defineEmits<{
 	white-space: normal;
 }
 
-/* From 600 px the toolbar shows the view switch itself (GridToolbar). */
+/* From 600 px the toolbar shows these actions itself (GridToolbar). */
 @media (min-width: 600px) {
 	.grid-more-menu__phone {
 		display: none;

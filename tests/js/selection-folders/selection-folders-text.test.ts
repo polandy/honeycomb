@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
 import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
-import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { brokenText } from '../../../src/selection-folders/selection-folders-scan-text.ts'
+import { staysText, trashLineTexts } from '../../../src/selection-folders/selection-folders-step-text.ts'
+import { chipText, foundText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
@@ -26,11 +28,11 @@ describe('the selection-folder texts', () => {
 		expect([scanButtonText(1), scanButtonText(23)]).toEqual(['Scan 1 folder', 'Scan 23 folders'])
 	})
 
-	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16, SELFOLDERS-002.25
-	it('names the pass with the level it searches, the counts per rule and a scan a reload stopped', () => {
+	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16, SELFOLDERS-002.25, SELFOLDERS-002.39
+	it('names the pass with the level it searches, the counts per rule and why a scan does not go on', () => {
 		expect([progressText('copies', 1, 9, 1), progressText('library', 0, 9, 1), progressText('library', 4, 12, 2), progressText('library', 0, 20_509, 4), progressText('match', 1240, 2010, 3)]).toEqual(['Reading the copies 1 of 9 photos…', 'Searching beside the selection folders 0 of 9 photos…', 'Searching 1 folder level higher 4 of 12 photos…', 'Searching 3 folder levels higher 0 of 20,509 photos…', 'Matching 1,240 of 2,010 photos…'])
 		expect(ruleCountsText({ documentId: 900, contentHash: 300, exif: 40, left: 0 })).toBe('DocumentID 900 · Content hash 300 · EXIF 40 · Left 0')
-		expect(interruptedText(1240, 2010)).toBe('The scan stopped at 1,240 of 2,010 photos.')
+		expect((['interrupted', 'failed', 'lost'] as const).map((reason) => brokenText(reason, 1240, 2010))).toEqual(['The scan stopped at 1,240 of 2,010 photos.', 'The scan failed at 1,240 of 2,010 photos.', 'The server does not answer. The scan may still run there.'])
 	})
 
 	// spec: SELFOLDERS-003.1, SELFOLDERS-003.2
@@ -77,10 +79,11 @@ describe('the selection-folder texts', () => {
 	// spec: SELFOLDERS-005.3, SELFOLDERS-005.11
 	it('names the trash confirm, every reason a copy stayed and the ends in plural forms', () => {
 		expect([trashConfirmTitle(1), trashConfirmTitle(969)]).toEqual(['Move 1 copy to trash?', 'Move 969 copies to trash?'])
-		expect(trashLineTexts({ identical: 701, reEncoded: 268, edited: 216, dngOnly: 240, noOriginal: 585 })).toEqual({
+		expect(trashLineTexts({ identical: 701, reEncoded: 268, edited: 216, dngOnly: 240, noOriginal: 585, heldBack: 0 })).toEqual({
 			moves: ['identical copies 701', 're-encoded copies 268'],
 			stays: 'Stay in place: 216 edited exports, 240 copies of DNG-only originals, 585 selection-only photos.',
 		})
+		expect(staysText({ identical: 0, reEncoded: 0, edited: 1, dngOnly: 0, noOriginal: 2, heldBack: 1 })).toBe('Stay in place: 1 edited export, 0 copies of DNG-only originals, 2 selection-only photos, 1 copy without a checked tag on its original.')
 		expect(['originalChanged', 'originalMissing', 'notTagged', 'copyChanged', 'notInScan', 'unsent', 'notMoved'].map(keptReasonText)).toEqual([
 			'its original changed since the scan',
 			'its original is gone or in a selection folder',

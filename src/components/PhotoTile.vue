@@ -13,6 +13,8 @@ import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TileBadges } from './tile-badges.ts'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import EditedMark from '../edit/EditedMark.vue'
+import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
@@ -20,17 +22,21 @@ import PreviewFallback from './PreviewFallback.vue'
 import ShakeHint from './ShakeHint.vue'
 import StarRating from './StarRating.vue'
 import TilePills from './TilePills.vue'
-import { imageUrl as apiImageUrl } from '../api/index.ts'
+import VideoMark from './VideoMark.vue'
+import { imageUrl as apiImageUrl, videoUrl as apiVideoUrl } from '../api/index.ts'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { seriesBadge, seriesLabelParts } from '../grid/tile-series.ts'
 import { isDecided, UNDECIDED } from '../logic/decision.ts'
 import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSource } from '../logic/image-tiers.ts'
 import { nameParts } from '../logic/name-bar.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
+import { formatDuration, isVideoEntry } from '../logic/video.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
+import { readBrowserVideoDuration } from '../shared/video-duration.ts'
 import { fileKindWords } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -38,6 +44,10 @@ const props = withDefaults(defineProps<{
 	/** The tile's edge in CSS pixels. */
 	size: number
 	imageUrl?: ImageUrlFor
+	/** The URL a video's metadata is read from, for its duration badge (GRID-001.37). */
+	videoUrl?: (path: string) => string
+	/** Reads a video's duration in seconds, null when the browser cannot (GRID-001.37). */
+	readDuration?: (url: string) => Promise<number | null>
 	/** The grid's image loads, shared by its tiles (GRID-001.15). */
 	loads: LoadQueue
 	/** Whether the tile is only near the viewport, not in it; its loads wait for the visible ones. */
@@ -91,6 +101,8 @@ const props = withDefaults(defineProps<{
 	selected: false,
 	offscreen: false,
 	imageUrl: apiImageUrl,
+	videoUrl: apiVideoUrl,
+	readDuration: readBrowserVideoDuration,
 	devicePixelRatio: () => window.devicePixelRatio,
 })
 
@@ -104,15 +116,17 @@ const emit = defineEmits<{
 }>()
 
 const turnOf = useTurnOf()
+const thumbEditOf = useThumbEdits()
 const member = computed(() => imageMember(props.picture))
 /** The CSS transform of the user's rotation, empty for none (LOUPE-004.2). */
 const turn = computed(() => turnOf(props.picture).css)
 const name = computed(() => nameParts(props.picture.baseName))
 const small = computed(() => smallSource(member.value, props.imageUrl))
-const sharp = computed(() => {
-	const tier = sharpTier(props.size, props.devicePixelRatio)
-	return tier === GRID_TIERS[0] ? null : tierSource(member.value, tier, props.imageUrl)
-})
+const tier = computed(() => sharpTier(props.size, props.devicePixelRatio))
+const sharp = computed(() => (tier.value === GRID_TIERS[0] ? null : tierSource(member.value, tier.value, props.imageUrl)))
+/** The edit the tile shows in place of the plain preview, null for an unedited photo (EDIT-007.1). */
+const edited = computed(() => thumbEditOf(props.picture))
+const isEdited = computed(() => edited.value !== null)
 /** The source the tile shows; null until the small preview has arrived. */
 const shown = ref<string | null>(null)
 /** Whether the small preview is still on its way (GRID-001.12). */
@@ -122,11 +136,17 @@ const failed = ref(false)
 /** Whether the background delete holds the photo, queued or on its way (DELETE-005.26). */
 const inQueue = computed(() => props.trashMark === 'queued' || props.trashMark === 'moving')
 
+/** Whether the picture is a video, which shows a play mark and its duration in place of the file kind chip, a source tile keeps its own badge (GRID-001.41). */
+const isVideo = computed(() => props.badges === null && isVideoEntry(member.value))
+/** The video's duration in seconds once its metadata is read; null before, or when unreadable. */
+const duration = ref<number | null>(null)
+const durationText = computed(() => (duration.value === null ? null : formatDuration(duration.value)))
+
 /** Which members the picture has, as the chip shows them (GRID-001.4). */
 const kind = computed(() => fileKind(props.picture, props.decision.keepRaw))
 
 /** Whether the tile shows its file kind chip; not in a set without any RAW (GRID-001.28). */
-const kindShown = computed(() => props.badges === null && (props.rawInSet || kind.value.raw.present))
+const kindShown = computed(() => props.badges === null && !isVideo.value && (props.rawInSet || kind.value.raw.present))
 
 // The mark's glyph, a dot as in the mockup; its meaning is the title.
 const MARK = '●'
@@ -152,6 +172,7 @@ const label = computed(() => [
 	props.picture.baseName,
 	...(props.badges !== null ? [props.badges.label] : [fileKindWords(kind.value)]),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
+	...(isVideo.value ? [t('honeycomb', 'Video'), ...(durationText.value === null ? [] : [durationText.value])] : []),
 	...seriesText.value,
 	...decisionLabel.value,
 	...(props.tags > 0 ? [n('honeycomb', '{count} tag', '{count} tags', props.tags, { count: formatNumber(props.tags) })] : []),
@@ -161,6 +182,7 @@ const label = computed(() => [
 	...(failed.value ? [t('honeycomb', 'Preview failed to load')] : []),
 	...(props.trashMark === 'failed' ? [t('honeycomb', 'Not moved')] : []),
 	...(inQueue.value ? [t('honeycomb', 'queued for trash')] : []),
+	...(isEdited.value ? [t('honeycomb', 'edited')] : []),
 ].join(', '))
 
 let pending: { load: QueuedLoad, sharp: boolean } | null = null
@@ -203,7 +225,20 @@ function loadSmall(url: string): void {
 	})
 }
 
-watch(small, loadSmall, { immediate: true })
+/** Loads the plain preview, or leaves the picture to the edited thumbnail, which loads its own. */
+function loadPicture(): void {
+	if (!isEdited.value) {
+		loadSmall(small.value)
+		return
+	}
+	pending?.load.cancel()
+	pending = null
+	shown.value = null
+	waiting.value = false
+	failed.value = false
+}
+
+watch([small, isEdited], loadPicture, { immediate: true })
 watch(failed, (isFailed, wasFailed) => {
 	if (isFailed || wasFailed) {
 		emit('imageFailed', isFailed)
@@ -211,10 +246,20 @@ watch(failed, (isFailed, wasFailed) => {
 })
 watch(() => props.retry, () => {
 	if (failed.value) {
-		loadSmall(small.value)
+		loadPicture()
 	}
 })
 watch(sharp, requestSharp)
+watch(() => isVideo.value && !props.offscreen && duration.value === null ? member.value.path : null, (path) => {
+	if (path !== null) {
+		const url = props.videoUrl(path)
+		props.loads.background(() => props.readDuration(url)).then((seconds) => {
+			if (member.value.path === path) {
+				duration.value = seconds
+			}
+		}, () => undefined)
+	}
+}, { immediate: true })
 watch(() => props.offscreen, (offscreen) => pending?.load.prioritise(loadPriority(!offscreen, pending.sharp)))
 onBeforeUnmount(() => {
 	pending?.load.cancel()
@@ -240,13 +285,17 @@ onBeforeUnmount(() => {
 			<span class="photo-tile__name-head">{{ name.head }}</span><span class="photo-tile__name-tail">{{ name.tail }}</span>
 		</div>
 		<div class="photo-tile__photo">
-			<img
-				v-if="shown !== null"
+			<EditedThumb
+				v-if="edited !== null || shown !== null"
+				:key="props.retry"
 				class="photo-tile__image"
-				alt=""
-				draggable="false"
-				:style="turn === '' ? undefined : { transform: turn }"
-				:src="shown">
+				:picture="props.picture"
+				:edit="edited?.edit"
+				:plain="shown ?? undefined"
+				:tier="tier"
+				:visible="!props.offscreen"
+				:style="edited !== null || turn === '' ? undefined : { transform: turn }"
+				@unloaded="failed = true" />
 			<PreviewFallback
 				v-if="failed"
 				class="photo-tile__failed"
@@ -255,6 +304,9 @@ onBeforeUnmount(() => {
 				:type="badgeExtension(member)" />
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
 			<FileKindChip v-if="kindShown" class="photo-tile__kind" :kind="kind" />
+			<VideoMark v-if="isVideo" class="photo-tile__video">
+				<span v-if="durationText !== null">{{ durationText }}</span>
+			</VideoMark>
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>
 			<span
 				v-if="props.badges?.mark"
@@ -265,6 +317,7 @@ onBeforeUnmount(() => {
 			<span v-if="props.trashMark === 'failed'" class="photo-tile__trash">{{ t('honeycomb', 'Not moved') }}</span>
 			<span v-if="inQueue" class="photo-tile__queue" aria-hidden="true"><AppIcon name="clock" />{{ props.trashMark === 'moving' ? t('honeycomb', 'moving') : t('honeycomb', 'queued') }}</span>
 			<span v-if="props.readOnly" class="photo-tile__lock" aria-hidden="true"><AppIcon name="lock" /></span>
+			<EditedMark v-if="isEdited" class="photo-tile__edited" />
 			<button
 				v-if="seriesBadgeShown !== null"
 				type="button"
@@ -298,6 +351,7 @@ onBeforeUnmount(() => {
 			data-tile-info-button
 			tabindex="-1"
 			:aria-label="t('honeycomb', 'Tile info')"
+			v-bind="tip(t('honeycomb', 'Tile info'))"
 			@pointerdown.stop
 			@click.stop="emit('info', ($event.currentTarget as HTMLElement).closest<HTMLElement>('.photo-tile')!)">
 			<AppIcon name="info" />

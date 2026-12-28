@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\DuplicateCleanupsController;
 use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CleanupState;
 use OCA\Honeycomb\Domain\TrashedFile;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Folder\CleanupRuns;
 use OCA\Honeycomb\Service\Folder\FolderTrash;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
@@ -24,11 +25,14 @@ use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
+use OCA\Honeycomb\Tests\Service\ReadsFolderContents;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
+use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
@@ -37,6 +41,8 @@ use Psr\Log\LoggerInterface;
 
 final class DuplicateCleanupsControllerTest extends TestCase {
 	use FolderTreeFixture;
+	use ReadsFolderContents;
+	use SpacesTrashNames;
 	use StatsFixture;
 
 	private const string RUN = 'abcdefgh12345678';
@@ -85,9 +91,9 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$time->method('getTime')->willReturn(self::NOW);
 		$guard = new OriginalsGuard($appConfig, $logger);
 		$settings = new SettingsService($userConfig);
-		$runs = new CleanupRuns($this->log, $this->resolver(), $settings, $time);
-		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
-		$folders = new FolderTrash($this->resolver(), $settings, $guard, new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
+		$runs = new CleanupRuns($this->log, $this->resolver(), $settings, $time, $this->folderContents());
+		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, new UserPhotos($this->resolver()), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
+		$folders = new FolderTrash($this->resolver(), $settings, $guard, new TrashBinGuard($userConfig, $appConfig), $this->trashSpacing(), $apps, $this->trashItems, $logger);
 		return new DuplicateCleanupsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $runs, $restore, $folders);
 	}
 
@@ -194,6 +200,29 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$this->addFiles(1, '/Photos/2020/Trip/Backup/new.jpg');
 		$this->assertSame([409, ['error' => 'notEmpty']], self::answer($this->controller()->trashFolder(self::RUN, $this->folderIds['/Photos/2020/Trip/Backup'])));
 		$this->assertSame([200, ['folders' => []]], self::answer($this->controller()->empty(self::RUN)));
+		$this->assertSame([], $this->deleted);
+	}
+
+	// spec: DUPLICATES-006.26
+	public function testAFolderThatHoldsOnlyWhatTheUserCannotSeeIsNotOfferedAndStays(): void {
+		$backup = $this->folderIds['/Photos/2020/Trip/Backup'];
+		$this->folderCache()->holding = [$backup];
+
+		$this->assertSame([200, ['folders' => []]], self::answer($this->controller()->empty(self::RUN)));
+		$this->assertSame([409, ['error' => 'notEmpty']], self::answer($this->controller()->trashFolder(self::RUN, $backup)));
+		$this->assertSame([], $this->deleted);
+	}
+
+	// spec: DUPLICATES-006.26
+	public function testAFolderWhoseListingFailsStaysAndTheOtherEmptyOneIsStillOffered(): void {
+		$backup = $this->folderIds['/Photos/2020/Trip/Backup'];
+		$this->addFolders('/Photos/2020/Phone');
+		$phone = $this->folderIds['/Photos/2020/Phone'];
+		$this->log->record('alice', [new CleanupEntry(self::RUN, 700, 700, $phone, 'Photos/2020/Phone', 1, self::NOW)]);
+		$this->listingFailures['/Photos/2020/Trip/Backup'] = new NotPermittedException();
+
+		$this->assertSame([200, ['folders' => [['folderId' => $phone, 'path' => 'Photos/2020/Phone']]]], self::answer($this->controller()->empty(self::RUN)));
+		$this->assertSame([409, ['error' => 'unreadable']], self::answer($this->controller()->trashFolder(self::RUN, $backup)));
 		$this->assertSame([], $this->deleted);
 	}
 

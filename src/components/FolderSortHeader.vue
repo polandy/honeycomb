@@ -8,6 +8,7 @@ import type { FolderSort, SortDirection } from '../logic/folder-list.ts'
 import { sortLabel } from '../folders/folders-text.ts'
 import { chooseSort } from '../logic/folder-list.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The list's header row from 720 px: Name, Progress and Size sort the list (FOLDERS-007.31). */
 const sort = defineModel<FolderSort>('sort', { required: true })
@@ -38,7 +39,11 @@ function choose(column: FolderSort) {
 				:class="`folder-sort-header__${column}`"
 				role="columnheader"
 				:aria-sort="ariaSort(column)">
-				<button type="button" class="folder-sort-header__button" @click="choose(column)">
+				<button
+					type="button"
+					class="folder-sort-header__button"
+					v-bind="tip(sortLabel(column))"
+					@click="choose(column)">
 					{{ sortLabel(column) }}
 					<span v-if="column === sort" aria-hidden="true">{{ direction === 'ascending' ? '↑' : '↓' }}</span>
 				</button>

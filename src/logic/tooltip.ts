@@ -13,6 +13,9 @@ export const TIP_WARM_MS = 300
 /** How long a finger or pen stays down on a control to show its tooltip. */
 export const TIP_PRESS_MS = 500
 
+/** How long the tooltip of a long-press stays after the lift, when the finger no longer covers it. */
+export const TIP_STAY_MS = 1500
+
 /** The space between the control and the bubble, in CSS pixels. */
 const GAP = 10
 
@@ -91,7 +94,7 @@ export function tipController<A>(seams: TipSeams, show: (anchor: A | null) => vo
 	let warmUntil = -Infinity
 	const press = longPress(seams.schedule, TIP_PRESS_MS)
 
-	/** Stops a hover that has not shown yet. */
+	/** Stops a hover that has not shown yet, or the stay of a tooltip after the lift. */
 	function stopPending() {
 		cancelPending?.()
 		cancelPending = null
@@ -139,11 +142,11 @@ export function tipController<A>(seams: TipSeams, show: (anchor: A | null) => vo
 		leave: hide,
 		/** The mouse left for another control, which takes over. */
 		cancelPending: stopPending,
-		/** A control got focus; its tooltip shows when the focus ring does. */
+		/** A control got focus; its tooltip shows when the focus ring does. One that a long-press shows stays when the lift focuses its control. */
 		focus(next: A, ringShown: boolean) {
 			if (ringShown) {
 				open(next)
-			} else {
+			} else if (next !== anchor) {
 				hide()
 			}
 		},
@@ -164,8 +167,16 @@ export function tipController<A>(seams: TipSeams, show: (anchor: A | null) => vo
 		},
 		/** The finger moved; too far cancels the press. */
 		pressMove: press.move,
-		/** The finger lifted or the browser took the pointer. */
+		/** The finger lifted: a tooltip that shows stays for a moment to be read. */
 		pressEnd() {
+			press.stop()
+			if (anchor !== null) {
+				stopPending()
+				cancelPending = seams.schedule(hide, TIP_STAY_MS)
+			}
+		},
+		/** The browser took the pointer, as a scroll does. */
+		pressCancel() {
 			press.stop()
 			hide()
 		},

@@ -5,6 +5,7 @@ import type { FolderSetOpeningCull } from '../../src/app/app-source.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { HistoryApi } from '../../src/shared/browser-location.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { useFolderSetOpening } from '../../src/app/app-source.ts'
 import { pageHash } from '../../src/logic/browse-address.ts'
@@ -22,7 +23,10 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 		folderSet: () => open,
 		shownFileId: () => shown,
 		pageView: () => 'cull',
-		openBrowse: async (address) => void steps.push(`browse ${address?.path ?? 'entry'}`),
+		openBrowse: async (address) => {
+			steps.push(`browse ${address?.path ?? 'entry'}`)
+			return null
+		},
 		open: (set) => steps.push(`open ${set.paths.join(',')}`),
 		list: async (set, openCull, opened) => {
 			steps.push(`list ${set.paths.join(',')}`)
@@ -35,9 +39,11 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 			opener.resumeAt(position.fileId)
 			opener.resumeOpen()
 		},
+		settleSteps: async () => void steps.push('settle'),
 		offer: () => steps.push('offer'),
 		resumeAt: (fileId) => steps.push(`resume at ${fileId}`),
 		resume: () => steps.push('resume'),
+		showCull: () => steps.push('show cull'),
 		leave: () => steps.push('leave'),
 		choose: (target) => steps.push(`choose ${target}`),
 	}
@@ -45,12 +51,15 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 }
 
 describe('useFolderSetOpening', () => {
-	it('opens a confirmed folder set and offers its resume position', () => {
+	// spec: XMP-008.24
+	it('opens a confirmed folder set once the waiting steps are decided, and offers its resume position', async () => {
 		const { steps, source } = opening()
 
-		source.openFolderSet(TRIP, [], NO_ACCESS)
+		source.confirm(TRIP, [], NO_ACCESS)
+		expect(steps).toEqual(['settle'])
+		await flushPromises()
 
-		expect(steps).toEqual(['open /Trip', 'offer'])
+		expect(steps).toEqual(['settle', 'open /Trip', 'offer'])
 	})
 
 	it('opens a listed folder set with the resume offer when no picture is named', async () => {
@@ -92,7 +101,7 @@ describe('useFolderSetOpening', () => {
 		source.openRecent({ folderSet: TRIP, fileId: 3, decided: 1, total: 2 })
 		await Promise.resolve()
 
-		expect(steps).toEqual(['position 3', 'open /Trip', 'resume at 3', 'leave', 'resume'])
+		expect(steps).toEqual(['position 3', 'open /Trip', 'resume at 3', 'show cull', 'leave', 'resume'])
 	})
 
 	it('opens the cull the address names at its picture', async () => {

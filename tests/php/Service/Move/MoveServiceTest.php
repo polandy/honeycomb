@@ -121,6 +121,30 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF', 'rmdir /Out/2026', 'rmdir /Out'], $this->log);
 	}
 
+	// spec: MOVE-002.23
+	public function testAFailedMoveKeepsACreatedFolderThatHoldsWhatTheUserCannotSee(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+		// The fake tree numbers new folders from here: first /Out, then /Out/2026.
+		$this->folderCache()->holding = [2000 + count($this->folders) + 1];
+
+		$this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF'], $this->log);
+	}
+
+	// spec: MOVE-002.23
+	public function testAFailedMoveKeepsTheCreatedFoldersWhenTheirContentCannotBeRead(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+		$this->folderCache()->fails = true;
+
+		$results = $this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame([[self::failedFile(3, 'skipped'), self::failedFile(1, 'movedBack'), self::failedFile(2, 'notPermitted')]], self::results($results));
+		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF'], $this->log);
+	}
+
 	// spec: MOVE-002.4
 	public function testAFailedMoveKeepsAFolderThatExistedBefore(): void {
 		$this->pair();
@@ -150,6 +174,17 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame(['/Out/2026/X.RAF', '/In/A.JPG'], [$this->files[10], $this->files[2]]);
 		$this->assertSame([['A file could not be moved', 3], ['A moved file could not be moved back', 10]], $warnings);
 		$this->assertSame([], array_filter($this->log, static fn (string $entry): bool => str_starts_with($entry, 'rmdir')));
+	}
+
+	// spec: MOVE-002.4
+	public function testAFailedMoveReportsAFileAlreadyInPlaceAsMoved(): void {
+		$this->addFiles([1 => '/Out/X.RAF', 2 => '/In/A.JPG', 3 => '/In/A.xmp', 4 => '/In/A.RAF.xmp']);
+		$this->moveFailures[4] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/X.RAF'), self::to(2, '/Out/X.JPG'), self::to(3, '/Out/X.xmp'), self::to(4, '/Out/X.RAF.xmp')]]);
+
+		$this->assertSame([[self::moved(1, '/Out/X.RAF'), self::failedFile(2, 'movedBack'), self::failedFile(3, 'movedBack'), self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame(['move 2 /Out/X.JPG', 'move 3 /Out/X.xmp', 'move 3 /In/A.xmp', 'move 2 /In/A.JPG'], $this->log);
 	}
 
 	// spec: MOVE-002.4
@@ -198,5 +233,44 @@ final class MoveServiceTest extends TestCase {
 
 		$this->assertSame(['skipped', 'skipped', 'locked'], array_column($results[0], 'result'));
 		$this->assertSame(['/In/A.RAF', '/In/A.JPG', '/In/A.RAF.xmp'], [$this->files[1], $this->files[2], $this->files[3]]);
+	}
+
+	// spec: MOVE-002.22
+	public function testANameTakenWhileThePictureMovesIsNeverOverwritten(): void {
+		$this->addFiles([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp']);
+		$this->addFolder('/Out');
+		$this->afterMove[1] = function (): void {
+			$this->addFilesLater([50 => '/Out/x.jpg.xmp']);
+		};
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/x.jpg'), self::to(2, '/Out/x.jpg.xmp')]]);
+
+		$this->assertSame([[self::failedFile(1, 'movedBack'), self::failedFile(2, 'exists')]], self::results($results));
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp', 50 => '/Out/x.jpg.xmp'], $this->filesById());
+	}
+
+	// spec: MOVE-002.22
+	public function testAMoveBackNeverOverwritesAFileThatTookTheOldPath(): void {
+		$this->addFiles([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp']);
+		$this->addFolder('/Out');
+		$this->afterMove[1] = function (): void {
+			$this->addFilesLater([50 => '/In/x.jpg']);
+		};
+		$this->moveFailures[2] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/x.jpg'), self::to(2, '/Out/x.jpg.xmp')]]);
+
+		$this->assertSame([[self::moved(1, '/Out/x.jpg'), self::failedFile(2, 'notPermitted')]], self::results($results));
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame([1 => '/Out/x.jpg', 2 => '/In/x.jpg.xmp', 50 => '/In/x.jpg'], $this->filesById());
+		$this->assertSame(['moved', 'notPermitted', 'exists'], array_column($this->recorder()->lines(), 'result'));
+	}
+
+	/** @return array<int, string> file id → path, by id */
+	private function filesById(): array {
+		$files = $this->files;
+		ksort($files);
+		return $files;
 	}
 }

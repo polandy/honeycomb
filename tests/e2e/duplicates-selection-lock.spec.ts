@@ -18,7 +18,7 @@ const PAIRS_ANSWER = {
 	pairs: [{ id: '503-504', groups: 86, copies: 172, bytes: 1_280_000_000, savedBytes: 640_000_000, tiers: { exact: 86, same: 0 }, decide: 0, check: 0, moreFolders: 0, state: 'selection', keep: null, a: side(503, 'Photos/2015/2015-04 Rom', 'trip'), b: side(504, SLIDESHOW, 'slideshow') }],
 	total: 1,
 }
-const SCAN = { scanId: 'scan1', pass: 'done', startedAt: 1_765_700_000, scannedAt: 1_765_700_100, stopped: false, done: true, copies: 0, level: 1, passes: { library: { done: 1, total: 1 }, copies: { done: 0, total: 0 }, match: { done: 0, total: 0 } }, counts: { documentId: 0, contentHash: 0, exif: 0, left: 0 }, finished: [504] }
+const SCAN = { state: 'done', scanId: 'scan1', pass: 'done', startedAt: 1_765_700_000, scannedAt: 1_765_700_100, stopped: false, done: true, copies: 0, level: 1, passes: { library: { done: 1, total: 1 }, copies: { done: 0, total: 0 }, match: { done: 0, total: 0 } }, counts: { documentId: 0, contentHash: 0, exif: 0, left: 0 }, finished: [504] }
 const LATEST = { scan: SCAN, folders: [{ folderId: 504, path: `/${SLIDESHOW}`, name: 'Diashow Rom 2015', included: true, trip: 'Rom 2015', kind: 'slideshow', scanned: true }], copies: [] }
 
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
@@ -69,12 +69,28 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			const candidate = { folderId: 504, path: `/${SLIDESHOW}`, name: 'Diashow Rom 2015', photos: 4, kind: 'slideshow' }
 			await page.route(`${SELECTION_API}candidates`, (route) => route.fulfill(json({ folders: [candidate] })))
 			await openDuplicates(page, { ...LATEST, folders: [{ ...LATEST.folders[0], folderId: 999, path: '/Photos/Other', name: 'Other' }] })
+			// the hand-off's last read is held, so an early data-settled has time to show
+			let release = () => {}
+			const held = new Promise<void>((resolve) => (release = resolve))
+			await page.route(`${SELECTION_API}folders/empty`, async (route) => {
+				await held
+				await route.fulfill(json({ folderIds: [] }))
+			})
 			await page.locator('[data-folder-pair]').click()
+			await page.evaluate(() => {
+				new MutationObserver((_records, observer) => {
+					if (document.querySelector('.selection-folders-page[data-settled]')) {
+						document.body.dataset.focusAtSettled = document.activeElement?.textContent?.trim() ?? ''
+						observer.disconnect()
+					}
+				}).observe(document.body, { subtree: true, childList: true, attributes: true })
+			})
+			const read = page.waitForRequest(`${SELECTION_API}folders/empty`)
 			await page.locator('[data-pair-lock]').getByRole('button', { name: 'Open in Selection folders' }).click()
+			await read
+			release()
 
-			await page.locator('.selection-folders-page[data-settled]').waitFor()
-			// no retry: the focus must already be there when data-settled is
-			expect(await page.getByRole('button', { name: /^Scan 1 folder/ }).evaluate((el) => el === document.activeElement)).toBe(true)
+			await expect(page.locator('body')).toHaveAttribute('data-focus-at-settled', /^Scan 1 folder/)
 		})
 	})
 }

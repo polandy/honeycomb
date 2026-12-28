@@ -6,6 +6,7 @@ import { test as base, expect } from '@playwright/test'
 import { apiClient, backendTarget, routeContext } from './backend.ts'
 import { smokeTarget } from './environment.ts'
 import { countsIn } from './numbers.ts'
+import { withoutWhatsNew } from './without-whats-new.ts'
 import { isBlockedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -25,6 +26,7 @@ const test = base.extend<{ writes: string[] }>({
 		const attempted: string[] = []
 		const unsettled: string[] = []
 		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted, unsettled })
+		await withoutWhatsNew(context)
 		await use(attempted)
 		await unroute()
 		expect(unsettled, 'every write the test started must settle').toEqual([])

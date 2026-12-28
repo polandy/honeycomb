@@ -9,6 +9,7 @@ import type { CopyWhat } from '../logic/copy-plan.ts'
 import { computed } from 'vue'
 import { COPY_CONFLICT, COPY_WHAT, planCopy } from '../logic/copy-plan.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{ flow: CopyFlow }>()
 const flow = props.flow
@@ -47,6 +48,7 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 				role="radio"
 				class="copy-what__choice"
 				:aria-checked="flow.what.value === choice.what"
+				v-bind="tip(choice.label())"
 				@click="flow.what.value = choice.what">
 				<strong>{{ choice.label() }}</strong>
 				<small>{{ sizeOf(choice.what) }}</small>
@@ -55,13 +57,16 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 		<p v-if="nothing > 0" class="move-dialog__hint">
 			{{ n('honeycomb', '{count} photo has no file of this choice and is not copied.', '{count} photos have no file of this choice and are not copied.', nothing, { count: formatNumber(nothing) }, PLAIN_TEXT) }}
 		</p>
+		<p v-if="flow.notPermitted.value > 0" class="move-dialog__hint">
+			{{ n('honeycomb', '{count} photo is in a share without download and is not copied.', '{count} photos are in a share without download and are not copied.', flow.notPermitted.value, { count: formatNumber(flow.notPermitted.value) }, PLAIN_TEXT) }}
+		</p>
 		<p v-if="flow.plan.value.sent.length === 0" class="move-dialog__missing" role="alert">
 			{{ t('honeycomb', 'No photo has a file of this choice. Choose another one.') }}
 		</p>
 		<p v-else-if="flow.noRoom.value" class="move-dialog__missing" role="alert">
 			{{ t('honeycomb', 'The target folder has no room for these files.') }}
 		</p>
-		<p v-else-if="flow.probe.value !== null" class="copy-what__summary">
+		<p v-else-if="flow.probe.value !== null && flow.plan.value.sent.length > flow.notPermitted.value" class="copy-what__summary">
 			{{ summary }}
 		</p>
 		<section v-if="conflicted > 0" class="copy-what__conflicts">
@@ -83,7 +88,7 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 					{{ t('honeycomb', 'The files in the folder go to the Nextcloud trash bin and the copies take their place.') }}
 				</p>
 				<label class="copy-what__permanent">
-					<input v-model="flow.permanent.value" type="checkbox">
+					<input v-model="flow.permanent.value" type="checkbox" v-bind="tip(t('honeycomb', 'Delete a file for good where the trash bin cannot keep it'))">
 					{{ t('honeycomb', 'Delete a file for good where the trash bin cannot keep it') }}
 				</label>
 			</template>

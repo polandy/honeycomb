@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
@@ -165,5 +166,52 @@ final class UserPhotosTest extends TestCase {
 		$userFolder = $photos->userFolder($this->user());
 
 		$this->assertSame([$jpeg, $sidecar, null, null, null], array_map(static fn (int $id) => $photos->listed($userFolder, $id), [7, 9, 10, 5, 404]));
+	}
+
+	// spec: LISTING-001.26
+	public function testReachesAVideoAsAPhotoButNotAnAudioFile(): void {
+		$video = $this->file(7, '/P/clip.mp4', 'video/mp4');
+		$audio = $this->file(8, '/P/song.mp3', 'audio/mpeg');
+		$photos = $this->photos($video, $audio);
+		$userFolder = $photos->userFolder($this->user());
+
+		$this->assertSame([7], $photos->photos($this->user(), [7, 8]));
+		$this->assertSame([7 => $video], $photos->photoFiles($this->user(), [7, 8]));
+		$this->assertSame([7], $photos->current($this->user(), [7 => 'etag-7', 8 => 'etag-8']));
+		$this->assertSame($video, $photos->photo($userFolder, 7));
+		$this->assertNull($photos->photo($userFolder, 8));
+		$this->assertSame($video, $photos->listed($userFolder, 7));
+		$this->assertNull($photos->listed($userFolder, 8));
+	}
+
+	// spec: LISTING-001.26
+	public function testReachAnswersAVideoAsRateableAndAnAudioFileAsNoPhoto(): void {
+		$photos = $this->photos($this->file(7, '/P/clip.mp4', 'video/mp4'), $this->file(8, '/P/song.mp3', 'audio/mpeg'));
+
+		$reach = $photos->reach($this->user(), [7, 8]);
+
+		$this->assertSame([8], $reach->nonPhotos);
+		$this->assertArrayHasKey(7, $reach->rateable);
+		$this->assertArrayNotHasKey(8, $reach->rateable);
+	}
+
+	// spec: XMP-008.29
+	public function testAFileSharedReadOnlyIsReachedButNotRateableInAFolderWithEveryRight(): void {
+		$parent = $this->folder('');
+		$photos = $this->photos(
+			$this->file(7, '/READ.JPG', parent: $parent, permissions: Constants::PERMISSION_READ),
+			$this->file(8, '/EDIT.JPG', parent: $parent, permissions: Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE),
+			$this->file(9, '/ALL.JPG', parent: $parent),
+		);
+
+		$this->assertSame([7 => false, 8 => true, 9 => true], $photos->reach($this->user(), [7, 8, 9])->rateable);
+		$this->assertSame([7, 8, 9], $photos->photos($this->user(), [7, 8, 9]));
+	}
+
+	// spec: XMP-008.29
+	public function testAWritableFileInAReadOnlyFolderIsNotRateable(): void {
+		$photos = $this->photos($this->file(7, '/P/A.JPG', parent: $this->folder('/P', permissions: Constants::PERMISSION_READ)));
+
+		$this->assertSame([7 => false], $photos->rateable($this->user(), [7]));
 	}
 }

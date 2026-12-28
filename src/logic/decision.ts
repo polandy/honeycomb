@@ -112,3 +112,7 @@ export function nextUndecided<T>(items: readonly T[], from: number, decidedOf: (
 	const found = items.findIndex((item, index) => index > from && !decidedOf(item))
 	return found === -1 ? null : found
 }
+
+/** Whether a decided count may be shown: final, still being read, or never to be known because a read failed (DECISIONS-002.26). */
+export const COUNT_STATE = { FINAL: 'final', SETTLING: 'settling', UNKNOWN: 'unknown' } as const
+export type CountState = typeof COUNT_STATE[keyof typeof COUNT_STATE]

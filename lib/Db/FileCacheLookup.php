@@ -14,7 +14,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
 
-/** Looks file ids up by primary key, without a join, so it works on a sharded file cache. */
+/** Looks file ids up by primary key or parent, without a join, so it works on a sharded file cache. */
 final class FileCacheLookup implements ExistingFiles {
 	/** Oracle takes at most 1,000 values in an `IN` list. */
 	private const int IN_CHUNK = 1_000;
@@ -48,12 +48,25 @@ final class FileCacheLookup implements ExistingFiles {
 				->where($query->expr()->in('fileid', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
 			$result = $query->executeQuery();
 			while (($row = $result->fetch()) !== false) {
-				if (!PhotoFiles::isImageType($this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '') && !UntypedRaw::isNamed((string)$row['name'])) {
+				if (!PhotoFiles::isMediaType($this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '') && !UntypedRaw::isNamed((string)$row['name'])) {
 					$found[] = (int)$row['fileid'];
 				}
 			}
 			$result->closeCursor();
 		}
+		return $found;
+	}
+
+	#[\Override]
+	public function holdsAny(int $folderId): bool {
+		$query = $this->db->getQueryBuilder();
+		$query->select('fileid')
+			->from('filecache')
+			->where($query->expr()->eq('parent', $query->createNamedParameter($folderId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1);
+		$result = $query->executeQuery();
+		$found = $result->fetch() !== false;
+		$result->closeCursor();
 		return $found;
 	}
 

@@ -74,7 +74,7 @@ final class FileCacheListing implements ListedFiles {
 				$read++;
 				$after = (int)$row['fileid'];
 				$permissions = $subtree->isFile ? $subtree->permissions : ($folders[(int)$row['parent']]['permissions'] ?? null);
-				if ($permissions !== null) {
+				if ($permissions !== null && !HiddenPath::below($subtree->root, (string)$row['path'])) {
 					$path = $subtree->isFile ? $subtree->at : $subtree->userPath((string)$row['path']);
 					$page[] = new ListedFile($after, $path, (int)$row['size'], (int)$row['mtime'], (string)$row['etag'], $this->tree->mime((int)$row['mimetype']), $permissions, $subtree->own);
 				}

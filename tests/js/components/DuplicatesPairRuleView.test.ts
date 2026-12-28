@@ -57,7 +57,7 @@ describe('the pair rule on the page', () => {
 
 		expect(wrapper.find('[data-duplicate-batch-off]').exists()).toBe(true)
 		const radios = wrapper.findAll('[data-pair-rule] input[type="radio"]')
-		expect(radios.every((radio) => radio.attributes('disabled') === undefined)).toBe(true)
+		expect(radios.every((radio) => radio.attributes('aria-disabled') === undefined)).toBe(true)
 		await radios[0]!.setValue(true)
 		await flushPromises()
 

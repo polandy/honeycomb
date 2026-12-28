@@ -8,6 +8,7 @@ import type { IconName } from './AppIcon.vue'
 import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 /** One entry of a folder's ⋯ menu; a disabled one keeps its focus and shows its reason below it (FOLDERS-007.12). */
 const props = withDefaults(defineProps<{
@@ -39,9 +40,8 @@ const disabled = computed(() => props.disabledReason !== null)
 			variant="tertiary"
 			alignment="start"
 			wide
-			v-bind="props.href === null ? {} : { href: props.href }"
+			v-bind="{ ...(props.href === null ? {} : { href: props.href }), ...blockedTip(props.label, props.disabledReason) }"
 			:class="{ 'folder-menu__danger': props.danger, 'folder-menu-item--disabled': disabled }"
-			:aria-disabled="disabled ? 'true' : undefined"
 			:aria-describedby="disabled ? reasonId : undefined"
 			@click="disabled || emit('select')">
 			<template #icon>

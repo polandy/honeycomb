@@ -8,9 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
-use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Stats\StatsCount;
@@ -36,25 +36,48 @@ final class SidecarWriter {
 		private StatsService $stats,
 		private StorageFreshness $freshness,
 		private FileAudit $audit,
+		private NameLock $names,
+		private MemberEtags $memberEtags,
 	) {
 	}
 
 	/**
-	 * Saves each sidecar, counts the saves and reports each, in the order sent.
+	 * Saves each sidecar, records its ETag for its members, counts the saves and reports each, in the order sent.
 	 * @param array<array-key, mixed> $sidecars
-	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}>
+	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
 	 * @throws InvalidRequestException for a malformed request; nothing is written
 	 */
 	public function save(IUser $user, array $sidecars): array {
 		$sidecars = SidecarRequest::sidecars($sidecars);
 		$userFolder = $this->photos->userFolder($user);
+		$images = new SidecarImages();
 		$written = [];
 		$counts = [];
-		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, &$written, &$counts): array {
-			return $this->saveOne($user->getUID(), $userFolder, $sidecar, $written, $counts);
+		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, $images, &$written, &$counts): array {
+			return $this->saveOne($user->getUID(), $userFolder, $images, $sidecar, $written, $counts);
 		}, $sidecars);
+		$results = $this->recorded($user, $sidecars, $results);
 		$this->stats->countSidecars($user, $written, ...$counts);
 		return $results;
+	}
+
+	/**
+	 * The results after recording the new ETags; a saved sidecar with members names those recorded (XMP-002.21).
+	 * @param list<ExistingSidecar|NewSidecar> $sidecars
+	 * @param list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}> $results
+	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
+	 */
+	private function recorded(IUser $user, array $sidecars, array $results): array {
+		$etags = [];
+		foreach ($results as $index => $result) {
+			if (isset($result['etag'])) {
+				$etags = array_fill_keys($sidecars[$index]->members, $result['etag']) + $etags;
+			}
+		}
+		$recorded = $this->memberEtags->record($user, $etags);
+		return array_map(static fn (array $result, ExistingSidecar|NewSidecar $sidecar): array => isset($result['etag']) && $sidecar->members !== []
+			? $result + ['recorded' => array_values(array_intersect($sidecar->members, $recorded))]
+			: $result, $results, $sidecars);
 	}
 
 	/**
@@ -62,10 +85,10 @@ final class SidecarWriter {
 	 * @param list<StatsCount> $counts gains the counts a saved item carried
 	 * @return array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}
 	 */
-	private function saveOne(string $userId, Folder $userFolder, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
-		$target = $this->check($userFolder, $sidecar);
+	private function saveOne(string $userId, Folder $userFolder, SidecarImages $images, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
+		$target = $this->check($userFolder, $images, $sidecar);
 		if ($target instanceof SidecarResult) {
-			return ['result' => $target];
+			return $this->notSaved($userFolder, $sidecar, $target);
 		}
 		[$folder, $name, $existing] = $target;
 		if (!$this->fits($folder, $sidecar->bytes, $existing)) {
@@ -74,7 +97,7 @@ final class SidecarWriter {
 		$previous = $this->previousMTime($existing);
 		$action = $existing === null ? AuditAction::SidecarCreate : AuditAction::SidecarReplace;
 		try {
-			$saved = $existing === null ? $folder->newFile($name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
+			$saved = $existing === null ? $this->create($folder, $name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
 			$size = $this->storedSize($saved, strlen($sidecar->bytes));
 			if ($size instanceof SidecarResult) {
 				$this->audit->record($action, $userId, $saved->getId(), $size->value);
@@ -88,6 +111,23 @@ final class SidecarWriter {
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			$result = $this->resultOf($e, $existing?->getId());
 			$this->audit->record($action, $userId, $existing?->getId() ?? 0, $result->value);
+			return $this->notSaved($userFolder, $sidecar, $result);
+		}
+	}
+
+	/**
+	 * The answer for a sidecar not saved; `changed` for a new one names the file that holds its path, to read and merge (XMP-002.24).
+	 * @return array{result: SidecarResult, fileId?: int}
+	 */
+	private function notSaved(Folder $userFolder, ExistingSidecar|NewSidecar $sidecar, SidecarResult $result): array {
+		if (!$sidecar instanceof NewSidecar || $result !== SidecarResult::Changed) {
+			return ['result' => $result];
+		}
+		try {
+			$node = $userFolder->get($sidecar->path);
+			return $node instanceof File ? ['result' => $result, 'fileId' => $node->getId()] : ['result' => $result];
+		} catch (InvalidPathException|NotFoundException|NotPermittedException|StorageNotAvailableException|LockedException $e) {
+			$this->logger->warning('The file that holds a new sidecar\'s path cannot be named', ['exception' => $e]);
 			return ['result' => $result];
 		}
 	}
@@ -125,9 +165,9 @@ final class SidecarWriter {
 	 * The folder and name to save to with the sidecar it replaces, or why the sidecar may not be saved.
 	 * @return array{Folder, string, ?File}|SidecarResult
 	 */
-	private function check(Folder $userFolder, ExistingSidecar|NewSidecar $sidecar): array|SidecarResult {
+	private function check(Folder $userFolder, SidecarImages $images, ExistingSidecar|NewSidecar $sidecar): array|SidecarResult {
 		if ($sidecar instanceof NewSidecar) {
-			return $this->checkNew($userFolder, $sidecar->path);
+			return $this->checkNew($userFolder, $images, $sidecar->path);
 		}
 		$node = $this->photos->sidecar($userFolder, $sidecar->fileId);
 		if ($node === null) {
@@ -137,26 +177,31 @@ final class SidecarWriter {
 			if ($this->freshness->changedBehindCache($node)) {
 				return $this->freshness->rescan($node) === '' ? SidecarResult::NotFound : SidecarResult::Changed;
 			}
+			$updateable = $node->isUpdateable() && self::allUpdateable($images->of($node->getParent(), $node->getName()));
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
 			return $this->resultOf($e, $node->getId());
 		}
 		if ($node->getEtag() !== $sidecar->etag || $node->getSize() !== $sidecar->size) {
 			return SidecarResult::Changed;
 		}
-		if (!$node->isUpdateable()) {
+		if (!$updateable) {
 			return SidecarResult::NotPermitted;
 		}
 		return [$node->getParent(), $node->getName(), $node];
 	}
 
 	/** @return array{Folder, string, null}|SidecarResult */
-	private function checkNew(Folder $userFolder, string $path): array|SidecarResult {
-		$image = $this->imageOf($userFolder, $path);
-		if ($image === null) {
+	private function checkNew(Folder $userFolder, SidecarImages $images, string $path): array|SidecarResult {
+		try {
+			$folder = $userFolder->get(dirname($path));
+		} catch (NotFoundException) {
 			return SidecarResult::NotFound;
 		}
-		$folder = $image->getParent();
 		$name = basename($path);
+		$imagesOfName = $folder instanceof Folder ? $images->ofNew($folder, $name) : [];
+		if (!$folder instanceof Folder || $imagesOfName === []) {
+			return SidecarResult::NotFound;
+		}
 		try {
 			if ($this->freshness->foundOnStorage($folder, $name) || $folder->nodeExists($name)) {
 				return SidecarResult::Changed;
@@ -164,44 +209,26 @@ final class SidecarWriter {
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
 			return $this->resultOf($e, null);
 		}
-		return $folder->isCreatable() ? [$folder, $name, null] : SidecarResult::NotPermitted;
+		return $folder->isCreatable() && self::allUpdateable($imagesOfName) ? [$folder, $name, null] : SidecarResult::NotPermitted;
 	}
 
-	/** The image a new sidecar's path belongs to: `IMG.NEF.xmp` names it with its extension, `IMG.xmp` shares its base name (XMP-002.4). */
-	private function imageOf(Folder $userFolder, string $path): ?File {
-		$withoutExtension = substr($path, 0, -strlen('.xmp'));
-		try {
-			$image = $userFolder->get($withoutExtension);
-		} catch (NotFoundException) {
-			return $this->imageSharingBaseName($userFolder, $withoutExtension);
-		}
-		return $image instanceof File && PhotoFiles::isListedType($image) && !PhotoFiles::isSidecar($image) ? $image : null;
-	}
-
-	/** The first listed image of the folder whose base name is the path's file name, in no particular order. */
-	private function imageSharingBaseName(Folder $userFolder, string $withoutExtension): ?File {
-		try {
-			$folder = $userFolder->get(dirname($withoutExtension));
-		} catch (NotFoundException) {
-			return null;
-		}
-		if (!$folder instanceof Folder) {
-			return null;
-		}
-		$base = strtolower(basename($withoutExtension));
-		foreach ($folder->getDirectoryListing() as $node) {
-			if ($node instanceof File && strtolower(pathinfo($node->getName(), PATHINFO_FILENAME)) === $base
-				&& PhotoFiles::isListedType($node) && !PhotoFiles::isSidecar($node)) {
-				return $node;
-			}
-		}
-		return null;
+	/**
+	 * Whether the user may update every image of a sidecar, as one shared alone and read only denies (XMP-002.23).
+	 * @param list<File> $images
+	 */
+	private static function allUpdateable(array $images): bool {
+		return array_filter($images, static fn (File $image): bool => !$image->isUpdateable()) === [];
 	}
 
 	/** Whether the bytes fit the folder's free space, less the sidecar they replace; an unknown or unlimited space fits (XMP-002.12). */
 	private function fits(Folder $folder, string $bytes, ?File $existing): bool {
 		$free = $folder->getFreeSpace();
 		return $free < 0 || strlen($bytes) - (int)($existing?->getSize() ?? 0) <= $free;
+	}
+
+	/** Creates under the lock on the name, since core's new file overwrites a taken one (ADR 0018). */
+	private function create(Folder $folder, string $name, string $bytes): File {
+		return $this->names->place($folder, $name, static fn (): File => $folder->newFile($name, $bytes));
 	}
 
 	/** Writes in place, so the sidecar keeps its file id and its replaced bytes become a version (XMP-002.11). */

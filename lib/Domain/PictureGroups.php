@@ -58,7 +58,7 @@ final class PictureGroups {
 			$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 			$role = $extensions->roleOf($extension);
 			if ($role !== null && pathinfo($path, PATHINFO_FILENAME) !== '') {
-				$byBase[$folder . '/' . strtolower(pathinfo($path, PATHINFO_FILENAME))][$role][] = $key;
+				$byBase[$folder . '/' . $extensions->pairingBase(basename($path))][$role][] = $key;
 			} elseif ($extension === self::SIDECAR) {
 				$sidecars[$key] = [$folder, pathinfo($path, PATHINFO_FILENAME)];
 			}
@@ -79,7 +79,8 @@ final class PictureGroups {
 
 	/** The folder a picture pairs in: the parent of a RAW or rendered subfolder. */
 	public static function pairingFolder(string $folder, ?array $subfolders): string {
-		return $subfolders !== null && in_array(strtolower(basename($folder)), array_map(strtolower(...), $subfolders), true) ? dirname($folder) : $folder;
+		$fold = static fn (string $name): string => mb_strtolower($name, 'UTF-8');
+		return $subfolders !== null && in_array($fold(basename($folder)), array_map($fold, $subfolders), true) ? dirname($folder) : $folder;
 	}
 
 	/**
@@ -107,17 +108,20 @@ final class PictureGroups {
 	}
 
 	/**
-	 * Finds a sidecar's owner by member file name, darktable duplicate or shared base name.
+	 * Finds a sidecar's owner by member file name, the exact one before one ignoring case, darktable duplicate or shared base name.
 	 * @param list<array{members: list<int>, ambiguous: bool, folder: string, base: string}> $drafts
 	 * @param array<int, string> $paths
 	 * @return \Closure(string, string): ?int
 	 */
 	private static function owners(array $drafts, array $paths): \Closure {
+		$exact = [];
 		$byName = [];
 		$shared = [];
 		foreach ($drafts as $index => $draft) {
 			foreach ($draft['members'] as $member) {
-				$byName[$draft['folder'] . '/' . strtolower(basename($paths[$member]))][] = $index;
+				$name = basename($paths[$member]);
+				$exact[$draft['folder'] . '/' . $name][] = $index;
+				$byName[$draft['folder'] . '/' . mb_strtolower($name)][] = $index;
 			}
 			if (!$draft['ambiguous']) {
 				$shared[$draft['folder'] . '/' . $draft['base']] = $index;
@@ -125,8 +129,9 @@ final class PictureGroups {
 		}
 		/** @param ?list<int> $owners */
 		$only = static fn (?array $owners): ?int => $owners !== null && count($owners) === 1 ? $owners[0] : null;
-		return static fn (string $folder, string $stem): ?int => $only($byName[$folder . '/' . strtolower($stem)] ?? null)
-			?? $only($byName[$folder . '/' . strtolower((string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))] ?? null)
-			?? $shared[$folder . '/' . strtolower($stem)] ?? null;
+		$byMemberName = static fn (string $folder, string $name): ?int => $only($exact[$folder . '/' . $name] ?? null) ?? $only($byName[$folder . '/' . mb_strtolower($name)] ?? null);
+		return static fn (string $folder, string $stem): ?int => $byMemberName($folder, $stem)
+			?? $byMemberName($folder, (string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))
+			?? $shared[$folder . '/' . mb_strtolower($stem)] ?? null;
 	}
 }

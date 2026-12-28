@@ -1,5 +1,98 @@
 # Changelog
 
+## [0.21.0](https://github.com/polandy/honeycomb/compare/v0.20.0...v0.21.0) (2026-12-26)
+
+
+### Features
+
+* **app:** a tooltip on every control ([#1058](https://github.com/polandy/honeycomb/issues/1058)) ([154e0fc](https://github.com/polandy/honeycomb/commit/154e0fc0d4037f9fef75543dae5ee0c1ebfc7e5d))
+* **edit:** Auto from the statistics of a picture ([#1039](https://github.com/polandy/honeycomb/issues/1039)) ([2bfc1a4](https://github.com/polandy/honeycomb/commit/2bfc1a472aac840daaf48e3b674171b3a8e23377))
+* **edit:** copy settings dialog, paste and copy to next ([#1051](https://github.com/polandy/honeycomb/issues/1051)) ([6369f90](https://github.com/polandy/honeycomb/commit/6369f900fa9b7241f44990f7ad17ecca307e0952))
+* **edit:** crop, straighten, turn and flip in Edit ([#1047](https://github.com/polandy/honeycomb/issues/1047)) ([e280434](https://github.com/polandy/honeycomb/commit/e280434f1c1a12443c91e29adf4187df49acf31f))
+* **edit:** edit in the loupe ([#1044](https://github.com/polandy/honeycomb/issues/1044)) ([dda4895](https://github.com/polandy/honeycomb/commit/dda4895ec373371f057d6e80c9a2996cfecfbe24))
+* **edit:** export a photo with its edit as a JPEG download ([#1054](https://github.com/polandy/honeycomb/issues/1054)) ([4d194d5](https://github.com/polandy/honeycomb/commit/4d194d59c548aa8d24c2f8af824b81ec27cf0517))
+* **edit:** export an edited copy into a Nextcloud folder ([#1061](https://github.com/polandy/honeycomb/issues/1061)) ([d995796](https://github.com/polandy/honeycomb/commit/d99579640087c6770a9dc954cd8c7636fb632e32))
+* **edit:** export name, size and JPEG metadata ([#1035](https://github.com/polandy/honeycomb/issues/1035)) ([94f9d62](https://github.com/polandy/honeycomb/commit/94f9d626f4b2677db94e90b3ed40ced71c1561e3))
+* **edit:** export the selected photos into one folder as a job ([#1068](https://github.com/polandy/honeycomb/issues/1068)) ([df78dd4](https://github.com/polandy/honeycomb/commit/df78dd42928ef7c3d0978e71d0e40120ae8c34eb))
+* **edit:** Highlights, Shadows, Whites, Blacks and the blurred luminance maps ([#1032](https://github.com/polandy/honeycomb/issues/1032)) ([feac34b](https://github.com/polandy/honeycomb/commit/feac34bd573ac1d8e60a6b8f79e1780c0fb6a9af))
+* **edit:** history, clipboard and session of an open edit ([#1029](https://github.com/polandy/honeycomb/issues/1029)) ([ef6645e](https://github.com/polandy/honeycomb/commit/ef6645e23e4acdedfed94a3ced29b9312d1b534b))
+* **edit:** hold for Before and a split view in Edit ([#1049](https://github.com/polandy/honeycomb/issues/1049)) ([1395db3](https://github.com/polandy/honeycomb/commit/1395db3794b726ea9e1a1e421f78e18ffcaa8cdb))
+* **edit:** info overlay logic: RGB histogram, two-finger tap and state ([#1037](https://github.com/polandy/honeycomb/issues/1037)) ([ed10bb6](https://github.com/polandy/honeycomb/commit/ed10bb688477ba86ce8157a7fb5dcf5323816004))
+* **edit:** keep the edit of a sidecar in the XMP cache ([#1043](https://github.com/polandy/honeycomb/issues/1043)) ([c2fd098](https://github.com/polandy/honeycomb/commit/c2fd0983664d44ea38ea865b88ca01ce1de91946))
+* **edit:** name settings from other programs with the Edited elsewhere chip ([#1050](https://github.com/polandy/honeycomb/issues/1050)) ([72773d4](https://github.com/polandy/honeycomb/commit/72773d49cd8a9ef961681a0a3f698ea09e3440d6))
+* **edit:** panel components ([#1041](https://github.com/polandy/honeycomb/issues/1041)) ([1436640](https://github.com/polandy/honeycomb/commit/14366405e7150c844e53054d5989444cb1ee6571))
+* **edit:** read and write an edit as crs properties, per input kind ([#1031](https://github.com/polandy/honeycomb/issues/1031)) ([0169a2e](https://github.com/polandy/honeycomb/commit/0169a2ec6c1b9c4189c7f397ebed6aa7ce6ce85c))
+* **edit:** reference renderer with a head per input kind, Exposure and Contrast ([#1028](https://github.com/polandy/honeycomb/issues/1028)) ([3167190](https://github.com/polandy/honeycomb/commit/3167190e5874e38b27afa804e52dec885e866140))
+* **edit:** show edited thumbnails and the Edited mark in grid and filmstrip ([#1048](https://github.com/polandy/honeycomb/issues/1048)) ([97370f9](https://github.com/polandy/honeycomb/commit/97370f98b665cc04a492e09a8eee8efe3b4fc85d))
+* **edit:** show edited thumbnails in the other views, folder covers aside ([#1053](https://github.com/polandy/honeycomb/issues/1053)) ([40355b3](https://github.com/polandy/honeycomb/commit/40355b35cfad1be3398d23c4053e7342f996feeb))
+* **edit:** show the histogram or the details of the photo over it ([#1057](https://github.com/polandy/honeycomb/issues/1057)) ([89ccda8](https://github.com/polandy/honeycomb/commit/89ccda81b7a1402579bfee3195f81584867c328e))
+* **edit:** Texture, Clarity, Dehaze, Vignette and Sharpening ([#1036](https://github.com/polandy/honeycomb/issues/1036)) ([ce72b65](https://github.com/polandy/honeycomb/commit/ce72b65a6d44ecbd965bc6fa42ef345b8abdae43))
+* **edit:** the crop geometry as pure functions ([#1025](https://github.com/polandy/honeycomb/issues/1025)) ([3051995](https://github.com/polandy/honeycomb/commit/30519951d104ed0bc3a43176b04f293316e05514))
+* **edit:** WebGL renderer from the registry ([#1038](https://github.com/polandy/honeycomb/issues/1038)) ([a91cdaa](https://github.com/polandy/honeycomb/commit/a91cdaad2e1744dda43c995c44cfb9432cef50ca))
+* **edit:** white balance increments, Vibrance, Saturation and Black and white ([#1034](https://github.com/polandy/honeycomb/issues/1034)) ([8895710](https://github.com/polandy/honeycomb/commit/8895710ba88c29a98ab53b0e211d0245dc8bd932))
+* **edit:** write and read an edit in the sidecars through the sidecar sync ([#1033](https://github.com/polandy/honeycomb/issues/1033)) ([09391c7](https://github.com/polandy/honeycomb/commit/09391c7a56db98b7a4f1faa0975dc29f7e162300))
+* **raw:** decode RAW files in a worker and pack the decoder's licences ([#1030](https://github.com/polandy/honeycomb/issues/1030)) ([58c7c14](https://github.com/polandy/honeycomb/commit/58c7c14f4818b9a5d5d7056c07ece00b5c61db78))
+
+
+### Bug Fixes
+
+* **app:** settle the page only with the final decided count and the hand-off focus ([#1066](https://github.com/polandy/honeycomb/issues/1066)) ([612e9ae](https://github.com/polandy/honeycomb/commit/612e9aef53d60c7fcdc151e68f22941cc5bb5a4a))
+* **app:** the tooltip of the focused control is there after a keyboard walk ([#1077](https://github.com/polandy/honeycomb/issues/1077)) ([8abb4fb](https://github.com/polandy/honeycomb/commit/8abb4fb153a75ca8a620fd681b2e454d9a71ec15))
+* **browse:** add no history entry while Back or Forward opens its entry ([#1062](https://github.com/polandy/honeycomb/issues/1062)) ([c16d1cb](https://github.com/polandy/honeycomb/commit/c16d1cbfd3f6d251683506096874df4dd1a7caa7))
+* **duplicates:** keep the differing segment in folder pair paths ([#1040](https://github.com/polandy/honeycomb/issues/1040)) ([3e12a0a](https://github.com/polandy/honeycomb/commit/3e12a0a6531ab87cd6c34eeae9e9474f55ffa998))
+* **e2e:** the copy journeys seed their photos on the server and fit their time budget ([#1026](https://github.com/polandy/honeycomb/issues/1026)) ([9052edb](https://github.com/polandy/honeycomb/commit/9052edbf0de870f3f1666ce5bcd8b3610d8a1e43))
+* **edit:** keep the page usable while an edited thumbnail renders ([#1072](https://github.com/polandy/honeycomb/issues/1072)) ([3c628de](https://github.com/polandy/honeycomb/commit/3c628de76afa80abf851b2e6ee5f13543804bc38))
+* **edit:** leave a photo edited elsewhere when the paste job is undone ([#1060](https://github.com/polandy/honeycomb/issues/1060)) ([0ff2d45](https://github.com/polandy/honeycomb/commit/0ff2d45a9328c626d742289a3ad41fca9188422c))
+* **folders:** keep the stored count while the count state is unknown ([#1073](https://github.com/polandy/honeycomb/issues/1073)) ([86b1f9e](https://github.com/polandy/honeycomb/commit/86b1f9eb7dae485f9d211bade3d4e414f1f02d8b))
+* **folders:** list the folder of a level without subfolders in All ([#1045](https://github.com/polandy/honeycomb/issues/1045)) ([09c4eb4](https://github.com/polandy/honeycomb/commit/09c4eb4eb830200fc99d476f5de0668ba366862d))
+* **folders:** show the edit on folder covers ([#1070](https://github.com/polandy/honeycomb/issues/1070)) ([20ecf0c](https://github.com/polandy/honeycomb/commit/20ecf0cbbc04ac11c0e2e758cfbf5f63c0c12452))
+* **grid:** keep the end row above a job strip on a phone ([#1063](https://github.com/polandy/honeycomb/issues/1063)) ([59d47ba](https://github.com/polandy/honeycomb/commit/59d47bac65b367bc7594d8a776fc67e3ebf933de))
+* **ui:** video tiles in the filmstrip, a clear loupe toast and a polling runs card ([#1069](https://github.com/polandy/honeycomb/issues/1069)) ([1df3d27](https://github.com/polandy/honeycomb/commit/1df3d279e8bc186a8e27449dd3fcd35b43509416))
+
+## [0.20.0](https://github.com/polandy/honeycomb/compare/v0.19.0...v0.20.0) (2026-12-23)
+
+
+### Features
+
+* **browse:** offer no Mark done while only viewing photos ([#983](https://github.com/polandy/honeycomb/issues/983)) ([1d3ccde](https://github.com/polandy/honeycomb/commit/1d3ccde42345dc7dda592da37a975cb584b5556c))
+* **browse:** prove Back and Forward walk Browse folders and photos on phone and tablet (BROWSE-006) ([#987](https://github.com/polandy/honeycomb/issues/987)) ([707f245](https://github.com/polandy/honeycomb/commit/707f2456a8cda48dbd8c1d813f3b8d155833f3c7))
+* **browse:** prove protected originals offer no file action in Browse and a refused decision write is reported ([#984](https://github.com/polandy/honeycomb/issues/984)) ([de47532](https://github.com/polandy/honeycomb/commit/de475326236b53c1292e2ef014c698dcc4408ba3))
+* **browse:** switch Browse and Cull from the app navigation ([#1004](https://github.com/polandy/honeycomb/issues/1004)) ([104e051](https://github.com/polandy/honeycomb/commit/104e0510615553a5554c21fe42deeb9cff6e9bb0))
+* **edit:** settings schema and adjustment registry per input kind ([#1011](https://github.com/polandy/honeycomb/issues/1011)) ([6bd68b8](https://github.com/polandy/honeycomb/commit/6bd68b8ff6a9378bb912a2594da6d7f79e80b5b1))
+* **listing:** show videos in the grid and the loupe, their sidecar named after the file ([#989](https://github.com/polandy/honeycomb/issues/989)) ([7b76bbf](https://github.com/polandy/honeycomb/commit/7b76bbf100051c16928c60dceabf3ae6635c9c0b))
+* **loupe:** compare the photos without a hash from the group view ([#982](https://github.com/polandy/honeycomb/issues/982)) ([dc6c6ec](https://github.com/polandy/honeycomb/commit/dc6c6ec7c0cf7cc800d3c3c26779113d86ae1ee8))
+* **loupe:** flag similar photos in the group view, also outside the folder set ([#978](https://github.com/polandy/honeycomb/issues/978)) ([f745d32](https://github.com/polandy/honeycomb/commit/f745d325078c623f4f058827a7f76a047b290ff8))
+* **loupe:** move copies to the trash bin from the group view, with Restore and the hand-off ([#980](https://github.com/polandy/honeycomb/issues/980)) ([07aaedf](https://github.com/polandy/honeycomb/commit/07aaedf42b1c006a8441d15cf6af124ca00bf283))
+* **loupe:** open the copies and similar photos of a photo in a read-only group view ([#976](https://github.com/polandy/honeycomb/issues/976)) ([6366b45](https://github.com/polandy/honeycomb/commit/6366b45fd6c02fc16db689d7d5690511de0a0f92))
+* **loupe:** show copies and similar photos as a chip in the loupe title row ([#972](https://github.com/polandy/honeycomb/issues/972)) ([2993761](https://github.com/polandy/honeycomb/commit/299376159cdf917ba996d9caf706fcbcce635adc))
+* **raw:** add LibRaw as a pinned WebAssembly module ([#1007](https://github.com/polandy/honeycomb/issues/1007)) ([3d7e2b7](https://github.com/polandy/honeycomb/commit/3d7e2b7af5faadb03c31d36cada9110beca5a5ea))
+
+
+### Bug Fixes
+
+* **browse:** hide the end row's key caps on a phone so a wide font keeps its buttons in view ([#988](https://github.com/polandy/honeycomb/issues/988)) ([5fe4e70](https://github.com/polandy/honeycomb/commit/5fe4e700c75ec14e69a5a6a5b256cdd98cc690d9))
+* **ci:** rebalance the e2e shards from fresh timings so no shard hits the 20-minute job limit ([#990](https://github.com/polandy/honeycomb/issues/990)) ([2907dcc](https://github.com/polandy/honeycomb/commit/2907dcc30d62e9fad2c74029e89db8257305e93a))
+* **ci:** run the e2e on ten shards so no shard reaches the 20-minute job limit ([#991](https://github.com/polandy/honeycomb/issues/991)) ([be18175](https://github.com/polandy/honeycomb/commit/be18175d886657da39d07ddfa8f6f7cd18fc9d0b))
+* **ci:** run the release pull request's full set by re-running its own run ([#1018](https://github.com/polandy/honeycomb/issues/1018)) ([1a7f324](https://github.com/polandy/honeycomb/commit/1a7f3246489726f3776176ce6280a1afa0610683))
+* **delete:** send a created shared sidecar with its picture ([#1021](https://github.com/polandy/honeycomb/issues/1021)) ([393f07e](https://github.com/polandy/honeycomb/commit/393f07e8d8378ebf07e64db4f5e74ed3b14d5f4f))
+* **e2e:** every spec that deletes its user waits for its open requests first ([#1024](https://github.com/polandy/honeycomb/issues/1024)) ([560cbfb](https://github.com/polandy/honeycomb/commit/560cbfb6a28710cebdf183148a187a2d92690e19))
+* **e2e:** wait for the undo request before running the copy job, so the job is queued when cron runs ([#1001](https://github.com/polandy/honeycomb/issues/1001)) ([f2a6234](https://github.com/polandy/honeycomb/commit/f2a6234ccedf1dd6f720aede3309e66915bf5c68))
+* **edit:** keep the as-shot white balance on the slider steps ([#1019](https://github.com/polandy/honeycomb/issues/1019)) ([93f3c5d](https://github.com/polandy/honeycomb/commit/93f3c5dc14c037ad58fe002286ca4a08ae3dd7be))
+* **grid:** a hash waiting for a worker holds no image request ([#1023](https://github.com/polandy/honeycomb/issues/1023)) ([cd17a4a](https://github.com/polandy/honeycomb/commit/cd17a4a54557f33781a8da1f202535a756b3e74f))
+* **grid:** give the settled series badge opaque colours so its contrast never depends on the photo ([#1000](https://github.com/polandy/honeycomb/issues/1000)) ([76c1294](https://github.com/polandy/honeycomb/commit/76c129434fa3f69e9dbfd6fd87284bb78e4edcd7))
+* **loupe:** keep a rotated photo turned after its first sidecar is written ([#1008](https://github.com/polandy/honeycomb/issues/1008)) ([1d34a23](https://github.com/polandy/honeycomb/commit/1d34a23d26574fc41bac7065322414b6ef4148a0))
+* **recent:** save the toolbar's count of a stored position whose picture is gone ([#975](https://github.com/polandy/honeycomb/issues/975)) ([9a0ab52](https://github.com/polandy/honeycomb/commit/9a0ab528752eb9383c8adb4f8a9b723d9dec8c95))
+* **sidecars:** keep a created sidecar with its file, not with its path ([#1014](https://github.com/polandy/honeycomb/issues/1014)) ([23ceee4](https://github.com/polandy/honeycomb/commit/23ceee4f8f558b65aad0bd7d7dd70a6aaf3414f4))
+* **sidecars:** keep a saved sidecar with its file, not with its path ([#1020](https://github.com/polandy/honeycomb/issues/1020)) ([5ca1654](https://github.com/polandy/honeycomb/commit/5ca16548a07e5359dfc376b97d2d233c22f473c7))
+* **test:** copy the uploaded photo in the jump-loads spec, not the first listed entry ([#1003](https://github.com/polandy/honeycomb/issues/1003)) ([2829fde](https://github.com/polandy/honeycomb/commit/2829fde23c54a3a17432f60deccffb66c22866f4))
+* **test:** give the jump-loads spec four cores, so the background fills its share on any runner ([#1002](https://github.com/polandy/honeycomb/issues/1002)) ([a7f2532](https://github.com/polandy/honeycomb/commit/a7f253227f76a4fab371ea7e5a2a94397348a7ac))
+* **test:** keep the Choose folders focus walk off controls that load late ([#1005](https://github.com/polandy/honeycomb/issues/1005)) ([5aba86c](https://github.com/polandy/honeycomb/commit/5aba86c933ea201c31fef7f1ea62b29e9ef3f55e))
+* **ui:** job strip on a phone stays clear of the selection action bar ([#974](https://github.com/polandy/honeycomb/issues/974)) ([fa444fc](https://github.com/polandy/honeycomb/commit/fa444fce4bc4f0c9a8129ccf58208663ae39f32e))
+* **ui:** set data-settled only after the Duplicates hand-off focus has landed ([#977](https://github.com/polandy/honeycomb/issues/977)) ([9e26505](https://github.com/polandy/honeycomb/commit/9e26505f365ad390e07dc1609d4ca5e766fb3ac5))
+* **ui:** shortened pair paths keep the segment that differs ([#979](https://github.com/polandy/honeycomb/issues/979)) ([6c3b02e](https://github.com/polandy/honeycomb/commit/6c3b02e9f609ff8f2bc3de54383a450a7e641bbe))
+* **verify:** take the Playwright image tag from package-lock.json, never a literal version ([#999](https://github.com/polandy/honeycomb/issues/999)) ([0393260](https://github.com/polandy/honeycomb/commit/039326048175046c59bfbb91aea850c37afaecc5))
+* **video:** a video takes no part in lookalikes ([#1012](https://github.com/polandy/honeycomb/issues/1012)) ([45f36ff](https://github.com/polandy/honeycomb/commit/45f36ffec5d0dc964d04acc0fc4a7b277126789f))
+
 ## [0.19.0](https://github.com/polandy/honeycomb/compare/v0.18.0...v0.19.0) (2026-12-20)
 
 

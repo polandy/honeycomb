@@ -30,7 +30,21 @@ during a task becomes an issue as above.
 ## 2.3 Tests
 
 - Test first. The failing test is committed on its own (`test: …`) before the commit that makes
-  it pass; watch it fail once. The `pr-review` skill checks the order.
+  it pass; watch it fail once. The `pr-review` skill checks the order for each new behaviour.
+  `scripts/commit-order.sh` checks part of it first, locally and in CI's `Convention gates`: it
+  reads the branch's commits, merges aside, and fails when:
+  - the first commit that changes production code (`lib/`, `src/`, `appinfo/`, `templates/`,
+    `css/`) has no earlier commit that touches `tests/`;
+  - a `feat`, `fix` or `perf` commit changes production code and also adds or changes a file under
+    `tests/` (a deletion or an unchanged move is fine; a `refactor` or `style` commit may carry
+    its renamed tests). A commit whose tree has no `scripts/commit-order.sh` predates this rule
+    and is not judged by it.
+
+  It exempts branches by name (`release-please--branches--…`, `dependabot/…`). The review still
+  judges what it passes: a later behaviour tested after its code, an unrelated or deleting
+  `tests/` change before the code, a test bundled into a `refactor` or `chore` commit, such a
+  branch name on a pull request the bot did not open here, and a commit without the script. To fix
+  a breach, split the commit or reorder the branch (§2.8).
 - Test at the lowest layer that can express the behaviour (ADR 0006):
   - **Vitest** for the pure TypeScript modules (pairing, series, filters, sort, name templates,
     conflicts, XMP mapping, undo, gestures, hotkeys, header scroll) and, with `@vue/test-utils`,
@@ -40,8 +54,11 @@ during a task becomes an issue as above.
     permission. The mapper SQL and the sidecar save also run against SQLite, MariaDB and PostgreSQL
     and the real files inside the newest Nextcloud image e2e runs on (`tests/php-db/`,
     `scripts/php-db-tests.sh`). `HONEYCOMB_DB=mariadb|postgres`
-    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI
-    runs the matrix. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
+    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI runs
+    the matrix, each engine in two jobs to stay inside the job limit: `SchemaUpgradeTest`
+    (`upgrade`) and every other test (`rest`), the same filter once selecting and once excluding. A
+    job turns red when the two filters differ, when the matrix does not have six jobs or when its
+    filter selects no test. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
     ADR 0049: `scripts/php-db-tests.sh` runs their group `canary` in the other Nextcloud image too,
     so a changed column fails on every version CI covers. Arguments go to PHPUnit: `--group bench`
     runs the measurements the default run leaves out.
@@ -72,18 +89,18 @@ during a task becomes an issue as above.
     `src/logic/` in the nightly workflow, allowed to fail and gating nothing; the job summary shows
     the score, the artifact the full report (ADR 0078).
   - **The mutation floor** (`scripts/mutation.sh safety`) runs both tools on the file-safety code
-    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety}` (`infection-safety.json5`,
+    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety,Export}` (`infection-safety.json5`,
     `minMsi` and `minCoveredMsi`) and StrykerJS on `src/logic/xmp/`, `save-queue.ts` and
     `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
     `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
-    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088).
-    It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
-    request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
+    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088). It
+    blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull request
+    that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
     `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
-    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
-    annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>` in
-    TypeScript, an
-    `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
+    `safety-ts`, with the same floors and both feeding the `CI gate` and `full set`. An equivalent
+    mutant is annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>`
+    in TypeScript, an `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5`
+    for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and
     PostgreSQL, blocking: queries and peak memory over 50,000 files (`docs/dev/performance.md`).
@@ -91,7 +108,8 @@ during a task becomes an issue as above.
   modules (`src/api/*.ts`) in every file at least 90 % lines and 85 % branches (`perFile`); Vue
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
-  lower any of them.
+  lower any of them. CI runs Vitest in shards without floors (`tests/js/vitest.shard.config.ts`) and
+  reads the floors of `vitest.config.ts` on the merged report (`scripts/vitest-merge.sh`, §2.6).
 - PHP line-coverage gate in CI (job `PHP line coverage`, PHPUnit with `pcov`, Clover report):
   `scripts/php-coverage.sh` fails when `lib/Service/Sidecar/`, `Trash/`, `Move/` or `Safety/` is
   below 95 %, or `lib/` as a whole below its measured base minus 2 points (`LIB_BASE` in the
@@ -121,8 +139,14 @@ during a task becomes an issue as above.
   budget also covers the hooks and the browser context of the case. Read the trace's step durations
   before blaming that call: on PR #492 a WebKit case failed on a Close click that had run for 0.4 s,
   after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
-  starts WebKit once before the WebKit cases, and the drain of `trackRequests` notes the requests it
-  waits for as the case's `open requests` annotation.
+  starts WebKit once before the WebKit cases, and `requestsAnswered` (`tests/e2e/server.ts`) notes
+  the requests it waits for as the case's `open requests` annotation.
+- WebGL2 without a GPU (`tests/e2e/software-webgl.ts`): Chromium's software device builds each
+  pipeline on the CPU, and the page's own tiles, rasterised on it too, wait in the same queue. Under
+  load (six busy loops on two shared cores) an edited thumbnail settled after 4.6 s, and after 2.2 s
+  with the page's tiles off the device (`--disable-gpu-rasterization`). A test reads a pixel through
+  a 2D context with `willReadFrequently: true`: the first read from a canvas on the device took
+  633 ms there, against 24 ms in memory, and stopped the page for 5 s in CI.
 - An e2e case red on `main` or on unrelated branches with the same error is a race; find it in the
   log, never rerun it. Saves of one key go through `saveQueue`, one at a time: two parallel saves
   of the Immich position answered out of order on `main` (12-06) and stored the older one.
@@ -130,6 +154,13 @@ during a task becomes an issue as above.
 - A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it or inside
   it; the marker counts only in a test that runs and asserts, and `scripts/specs.sh` fails on any
   other (`docs/dev/specs/README.md` rule 4).
+
+- **Thumbnails** (`scripts/thumbnails.sh`, a convention gate): no component under `src/` binds an
+  `img` source or a background picture to a preview URL, as every small picture is drawn by
+  `EditedThumb` (or `SmallPicture`, which adds the mark), which shows its edit (EDIT-007.2). Passing
+  without a list of exceptions: `EditedThumb.vue` itself, a component that also draws
+  `EditedPicture` (the large pictures of the loupe and the compare view) and an Immich picture from
+  `thumbnailUrl`. `scripts/test-thumbnails.sh` proves it fails.
 
 ## 2.4 Before opening
 
@@ -144,9 +175,19 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads the
+  whole repository (`eslint (all files)`), because its type-aware rules can turn an unchanged file
+  red. Only when every changed file it reads is a test file (`*.spec.ts`, `*.test.ts`) that no other
+  file imports and that declares no global types, now or on `origin/main`, does it read those alone,
+  untracked ones included (`eslint (changed test files: 3)`); with no changed file to read it is named
+  as skipped. It also reads everything with `--full`, without an `origin/main` to compare with, and
+  when the branch changes what the rules are built from: `eslint.config.mjs`,
+  `eslint-suppressions.json`, `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `.gitignore`, a
+  `tsconfig*` or `package*.json`, or `appinfo/info.xml` (its `max-version` selects the removed and
+  deprecated globals). The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
-  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
+  run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
+  `origin/main` to compare with. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
@@ -181,39 +222,74 @@ during a task becomes an issue as above.
   1 GB in one), and a volume that outlives its container fails the run with
   `the e2e container <id> left its volume <name> behind`. The check looks only at the volumes of
   the run's own containers, never at other projects' ones.
+- **The commands.** The whole check is `scripts/verify.sh`. A single test, while working, after
+  `npm ci`, `scripts/php.sh composer install` (PHPUnit) and `npx vite build` (Playwright runs the
+  built app):
+
+  | Test | Command |
+  |---|---|
+  | Vitest | `npx vitest run tests/js/<name>.test.ts` (`-t '<case>'` for one case) |
+  | PHPUnit | `scripts/php.sh vendor/bin/phpunit tests/php/<path>Test.php` (`--filter <method>` for one case) |
+  | Playwright | `npx playwright test tests/e2e/<name>.spec.ts` (`-g '<case>'` for one case) |
+
 - CI never pulls the e2e Nextcloud image live: a stalled Docker Hub layer once ran a shard into
   Playwright's 300 s server timeout before any test ran. `scripts/e2e-image.sh` loads the pinned
   image from an Actions cache keyed by `scripts/nextcloud-images.sh`, tagged by its digest. On a
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- Playwright's Nextcloud keeps its data directory, with the SQLite database, in memory
+  (`HONEYCOMB_E2E_DATA_IN_MEMORY=1`, set in `playwright.config.ts`). On disk the two large delete
+  cases made 558,000 writes (6.9 GB), in memory 14,000, and the delete of 640 pictures took 38 s
+  instead of 96 s; on a runner with a slow disk a shard ran into the job limit. A server started by
+  hand keeps its data on disk, so the numbers of `scripts/measure-*.sh` stay comparable.
 - The MariaDB and PostgreSQL images of the php-db job are pinned in `scripts/database-images.sh` and
   cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
   `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
   (`scripts/test-database.sh`).
-- The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
-  lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
-  shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
-  file is in no shard, in two, or listed but gone, so a new spec is added with
-  `scripts/e2e-shards.sh assign <spec> [seconds]` (it appends the spec to the shard with the
-  lowest summed seconds, the lowest number on a tie, with the median of the list as default
-  seconds; a listed spec is left alone; `check` names the command):
-  `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a change of the shard count;
-  `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
-  from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs
-  --allow-escape-sequences`), averages them per file and deals the files longest first onto the
-  lightest of eight shards (`SHARD_COUNT` in the script; `check` also fails when the `shard:`
-  matrix in `ci.yml` differs); a file without a timing gets the mean. Regenerate when the shards
-  drift apart (`scripts/ci-report.sh` shows the runtimes).
+- CI splits the e2e specs into 16 shards and runs two of them side by side on each of 8 runners per
+  Nextcloud version: runner `n/8` runs shards `2n-1` and `2n`. `scripts/e2e-runner.sh <n>/<N>` starts
+  one Playwright process per shard (`workers: 1`), each with its own port, Nextcloud container, stub
+  port and results directory, all derived from `HONEYCOMB_E2E_PORT`; both share one `vite build`, one
+  image load and one browser install. Every log line starts with `[shard <n>/16]`, and the end names
+  each shard's result. A red shard turns the job red while the other one runs to its end; a Nextcloud
+  that does not start fails the job with the server's message and stops the other shard. No process
+  and no container outlives the script, on a cancelled job either (`scripts/test-e2e-runner.sh`). The
+  traces of a red job hold the results directories of both shards. The script stops Playwright with
+  SIGINT, because on SIGTERM it ends without stopping its Nextcloud.
+- Why two shards per runner: a shard keeps about one of the runner's four cores busy (449 CPU seconds
+  in 440 s, measured locally), and every job repeats about 95 s of setup. More `workers` inside one
+  Nextcloud stay out: the tests share admin settings, app config, the job queue, a user and the
+  SQLite write lock. Not three shards: sharing already slows the tests by a factor of 1.34 (5,742 to
+  7,667 s in one CI run). The owner accepted that factor, above the limit of 1.25 set beforehand,
+  because the summed e2e job time falls by 31 % (7,077 to 4,912 s).
+- **A new spec needs no line anywhere.** `tests/e2e/shards.txt` lists `<shard> <seconds> <spec file>`
+  for the placements chosen by measured duration; a spec it does not list runs on the shard its file
+  name gives (a checksum of its path under `tests/e2e`, modulo 16), the same on every machine, so two
+  open pull requests that add a spec never conflict; the former `assign` verb, which appended a line
+  per new spec, is gone for that reason. A deleted or renamed spec takes its line with
+  it. `scripts/e2e-shards.sh check` (CI job `Convention gates`) fails when a spec would run on no
+  shard, is listed twice or is listed but gone, or when the `runner:` matrix in `ci.yml` does not match
+  `SHARD_COUNT` and `SHARDS_PER_RUNNER` in the script. An empty shard is allowed; a listing that
+  cannot be computed is an error (`scripts/test-e2e-shards.sh`).
+- **Balancing the shards is a chore pull request of its own, never part of a feature.** When the
+  shards drift apart (`scripts/ci-report.sh` shows the runtimes), `scripts/e2e-shards.sh generate
+  <CI job log>...` reads Playwright's durations from the logs of green e2e jobs (`gh api
+  repos/<owner>/<repo>/actions/jobs/<id>/logs --allow-escape-sequences`), averages them per file and
+  writes the list with every spec, the longest first onto the lightest shard; a file without a
+  timing gets the mean. `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a
+  change of the shard count.
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
-  runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
-  from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
+  runtime of green e2e jobs per shard or runner count. Over the last 100 runs (2026-12-02): 12 red,
+  none from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
-  The limit and the shard count stay: they change only from this measured runtime, never to
-  cover a red test.
+  The limit and the shard count change only from this measured runtime, never to cover a red
+  test. On main (both Nextcloud versions) eight shards ran 16 to 18 min; shard 6 of the newest
+  one hit the 20 min limit on 2026-12-21, so the e2e ran on ten shards (about 680 s of specs each),
+  and since 2026-12-22 on 16 (about 430 s each), two per runner.
 - No container leaves a root-owned file in a worktree, which no one but root could delete. A
   `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
   `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only
@@ -253,9 +329,13 @@ commit body, word for word. So:
   The description must say what and why (trailers alone do not count); a `## Screenshots`
   section is allowed (§2.7).
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
-- **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update only
-  while `main` requires the `CI gate` check (`scripts/main-requires-gate.sh`); otherwise it skips
-  with a notice and the pull request waits for a human (ADR 0066).
+- **What's new** (APP-007): a `feat` pull request changes `whatsnew.md` (skill `whatsnew`) or its
+  description says `Whats-New: none (<reason>)`. `scripts/check-pr-body.sh` checks it, and checks a
+  changed `whatsnew.md` with `scripts/whatsnew-check.sh`.
+- **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update
+  only while `main` requires the `CI gate` check, and `full set` too once the costly jobs run at the
+  merge turn ([`ci.md`](ci.md)) (`scripts/main-requires-gate.sh`); otherwise it skips with a notice
+  and the pull request waits for a human (ADR 0066).
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
 - No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
@@ -265,36 +345,73 @@ commit body, word for word. So:
   title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
   text, comments included.
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
-  it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
-  `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
-  the UI also has a `## Screenshots` comment with images (§2.7). Start `/pr-review` only
+  it too): the title, the test-first commit order (§2.3), markdownlint on the changed Markdown, and
+  docs or `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the
+  doc-duty map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as
+  well as in the pull request description. A pull request that changes the UI also has a `##
+  Screenshots` comment with images (§2.7). Once that pull request is open, the script fails a push
+  of a UI change while neither its description nor a comment has them. Start `/pr-review` only
   after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 
+- **The costly jobs can wait for the merge turn.** Every run ends in two checks: `CI gate` and
+  `full set`, which proves every quick and costly job (e2e, `php-db`, `package-install`, the two
+  mutation floors). While the repository variable `FULL_AT_TURN` is unset, every run is full. With
+  `true` the costly jobs run on a push to `fanin/full` or `fanin/train` instead of a pull request run,
+  and the merge needs both checks. The values and the order to switch on: [`ci.md`](ci.md).
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
-  config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
+  required check is `CI gate`, which treats a skip as passed, and `full set` once the ruleset asks
+  for it ([`ci.md`](ci.md)). Every PHP path, tests and config included, runs the full
+  e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
-  Nextcloud only; a push to `main`, the nightly schedule (`ci.yml`, 02:47 UTC) and a manual run
-  add the oldest. `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job is skipped while the
-  change touches app paths, on every event, and still treats a skipped job for other paths as
-  passed. A break only on the oldest Nextcloud therefore shows up on `main`, not on the pull
-  request; it is fixed there with priority, before any other work.
-- **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that
-  the merged pull request's head has the commit's exact tree and a green `CI gate`, and the
-  parent commit's `CI gate` on `main` is green (it proves the paths the pull request skipped;
-  `main` runs one at a time, so the parent's run has finished). Then only the oldest-Nextcloud
-  e2e shards and the cheap lint jobs run, and `CI gate` still requires the e2e to pass. Any
-  other case runs everything as before: a tree mismatch (a merge commit that differs, a direct
-  push, a squash onto a moved base), a red, pending or missing gate on the head or the parent,
-  no merged pull request, or any doubt from the GitHub API.
+  Nextcloud only. The oldest is tested by the nightly scheduled run (`ci.yml`, 02:47 UTC, both
+  versions, everything), by every push to `main` that cannot reuse an earlier run, by a push to
+  `fanin/full` or `fanin/train`, by a manual run and by the full run before a release
+  ([`releasing.md`](releasing.md)). A break only on the oldest Nextcloud can therefore reach `main`
+  and show up up to a day later, with the next nightly run; it is fixed there with priority, before
+  any other work (owner 2026-12-22).
+- **The TypeScript checks are three jobs**, so a slow runner stays clear of the 10-minute limit:
+  `TypeScript static checks` (unused exports, eslint, vue-tsc), `TypeScript tests <n>/3` (Vitest
+  shards, each uploading a blob report with its coverage) and `TypeScript`, which merges the reports
+  and reads the coverage floors on the whole. `TypeScript` runs even when one of the others failed
+  or was skipped, and is red unless all of them succeeded and every shard's report is there; the
+  gate alone would pass a skip. The shard count is the length of the `shard` list in `ci.yml`.
+  `scripts/test-ci-typescript.sh` checks the wiring, and that the gate needs every job.
+- `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job did not succeed, except on a pull
+  request that touches no app path, on a push to `main` that reuses an earlier run, on a push to
+  `fanin/full` that touches no app path, and in a pull request run that leaves the costly jobs to
+  the merge turn ([`ci.md`](ci.md)).
+- **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
+  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` or `full set` did not
+  succeed it opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open
+  one, with the run link, the commit and the failed jobs; the next green nightly run comments and
+  closes it. A `gh` error turns the job red. The nightly run has its own concurrency group, so a
+  push to `main` cannot cancel it while it waits.
+- **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
+  attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
+  full set runs by `gh run rerun <run id>` of that run when a release is wanted
+  ([`releasing.md`](releasing.md)). While the variable is unset, every attempt is full.
+- **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that the
+  merged pull request's head, or else the train, has the commit's exact tree with a green `CI gate`
+  and a green `full set`, and the parent commit on `main` has both green too (they prove the paths
+  the pull request skipped; `main` runs one at a time, so the parent's run has finished). Then only
+  the jobs that always run do (changed paths, workflow lint, REUSE lint, Convention gates,
+  `CI gate`, `full set`): no e2e. Any other case runs everything as before, on both Nextcloud versions:
+  a tree mismatch (a merge commit that differs, a direct push, a squash onto a moved base), a red,
+  pending or missing check on the head or the parent, no such commit, or any doubt from the GitHub
+  API. Of the train the newest push run of that tree decides, among the last 100 runs on
+  `fanin/train`: it must have succeeded, and every other run of that tree must have finished. The
+  newest is the one that started last, so a re-run counts as new. The train is not asked when a pull
+  request head of the same tree has a red, unfinished or unreadable check, or a CI run that is still
+  going, or when its newest CI run did not succeed or something about it cannot be read.
 - 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
   message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
-  the branch and push again. Never re-run a red job unchanged.
+  the branch and push again. Never re-run a red job unchanged (the release
+  pull request's light run is the exception: its re-run is the full set).
 - 2026-12-05: `CI gate` was red on `main` at `14f43009` (run 47485286948) with no code defect: the
   `PHP mappers on mariadb` job hung in the `docker pull` of the pinned MariaDB image after its last
   layer and hit the 10-minute job timeout (it takes about 2 minutes), so the gate counted it as
@@ -324,11 +441,19 @@ the norm, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
-content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones).
+content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones with the
+answer; the GitHub API may confirm a PNG at a commit of this repository, because the image host
+refuses shared runners at times: only for a `.png` path of letters, digits, `.`, `_`, `-` and `/`
+without a `.`, `..` or empty segment, whose bytes are a PNG, and only at a full commit SHA, not a
+tag object. For every other link and image type, and when the API fails, the image host's answer
+counts).
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
 `Screenshots comment` workflow) and reports on the head commit.
+A push judges the description and comments as they are at that moment, so a push that adds the
+first UI file to an open pull request needs the images there first;
+`scripts/pre-push-check.sh` (§2.5) enforces that.
 
 ## 2.8 Keep it up to date
 

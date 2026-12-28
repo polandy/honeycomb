@@ -1,9 +1,35 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { emptyConfirmTitle, moveConfirmButton, moveConfirmTitle, moveEndText, moveLineText, moveProgressText, moveReasonText, resolvedStateText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, undoneText } from '../../../src/selection-folders/selection-folders-move-text.ts'
+import { classify } from '../../../src/selection-folders/copy-class.ts'
+import { copiesNoteText, emptyConfirmTitle, moveConfirmButton, moveConfirmTitle, moveEndText, moveLineText, moveProgressText, moveReasonText, namesText, resolvedStateText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, stayedReasonText, undoneText } from '../../../src/selection-folders/selection-folders-move-text.ts'
+import { latest } from './selection-folders-fixtures.ts'
 
 describe('the move step texts', () => {
+	// spec: SELFOLDERS-006.1
+	it('names the edited and DNG only copies of the result card in plural forms', () => {
+		expect(copiesNoteText(1)).toBe('1 copy is edited or has only a DNG original. You can move it into its trip folder.')
+		expect(copiesNoteText(456)).toBe('456 copies are edited or have only a DNG original. You can move them into their trip folders.')
+	})
+
+	// spec: SELFOLDERS-006.12
+	it('says why each copy stayed', () => {
+		const facts = latest().copies
+
+		expect(facts.filter((copy) => copy.fileId === 3 || copy.fileId === 4).map((copy) => stayedReasonText(classify(copy)))).toEqual(['pixels differ', 'the original is only a DNG'])
+		expect(stayedReasonText(classify({ ...facts[2]!, pixels: 'not-comparable' }))).toBe('could not compare the pixels')
+	})
+
+	// spec: SELFOLDERS-006.14
+	it('says how many names are taken, that none is, that it is still checking or that it could not check', () => {
+		expect(namesText('checking', 0)).toBe('Checking the names in the trip folders…')
+		expect(namesText('known', 0)).toBe('No name is taken in the trip folders.')
+		expect(namesText('known', 1)).toBe('1 name is already taken in the trip folders. That photo stays where it is.')
+		expect(namesText('known', 12)).toBe('12 names are already taken in the trip folders. Those photos stay where they are.')
+		expect(namesText('unknown', 0)).toBe('Could not check the names in the trip folders. A photo whose name is taken stays where it is.')
+		expect(namesText('unknown', 2)).toBe('At least 2 names are already taken in the trip folders. Those photos stay where they are.')
+	})
+
 	// spec: SELFOLDERS-006.1
 	it('names the result card in plural forms', () => {
 		expect(resolvedTitleText(1)).toBe('Resolved 1 folder')

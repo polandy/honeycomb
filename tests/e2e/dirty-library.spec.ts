@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { openFolderPicker, putSettings, resetViewState, setPickerSubfolders } from './cull.ts'
 import { EMPTY_FOLDERS, GENERATED_PHOTOS, generateDirtyLibrary, NO_DATE_FOLDER, SIDECAR_FOLDER, YEAR_FOLDERS, ZERO_DATE_FOLDER } from './dirty-library.ts'
 import { apiHeaders } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PICTURE_CAP = 20_000
@@ -20,8 +20,6 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test.describe.configure({ mode: 'serial' })
 
 const user = { username: `dirty-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-let drainRequests = async (): Promise<void> => {}
-
 // One generated library for the whole file: about 25 s in the shard that runs it, the other shards never make it.
 test.beforeAll(() => {
 	test.setTimeout(GENERATE_TIMEOUT_MS)
@@ -29,22 +27,16 @@ test.beforeAll(() => {
 	generateDirtyLibrary(user.username)
 })
 
-test.afterAll(() => {
-	occ(['user:delete', user.username])
+test.afterAll(async () => {
+	await deleteUser(user.username)
 })
 
 test.beforeEach(async ({ page }) => {
 	test.setTimeout(LISTING_TIMEOUT_MS)
-	drainRequests = trackRequests(page)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	await putSettings(page, { libraryRoots: [] })
-})
-
-// SQLite refuses the user's deletion while a request of the page still writes.
-test.afterEach(async () => {
-	await drainRequests()
 })
 
 /** The tree row of the top-level folder `name` in the picker. */

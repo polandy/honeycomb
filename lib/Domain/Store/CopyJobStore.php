@@ -75,6 +75,12 @@ interface CopyJobStore extends UserRowStore {
 	public function sourceIds(int $jobId): array;
 
 	/**
+	 * Whether the job created the file and keeps it.
+	 * @throws \OCP\DB\Exception
+	 */
+	public function hasCreated(int $jobId, int $fileId): bool;
+
+	/**
 	 * Saves the photo's result, outcomes and created files.
 	 * @throws \OCP\DB\Exception
 	 */

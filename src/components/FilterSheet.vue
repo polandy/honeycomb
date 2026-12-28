@@ -6,6 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { closesOnSwipe } from '../logic/filter-sheet.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** Whether the sheet shows (docs/dev/ux/disclosure-and-time-jump.md §2). */
@@ -63,7 +64,7 @@ function release(event: PointerEvent) {
 					· <span class="filter-sheet__count">{{ props.count }}</span>
 				</template>
 			</h2>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'))" @click="emit('close')">
 				{{ t('honeycomb', 'Done') }}
 			</NcButton>
 		</div>

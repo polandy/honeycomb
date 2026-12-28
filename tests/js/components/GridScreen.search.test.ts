@@ -66,6 +66,20 @@ describe('GridScreen with a search', () => {
 		expect(filesOff()).toBeNull()
 	})
 
+	// spec: BROWSE-002.18
+	it('has the toolbar\'s mode label read Browse while the results show', async () => {
+		const { search, run, wrapper } = await mountWithSearch(FOUND)
+		const labelled = () => wrapper.findComponent(GridToolbar).props('modeView')
+		expect(labelled()).toBe('cull')
+
+		await run('img')
+		expect(labelled()).toBe('browse')
+
+		search.clear()
+		await flushPromises()
+		expect(labelled()).toBe('cull')
+	})
+
 	// spec: GRID-003.21, DELETE-003.18
 	it('selects among the results with a selection bar that offers no move or delete', async () => {
 		const { search, run, wrapper } = await mountWithSearch(FOUND)

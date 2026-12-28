@@ -20,6 +20,7 @@ export function useLoupePanels(storage: BrowserStorage, viewState: ViewStateStor
 		infoOpen: viewState.infoPanelOpen,
 		infoWidth,
 		navigationShown,
+		viewStateRead: viewState.loaded,
 		gestureGuideSeen: viewState.gestureGuideSeen,
 		setInfoOpen: viewState.setInfoPanelOpen,
 		setInfoWidth(width: number) {

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
@@ -13,10 +13,7 @@ const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `dups-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -24,9 +21,8 @@ test.beforeEach(async ({ page }) => {
 	await resetViewState(page)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 // spec: DUPLICATES-007.1, DUPLICATES-007.2, DUPLICATES-007.3, DUPLICATES-007.4, DUPLICATES-007.5, DUPLICATES-007.7

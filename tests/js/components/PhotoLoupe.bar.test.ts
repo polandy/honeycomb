@@ -145,7 +145,7 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 	// spec: LOUPE-002.25
 	it('disables Undo in place with no step to take back, and asks for the undo with one', async () => {
 		const { wrapper } = await mountBar(4)
-		expect(button(wrapper, 'Undo').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Undo').attributes('aria-disabled')).toBe('true')
 
 		await wrapper.setProps({ undoable: true })
 		await button(wrapper, 'Undo').trigger('click')
@@ -245,9 +245,9 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 	// spec: LOUPE-002.18
 	it('disables Reject and Pick on a read-only photo, Next works', async () => {
 		const { wrapper } = await mountBar(4, { writabilityOf: () => 'readOnly' })
-		expect(button(wrapper, 'Reject').attributes('disabled')).toBeDefined()
-		expect(wrapper.find('button.pick-toggle').attributes('disabled')).toBeDefined()
-		expect(button(wrapper, 'Next').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Reject').attributes('aria-disabled')).toBe('true')
+		expect(wrapper.find('button.pick-toggle').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Next').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LOUPE-002.27
@@ -282,9 +282,9 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		await button(wrapper, 'Next').trigger('click')
 
 		expect(card(wrapper).exists()).toBe(true)
-		expect(['Reject', 'Next'].map((label) => button(wrapper, label).attributes('disabled'))).toEqual(['', ''])
-		expect(wrapper.find('button.pick-toggle').attributes('disabled')).toBeDefined()
-		expect(button(wrapper, 'Undo').attributes('disabled')).toBeUndefined()
+		expect(['Reject', 'Next'].map((label) => button(wrapper, label).attributes('aria-disabled'))).toEqual(['true', 'true'])
+		expect(wrapper.find('button.pick-toggle').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Undo').attributes('aria-disabled')).toBeUndefined()
 
 		await button(wrapper, 'Undo').trigger('click')
 

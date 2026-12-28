@@ -12,6 +12,7 @@ import ModalPanel from './ModalPanel.vue'
 import { DEFAULT_SWIPES } from '../logic/loupe-gesture.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** What each swipe sets, from the settings. */
@@ -92,7 +93,11 @@ onMounted(async () => {
 			</template>
 		</div>
 		<template #actions>
-			<NcButton ref="gotIt" variant="primary" @click="emit('dismiss')">
+			<NcButton
+				ref="gotIt"
+				variant="primary"
+				v-bind="tip(t('honeycomb', 'Got it'))"
+				@click="emit('dismiss')">
 				{{ t('honeycomb', 'Got it') }}
 			</NcButton>
 		</template>

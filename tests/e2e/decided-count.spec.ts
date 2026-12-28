@@ -4,11 +4,16 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { openFolderPicker, putSettings, resetViewState } from './cull.ts'
+import { E2E_SETTINGS, openFolderPicker, putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, deleteFile, folderIdOf, JPEG, upload } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const DEVICES = [{ name: 'desktop', viewport: { width: 1440, height: 900 } }, { name: 'phone', viewport: { width: 390, height: 844 } }]
+
+// The admin's library roots are shared: left set, the folder picker of every later spec offers only them.
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
 
 /** A library root whose folder `Counted` is done with its 2 photos, unflagged, a stored position of it saying 0 of 2, and a folder `Other` of 2 photos whose stored position says 2 of 2; returns the names and the cull addresses. */
 async function seed(page: Page): Promise<{ counted: string, countedAddress: string, other: string, otherAddress: string }> {

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import RatingButton from '../../../src/components/RatingButton.vue'
 import { PopoverStub } from './stubs.ts'
 
-const mountButton = (rating: number | undefined, disabled = false) => mount(RatingButton, { props: { rating, disabled }, global: { stubs: { NcPopover: PopoverStub } } })
+const mountButton = (rating: number | undefined, blocked: string | null = null) => mount(RatingButton, { props: { rating, blocked }, global: { stubs: { NcPopover: PopoverStub } } })
 
 describe('RatingButton', () => {
 	// spec: GRID-003.22
@@ -25,7 +25,7 @@ describe('RatingButton', () => {
 		expect(wrapper.find('[data-shown]').attributes('data-shown')).toBe('false')
 	})
 	// spec: GRID-003.22
-	it('is disabled while nothing may be rated', () => {
-		expect(mountButton(1, true).find('.rating-button').attributes('disabled')).toBeDefined()
+	it('says why nothing may be rated', () => {
+		expect(mountButton(1, 'Read-only folder').find('.rating-button').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Rating: Read-only folder' })
 	})
 })

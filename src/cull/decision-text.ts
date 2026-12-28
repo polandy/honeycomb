@@ -6,6 +6,7 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DescribedStep, StepKind } from '../logic/undo.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
+import { photosText } from '../folders/folders-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { colourLabelName } from './colour-labels.ts'
 
@@ -71,6 +72,7 @@ const STEP_TEXT: { readonly [K in StepKind]: (step: DescribedStep<K>, photos: st
 	reduction: ({ series, rejected }) => n('honeycomb', 'Picked the sharpest of {series} series, rejected {count}', 'Picked the sharpest of {series} series, rejected {count}', rejected, { series: formatNumber(series), count: formatNumber(rejected) }, PLAIN_TEXT),
 	tags: ({ change }, photos) => tagText(change, photos),
 	series: ({ edit, names, series }, photos) => SERIES_TEXT[edit](names.length, photos, series),
+	edit: (_step, photos) => t('honeycomb', 'Edited {photos}', { photos }, undefined, PLAIN_TEXT),
 }
 
 /** What a change did, for its toast: "Rejected IMG_0001", "Rated 3 photos ★★★", "Tagged 2 photos Sunrise". */
@@ -104,13 +106,14 @@ export function shownText(shown: number): string {
 }
 
 /** The toolbar's progress: "4 of 24 photos decided", with "· 22 photos shown" while the filters hide photos (GRID-002.7). */
-export function cullProgressText(decided: number, total: number, shown: number | null): string {
-	return shown === null ? decidedText(decided, total) : `${decidedText(decided, total)} · ${shownText(shown)}`
+export function cullProgressText(decided: number, total: number, shown: number | null, label?: string | null): string {
+	const count = decidedText(decided, total, label)
+	return shown === null ? count : `${count} · ${shownText(shown)}`
 }
 
 /** The phone toolbar's progress: "4 of 24 decided", short enough for its one-line view row (GRID-001.30). */
-export function cullProgressShortText(decided: number, total: number, shown: number | null): string {
-	const short = t('honeycomb', '{decided} of {total} decided', { decided: formatNumber(decided), total: formatNumber(total) })
+export function cullProgressShortText(decided: number, total: number, shown: number | null, label: string | null = formatNumber(decided)): string {
+	const short = label === null ? photosText(total) : t('honeycomb', '{decided} of {total} decided', { decided: label, total: formatNumber(total) })
 	return shown === null ? short : `${short} · ${shownText(shown)}`
 }
 
@@ -119,7 +122,10 @@ export function shownDecidedText(decided: number, total: number): string {
 	return n('honeycomb', '{decided} of {total} shown photo decided', '{decided} of {total} shown photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
 }
 
-/** The progress of a cull: "1,200 of 1,840 photos decided". */
-export function decidedText(decided: number, total: number): string {
-	return n('honeycomb', '{decided} of {total} photo decided', '{decided} of {total} photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
+/** The progress of a cull: "1,200 of 1,840 photos decided"; a null `label` leaves the decided part out (DECISIONS-002.26). */
+export function decidedText(decided: number, total: number, label: string | null = formatNumber(decided)): string {
+	if (label === null) {
+		return photosText(total)
+	}
+	return n('honeycomb', '{decided} of {total} photo decided', '{decided} of {total} photos decided', total, { decided: label, total: formatNumber(total) })
 }

@@ -11,6 +11,9 @@ export type PageView = 'browse' | 'cull'
 /** The view that only shows photos, without deciding. */
 export const BROWSE_VIEW: PageView = 'browse'
 
+/** The view that decides. */
+export const CULL_VIEW: PageView = 'cull'
+
 /** What a view sets and allows (BROWSE-002). */
 export interface ViewPreset {
 	/** The flag filter the view opens with. */

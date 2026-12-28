@@ -8,6 +8,12 @@ In the grid the keys act on the selection, or on the focused photo if nothing is
 loupe, the series compare and the series viewer they act on the photo you see (the outlined one
 in the series compare). Press `Ctrl+/` at any time to see this list in the app.
 
+Every control names itself and its key in a tooltip: rest the mouse on it, go to it with `Tab`, or
+press and hold it on a touch screen. The tooltip stays for a moment after you lift your finger, and
+holding does not run the control. The decision buttons (such as **Pick** and **Reject**), sliders and
+other controls you hold or drag do their own work at once instead. The tooltip of a dimmed control says
+why it cannot run now.
+
 ## Flag, rate and label
 
 | Keys | What it does |
@@ -41,6 +47,7 @@ every screen; each button's tooltip names its key.
 | `Enter` | Open the focused photo in the loupe. In the series compare: view the active photo full screen. |
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |
+| `V` | Grid and loupe: switch between the *Browse* and the *Cull* view. |
 | `N` | Open the series compare. In the loupe: compare the shown photo's series. |
 | `S` | Loupe: open or close the copies and similar photos of the shown photo, the same as the chip beside the series chip. |
 | `P`, `X`, `U`, `Shift+P`, `Ctrl+Z` | In the copies and similar photos group: pick, reject or unflag the focused similar photo, pick it and reject the other photos shown, and undo the group's last step. |
@@ -50,9 +57,29 @@ every screen; each button's tooltip names its key.
 | `F` | Fullscreen. |
 | `Tab` | Show or hide the header; in the loupe, the controls. |
 | `I` | Loupe: show or hide the info panel. |
+| `Shift+I` | Loupe and *Edit*: show the histogram over the photo, then its details, then neither. The *Photo info overlay* button and a two-finger tap on the photo do the same. |
 | `Esc` | Close the loupe, dialog or selection mode. While the first-series hint shows in the loupe, `Esc` dismisses it first. |
 | `B` | Show or hide the flag buttons in the loupe and the series viewer. The keys and swipes keep working. |
 | `Shift+J` | Grid: show or hide the file names above the photos. |
+
+## Edit
+
+These keys work while a photo is open in *Edit*; the culling keys do nothing there.
+
+| Keys | What it does |
+|---|---|
+| `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
+| `Shift+C` | Loupe and *Edit*: choose the settings to copy. In the dialog `Space` checks a row, `Enter` copies and `Esc` closes without copying. |
+| `Shift+V` | Loupe and *Edit*: paste the copied settings. In *Edit* they are saved with *Done*, in the loupe at once. |
+| `Shift+S` | Loupe and *Edit*: **Export** a copy of the photo as a JPEG. In *Edit* your changes are saved first. In the dialog `Enter` in the name exports and `Esc` closes without exporting; in its folder tree the arrow keys move, `Enter` takes a folder and `Esc` goes back. See [exporting a copy](export.md). |
+| `A` | **Auto**: set the Light and Colour sliders. |
+| `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
+| `Y` (hold) | **Before**: show the photo without the edit while the key is down. Holding the *Before* button or the photo does the same; the *Split view* button shows both halves with a divider to drag (`←` and `→`, with `Shift` in bigger steps). |
+| Arrow keys on a crop handle | Move the handle by 1 % of the photo's long edge, with `Shift` by 5 %. |
+| Arrow keys on an aspect chip | Pick the previous or next aspect of the crop. |
+| `Z` | Switch between fit and 100 %. |
+| `Ctrl+Z` and `Ctrl+Shift+Z` | Undo and redo a change of the open edit. Back in the loupe they undo and redo the saved edit. |
+| `Enter`, `Esc` | **Done**: save the edit and go back to the loupe. `Enter` on a button presses that button; `Esc` closes an open tooltip, menu or dialog first. |
 
 ## Filter and select
 

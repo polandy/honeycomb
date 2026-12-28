@@ -65,7 +65,7 @@ describe('PermanentDeleteWarning', () => {
 
 		for (const key of ['Enter', ' ', 'Delete', 'Backspace', 'p', 'x']) {
 			await wrapper.trigger('keydown', { key })
-			window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+			document.dispatchEvent(new KeyboardEvent('keydown', { key }))
 		}
 
 		expect(wrapper.emitted('confirm')).toBeUndefined()
@@ -82,7 +82,7 @@ describe('PermanentDeleteWarning', () => {
 
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
 		expect(wrapper.emitted('cancel')).toHaveLength(1)
-		expect(warning({ busy: true }).findComponent(ConfirmDialog).props()).toMatchObject({ confirmDisabled: true, confirmLabel: 'Deleting permanently…' })
+		expect(warning({ busy: true }).findComponent(ConfirmDialog).props()).toMatchObject({ confirmBlocked: 'Still running', confirmLabel: 'Deleting permanently…' })
 	})
 
 	// spec: DELETE-002.20

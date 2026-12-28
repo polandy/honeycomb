@@ -2,6 +2,9 @@
 
 - Status: accepted
 - Date: 2026-11-09
+- Amended by:
+  [0134](0134-selection-folder-tags-written-by-a-server-run.md)
+  (PHP changes the tags of a sidecar for the selection folders)
 
 ## Context
 

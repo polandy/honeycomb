@@ -54,7 +54,7 @@ function leaveOut(picture: Picture<ListingEntry>) {
 	<ConfirmDialog
 		:title="t('honeycomb', 'Reduce series to the sharpest')"
 		:confirmLabel="n('honeycomb', 'Pick {picked}, reject {count}', 'Pick {picked}, reject {count}', counts.rejected, { picked: formatNumber(counts.picked), count: formatNumber(counts.rejected) }, PLAIN_TEXT)"
-		:confirmDisabled="counts.series === 0"
+		:confirmBlocked="counts.series === 0 ? t('honeycomb', 'No series to reduce') : null"
 		cancel
 		wide
 		@cancel="emit('cancel')"

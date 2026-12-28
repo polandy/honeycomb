@@ -245,4 +245,30 @@ final class SettingsServiceTest extends TestCase {
 		$this->assertSame(['raw', 'rendered'], [$this->service()->pairing('bob')->roleOf('nef'), $this->service()->pairing('bob')->roleOf('jpg')]);
 		$this->assertSame('raw', $this->service()->pairing('carol')->roleOf('NEF'));
 	}
+
+	/** @return array<string, array{string, ?array{string, string}}> */
+	public static function folderModes(): array {
+		$separate = static fn (string $names): string => '{"folderMode":{"kind":"separate-subfolders"' . $names . '}}';
+		return [
+			'nothing stored' => ['{}', null],
+			'no object' => ['{"folderMode":"separate-subfolders"}', null],
+			'an unknown kind' => ['{"folderMode":{"kind":"x","rawSubfolder":"A","renderedSubfolder":"B"}}', null],
+			'the same folder' => ['{"folderMode":{"kind":"same-folder"}}', null],
+			'two names' => [$separate(',"rawSubfolder":" Originals ","renderedSubfolder":"Web"'), ['Originals', 'Web']],
+			'blank and wrong names' => [$separate(',"rawSubfolder":" ","renderedSubfolder":7'), ['RAW', 'JPG']],
+			'no names' => [$separate(''), ['RAW', 'JPG']],
+		];
+	}
+
+	/** @param ?array{string, string} $subfolders */
+	// spec: LISTING-002.9
+	#[DataProvider('folderModes')]
+	public function testTheStoredFolderModeIsReadAsTheClientReadsIt(string $settings, ?array $subfolders): void {
+		$this->stored['alice/honeycomb/settings'] = $settings;
+
+		$rules = $this->service()->pairingRules('alice');
+
+		$this->assertSame($subfolders, $rules->subfolders);
+		$this->assertSame('raw', $rules->extensions->roleOf('nef'));
+	}
 }

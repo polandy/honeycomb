@@ -6,6 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 withDefaults(defineProps<{
 	text: string
@@ -22,10 +23,10 @@ const emit = defineEmits<{
 <template>
 	<NcEmptyContent :name="text">
 		<template #action>
-			<NcButton variant="primary" @click="emit('retry')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Try again'))" @click="emit('retry')">
 				{{ t('honeycomb', 'Try again') }}
 			</NcButton>
-			<NcButton v-if="canChooseFolder" @click="emit('chooseFolder')">
+			<NcButton v-if="canChooseFolder" v-bind="tip(t('honeycomb', 'Choose a folder…'))" @click="emit('chooseFolder')">
 				{{ t('honeycomb', 'Choose a folder…') }}
 			</NcButton>
 		</template>

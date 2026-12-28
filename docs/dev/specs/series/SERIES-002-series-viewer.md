@@ -144,7 +144,8 @@ first photo of the previous or next run.
 - **When** a picture is in a series, offered or settled
 - **Then** its tile's label says "Series, photo 2 of 5"; the first tile of each run shows the
   badge "⧉ 5" when the run holds the whole series, else "⧉ 2 of 5", counting the run's pictures of
-  the series, faded for a settled series;
+  the series, in quiet opaque light primary colours for a settled series (never faded, so its
+  contrast does not depend on the photo);
   a tile outside every series has neither
 
 ### SERIES-002.11 – Reject the other N after a Pick in the viewer

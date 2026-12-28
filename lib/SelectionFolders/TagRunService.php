@@ -14,12 +14,11 @@ use OCP\IUser;
 use OCP\Security\ISecureRandom;
 
 /**
- * The run log of step 1: starts a run, records the tags before they are written and marks them removed (SELFOLDERS-004, ADR 0107).
+ * Prepares the tag runs of step 1 and *Remove these tags*, and answers the run log (SELFOLDERS-004, ADR 0107, ADR 0134).
  * @psalm-type Entry = array{folderId: int, fileId: int, tags: list<string>, action: string, recordedAt: int, removedAt: int|null}
  * @psalm-type Run = array{runId: string, folders: list<int>, startedAt: int, entries: list<Entry>}
  */
 final readonly class TagRunService {
-	public const int MAX_ENTRIES = 500;
 	public const int MAX_TAGS = 4;
 	private const int RUN_ID_LENGTH = 20;
 	private const int TAG_LENGTH = 255;
@@ -27,17 +26,88 @@ final readonly class TagRunService {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private ScanStore $store,
+		private TagQueue $queue,
 		private ITimeFactory $time,
 		private ISecureRandom $random,
 	) {
 	}
 
 	/**
-	 * Starts a run over folders of the user's last scan; answers it.
-	 * @return Run
-	 * @throws InvalidRequestException for no folder, a repeated id or one the user has not scanned
+	 * Fixes which photo gets which tags and answers the id of the run.
+	 * @throws InvalidRequestException for a malformed body, a folder the user has not scanned or a file that is no photo of the scan; nothing is stored
 	 */
-	public function start(IUser $user, mixed $folders): array {
+	public function tagging(IUser $user, mixed $folders, mixed $targets): string {
+		$userId = $user->getUID();
+		$folderIds = $this->folders($userId, $folders);
+		if (!is_array($targets) || !array_is_list($targets) || $targets === []) {
+			throw InvalidRequestException::because(Reason::NotAList, 'targets is a non-empty list');
+		}
+		if (count($targets) > TagQueue::MAX_PHOTOS) {
+			throw InvalidRequestException::because(Reason::TooMany, 'at most ' . TagQueue::MAX_PHOTOS . ' targets');
+		}
+		$photos = array_map(static fn (mixed $target): QueuedPhoto => self::target($target, $folderIds), $targets);
+		$known = array_fill_keys($this->store->photoFileIds($userId, array_map(static fn (QueuedPhoto $photo): int => $photo->fileId, $photos)), true);
+		foreach ($photos as $photo) {
+			if (!isset($known[$photo->fileId])) {
+				throw InvalidRequestException::notAPhoto($photo->fileId);
+			}
+		}
+		return $this->queued($userId, $folderIds, false, $photos);
+	}
+
+	/**
+	 * Fixes which tags leave which photo: those the log holds for the folders, but none another folder still holds; answers the id of the run.
+	 * @throws InvalidRequestException for a folder the user has not scanned or when the log holds no tag for them
+	 */
+	public function removal(IUser $user, mixed $folders): string {
+		$userId = $user->getUID();
+		$folderIds = $this->folders($userId, $folders);
+		$own = array_filter($this->store->folderEntries($userId, $folderIds), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED);
+		if ($own === []) {
+			throw InvalidRequestException::because(Reason::BadValue, 'the log holds no tag for the folders');
+		}
+		$folderOf = $tags = $kept = [];
+		foreach ($this->store->taggedEntries($userId, array_values(array_unique(array_map(static fn (LogEntry $entry): int => $entry->fileId, $own)))) as $entry) {
+			if (in_array($entry->folderId, $folderIds, true)) {
+				$folderOf[$entry->fileId] ??= $entry->folderId;
+				$tags[$entry->fileId] = [...($tags[$entry->fileId] ?? []), ...$entry->tags];
+			} else {
+				$kept[$entry->fileId] = [...($kept[$entry->fileId] ?? []), ...$entry->tags];
+			}
+		}
+		$photos = array_map(static fn (int $fileId, int $folderId): QueuedPhoto => new QueuedPhoto($folderId, $fileId, array_values(array_unique(array_diff($tags[$fileId], $kept[$fileId] ?? [])))), array_keys($folderOf), $folderOf);
+		return $this->queued($userId, $folderIds, true, $photos);
+	}
+
+	/**
+	 * The user's latest run with the open entries of every run for the folders of the last scan (ADR 0130), null without a run.
+	 * @return Run|null
+	 */
+	public function latest(IUser $user): ?array {
+		$userId = $user->getUID();
+		$run = $this->store->latestRun($userId);
+		return $run === null ? null : [
+			'runId' => $run->runId,
+			'folders' => $run->folderIds,
+			'startedAt' => $run->startedAt,
+			'entries' => array_map(static fn (LogEntry $e): array => ['folderId' => $e->folderId, 'fileId' => $e->fileId, 'tags' => $e->tags, 'action' => $e->action, 'recordedAt' => $e->recordedAt, 'removedAt' => $e->removedAt], $this->store->folderEntries($userId, $this->scanned($userId))),
+		];
+	}
+
+	/**
+	 * Stores the run and its photos.
+	 * @param list<int> $folderIds
+	 * @param list<QueuedPhoto> $photos
+	 */
+	private function queued(string $userId, array $folderIds, bool $removing, array $photos): string {
+		$runId = $this->random->generate(self::RUN_ID_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC);
+		$this->queue->fill($userId, $runId, $removing, $photos);
+		$this->store->startRun($userId, $runId, $folderIds, $this->time->getTime());
+		return $runId;
+	}
+
+	/** @return non-empty-list<int> the ids of folders of the user's last scan */
+	private function folders(string $userId, mixed $folders): array {
 		if (!is_array($folders) || !array_is_list($folders) || $folders === []) {
 			throw InvalidRequestException::because(Reason::NotAList, 'folders is a non-empty list');
 		}
@@ -48,124 +118,29 @@ final readonly class TagRunService {
 			}
 			$ids[] = $id;
 		}
-		$userId = $user->getUID();
-		$scanned = array_map(static fn (FolderRow $folder): int => $folder->folderId, $this->store->folders($userId));
-		if (array_diff($ids, $scanned) !== []) {
+		if (array_diff($ids, $this->scanned($userId)) !== []) {
 			throw InvalidRequestException::because(Reason::BadFileId, 'a folder is not one of the last scan');
 		}
-		$runId = $this->random->generate(self::RUN_ID_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC);
-		$this->store->startRun($userId, $runId, $ids, $this->time->getTime());
-		return $this->answer($userId, $runId);
+		return $ids;
 	}
 
-	/**
-	 * Records the tags to add, before the client writes them.
-	 * @return Run
-	 * @throws TagRunNotFoundException
-	 * @throws InvalidRequestException for no entry, more than 500, an empty tag list, a folder outside the run or a file that is no photo of the user
-	 */
-	public function log(IUser $user, string $runId, mixed $entries): array {
-		$userId = $user->getUID();
-		$run = $this->run($userId, $runId);
-		if (!is_array($entries) || !array_is_list($entries) || $entries === []) {
-			throw InvalidRequestException::because(Reason::NotAList, 'entries is a non-empty list');
-		}
-		if (count($entries) > self::MAX_ENTRIES) {
-			throw InvalidRequestException::because(Reason::TooMany, 'at most ' . self::MAX_ENTRIES . ' entries');
-		}
-		$now = $this->time->getTime();
-		$rows = array_map(fn (mixed $entry): LogEntry => $this->entry($entry, $run, $now), $entries);
-		$known = $this->store->photoFileIds($userId, array_map(static fn (LogEntry $row): int => $row->fileId, $rows));
-		foreach ($rows as $row) {
-			if (!in_array($row->fileId, $known, true)) {
-				throw InvalidRequestException::notAPhoto($row->fileId);
-			}
-		}
-		$this->store->logTags($userId, $runId, $rows);
-		return $this->answer($userId, $runId);
+	/** @return list<int> the folders of the user's last scan */
+	private function scanned(string $userId): array {
+		return array_map(static fn (FolderRow $folder): int => $folder->folderId, $this->store->folders($userId));
 	}
 
-	/**
-	 * Marks the run's entries of the files removed.
-	 * @return Run
-	 * @throws TagRunNotFoundException
-	 * @throws InvalidRequestException for no file or an id that is no integer
-	 */
-	public function removed(IUser $user, string $runId, mixed $fileIds): array {
-		$userId = $user->getUID();
-		$this->run($userId, $runId);
-		$ids = self::integers($fileIds, self::MAX_ENTRIES);
-		if ($ids === null) {
-			throw InvalidRequestException::because(Reason::NotAList, 'fileIds is a list of 1 to ' . self::MAX_ENTRIES . ' integers');
-		}
-		$this->store->markRemoved($userId, $runId, $ids, $this->time->getTime());
-		return $this->answer($userId, $runId);
-	}
-
-	/**
-	 * A run with its entries.
-	 * @return Run
-	 * @throws TagRunNotFoundException
-	 */
-	public function get(IUser $user, string $runId): array {
-		return $this->answer($user->getUID(), $runId);
-	}
-
-	/**
-	 * The user's latest run, null without one.
-	 * @return Run|null
-	 */
-	public function latest(IUser $user): ?array {
-		$run = $this->store->latestRun($user->getUID());
-		return $run === null ? null : $this->answer($user->getUID(), $run->runId);
-	}
-
-	/** @throws TagRunNotFoundException */
-	private function run(string $userId, string $runId): TagRunRow {
-		return $this->store->run($userId, $runId) ?? throw new TagRunNotFoundException($runId);
-	}
-
-	/** @return Run */
-	private function answer(string $userId, string $runId): array {
-		$run = $this->run($userId, $runId);
-		return [
-			'runId' => $run->runId,
-			'folders' => $run->folderIds,
-			'startedAt' => $run->startedAt,
-			'entries' => array_map(static fn (LogEntry $e): array => ['folderId' => $e->folderId, 'fileId' => $e->fileId, 'tags' => $e->tags, 'action' => $e->action, 'recordedAt' => $e->recordedAt, 'removedAt' => $e->removedAt], $this->store->logEntries($userId, $runId)),
-		];
-	}
-
-	private function entry(mixed $entry, TagRunRow $run, int $now): LogEntry {
-		if (!is_array($entry)) {
-			throw InvalidRequestException::because(Reason::NotAnObject, 'an entry has folderId, fileId and tags');
-		}
-		$folderId = $entry['folderId'] ?? null;
-		$fileId = $entry['fileId'] ?? null;
-		$tags = self::tags($entry['tags'] ?? null);
+	/** @param list<int> $folderIds */
+	private static function target(mixed $target, array $folderIds): QueuedPhoto {
+		$folderId = is_array($target) ? $target['folderId'] ?? null : null;
+		$fileId = is_array($target) ? $target['fileId'] ?? null : null;
+		$tags = is_array($target) ? self::tags($target['tags'] ?? null) : null;
 		if (!is_int($folderId) || !is_int($fileId) || $tags === null) {
-			throw InvalidRequestException::because(Reason::NotAnObject, 'an entry has folderId, fileId and tags');
+			throw InvalidRequestException::because(Reason::NotAnObject, 'a target has folderId, fileId and 1 to ' . self::MAX_TAGS . ' tags');
 		}
-		if (!in_array($folderId, $run->folderIds, true)) {
+		if (!in_array($folderId, $folderIds, true)) {
 			throw InvalidRequestException::because(Reason::BadFileId, 'the folder is not part of the run');
 		}
-		return new LogEntry($folderId, $fileId, $tags, LogEntry::TAGGED, $now, null);
-	}
-
-	/** @return list<int>|null the integers of a list of 1 to `$max`, null for anything else */
-	private static function integers(mixed $list, int $max): ?array {
-		if (!is_array($list) || !array_is_list($list) || $list === [] || count($list) > $max) {
-			return null;
-		}
-		$ints = [];
-		/** @var mixed $item */
-		foreach ($list as $item) {
-			if (!is_int($item)) {
-				return null;
-			}
-			$ints[] = $item;
-		}
-		return $ints;
+		return new QueuedPhoto($folderId, $fileId, $tags);
 	}
 
 	/** @return list<string>|null the tags of a list of 1 to 4 non-blank texts, null for anything else */

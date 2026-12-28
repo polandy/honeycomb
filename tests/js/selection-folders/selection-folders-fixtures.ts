@@ -1,11 +1,22 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyFacts, MemberFacts } from '../../../src/selection-folders/copy-class.ts'
+import type { ScanApi } from '../../../src/selection-folders/scan-run.ts'
 import type { LatestScan, ScannedFolder, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun, TagStatus } from '../../../src/selection-folders/tag-run-api.ts'
+import type { TagRunApi } from '../../../src/selection-folders/tag-run.ts'
 
-/** A finished scan of `copies` copies. */
+/** The calls of a server without a scan run; a wait never ends. */
+export function noRunCalls(): Pick<ScanApi, 'pause' | 'resume' | 'current' | 'dismiss' | 'wait'> {
+	const unused = async () => Promise.reject(new Error('unused'))
+	return { pause: unused, resume: unused, current: async () => null, dismiss: async () => undefined, wait: () => new Promise(() => undefined) }
+}
+
+/** A finished scan of `copies` copies; its run's state follows its end unless given. */
 export function scanStatus(overrides: Partial<ScanStatus> = {}): ScanStatus {
+	const ended = overrides.stopped === true ? 'stopped' : 'done'
 	return {
+		state: overrides.done === false ? 'running' : ended,
 		scanId: 'scan1',
 		pass: 'done',
 		startedAt: 1_765_700_000,
@@ -60,4 +71,22 @@ export function latest(): LatestScan {
 			copyFacts({ fileId: 5, folderId: 200, members: [member(5, '/Photos/Auswahl 2011/IMG_9.jpg', 'lonely')], rule: null, originals: [] }),
 		],
 	}
+}
+
+/** The last scan as the server sends it, with the etag of every photo file. */
+export function latestWithEtags(): LatestScan {
+	const scan = latest()
+	const tagged = (one: MemberFacts) => ({ ...one, etag: `e${one.fileId}` })
+	return { ...scan, copies: scan.copies.map((copy) => ({ ...copy, members: copy.members.map(tagged), originals: copy.originals.map((picture) => ({ members: picture.members.map(tagged) })) })) }
+}
+
+/** A finished tagging of two photos of folder 100. */
+export function tagStatus(overrides: Partial<TagStatus> = {}): TagStatus {
+	return { runId: 'run1', state: 'done', mode: 'tag', folders: [100], total: 2, done: 2, failedCount: 0, failed: [], unreached: [], ...overrides }
+}
+
+/** The tag calls of a server without a tag run, which keeps `log`; every start and ask is refused. */
+export function noTagCalls(log: TagRun | null = null, overrides: Partial<TagRunApi> = {}): TagRunApi {
+	const unused = async () => Promise.reject(new Error('unused'))
+	return { start: unused, remove: unused, retry: unused, run: unused, pause: unused, resume: unused, stop: unused, current: async () => null, dismiss: async () => undefined, latest: async () => log, wait: () => new Promise(() => undefined), ...overrides }
 }

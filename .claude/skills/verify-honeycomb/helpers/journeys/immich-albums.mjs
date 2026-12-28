@@ -1,6 +1,6 @@
 // Journey immich-albums: alice opens the Immich source on the in-container stub, sees its albums and culls one.
 import { expect } from '@playwright/test'
-import { logIn, run, shot, step } from './lib.mjs'
+import { JPEG, logIn, run, shot, step, webdav } from './lib.mjs'
 
 // The e2e connections file gives alice two connections to the stub Immich (tests/fixtures/immich/e2e/).
 const user = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
@@ -39,19 +39,28 @@ await run(async (page) => {
 
 	// The page reopens on the source last chosen (IMMICH-001.30): go back to Nextcloud first.
 	await page.getByRole('button', { name: 'Nextcloud', exact: true }).click()
-	// Alice has no folders: a library root and an empty folder list show the page without any Immich block.
-	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.goto('/index.php/apps/honeycomb/')
+	const dav = await webdav(page, user.username)
+	// Alice is a fixed user: a second run on the instance finds the folders already there.
+	for (const folder of ['Library', 'Library/Holiday']) {
+		if (!(await dav.exists(folder))) {
+			await dav.mkcol(folder)
+		}
+	}
+	await dav.put('Library/Holiday/IMG_0001.jpg', JPEG)
+	step('uploaded Library/Holiday/IMG_0001.jpg over WebDAV')
 	const requesttoken = await page.locator('head').getAttribute('data-requesttoken')
 	const saved = await page.request.put('/index.php/apps/honeycomb/api/v1/settings/lists/libraryRoots', { data: { items: ['/Library'] }, headers: { requesttoken } })
 	expect(saved.status(), await saved.text()).toBe(200)
 	await page.reload()
 	const home = page.locator('.folders-home')
-	await expect(home).toBeVisible()
+	// The row first: the absence checks below are only worth something on a loaded list.
+	await expect(home.getByRole('article', { name: 'Holiday', exact: true })).toContainText(/1 photo\s*1 undecided/)
+	await expect(home.getByRole('article')).toHaveCount(1)
 	await expect(home.getByText('Family phones')).toHaveCount(0)
 	await expect(home.getByText('Immich albums done')).toHaveCount(0)
 	await expect(home.getByRole('button', { name: /^Mark done: Favourites/ })).toHaveCount(0)
 	await shot(page, '04-folders-no-immich.png')
-	step('Folders of the Nextcloud source: no Family phones heading, no album rows, no Immich albums done line')
+	step('Folders of the Nextcloud source: one row, Holiday with 1 photo, 1 undecided; no Family phones heading, no album rows, no Immich albums done line')
 	return { user: user.username }
 })

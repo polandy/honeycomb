@@ -8,16 +8,26 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
-import type { LoupeEndSummary, LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
+import type { EditStep } from '../logic/undo.ts'
+import type { Writability } from '../logic/writability.ts'
+import type { LoupeEndSummary, LoupeFolderEnd, LoupeMode, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import CopySettingsDialog from '../edit/CopySettingsDialog.vue'
+import EditScreen from '../edit/EditScreen.vue'
+import ExportDialog from '../edit/ExportDialog.vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useLoupeCopy } from '../edit/use-loupe-copy.ts'
+import { useLoupeEdit } from '../edit/use-loupe-edit.ts'
+import { useLoupeExport } from '../edit/use-loupe-export.ts'
+import { useGridSubtree } from '../grid/grid-subtree.ts'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
-import { isRejected } from '../logic/decision.ts'
+import { COUNT_STATE, isRejected } from '../logic/decision.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
@@ -26,6 +36,7 @@ import { readLookalikeGroup } from '../logic/lookalike-group.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
+import { isVideoEntry } from '../logic/video.ts'
 import { cullContext } from '../loupe/context-line-flow.ts'
 import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
@@ -36,8 +47,9 @@ import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
 import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 
-const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval, sections, modes } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults, status } = loupe
 const search = folderTree?.search
@@ -51,16 +63,18 @@ const summary = computed<LoupeEndSummary | null>(() => {
 	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
 	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }) }
 })
+/** The cull's progress and whether its decided count can be shown (DECISIONS-002.26). */
+const counted = computed(() => ({ ...cull.progress.value, count: cull.countState.value }))
 /** The open folder's end with its decided count and *Mark done* offer, for the end card; in *Cull* the three counts, and a folder set's own end (LOUPE-001.37, BROWSE-003.9, .18, .19). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
 	const culling = cull.preset.value.finishes
 	const flags = culling ? flagTally(cull.pictures.value, cull.decisionOf) : null
 	if (end !== null) {
-		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
+		return { ...end, ...counted.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
 	}
 	const folders = folderSet.value?.paths.length ?? 0
-	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders, summary: summary.value } : null
+	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...counted.value, offer: null, flags, folders, summary: summary.value } : null
 })
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {
@@ -78,6 +92,11 @@ const context = computed(() => {
 		results: results.value === null || picture === undefined ? null : { query: results.value.query, folder: picture.folder },
 	})
 })
+const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters: cull.filters, listed: () => ({ flags: flagTally(cull.pictures.value, cull.decisionOf), ...cull.progress.value, shown: cull.view.value.length }) })
+/** The label of the shown view and whether ⋯ switches it; search results are Browse (BROWSE-002.18). */
+const mode = computed<LoupeMode>(() => (results.value !== null
+	? { view: BROWSE_VIEW, progress: null, switchable: false }
+	: { view: cull.pageView.value, progress: cull.countState.value === COUNT_STATE.FINAL ? subtree.toolbar.value ?? cull.progress.value : null, switchable: true }))
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 /** The group view of the shown photo's copies and similar photos (LOUPE-005.6). */
 const lookalikeGroup = useLookalikeGroup<Picture<SourceEntry>>(storage)
@@ -90,16 +109,16 @@ const groupPhoto = computed(() => {
 	}
 	const member = imageMember(picture)
 	const slash = member.path.lastIndexOf('/')
-	return { fileId: member.fileId, name: member.path.slice(slash + 1), folder: member.path.slice(0, Math.max(0, slash)).replace(/^\//, ''), preview: imageUrl(member.fileId, PREVIEW_TIER, member.mtime) }
+	return { fileId: member.fileId, name: member.path.slice(slash + 1), folder: member.path.slice(0, Math.max(0, slash)).replace(/^\//, ''), preview: imageUrl(member.fileId, PREVIEW_TIER, member.mtime), picture }
 })
 /** A closed loupe closes its group, so the next loupe opens on the photo. */
 watch(photoLoupe, (instance) => instance === null && lookalikeGroup.close())
 /** The preview of a file of the look-up's answer, versioned by its etag. */
 const previewOf = (fileId: number, etag: string) => imageUrl(fileId, PREVIEW_TIER, etagVersion(etag))
-/** The flags of the group's similar photos; the open cull's own state for a photo it holds, and the cull shows what the group saved (LOUPE-005.13–.18). */
+/** The flags of the group's similar photos; the open cull's own state for a photo it holds, and the cull shows and saves what the group sets (LOUPE-005.13–.18). */
 const groupFlags = useLookalikeFlags({
 	lookup: (fileIds) => flagApi.lookup(fileIds),
-	save: (items) => flagApi.save(items),
+	save: cull.saveFlags,
 	...cullGroupFlags(cull),
 	toast: (message, action) => void toast(message, action),
 	toastError: (message, action) => void toastError(message, action),
@@ -167,6 +186,29 @@ function undoShown() {
 	}
 }
 
+const WRITABLE: Writability = 'writable'
+/** What the shown pictures allow: the results only decisions. */
+const capabilities = computed(() => (results.value !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING))
+const mayEdit = (picture: Picture<SourceEntry>) => capabilities.value.rotate && cull.writabilityOf(picture) === WRITABLE && !isVideoEntry(imageMember(picture))
+const loupeElement = (): HTMLElement | null => photoLoupe.value?.$el ?? null
+const copying = useLoupeCopy({ shown: () => shown.value, mayEdit, element: loupeElement, page: loupe.page, say: toast, sayError: toastError, note: cull.note, undo: undoShown })
+const exporting = useLoupeExport({ shown: () => shown.value, mayEdit, element: loupeElement, say: toast })
+const edit = useLoupeEdit({
+	shown: () => shown.value,
+	offers: () => capabilities.value.rotate,
+	mayEdit,
+	inMenu: status.barShown,
+	copying: copying.actions,
+	exportCopy: exporting.open,
+	element: loupeElement,
+})
+
+/** Keeps a saved edit for undo and says so, with *Undo* while its photo still shows (EDIT-004.9, .11, .13). */
+function editSaved(step: EditStep, stepped: boolean) {
+	cull.note(step)
+	toast(t('honeycomb', 'Edit saved'), stepped ? null : { label: t('honeycomb', 'Undo'), run: undoShown })
+}
+
 /** Opens the compare on the shown series, landing the loupe where it closes. */
 function compareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>) {
 	assertListedSeries(series)
@@ -214,20 +256,26 @@ async function openContext(to: ContextTarget) {
 	}
 }
 
-defineExpose({ loupe: photoLoupe })
+/** The open loupe for the app's keys, with the keys of Edit, copy, paste and export. */
+const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open, export: exporting.open, ...copying.keys } }))
+
+defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== null) })
 </script>
 
 <template>
 	<PhotoLoupe
 		v-if="shown !== null && folderSet !== null"
 		ref="photoLoupe"
+		:inert="edit.isOpen.value"
+		:class="{ 'loupe-screen__loupe--behind': edit.isOpen.value }"
 		:index="shown.index"
 		:pictures="shown.pictures"
 		:folderSet="folderSet"
-		:capabilities="results !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING"
+		:capabilities="capabilities"
 		:decisionOf="cull.decisionOf"
 		:decidedOf="cull.decidedOf"
 		:seriesOf="cull.seriesOf.value"
+		:seriesSettled="cull.seriesSettled.value"
 		:qualityOf="cull.qualityOf"
 		:tagsOf="cull.tags.tagsOf"
 		:writabilityOf="cull.writabilityOf"
@@ -238,6 +286,7 @@ defineExpose({ loupe: photoLoupe })
 		:viewState="viewState"
 		:settings="settings"
 		:preset="cull.preset.value"
+		:mode="mode"
 		:imageUrl="imageUrl"
 		:downloadBusy="downloading.busy.value"
 		:folderEnd="results !== null ? null : folderEnd"
@@ -246,6 +295,7 @@ defineExpose({ loupe: photoLoupe })
 		:undoable="results !== null ? null : cull.undoable.value"
 		:status="status.line.value"
 		:context="context"
+		@switchView="modes?.toggle()"
 		@openContext="fireAndLog(openContext($event), 'open the level of the context line')"
 		@barShown="status.barShown.value = $event"
 		@undo="undoShown"
@@ -275,6 +325,31 @@ defineExpose({ loupe: photoLoupe })
 			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" :word="word" />
 		</template>
 	</PhotoLoupe>
+	<EditScreen
+		v-if="edit.isOpen.value && edit.context !== null && shown !== null"
+		:context="edit.context"
+		:pictures="shown.pictures"
+		:index="shown.index"
+		:mayEdit="mayEdit"
+		:decisionOf="cull.decisionOf"
+		:seriesOf="cull.seriesOf.value"
+		:imageUrl="imageUrl"
+		:say="toast"
+		:sayError="toastError"
+		@goTo="loupe.page"
+		@savedEdit="editSaved"
+		@carried="cull.note"
+		@undoSaved="undoShown"
+		@exportCopy="exporting.open"
+		@leave="edit.close" />
+	<CopySettingsDialog
+		v-if="copying.photo.value !== null && !edit.isOpen.value"
+		v-bind="copying.photo.value"
+		:selection="copying.selection.value"
+		container=".photo-loupe"
+		@copy="copying.confirm"
+		@close="copying.close" />
+	<ExportDialog v-if="exporting.dialog.value !== null" v-bind="exporting.dialog.value" />
 	<LoupeLookalikeGroup
 		v-if="groupPhoto !== null && photoLoupe !== null"
 		:state="photoLoupe.lookalikes.state.value"
@@ -296,3 +371,10 @@ defineExpose({ loupe: photoLoupe })
 		@compare="fireAndLog(groupCompare.start($event), 'queue the server hash run of the group')"
 		@openSelectionFolder="fireAndLog(openSelectionFolder($event), 'hand a locked copy to Selection folders')" />
 </template>
+
+<style scoped>
+/* Edit covers the loupe, which keeps its place and zoom behind it. */
+.loupe-screen__loupe--behind {
+	visibility: hidden;
+}
+</style>

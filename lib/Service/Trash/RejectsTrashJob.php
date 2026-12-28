@@ -10,9 +10,12 @@ namespace OCA\Honeycomb\Service\Trash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCA\Honeycomb\Service\Support\UserRuns;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -23,13 +26,16 @@ use Psr\Log\LoggerInterface;
  * Runs a confirmed delete of rejected pictures as a server job of the user: started by the page, run a chunk at a time by the page or the cron job, one worker at a time (DELETE-005.44–.48, ADR 0108).
  * @psalm-import-type View from RejectsTrashRun
  */
-final class RejectsTrashJob {
+final class RejectsTrashJob implements UserRuns {
+	private const string LOCK_PREFIX = 'honeycomb/rejects-trash-run/';
 	/** Pictures one trash call carries; the run is saved after each (ADR 0093's chunk limits). */
 	public const int CHUNK_PICTURES = 10;
 	/** Files one trash call carries at most. */
 	public const int CHUNK_FILES = 500;
-	/** How long a worker holds the run after its last saved chunk; a worker that died lets it go after this (DELETE-005.47). */
-	public const int LEASE_SECONDS = 300;
+	/** How long a worker holds the run after its last saved chunk or renewal; a worker that died lets it go after this (DELETE-005.47). */
+	public const int LEASE_SECONDS = WorkerLease::SECONDS;
+	/** How old a lease gets before a worker in the middle of a chunk renews it. */
+	private const int RENEW_AFTER_SECONDS = 60;
 
 	public function __construct(
 		private RejectsTrashRuns $store,
@@ -99,6 +105,7 @@ final class RejectsTrashJob {
 	 * Moves the run's next pictures for at most `$seconds`, a chunk at a time, saving after each, then answers it from `$after`; a run another worker holds is left alone (DELETE-005.45).
 	 * @return array{run: ?View}
 	 */
+	#[\Override]
 	public function step(IUser $user, int $seconds, int $after = 0): array {
 		$userId = $user->getUID();
 		$token = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -107,7 +114,7 @@ final class RejectsTrashJob {
 		try {
 			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
 				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
-				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)));
+				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)), $this->leaseKeeper($userId, $token));
 				$run = $this->record($userId, $token, $chunk, $answers, $reason);
 				if ($answers === null || $this->time->getTime() >= $deadline) {
 					break;
@@ -163,6 +170,7 @@ final class RejectsTrashJob {
 	}
 
 	/** Forgets the run of a user that no longer exists. */
+	#[\Override]
 	public function forget(string $userId): void {
 		$this->store->delete($userId);
 	}
@@ -171,6 +179,7 @@ final class RejectsTrashJob {
 	 * The users whose run may still move pictures, for the cron job.
 	 * @return list<string>
 	 */
+	#[\Override]
 	public function users(): array {
 		return $this->store->users();
 	}
@@ -199,7 +208,7 @@ final class RejectsTrashJob {
 			if ($run === null || $run->ended() || $run->heldByOther($token, $now)) {
 				return null;
 			}
-			$run = $run->stop ? $run->ending(RejectsTrashRun::STOPPED) : $run->leased(['token' => $token, 'until' => $now + self::LEASE_SECONDS]);
+			$run = $run->stop ? $run->ending(RejectsTrashRun::STOPPED) : $run->leased(WorkerLease::from($token, $now));
 			$this->store->save($userId, $run->toArray());
 			return $run;
 		});
@@ -209,9 +218,10 @@ final class RejectsTrashJob {
 	 * The answers of the chunk, rejected pictures with `expect: rejected` and RAW pictures with `expect: rawRemovable` and their JPEG, and the end when the server cannot go on; null answers when a trash call threw (DELETE-006.12).
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
 	 * @param array<int, list<int>> $keeps the JPEG of each RAW picture by picture id
+	 * @param \Closure(): void $afterEach
 	 * @return array{?array<int, list<array{fileId: int, result: TrashResult}>>, ?string}
 	 */
-	private function trashChunk(IUser $user, array $chunk, array $keeps): array {
+	private function trashChunk(IUser $user, array $chunk, array $keeps, \Closure $afterEach): array {
 		if ($chunk === []) {
 			return [[], null];
 		}
@@ -219,11 +229,11 @@ final class RejectsTrashJob {
 			$answers = [];
 			$rejected = array_diff_key($chunk, $keeps);
 			if ($rejected !== []) {
-				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value));
+				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value, afterEach: $afterEach));
 			}
 			$raws = array_intersect_key($chunk, $keeps);
 			if ($raws !== []) {
-				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws))));
+				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws)), afterEach: $afterEach));
 			}
 			$this->logIfNothingMoved($user, array_values($answers));
 			$ordered = [];
@@ -270,11 +280,25 @@ final class RejectsTrashJob {
 				default => $run->answered($answers),
 			};
 			if (!$run->ended()) {
-				$run = $run->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS]);
+				$run = $run->leased(WorkerLease::from($token, $this->time->getTime()));
 			}
 			$this->store->save($userId, $run->toArray());
 			return $run;
 		});
+	}
+
+	/** Renews the lease `$token` holds in the middle of a chunk; a failure is logged, so the chunk's answers stand. */
+	private function renew(string $userId, string $token): void {
+		try {
+			$this->locked($userId, function (string $userId) use ($token): void {
+				$run = $this->load($userId);
+				if ($run !== null && $run->heldBy($token)) {
+					$this->store->save($userId, $run->leased(WorkerLease::from($token, $this->time->getTime()))->toArray());
+				}
+			});
+		} catch (\Throwable $e) {
+			$this->logger->warning('Could not renew the lease of a trash run', ['user' => $userId, 'exception' => $e]);
+		}
 	}
 
 	/** Lets go of the run `$token` holds, so the next worker need not wait for the lease. */
@@ -285,6 +309,21 @@ final class RejectsTrashJob {
 				$this->store->save($userId, $run->leased(null)->toArray());
 			}
 		});
+	}
+
+	/**
+	 * What a chunk runs after each of its files' moves: renews the lease once it is old enough, so a slow chunk keeps the run without a save per move.
+	 * @return \Closure(): void
+	 */
+	private function leaseKeeper(string $userId, string $token): \Closure {
+		$leasedAt = $this->time->getTime();
+		return function () use ($userId, $token, &$leasedAt): void {
+			$now = $this->time->getTime();
+			if ($now - $leasedAt >= self::RENEW_AFTER_SECONDS) {
+				$leasedAt = $now;
+				$this->renew($userId, $token);
+			}
+		};
 	}
 
 	/** The user's stored run; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */
@@ -302,6 +341,11 @@ final class RejectsTrashJob {
 		}
 	}
 
+	/** The lock each read and write of the user's run holds. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
+	}
+
 	/**
 	 * Runs `$action` for the user while no other read and write of their run runs.
 	 * @template T
@@ -309,6 +353,6 @@ final class RejectsTrashJob {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		return $this->lock->run('honeycomb/rejects-trash-run/' . $userId, fn (): mixed => $action($userId));
+		return $this->lock->run(self::lockKey($userId), fn (): mixed => $action($userId));
 	}
 }

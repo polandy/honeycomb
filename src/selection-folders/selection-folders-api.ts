@@ -8,9 +8,13 @@ import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from '../api/core.ts'
 import { FOLDER_KINDS } from './trip-tag.ts'
 
-const BASE = `${API}/selection-folders`
+/** The path every call of the module starts with. */
+export const BASE = `${API}/selection-folders`
 const PASSES = ['library', 'copies', 'match', 'done'] as const
 const PASS_VALUES: readonly unknown[] = PASSES
+const STATES = ['running', 'pausing', 'paused', 'stopping', 'stopped', 'done', 'failed'] as const
+/** The states of a server run. */
+export const STATE_VALUES: readonly unknown[] = STATES
 const RULES: readonly unknown[] = ['document-id', 'content-hash', 'exif']
 const PIXELS: readonly unknown[] = ['equal', 'differ', 'not-comparable']
 const KIND_VALUES: readonly unknown[] = FOLDER_KINDS
@@ -35,9 +39,13 @@ export interface ScanPlace {
 /** The pass a scan is in; `done` once it finished. */
 export type ScanPass = typeof PASSES[number]
 
+/** The state of a scan's server run (ADR 0133). */
+export type ScanState = typeof STATES[number]
+
 /** Where a scan stands (SELFOLDERS-002 *Chunks*). */
 export interface ScanStatus {
 	readonly scanId: string
+	readonly state: ScanState
 	readonly pass: ScanPass
 	/** The search level: 1 beside the selection folders, one folder higher per level; 0 once done (SELFOLDERS-002.25). */
 	readonly level: number
@@ -74,10 +82,10 @@ export interface LatestScan {
 	readonly copies: readonly CopyFacts[]
 }
 
-const isInt = (value: unknown): value is number => Number.isInteger(value)
-const isText = (value: unknown): value is string => typeof value === 'string'
+export const isInt = (value: unknown): value is number => Number.isInteger(value)
+export const isText = (value: unknown): value is string => typeof value === 'string'
 const isBool = (value: unknown): value is boolean => typeof value === 'boolean'
-const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
+export const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
 
 /**
  *
@@ -98,7 +106,7 @@ function isPlace(value: unknown): value is ScanPlace {
  *
  */
 function isStatus(value: unknown): value is ScanStatus {
-	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.level) && isInt(value.startedAt)
+	return isRecord(value) && isText(value.scanId) && STATE_VALUES.includes(value.state) && PASS_VALUES.includes(value.pass) && isInt(value.level) && isInt(value.startedAt)
 		&& isNullable(value.scannedAt, isInt) && isBool(value.stopped) && isBool(value.done) && isInt(value.copies)
 		&& isRecord(value.passes) && isPlace(value.passes.library) && isPlace(value.passes.copies) && isPlace(value.passes.match)
 		&& isRecord(value.counts) && isInt(value.counts.documentId) && isInt(value.counts.contentHash) && isInt(value.counts.exif) && isInt(value.counts.left)
@@ -151,9 +159,22 @@ function isFolder(value: unknown): value is ScannedFolder {
  */
 function statusOf(data: unknown): ScanStatus {
 	if (!isStatus(data)) {
-		throw new ApiResponseError('The selection-folder scan came without its pass, places and counts; check the server\'s version.')
+		throw new ApiResponseError('The selection-folder scan came without its state, pass, places and counts; check the server\'s version.')
 	}
 	return data
+}
+
+/** How far the server has read ahead for the next scan, null when it is complete or has nothing to read (SELFOLDERS-002.34). */
+export async function readAheadPlace(): Promise<ScanPlace | null> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/read-ahead`))
+	const place = isRecord(data) ? data.readAhead : undefined
+	if (place === null) {
+		return null
+	}
+	if (!isRecord(place) || typeof place.done !== 'number' || typeof place.total !== 'number') {
+		throw new ApiResponseError('How far the reading ahead is came without its counts; check the server\'s version.')
+	}
+	return { done: place.done, total: place.total }
 }
 
 /** The candidate folders below the library roots (SELFOLDERS-001.2). */
@@ -174,19 +195,45 @@ export async function folderCandidate(path: string): Promise<Candidate> {
 	return data
 }
 
-/** Starts a scan of the folders. */
+/** Starts a scan of the folders, or answers the one that is on. */
 export async function startScan(folderIds: readonly number[]): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans`), { folders: folderIds })
 	return statusOf(data)
 }
 
-/** Lets the server work on the scan for one chunk. */
+/** Lets the server work on the scan for one chunk, unless another worker does. */
 export async function runScan(scanId: string): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/run`))
 	return statusOf(data)
 }
 
-/** Stops the scan between chunks. */
+/** Pauses the scan after the chunk in flight. */
+export async function pauseScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/pause`))
+	return statusOf(data)
+}
+
+/** Lets a paused or broken scan go on. */
+export async function resumeScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/resume`))
+	return statusOf(data)
+}
+
+/** The user's scan run, on or ended and not dismissed; null without one. */
+export async function currentScan(): Promise<ScanStatus | null> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/scans/run`))
+	if (isRecord(data) && data.scan === null) {
+		return null
+	}
+	return statusOf(isRecord(data) ? data.scan : data)
+}
+
+/** Takes the ended scan run off the job list, on every device. */
+export async function dismissScan(): Promise<void> {
+	await axios.delete(generateUrl(`${BASE}/scans/run`))
+}
+
+/** Stops the scan after the chunk in flight. */
 export async function stopScan(scanId: string): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/stop`))
 	return statusOf(data)
@@ -217,84 +264,6 @@ export interface FolderChanges {
 /** Sets a folder's tick, its trip or its kind (SELFOLDERS-003.3, 003.10, 003.13). */
 export async function saveFolder(folderId: number, changes: FolderChanges): Promise<void> {
 	await axios.put(generateUrl(`${BASE}/folders/${folderId}`), changes)
-}
-
-/** One line of the run log: the tags a run adds to one picture (ADR 0107). */
-export interface TagLogEntry {
-	readonly folderId: number
-	readonly fileId: number
-	readonly tags: readonly string[]
-	readonly action: string
-	readonly recordedAt: number
-	readonly removedAt: number | null
-}
-
-/** A tag run with its log. */
-export interface TagRun {
-	readonly runId: string
-	readonly folders: readonly number[]
-	readonly startedAt: number
-	readonly entries: readonly TagLogEntry[]
-}
-
-/** The tags to log for one picture before they are written. */
-export interface TagLogItem {
-	readonly folderId: number
-	readonly fileId: number
-	readonly tags: readonly string[]
-}
-
-/**
- *
- */
-function isEntry(value: unknown): value is TagLogEntry {
-	return isRecord(value) && isInt(value.folderId) && isInt(value.fileId) && Array.isArray(value.tags) && value.tags.every(isText)
-		&& isText(value.action) && isInt(value.recordedAt) && isNullable(value.removedAt, isInt)
-}
-
-/**
- *
- */
-function isRun(value: unknown): value is TagRun {
-	return isRecord(value) && isText(value.runId) && Array.isArray(value.folders) && value.folders.every(isInt) && isInt(value.startedAt)
-		&& Array.isArray(value.entries) && value.entries.every(isEntry)
-}
-
-/**
- *
- */
-function runOf(data: unknown): TagRun {
-	if (!isRun(data)) {
-		throw new ApiResponseError('The tag run came without its id, folders and log; check the server\'s version.')
-	}
-	return data
-}
-
-/** Starts a tag run over the folders (SELFOLDERS-004). */
-export async function startTagRun(folderIds: readonly number[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs`), { folders: folderIds })
-	return runOf(data)
-}
-
-/** Records the tags a chunk adds, before they are written. */
-export async function logTagRun(runId: string, entries: readonly TagLogItem[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/log`), { entries })
-	return runOf(data)
-}
-
-/** Marks the run's entries of the files removed, after their tags came off. */
-export async function removedTagRun(runId: string, fileIds: readonly number[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/removed`), { fileIds })
-	return runOf(data)
-}
-
-/** The user's latest tag run, null without one. */
-export async function latestTagRun(): Promise<TagRun | null> {
-	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/tag-runs/latest`))
-	if (!isRecord(data) || !(data.run === null || isRun(data.run))) {
-		throw new ApiResponseError('The latest tag run came without its log; check the server\'s version.')
-	}
-	return data.run
 }
 
 /** A file step 2 sends, at the etag the scan listed it. */

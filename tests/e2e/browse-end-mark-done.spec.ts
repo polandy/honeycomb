@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const ROOT = 'Library'
 const FILES = { '01_March': ['IMG_0001.jpg'], '01_March/05': ['IMG_0002.jpg', 'IMG_0003.jpg'], '02_April': ['IMG_0004.jpg'] }
@@ -24,10 +24,7 @@ function hit(target: Locator, touch: boolean): Promise<void> {
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `end-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -46,10 +43,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 for (const [name, device] of Object.entries(DEVICES)) {

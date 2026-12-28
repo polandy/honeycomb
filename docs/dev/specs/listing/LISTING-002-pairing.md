@@ -15,7 +15,7 @@ or a single, each with its sidecars. Every later step culls pictures, never file
 Pairing is pure TypeScript (`src/logic/pairing.ts`) on the entries of LISTING-001 and the
 pairing settings (SETTINGS-001). The test vectors in `tests/fixtures/pairing/vectors.json` are
 shared with framehive and run by PHPUnit too
-(`tests/php/Domain/PairingVectorsTest.php`). The default extension lists live in
+(`tests/php/Domain/PairingVectorsTest.php`). The default extension lists and subfolder names live in
 `lib/Domain/pairing-extensions.json`, read by both the TypeScript and the PHP pairing; the PHP
 counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 
@@ -99,7 +99,8 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 - **Given** *Separate subfolders* with named RAW and rendered subfolders
 - **When** the entries are paired
 - **Then** the two subfolders pair as their parent folder together with its own files, the
-  subfolders of two folders do not pair, and the names are a setting
+  subfolders of two folders do not pair, and the names are a setting, which the client and the
+  server read alike, a missing or blank one as its default
 
 ### LISTING-002.10 – Invalid settings are refused
 
@@ -115,6 +116,22 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
   that counts the ambiguous base names and holds a collapsed list with one entry for each, naming
   the base name and counting its shown singles, so many duplicate names never push the tiles away
 
+### LISTING-002.12 – A video is a single that never pairs
+
+- **Given** `clip.mp4`, `IMG_1.MOV` beside `IMG_1.HEIC`, and `a.MP4` beside `A.mp4` in one folder
+- **When** the entries are paired, in TypeScript and in PHP
+- **Then** every video is a single picture, shown as its rendered member, named by its full file
+  name so `IMG_1.MOV` and `IMG_1.HEIC` are two pictures; the video extensions are
+  `mp4 m4v mov 3gp webm mkv avi mpg mpeg` (ADR 0125); an extension the user listed as RAW or
+  rendered keeps that role; `clip.mp4.xmp` is the sidecar of `clip.mp4` (XMP-001.38)
+
+### LISTING-002.13 – Names compare ignoring case beyond ASCII
+
+- **Given** `ÜBERSEE.NEF`, `übersee.jpg` and `übersee.xmp`, and `ÉTÉ.NEF` with `été.nef.xmp`
+- **When** the entries are paired, in TypeScript and in PHP
+- **Then** the first three are one pair with its sidecar, and the other two a single with its
+  sidecar
+
 ## Out of scope
 
 - The settings that change the extension lists and the folder mode: SETTINGS-001.
@@ -127,3 +144,6 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 | 2026-11-10 | Written from the merged code of #38 (ADR 0015) |
 | 2026-12-02 | Extension lists in one JSON file, vectors also run by PHPUnit (ADR 0006) |
 | 2026-12-06 | Ambiguous-name notices fold into one banner with a collapsed list |
+| 2026-12-21 | Videos are singles that never pair (.12, ADR 0125) |
+| 2026-12-26 | The server reads the stored folder mode too (.9), for the names of exported copies (EDIT-008.18) |
+| 2026-12-26 | The server compares names ignoring case beyond ASCII too, as the client does (.13) |

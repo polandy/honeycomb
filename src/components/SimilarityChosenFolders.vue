@@ -7,6 +7,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { coveringFolder } from '../logic/similarity-folders.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The chosen folders, in the order chosen (SERIES-004.27). */
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 				v-if="props.chosen.length > 0 && !props.locked"
 				size="small"
 				variant="tertiary"
+				v-bind="tip(t('honeycomb', 'Clear all'))"
 				@click="emit('clear')">
 				{{ t('honeycomb', 'Clear all') }}
 			</NcButton>
@@ -52,6 +54,7 @@ const emit = defineEmits<{
 					size="small"
 					variant="tertiary-no-background"
 					:aria-label="t('honeycomb', 'Remove {path}', { path })"
+					v-bind="tip(t('honeycomb', 'Remove {path}', { path }))"
 					@click="emit('remove', path)">
 					<template #icon>
 						<AppIcon name="close" />

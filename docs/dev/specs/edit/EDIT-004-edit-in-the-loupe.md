@@ -4,7 +4,7 @@
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (What the owner gets, The flow, Tooltips),
   ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (`phone-*.png`, `desktop-*.png`); build steps
-  E12, E13, E15, E19
+  T12, T13, T15, T19
 - Depends on: EDIT-001, EDIT-002, LOUPE-001, LOUPE-002, XMP-008, KEYS-001, APP-002, APP-005
 
 ## Purpose
@@ -14,13 +14,38 @@ flow, with the sliders, ranges and behaviour the owner knows from their mobile e
 
 ## Behaviour
 
-*Edit* sits in the loupe's action bar between Reject and Pick, key `Shift+E`. It opens a sibling
-screen of the loupe. From 900 px wide a 340 px side panel shows the groups Light, Colour, Effects,
-Detail as an accordion with a tool rail (Adjust, Crop, Copy settings, Paste settings, Copy to next,
-Reset, What is saved, Export); below 900 px a bottom sheet of fixed height has the tabs Auto,
-Light, Colour, Effects, Detail, Crop and shows one group, with Copy settings, Paste settings,
-Copy to next and the info overlay in the ⋮ menu. Rows of the *Later* list are shown disabled with
-a *Later* chip.
+*Edit*, key `Shift+E`, is the one button the loupe gets. Its large flag buttons run *Pick*,
+*Unflag*, *Edit*, *Reject*, and *Edit* is as neutral as *Unflag*; on a screen narrower than 400 px
+it shows only its glyph and keeps its name for a screen reader, and the flags sit closer, so that
+their words fit in a wide font too. In landscape it stands to the right
+of *Unflag*, as high, and *Unflag* stays in the middle. On a photo without *Edit* (.2), a video for
+one, its place among the flag buttons stays empty, so no button moves while the user pages; search
+results and Immich, which offer no *Edit* at all, have no such place. Where the user hid the flag
+buttons it comes first in the row of the other controls. The reject-first bar never changes: there
+*Edit* is the first entry of the ⋮ menu.
+
+*Edit* opens a sibling screen of the loupe, which stays behind it, hidden and inert. The controls
+named below show once they work; until then none of them stands there disabled. From 900 px wide a
+340 px side panel shows the groups Light, Colour, Effects, Detail as an accordion with a tool rail
+(Adjust, Before, Split view, Crop, Copy settings, Paste settings, Copy to next, Reset, What is
+saved, Export); below
+900 px a bottom sheet of fixed height has the tabs Auto, Light, Colour, Effects, Detail, Crop and
+shows one group, with Copy settings, Paste settings, Copy to next and the info overlay in the ⋮
+menu. Rows of the *Later* list are shown disabled with a *Later* chip.
+The entries of the ⋮ menu carry the shared tooltip too, which shows above the menu: *Reset edit* says
+there why it cannot run while the photo loads or a save runs.
+
+In the side panel *Light* is open at first and more than one group may be open; *Auto*, a button with
+a wand icon, stands in its header. In the sheet *Auto* is a button beside the tabs and never the
+selected one, and the *Crop* tab is there once the crop tools are (EDIT-005).
+
+A slider is one row of 44 px that is a target as a whole: its name and its value stand above a track
+as wide as the row, plain in the same colours for every slider. A mostly horizontal drag from
+anywhere on the row moves the value from where it is; a press alone changes nothing, so a double tap
+is one undo step, and a vertical move scrolls. `Home` and `End` go to the ends of the range.
+*Midpoint* and *Feather* show, and count for the dot, only while *Vignette* is not 0. While a save
+runs every control that changes the edit is `aria-disabled`, stays focusable and says *Saving…*; the
+values stay readable, and the tabs and group headers still work.
 
 | Group | Settings |
 |---|---|
@@ -29,9 +54,85 @@ a *Later* chip.
 | Effects | Texture, Clarity, Dehaze, Vignette with Midpoint and Feather |
 | Detail | Sharpening |
 
+- **The photo.** The canvas draws the loupe's own tiers, the small one first and the sharp one when
+  it loaded; a tier that arrives keeps the sliders and redraws without a flash. It has at most as
+  many device pixels as the photo. Pinch and drag zoom and pan as in the loupe; a swipe does not
+  page. A preview larger than the device's textures leaves the smaller one in place, for *Auto* and
+  in the loupe too.
+- **Edited, and edited elsewhere.** The chips are text with a glyph (sliders for *Edited*, angle
+  brackets for *Edited elsewhere*), not buttons, in the order name, *Edited*, *Edited elsewhere*.
+  The loupe shows both; Edit's title row shows *Edited elsewhere* only. *Edited elsewhere* can be
+  focused and tapped for its note. Where the row is narrower than 1100 px the chips show their
+  glyph and keep their name; the photo's name is shortened before the path or a button gives way.
+  Up to 520 px wide Edit's title row has no room beside its buttons, so its chip hangs under the
+  row, over the photo, and moves nothing. The info sheet and *What is saved* state the note as a
+  line; *What is saved* lists the foreign properties, as the file names them, under *Kept as they
+  are*. The grid shows nothing for them. A sidecar that cannot be read gives no chip; where Edit is
+  not offered (.2) the chips still show.
+- **Waiting and failing.** Until the photo is drawn its preview shows, with a progress line once that
+  takes longer than an instant (APP-005), and the sliders are `aria-disabled`. A photo that does not
+  load says "This photo could not be loaded." with *Try again* and *Cancel*. Without WebGL2, or when
+  the browser takes the context away, only *Cancel* stays beside "Editing is not available in this
+  browser.", and `Enter` and `Esc` leave as they do elsewhere. "No connection. Your changes are still
+  here." shows only when the device itself is offline; a server that refuses or does not answer is
+  named as such.
+- **Before.** *Before* shows the unedited render of the picture's own source in the same crop,
+  turn and flip, with Black and white off. `Y` is held, the *Before* button is held (pointer,
+  `Space` or `Enter`), or the photo is pressed for 500 ms without moving 10 px. Release, a cancelled
+  pointer, a lost window focus and a second finger end it; a repeating key does not flicker. A drag
+  or a pinch never starts it, and a held photo does not pan.
+- **Split view.** A button switches it on and off. The divider is a slider with a 2 px line and a
+  44 px hit area, moved by drag, by the arrow keys (2 %, with `Shift` 10 %) and `Home` and `End`.
+  The left half as the user sees it is the unedited one, also on a photo turned or flipped in Edit.
+  Its place is a share of the photo at fit, so it stays on the screen while the photo zooms or pans;
+  it starts in the middle each time the split is switched on, stays on when the user steps to another
+  picture and is gone when Edit closes. *Before* and *After* label the halves at their top. While
+  *Before* is held the whole photo shows unedited and the divider is out of sight; a focused divider
+  keeps the focus. Neither *Before* nor the
+  split changes the edit, adds an undo step or writes.
+- **Where the two buttons stand.** From 900 px wide in the tool rail, below that as two icons in the
+  bottom corner of the photo's area. The crop tool offers neither: `Y` and a press on the
+  photo do nothing there, the rail keeps their room empty so that no button moves, and a split that
+  was on is back where it was after it. While the photo loads both are `aria-disabled` and say so;
+  while a save runs they work.
+- **The loupe afterwards.** An edited photo is drawn in its image's place, size and turn. Until the
+  first frame that place stays blank in the edit's shape, never the unedited photo; that needs an edit
+  the cached sidecar states. A photo whose edit this browser cannot draw shows without it. The loupe
+  and the series viewer read the edits of the shown photo and of the two beside it whenever the shown
+  photo changes.
+- **Moving on.** A step that saved says "Edit saved" without *Undo*, which would act on a photo no
+  longer shown; the history keeps the step. The filmstrip stands under the photo on a wide screen,
+  without its pin, and a tap on it steps; a tap on the open photo does nothing. *Adjust* in the rail
+  takes the focus to the sliders. Closing or reloading the page with an unsaved change asks first
+  (XMP-008.19), and a running save counts as a pending write.
+
+- **Undo of a saved edit** takes back what that save changed in each sidecar, and nothing else. A
+  property, a namespace declaration or an orientation the save added is gone again, and one it
+  changed or removed has its old value. While nobody wrote to the sidecar since, it gets its old
+  bytes back. After another write, only what still stands as the save left it is taken back: a
+  rating, a tag, a turn made in the loupe or a setting changed elsewhere stays, and the loupe
+  shows what the sidecars then state. `crs:HasSettings`, `crs:ProcessVersion` and `crs:Version`
+  stay while a setting that came after the save needs them. Redo takes the undo back by the same
+  rule. This holds for each sidecar of a pair on its own, so two that differed before differ
+  again, and the newest one decides (XMP-003.59); and for a paste (EDIT-006). When some photos of
+  a step fail, *Try again* goes to those alone, and a redo leaves a photo alone whose undo changed
+  nothing: neither its sidecars nor its turn are touched. A step remembers what its save did until
+  the page is closed.
+- **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
+  decision, the tags and the orientation it was created with (EDIT-001.7) and what was written
+  since; of the edit nothing stays, and a turn of that save is turned back.
+
+A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
+and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers
+*As Shot*, and *Custom* only while that is the state; the presets join it with their values
+(EDIT-011.2). The Kelvin track gives three quarters of its width to the range below 10000 K.
+
 Keys inside Edit: `A` Auto, hold `Y` Before, `Shift+C` Copy settings, `Shift+V` Paste settings,
-`Shift+I` the info overlay, `Shift+S` Export, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done,
-the arrows for the next picture. The shortcut sheet lists them.
+`Shift+I` the info overlay, `Shift+S` Export, `Z` fit or 100 %, `Ctrl+Z` and `Ctrl+Shift+Z`,
+`Enter` or `Esc` Done, the arrows for the next picture. On a focused slider the arrows move it,
+`Enter` on a focused button presses that button, and `Esc` first closes an open tooltip, menu or
+dialog. The shortcut sheet lists the keys that work, except over an Immich source, which has no
+Edit.
 
 ## Acceptance criteria
 
@@ -43,8 +144,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 ### EDIT-004.2 – Edit is not offered where nothing may be written
 
-- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, or an Immich
-  asset
+- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, an Immich
+  asset, or a video (LISTING-002.12)
 - **When** the loupe shows it
 - **Then** there is no *Edit* and `Shift+E` does nothing
 
@@ -108,7 +209,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **Given** an open edit with changes
 - **When** the user steps to the next or previous picture, by arrow key or button
 - **Then** the edit is saved and the edit screen shows the next picture with its own saved edit;
-  leaving the edit screen by navigation saves too
+  leaving the edit screen by navigation saves too. Onto a picture where Edit is not offered (.2),
+  a video for one, the edit is saved, Edit closes and the loupe shows that picture
 
 ### EDIT-004.12 – A failed save keeps the edit open
 
@@ -121,8 +223,9 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 - **Given** an edit saved with *Done*
 - **When** the user presses `Ctrl+Z` in the loupe or taps the toast's *Undo*
-- **Then** the picture's sidecars return to their previous content and the loupe shows the previous
-  edit
+- **Then** each of the picture's sidecars returns to its previous content, byte for byte while
+  nobody wrote to it since, else without the edit alone, and the loupe shows the previous edit;
+  redo and another undo do the same, and a sidecar the save created stays without the edit
 
 ### EDIT-004.14 – Reset edit
 
@@ -135,15 +238,17 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 - **Given** an open edit
 - **When** the user holds `Y`, holds the *Before* button, or long-presses the photo without moving
-- **Then** the unedited look shows with the same crop while held, and the edit returns on release;
-  pinch and pan still work while nothing is held
+- **Then** the unedited look (for a RAW picture its unedited develop) shows with the same crop while
+  held, and the edit returns on release, on a cancelled pointer, on a lost window focus and on a
+  second finger; pinch and pan still work while nothing is held, and nothing is written
 
 ### EDIT-004.16 – The split view
 
 - **Given** an open edit
 - **When** the user turns on the split view and drags the divider
 - **Then** the left of the divider shows the unedited pixels and the right the edited ones, aligned
-  pixel for pixel because Before keeps the crop
+  pixel for pixel because Before keeps the crop; the divider moves by drag and by the arrow keys,
+  stays on the screen while the photo zooms or pans, and nothing is written
 
 ### EDIT-004.17 – What is saved
 
@@ -151,19 +256,18 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **When** the user opens *What is saved*
 - **Then** it lists the `crs:` lines the save would write for the current edit
 
-### EDIT-004.18 – A RAW member gets the white balance note
+### EDIT-004.18 – A RAW member gets the white balance note (removed)
 
-- **Given** a picture with a RAW member
-- **When** its Colour group shows
-- **Then** it says "The preview is rendered from the JPEG. A RAW developer may show white balance
-  differently."
+Removed on 2026-12-21: a picture with a RAW of a supported camera is developed from the RAW and
+shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 
 ### EDIT-004.19 – Settings from elsewhere are named
 
 - **Given** a picture whose sidecar holds foreign settings (EDIT-001.10)
 - **When** the loupe or the edit screen shows it
 - **Then** it carries the chip *Edited elsewhere* and the note "Some settings from another program
-  are not shown here.", and *Edit* stays enabled; a sidecar with only tool defaults shows no chip
+  are not shown here.", which the chip's tooltip, the info sheet and *What is saved* say, and *Edit*
+  stays enabled; a sidecar with only tool defaults shows no chip
 
 ### EDIT-004.20 – The edited picture is marked in the loupe
 
@@ -177,16 +281,25 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **Given** the edit screen, its panel, sheet, rail and menus
 - **When** the user hovers a control for 400 ms, focuses it with Tab, or long-presses it on touch
 - **Then** the shared tooltip (APP-002) names it and its key, none uses the native `title`; the
-  *Before* button, the sliders and the crop handles show it on hover and focus only, and a control
-  that cannot run is `aria-disabled` and says why
+  *Before* button, the split divider, the sliders and the crop handles show it on hover and focus
+  only, and a control that cannot run is `aria-disabled` and says why
 
 ## Out of scope
 
 The crop tool (EDIT-005), Copy and Paste (EDIT-006), thumbnails (EDIT-007), Export (EDIT-008), the
-info overlay (EDIT-009), editing Immich assets (ADR 0041) and in Browse's protected views.
+info overlay (EDIT-009), editing Immich assets (ADR 0041), editing in Browse's protected views, and
+editing a video: a video has no edit and no input kind (ADR 0125).
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
+| 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |
+| 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
+| 2026-12-24 | The panel and the sheet as components (T12): the layouts of .3, and .4 to .7; the switch between them by width and the real-render proof come with T13 |
+| 2026-12-24 | The chips, the note and the info sheet line (task T19): .19, .20, for rendered pictures |
+| 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
+| 2026-12-24 | *Before* and the split view (T15): .15 for a rendered picture (the unedited develop of a RAW comes with R07), .16 |
+| 2026-12-26 | Undo of a saved edit takes back exactly what the save changed in each sidecar (.13) |

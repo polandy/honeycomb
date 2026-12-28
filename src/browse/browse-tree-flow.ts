@@ -23,6 +23,10 @@ import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text
 /** The log text when a folder does not open. */
 export const FOLDER_NOT_OPENED = 'Could not open the folder'
 
+/** How far the folder tree is read: its first read or the scan runs, it is read, or it could not be (BROWSE-003.29, .30). */
+export const FOLDER_TREE_READ = { READING: 'reading', READ: 'read', FAILED: 'failed' } as const
+export type FolderTreeRead = typeof FOLDER_TREE_READ[keyof typeof FOLDER_TREE_READ]
+
 /** The open folder and its neighbours for the end card; `next` null after the library's last folder, `previous` null before its first (BROWSE-003). */
 export interface FolderEnd {
 	readonly folder: string
@@ -33,6 +37,8 @@ export interface FolderEnd {
 	readonly next: string | null
 	/** Whether folders follow but every one is done, so the end says no open folder is left. */
 	readonly restDone?: boolean
+	/** Why a neighbour may be missing, the tree still being read or the read failed; absent once they are known. */
+	readonly unread?: Exclude<FolderTreeRead, 'read'>
 }
 
 /** What the Browse folder tree reads from the app and asks of it. */
@@ -41,6 +47,8 @@ export interface BrowseTreeOptions {
 	roots(): readonly string[]
 	/** The folder summaries of *Folders* (FOLDERS-005). */
 	rows(): readonly FolderRow[]
+	/** How the first read of the summaries stands, and whether a scan of them failed. */
+	read(): FolderTreeRead
 	folderSet(): FolderSet | null
 	pageView(): PageView
 	setPageView(view: PageView): void
@@ -70,6 +78,8 @@ export interface BrowseTreeOptions {
 	folderMode(): FolderMode
 	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
 	openSections(node: FolderNode): Promise<boolean>
+	/** Whether a folder set chosen elsewhere in the page is on its way to open. */
+	opening(): boolean
 	/** How the found files pair into pictures, the open cull's. */
 	pairing?(): PairingSettings
 }
@@ -88,6 +98,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	const drawerOpen = ref(false)
 	/** The folder set the tree opens and what follows once it shows. */
 	let pending: { key: string, view: PageView, text: string, photo: PendingPhoto | null } | null = null
+	/** How many folders and addresses were asked for, so a wait for the scan sees a later choice. */
+	const asked = ref(0)
 
 	/** The open set's one folder, when the tree holds it. */
 	const selected = computed(() => {
@@ -108,9 +120,16 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (node === null) {
 			return false
 		}
+		asked.value++
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos), photo }
 		return isSectioned(node, subfolders, options.folderMode()) ? options.openSections(node) : options.openSet(set)
+	}
+
+	/** Opens the folder and names the folder set asked for, which another open may have overtaken. */
+	async function openNamed(path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null): Promise<FolderSet> {
+		await open(path, subfolders, view, photo)
+		return { paths: [path], subfolders }
 	}
 
 	/** Opens the folder and logs a failure, for a caller that waits for nothing. */
@@ -122,12 +141,33 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** The next folder in tree order that is not done, null when none is left. */
 	const nextOpen = computed(() => (selected.value === null ? null : nextOpenFolder(tree.value, selected.value, includeSubfolders.value)))
 
-	const end = computed<FolderEnd | null>(() => {
-		if (selected.value === null) {
+	/** How far the tree can still grow: a running scan counts as reading. */
+	const treeRead = (): FolderTreeRead => (options.read() === FOLDER_TREE_READ.READ && options.scanning() ? FOLDER_TREE_READ.READING : options.read())
+
+	/** The end of an open folder the tree does not know yet; null where no root can hold it or the finished tree does not (LOUPE-001.3). */
+	function unreadEnd(): FolderEnd | null {
+		const set = options.folderSet()
+		const path = set?.paths.length === 1 ? set.paths[0]! : null
+		const read = treeRead()
+		if (path === null || read === FOLDER_TREE_READ.READ || !options.roots().some((root) => path === root || path.startsWith(`${root}/`))) {
 			return null
 		}
+		return { folder: path.slice(path.lastIndexOf('/') + 1), path, previous: null, next: null, unread: read }
+	}
+
+	const end = computed<FolderEnd | null>(() => {
+		// A root is in the tree before any folder is read.
+		if (selected.value === null || (options.read() !== FOLDER_TREE_READ.READ && options.rows().length === 0)) {
+			return unreadEnd()
+		}
 		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
-		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value), restDone: nextOpen.value === null && neighbour(1) !== null }
+		const known = { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value) }
+		const read = treeRead()
+		// Folders the scan has not reached may follow, so a partial tree has no last folder (BROWSE-003.31).
+		if (known.next === null && read !== FOLDER_TREE_READ.READ) {
+			return { ...known, unread: read }
+		}
+		return { ...known, restDone: known.next === null && neighbour(1) !== null }
 	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.
@@ -164,59 +204,93 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 	}
 
-	/** Resolves once the tree is ready. */
-	function whenReady(): Promise<void> {
+	/** Resolves once `holds` answers true. */
+	function until(holds: () => boolean): Promise<void> {
 		return new Promise((resolve) => {
-			const stop = watch(options.ready, (ready) => {
-				if (ready) {
+			const stop = watch(holds, (held) => {
+				if (held) {
 					stop()
 					resolve()
 				}
 			})
-			if (options.ready()) {
+			if (holds()) {
 				stop()
 				resolve()
 			}
 		})
 	}
 
+	/** Which folder was last chosen, here or elsewhere in the page. */
+	function choice(): string {
+		const set = options.folderSet()
+		return `${asked.value} ${set === null ? '' : folderSetKey(set)}`
+	}
+
+	/** A check for a folder chosen from now on, whether already open or still on its way. */
+	function watchChoice(): () => boolean {
+		const before = choice()
+		const wasOpening = options.opening()
+		return () => choice() !== before || (!wasOpening && options.opening())
+	}
+
+	/** Resolves once `holds` answers true or a folder is chosen; false in that case. */
+	async function unchosen(chosen: () => boolean, holds: () => boolean): Promise<boolean> {
+		await until(() => chosen() || holds())
+		return !chosen()
+	}
+
+	/** Whether the tree lacks `path` once a running scan can no longer add it (BROWSE-004.4); null when another folder was chosen meanwhile. */
+	async function lacks(path: string, chosen: () => boolean): Promise<boolean | null> {
+		const waited = await unchosen(chosen, () => findLevel(tree.value, path) !== null || !options.scanning())
+		return waited ? findLevel(tree.value, path) === null : null
+	}
+
 	/** Opens the tree's first folder in the Browse view, with the toast when one is given, else *Folders* (BROWSE-004.5). */
-	function openFirst(gone: string | null) {
+	async function openFirst(gone: string | null): Promise<FolderSet | null> {
 		const first = firstFolder(tree.value)
 		if (first === null) {
 			options.showFolders()
-			return
+			return null
 		}
 		if (gone !== null) {
 			options.toast(gone)
 		}
-		openAndLog(first, false, 'browse')
+		return openNamed(first, false, 'browse')
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
-	async function openPosition() {
+	async function openPosition(chosen: () => boolean): Promise<FolderSet | null> {
 		const position = await options.stored()
-		if (position === null) {
-			openFirst(null)
-		} else if (findLevel(tree.value, position.path) === null) {
-			openFirst(lastFolderGoneText())
-		} else {
-			openAndLog(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
+		if (chosen()) {
+			return null
 		}
+		if (position === null) {
+			return openFirst(null)
+		}
+		const gone = await lacks(position.path, chosen)
+		if (gone !== false) {
+			return gone === null ? null : openFirst(lastFolderGoneText())
+		}
+		return openNamed(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
 	}
 
-	/** Opens what a Browse address names, the navigation's *Browse* for null (BROWSE-006.3, .7, .8, .10). */
-	async function openAddress(address: BrowseAddress | null) {
+	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves with the folder set asked for once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
+	async function openAddress(address: BrowseAddress | null): Promise<FolderSet | null> {
+		asked.value++
+		const chosen = watchChoice()
 		options.closeLoupe()
-		await whenReady()
-		if (address === null) {
-			await openPosition()
-		} else if (findLevel(tree.value, address.path) === null) {
-			openFirst(folderGoneText())
-		} else {
-			const fileId = address.fileId ?? options.focusOf(address.path)
-			openAndLog(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
+		if (!(await unchosen(chosen, options.ready))) {
+			return null
 		}
+		if (address === null) {
+			return openPosition(chosen)
+		}
+		const gone = await lacks(address.path, chosen)
+		if (gone !== false) {
+			return gone === null ? null : openFirst(folderGoneText())
+		}
+		const fileId = address.fileId ?? options.focusOf(address.path)
+		return openNamed(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
 	}
 
 	const search = useSearch({

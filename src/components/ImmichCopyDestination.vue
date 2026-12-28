@@ -11,6 +11,7 @@ import FolderTree from './FolderTree.vue'
 import { COPY_PATTERNS } from '../immich/immich-copy-flow.ts'
 import { templateProblemText } from '../move/name-template-text.ts'
 import { n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: ImmichCopyFlow
@@ -35,6 +36,7 @@ const problem = computed(() => (flow.parsed.value.ok ? '' : templateProblemText(
 				type="button"
 				class="immich-copy-destination__change"
 				:aria-expanded="flow.pickerOpen.value"
+				v-bind="tip(t('honeycomb', 'Change'))"
 				@click="flow.pickerOpen.value = !flow.pickerOpen.value">
 				{{ t('honeycomb', 'Change') }}
 			</button>
@@ -61,6 +63,7 @@ const problem = computed(() => (flow.parsed.value.ok ? '' : templateProblemText(
 				type="button"
 				role="radio"
 				:aria-checked="flow.pattern.value === id"
+				v-bind="tip(LABELS[id])"
 				@click="flow.pattern.value = id">
 				{{ LABELS[id] }}
 			</button>
@@ -75,14 +78,14 @@ const problem = computed(() => (flow.parsed.value.ok ? '' : templateProblemText(
 		<p v-if="problem !== ''" class="immich-copy-destination__problem" role="alert">
 			{{ problem }}
 		</p>
-		<NcCheckboxRadioSwitch v-model="flow.keepEventTogether.value" type="switch">
+		<NcCheckboxRadioSwitch v-model="flow.keepEventTogether.value" type="switch" v-bind="tip(t('honeycomb', 'Keep the event in one folder'))">
 			{{ t('honeycomb', 'Keep the event in one folder') }}
 			<small>{{ t('honeycomb', 'Folders by the earliest photo, names by each photo’s own time') }}</small>
 		</NcCheckboxRadioSwitch>
-		<NcCheckboxRadioSwitch v-model="flow.motion.value" type="switch">
+		<NcCheckboxRadioSwitch v-model="flow.motion.value" type="switch" v-bind="tip(t('honeycomb', 'Include the motion part of live photos'))">
 			{{ t('honeycomb', 'Include the motion part of live photos') }}
 		</NcCheckboxRadioSwitch>
-		<NcCheckboxRadioSwitch v-model="flow.rejects.value" type="switch">
+		<NcCheckboxRadioSwitch v-model="flow.rejects.value" type="switch" v-bind="tip(n('honeycomb', 'Include rejected photos ({count})', 'Include rejected photos ({count})', flow.sources.value.rejected, { count: flow.sources.value.rejected }))">
 			{{ n('honeycomb', 'Include rejected photos ({count})', 'Include rejected photos ({count})', flow.sources.value.rejected, { count: flow.sources.value.rejected }) }}
 		</NcCheckboxRadioSwitch>
 		<h3>{{ t('honeycomb', 'The photos will land in') }}</h3>

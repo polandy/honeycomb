@@ -14,6 +14,7 @@ import type { LockReason, Writability } from '../logic/writability.ts'
 
 import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import EditChips from '../edit/EditChips.vue'
 import { colourLabelName } from '../cull/colour-labels.ts'
 import { measureById } from '../hashes/quality-measures.ts'
 import { folderLabel } from '../logic/cull.ts'
@@ -175,6 +176,7 @@ const dotPieces = (text: string) => text.split(/(?<=\.)/)
 				</dd>
 			</template>
 		</dl>
+		<EditChips :picture="props.picture" lines />
 		<template v-if="sharpnessText !== null || riskReason !== null">
 			<h3>{{ t('honeycomb', 'Quality') }}</h3>
 			<template v-if="sharpnessText !== null">

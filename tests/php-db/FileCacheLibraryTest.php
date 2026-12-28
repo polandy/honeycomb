@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
+use OCP\Constants;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
@@ -24,6 +25,8 @@ use PHPUnit\Framework\Attributes\Group;
 /** The library reads from Nextcloud's file cache; the `canary` group runs these raw queries on every Nextcloud image CI covers (ADR 0049). */
 #[Group('canary')]
 final class FileCacheLibraryTest extends DbTestCase {
+	use AclFolder;
+
 	private const string USER = 'honeycomb-library';
 	private const string PASSWORD = 'honeycomb-library-Passw0rd-long!';
 
@@ -98,6 +101,45 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame($this->folderAt('Photos/2024/Trip')->getEtag(), $folders[3]->etag);
 	}
 
+	// spec: DUPLICATES-006.14
+	public function testEveryPhotoBelowCountsHiddenAndDeniedOnesOfThisFolderOnly(): void {
+		$ids = $this->files(['My_Photos/a.jpg', 'My_Photos/.b.jpg', 'My_Photos/.sub/c.jpg', 'My_Photos/secret/d.jpg', 'My_Photos/clip.mp4', 'My_Photos/a.jpg.xmp', 'my_photos/e.jpg', 'My_Photos 2/f.jpg', 'MyXPhotos/g.jpg']);
+		$root = $this->behindAcl($this->folderAt('My_Photos'), ['secret' => 0]);
+
+		$found = $this->library()->everyPhotoBelow($root);
+		sort($found);
+
+		$expected = [$ids['My_Photos/a.jpg'], $ids['My_Photos/.b.jpg'], $ids['My_Photos/.sub/c.jpg'], $ids['My_Photos/secret/d.jpg']];
+		sort($expected);
+		$this->assertSame($expected, $found);
+	}
+
+	// spec: FOLDERS-005.12
+	public function testListsNoHiddenFolderBelowARootNamedWithAWildcard(): void {
+		$this->files(['My_Photos/a.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg']);
+
+		$paths = fn (string $root): array => array_map(static fn (LibraryFolder $folder): string => $folder->path, $this->library()->folders($this->folderAt($root)));
+
+		$this->assertSame(['', '/2024'], $paths('My_Photos'));
+		$this->assertSame([''], $paths('100%'));
+	}
+
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
+	public function testLeavesOutAFolderAdvancedPermissionsDenyWithEverythingBelow(): void {
+		$this->files(['Team/a.jpg', 'Team/open/b.jpg', 'Team/secret/c.jpg', 'Team/secret/inner/d.jpg', 'Team/secretary/e.jpg']);
+
+		$folders = $this->library()->folders($this->behindAcl($this->folderAt('Team'), ['secret' => 0, 'open' => Constants::PERMISSION_READ]));
+
+		$this->assertSame(['' => Constants::PERMISSION_ALL, '/open' => Constants::PERMISSION_READ, '/secretary' => Constants::PERMISSION_ALL], array_column(array_map(static fn (LibraryFolder $folder): array => [$folder->path, $folder->permissions], $folders), 1, 0));
+	}
+
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
+	public function testListsNothingOfARootAdvancedPermissionsDeny(): void {
+		$this->files(['Team/a.jpg', 'Team/open/b.jpg']);
+
+		$this->assertSame([], $this->library()->folders($this->behindAcl($this->folderAt('Team'), ['' => 0])));
+	}
+
 	// spec: FOLDERS-005.1
 	public function testAnswersTheOwnPhotoFilesOfTheFoldersGiven(): void {
 		$ids = $this->files(['Photos/a.jpg', 'Photos/a.CR3', 'Photos/notes.txt', 'Photos/.b.jpg', 'Photos/c.xmp', 'Photos/2024/d.png', 'Other/e.jpg']);
@@ -108,6 +150,15 @@ final class FileCacheLibraryTest extends DbTestCase {
 		usort($files, static fn (array $a, array $b): int => $a['fileId'] <=> $b['fileId']);
 		$this->assertSame([$ids['Photos/a.jpg'], $ids['Photos/a.CR3']], array_column($files, 'fileId'));
 		$this->assertSame(['fileId' => $ids['Photos/a.jpg'], 'parent' => $photos->getId(), 'name' => 'a.jpg', 'size' => strlen('Photos/a.jpg')], array_diff_key($files[0], ['mtime' => true]));
+	}
+
+	// spec: FOLDERS-005.1, LISTING-001.26
+	public function testAVideoIsAPhotoFileButNeverHashed(): void {
+		$ids = $this->files(['Phone/a.jpg', 'Phone/clip.mp4', 'Phone/song.mp3']);
+		$folder = $this->folderAt('Phone')->getId();
+
+		$this->assertEqualsCanonicalizing([$ids['Phone/a.jpg'], $ids['Phone/clip.mp4']], array_column($this->library()->photoFiles([$folder]), 'fileId'));
+		$this->assertSame([$ids['Phone/a.jpg']], array_column($this->library()->hashFiles([$folder]), 'fileId'));
 	}
 
 	// spec: DUPLICATES-001.2

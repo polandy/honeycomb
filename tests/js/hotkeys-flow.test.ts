@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest'
-import { hotkeyListener, keyCap } from '../../src/shared/hotkeys-flow.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp, defineComponent } from 'vue'
+import { useEditKeys } from '../../src/edit/edit-keys-flow.ts'
+import { hotkeyListener, keyCap, useCloseKey, useDialogHotkeys, useHotkeys } from '../../src/shared/hotkeys-flow.ts'
 
 /** Dispatches a key on `target` (the body unless given) and returns whether it was handled. */
 function press(listener: (event: KeyboardEvent) => void, key: string, fields: KeyboardEventInit = {}, target: HTMLElement = document.body) {
@@ -136,6 +138,42 @@ describe('hotkeyListener', () => {
 		expect(press(listener, 'g')).toBe(false)
 		expect(press(listener, 'g')).toBe(true)
 		expect(first).toHaveBeenCalledOnce()
+	})
+})
+
+describe('a key that Nextcloud itself listens for', () => {
+	/** As the header menus of Nextcloud do, on the window. */
+	const nextcloud = (event: KeyboardEvent) => event.preventDefault()
+	let unmount = () => undefined as void
+
+	/** Runs `setup` in a component mounted after Nextcloud's own listener was added. */
+	function mountAfterNextcloud(setup: () => void) {
+		window.addEventListener('keydown', nextcloud)
+		const app = createApp(defineComponent({ setup, render: () => null }))
+		app.mount(document.createElement('div'))
+		unmount = () => app.unmount()
+	}
+	const pressEscape = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+	afterEach(() => {
+		unmount()
+		window.removeEventListener('keydown', nextcloud)
+	})
+
+	// spec: KEYS-001.22
+	it.each([
+		['a screen', (close: () => void) => useHotkeys(() => ({ close }), () => false)],
+		['a dialog', (close: () => void) => useDialogHotkeys(() => ({ close }))],
+		['a close key', (close: () => void) => useCloseKey('escape', close)],
+		['Edit', (close: () => void) => useEditKeys(() => null, new Proxy({}, { get: () => close }) as Parameters<typeof useEditKeys>[1])],
+	])('still reaches %s, once, and no more after it is gone', (_name, use) => {
+		const close = vi.fn()
+		mountAfterNextcloud(() => use(close))
+		pressEscape()
+		expect(close).toHaveBeenCalledOnce()
+		unmount()
+		pressEscape()
+		expect(close).toHaveBeenCalledOnce()
 	})
 })
 

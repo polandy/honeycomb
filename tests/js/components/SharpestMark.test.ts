@@ -113,7 +113,7 @@ describe('the Sharpest mark in the loupe', () => {
 		expect(infoRows(wrapper.find('.loupe-info')).Sharpness).toBe('Sharpest of 4')
 		expect(wrapper.findAll('.loupe-filmstrip__photo').filter((photo) => photo.find('.sharpest-mark').exists()).map((photo) => photo.attributes('aria-label'))).toEqual(['IMG_2'])
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true }))
 		await flushPromises()
 		expect(wrapper.find('.loupe-stage img[alt="IMG_2"]').attributes('style')).toContain('translate(1000px, 700px)')
 

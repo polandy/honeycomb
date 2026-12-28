@@ -27,6 +27,8 @@ use PHPUnit\Framework\MockObject\Stub;
 
 /** Stubs of `OCP\Files` for the user `alice`, whose files live under `/alice/files`. */
 trait FakeFiles {
+	use FakeFileIdSearch;
+
 	private const string USER_ROOT = '/alice/files';
 
 	/** @var list<string> the folders whose listing was read, by path below the user's files */
@@ -44,13 +46,13 @@ trait FakeFiles {
 		return json_decode(json_encode($listing->jsonSerialize()['entries'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 	}
 
-	private function user(): IUser {
+	private function user(string $userId = 'alice'): IUser {
 		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('alice');
+		$user->method('getUID')->willReturn($userId);
 		return $user;
 	}
 
-	private function file(int $id, string $path, string $mime = 'image/jpeg', ?Folder $parent = null): File&Stub {
+	private function file(int $id, string $path, string $mime = 'image/jpeg', ?Folder $parent = null, int $permissions = Constants::PERMISSION_ALL): File&Stub {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getPath')->willReturn(self::USER_ROOT . $path);
@@ -59,6 +61,7 @@ trait FakeFiles {
 		$file->method('getMTime')->willReturn(1_700_000_000 + $id);
 		$file->method('getEtag')->willReturn("etag-$id");
 		$file->method('getMimetype')->willReturn($mime);
+		$file->method('getPermissions')->willReturn($permissions);
 		$file->method('getParent')->willReturnCallback(fn (): Folder => $parent ?? $this->folder(dirname($path)));
 		return $file;
 	}
@@ -95,7 +98,7 @@ trait FakeFiles {
 	 * A root folder whose user folder resolves `$nodes` by their path below the user's files.
 	 * @param array<string, \OCP\Files\Node|\Throwable> $nodes
 	 */
-	private function rootWith(array $nodes): IRootFolder {
+	private function rootWith(array $nodes, string $userId = 'alice'): IRootFolder {
 		$userFolder = $this->folder('');
 		$userFolder->method('get')->willReturnCallback(
 			static function (string $path) use ($nodes): \OCP\Files\Node {
@@ -109,11 +112,11 @@ trait FakeFiles {
 				return $nodes[$key];
 			},
 		);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(
-			static fn (int $fileId): ?\OCP\Files\Node => array_values(array_filter($nodes, static fn ($node): bool => $node instanceof \OCP\Files\Node && $node->getId() === $fileId))[0] ?? null,
-		);
+		$byId = static fn (int $fileId): ?\OCP\Files\Node => array_values(array_filter($nodes, static fn ($node): bool => $node instanceof \OCP\Files\Node && $node->getId() === $fileId))[0] ?? null;
+		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($byId));
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
+		$root->method('getUserFolder')->willReturnMap([[$userId, $userFolder]]);
 		return $root;
 	}
 

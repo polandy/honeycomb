@@ -6,11 +6,14 @@ import type { LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import type { LookalikeState } from '../../../src/loupe/loupe-lookalikes.ts'
 import type { FlagsPhase } from '../../../src/loupe/use-lookalike-flags.ts'
 
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
+import { XMP_LOOKUP } from '../../../src/edit/thumb-edits.ts'
 import { isLookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import { FLAGS_PHASE } from '../../../src/loupe/use-lookalike-flags.ts'
+import { exposed, fakeEditContext, photo, writeOf } from '../edit/edit-fakes.ts'
+import { mountWithEdit, withFrames } from '../edit/mount-edit.ts'
 import { DialogStub } from './stubs.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
@@ -90,10 +93,10 @@ describe('LoupeLookalikeGroup', () => {
 	it('closes on S, but not on S with a modifier or typed into a field', async () => {
 		const wrapper = mountGroup()
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
 		expect(wrapper.emitted('backToPhoto')).toBeUndefined()
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 
 		expect(wrapper.emitted('backToPhoto')).toHaveLength(1)
 	})
@@ -155,7 +158,7 @@ describe('LoupeLookalikeGroup', () => {
 		expect(wrapper.emitted('compare')).toEqual([[['/Photos/a', '/Photos/b']]])
 		await wrapper.setProps({ comparing: 'queuing' })
 		expect(note().find('button').text()).toBe('Queuing…')
-		expect(note().find('button').attributes('disabled')).toBeDefined()
+		expect(note().find('button').attributes('aria-disabled')).toBe('true')
 		await wrapper.setProps({ comparing: 'running' })
 		expect(note().text()).toContain('Comparing 145 photos on the server.')
 		expect(note().find('button').exists()).toBe(false)
@@ -298,7 +301,7 @@ describe('LoupeLookalikeGroup', () => {
 	// spec: LOUPE-005.13, LOUPE-005.14, LOUPE-005.15, LOUPE-005.16
 	it('flags the focused card by P, X and U, picks it and rejects the rest by Shift+P, and undoes by Ctrl+Z', async () => {
 		const wrapper = mountGroup()
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', { ...init, cancelable: true }))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', { ...init, cancelable: true }))
 
 		press({ key: 'x' })
 		press({ key: 'P', shiftKey: true })
@@ -306,7 +309,9 @@ describe('LoupeLookalikeGroup', () => {
 		expect(wrapper.emitted('pickThisRejectRest')).toEqual([[null, [expect.objectContaining({ fileId: 20 }), expect.objectContaining({ fileId: 21 }), expect.objectContaining({ fileId: 22 })]]])
 		expect(buttonNamed(wrapper, 'Reject the other 2')).toBeDefined()
 		await cards(wrapper)[0]!.trigger('keydown', { key: 'ArrowRight' })
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')).toBeDefined()
+		// A slow press decides, and the tooltip names the key (APP-002.10, APP-002.15).
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes()).toMatchObject({ 'data-tip-key': 'Shift+P', 'data-tip-hover-only': '' })
+		expect(buttonNamed(wrapper, 'Back to the photo')!.attributes('data-tip-key')).toBe('S')
 		press({ key: 'x' })
 		press({ key: 'p' })
 		press({ key: 'u' })
@@ -323,7 +328,7 @@ describe('LoupeLookalikeGroup', () => {
 	// spec: LOUPE-005.16
 	it('counts no locked or rejected card in the rest, and flags nothing from a locked card', async () => {
 		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READY, flagOf: (fileId) => (fileId === 21 ? 'rejected' : 'unflagged') })
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', init))
 
 		expect(buttonNamed(wrapper, 'Reject the other 1')).toBeDefined()
 		await cards(wrapper)[0]!.trigger('keydown', { key: 'End' })
@@ -332,7 +337,7 @@ describe('LoupeLookalikeGroup', () => {
 
 		expect(wrapper.emitted('setFlag')).toBeUndefined()
 		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes('disabled')).toBeDefined()
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LOUPE-005.13, LOUPE-005.14
@@ -346,29 +351,29 @@ describe('LoupeLookalikeGroup', () => {
 		expect(shown!.find('.lookalike-card__flag').exists()).toBe(false)
 		expect(locked!.find('.lookalike-card__flag').exists()).toBe(false)
 		await near!.trigger('focusin')
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 0')!.attributes('disabled')).toBeDefined()
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 0')!.attributes('aria-disabled')).toBe('true')
 		await shown!.trigger('focusin')
 		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.READY, flagOf: () => 'unflagged' } })
 
 		expect(near!.find('.lookalike-card__flag').exists()).toBe(true)
 		expect(near!.find('.lookalike-card__flag').text()).toBe('')
 		expect(near!.find('.flag-mark').exists()).toBe(false)
-		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeUndefined()
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LOUPE-005.18
 	it('disables the flags while they are read and says when they could not be read', async () => {
 		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READING, flagOf: () => 'unflagged' })
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', init))
 
-		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
-		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeDefined()
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('aria-disabled') !== undefined)).toBe(true)
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('aria-disabled')).toBe('true')
 		press({ key: 'P', shiftKey: true })
 		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
 		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.FAILED, flagOf: () => 'unflagged' } })
 
 		expect(wrapper.text()).toContain('The flags could not be read.')
-		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('aria-disabled') !== undefined)).toBe(true)
 	})
 
 	// spec: LOUPE-005.15
@@ -377,10 +382,32 @@ describe('LoupeLookalikeGroup', () => {
 		const field = document.createElement('input')
 		document.body.append(field)
 		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }))
 		field.remove()
 
 		expect(wrapper.emitted('undoFlagStep')).toBeUndefined()
 		expect(wrapper.emitted('setFlag')).toBeUndefined()
+	})
+})
+
+describe('the lookalike cards of edited photos', () => {
+	withFrames()
+
+	// spec: EDIT-007.2, EDIT-007.3
+	it('show the edit of the shown photo and of a similar one, each with its mark', async () => {
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(exposed(1))]]) })
+		const similar = { ...SIMILAR, sidecarIds: [120] }
+		const row = { fileId: 120, kind: 'sidecar', etag: 'e', reader: 4, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: JSON.stringify({ 'crs:Exposure2012': '-1.00' }), tags: null }
+		const asked: (readonly number[])[] = []
+		const lookup = async (ids: readonly number[]) => {
+			asked.push(ids)
+			return [row]
+		}
+		const { wrapper } = mountWithEdit(LoupeLookalikeGroup, { state: ready({ ...ANSWER, copies: null, similar: [similar] }), photo: { ...PHOTO, picture: photo(1) }, scope: ALL, previewOf: () => '/preview', flags: READY_FLAGS }, { context, provide: { [XMP_LOOKUP as symbol]: lookup } })
+		await flushPromises()
+
+		expect(asked).toEqual([[120]])
+		expect(wrapper.findAll('[data-edit-key]')).toHaveLength(2)
+		expect(wrapper.findAll('.edited-mark')).toHaveLength(2)
 	})
 })

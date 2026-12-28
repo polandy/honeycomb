@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { InjectionKey, Ref } from 'vue'
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
+import type { ModeFlow } from '../browse/mode-flow.ts'
 import type { SubtreeSectionsFlow } from '../browse/subtree-sections-flow.ts'
 import type { CopyFlow } from '../copy/copy-flow.ts'
 import type { DownloadFlow } from '../download/download-flow.ts'
@@ -72,6 +73,8 @@ export interface CullContext {
 	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, select(path: string): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void, stepOpen(): void, focus(fileId: PictureId): void, readonly search?: SearchFlow }
 	/** The sections of a large subtree, each folder listed near the viewport; absent where the page has no tree (BROWSE-005). */
 	readonly sections?: SubtreeSectionsFlow
+	/** The view switch; absent where the page has no views (BROWSE-002). */
+	readonly modes?: Pick<ModeFlow, 'toggle'>
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */

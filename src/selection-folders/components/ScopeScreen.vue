@@ -6,7 +6,7 @@
 import type { Folder } from '../../api/index.ts'
 import type { ScopeStart } from '../folder-menu.ts'
 import type { SelectionFoldersApi } from '../register.ts'
-import type { Candidate } from '../selection-folders-api.ts'
+import type { Candidate, ScanPlace } from '../selection-folders-api.ts'
 
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -18,14 +18,16 @@ import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
 import { fireAndLog } from '../../shared/fire-and-log.ts'
 import { logger } from '../../shared/logger.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { SCOPE_START } from '../folder-menu.ts'
-import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
+import { compareFolderPaths, folderPlace, matchesFolderQuery } from '../folder-place.ts'
+import { readAheadText } from '../read-ahead-text.ts'
 import { kindText } from '../selection-folders-kind-text.ts'
 import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, selectAllText, selectNoneText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
 import { FOLDER_KIND } from '../trip-tag.ts'
 
 const props = defineProps<{
-	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
+	api: Pick<SelectionFoldersApi, 'candidates' | 'folder' | 'readAhead'>
 	listFolders: (path: string) => Promise<Folder[]>
 	/** The folders of the last scan, ticked again. */
 	scanned: readonly number[]
@@ -45,6 +47,7 @@ const candidates = ref<Candidate[]>([])
 const ticked = ref(new Set<number>())
 const picking = ref(false)
 const addFailed = ref(false)
+const ahead = ref<ScanPlace | null>(null)
 const query = ref('')
 /** True while the scan button holds a focus set by the screen, which :focus-visible does not show after a click. */
 const ringed = ref(false)
@@ -144,7 +147,13 @@ async function restart(start: ScopeStart) {
 	}
 }
 
+/** Reads how far the reading ahead is, once; a failure is only logged (SELFOLDERS-002.34). */
+async function loadAhead() {
+	ahead.value = await props.api.readAhead()
+}
+
 onMounted(load)
+onMounted(() => fireAndLog(loadAhead(), 'load how far the reading ahead is'))
 watch(() => props.start, (start) => {
 	if (start && read) {
 		fireAndLog(restart(start), 'start the selection-folder scope')
@@ -163,7 +172,7 @@ watch(() => props.start, (start) => {
 		</ul>
 		<NcEmptyContent v-else-if="state === 'failed'" :name="candidatesFailedText()">
 			<template #action>
-				<NcButton variant="primary" @click="load">
+				<NcButton variant="primary" v-bind="tip(tryAgainText())" @click="load">
 					{{ tryAgainText() }}
 				</NcButton>
 			</template>
@@ -174,6 +183,9 @@ watch(() => props.start, (start) => {
 				<p class="scope-screen__found">
 					{{ foundText(candidates.length) }}
 				</p>
+				<p v-if="ahead" class="scope-screen__ahead">
+					{{ readAheadText(ahead) }}
+				</p>
 				<NcTextField
 					v-model="query"
 					class="scope-screen__filter"
@@ -182,15 +194,15 @@ watch(() => props.start, (start) => {
 					@trailingButtonClick="query = ''" />
 				<p v-if="shown.length === 0" class="scope-screen__no-match">
 					{{ noFolderMatchesText() }}
-					<NcButton variant="tertiary" @click="query = ''">
+					<NcButton variant="tertiary" v-bind="tip(clearFilterText())" @click="query = ''">
 						{{ clearFilterText() }}
 					</NcButton>
 				</p>
 				<div class="scope-screen__bulk">
-					<NcButton variant="tertiary" :disabled="shown.length === 0" @click="tickShown(true)">
+					<NcButton variant="tertiary" v-bind="blockedTip(selectAllText(), shown.length === 0 ? noFolderMatchesText() : null)" @click="tickShown(true)">
 						{{ selectAllText() }}
 					</NcButton>
-					<NcButton variant="tertiary" :disabled="shown.length === 0" @click="tickShown(false)">
+					<NcButton variant="tertiary" v-bind="blockedTip(selectNoneText(), shown.length === 0 ? noFolderMatchesText() : null)" @click="tickShown(false)">
 						{{ selectNoneText() }}
 					</NcButton>
 				</div>
@@ -200,7 +212,7 @@ watch(() => props.start, (start) => {
 						:key="candidate.folderId"
 						class="scope-screen__row"
 						:data-folder="candidate.path">
-						<NcCheckboxRadioSwitch :modelValue="ticked.has(candidate.folderId)" @update:modelValue="toggle(candidate.folderId)">
+						<NcCheckboxRadioSwitch :modelValue="ticked.has(candidate.folderId)" v-bind="tip(folderPlace(candidate.path).full)" @update:modelValue="toggle(candidate.folderId)">
 							<FolderPlace :path="candidate.path" />
 						</NcCheckboxRadioSwitch>
 						<span class="scope-screen__facts">
@@ -221,7 +233,7 @@ watch(() => props.start, (start) => {
 				single
 				@toggle="add" />
 			<div class="scope-screen__actions">
-				<NcButton :pressed="picking" @click="picking = !picking">
+				<NcButton :pressed="picking" v-bind="tip(addFolderText())" @click="picking = !picking">
 					{{ addFolderText() }}
 				</NcButton>
 				<NcButton
@@ -229,7 +241,7 @@ watch(() => props.start, (start) => {
 					ref="scanButton"
 					variant="primary"
 					:class="{ 'scope-screen__scan--ringed': ringed }"
-					:disabled="tickedCount === 0"
+					v-bind="blockedTip(scanButtonText(tickedCount), tickedCount === 0 ? tickOneText() : null)"
 					:aria-describedby="tickedCount === 0 ? 'scope-screen-reason' : undefined"
 					@blur="ringed = false"
 					@click="scan">
@@ -294,6 +306,7 @@ watch(() => props.start, (start) => {
 .scope-screen__facts,
 .scope-screen__no-match,
 .scope-screen__found,
+.scope-screen__ahead,
 .scope-screen__reason {
 	color: var(--color-text-maxcontrast);
 }

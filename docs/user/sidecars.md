@@ -11,18 +11,24 @@ and a pick or reject you change in digiKam shows in honeycomb the next time you 
 Turn off *Write picks, rejects and Keep RAW to XMP sidecars* in
 [settings](settings.md#xmp-sidecars) to keep them in honeycomb alone; they then reach the sidecars
 only when you choose *Write picks/rejects to XMP* in the ⋯ menu, whose entry shows how many sidecars
-differ, and a pick or reject changed in digiKam is still taken over when you open the folder.
+differ, and a pick or reject changed in digiKam is still taken over when you open the folder. A
+sidecar that holds no pick, reject or *Keep RAW* never takes yours away, whatever else another
+program changes in it; to unflag a photo there, set digiKam's pick label to none.
 
 ## When honeycomb writes
 
 honeycomb writes the sidecars of every photo you may change, without a setting and without asking
 first, shared folders and folders without file versions included. In a folder you may only read
-nothing can be rated ([shared folders and permissions](shared-folders.md)).
+nothing can be rated, and a single photo shared with you without the *Edit* right gets no sidecar
+([shared folders and permissions](shared-folders.md)).
 
 ## What honeycomb writes
 
-- **Names.** honeycomb reads `IMG_0001.NEF.xmp` and `IMG_0001.xmp`. It creates only the first
-  form, one per file: a pair without sidecars gets `IMG_0001.NEF.xmp` and `IMG_0001.JPG.xmp`.
+- **Names.** honeycomb reads `IMG_0001.NEF.xmp` and `IMG_0001.xmp`. It creates the first form,
+  one per file: a pair without sidecars gets `IMG_0001.NEF.xmp` and `IMG_0001.JPG.xmp`. In a
+  folder whose sidecars are all named like `IMG_0001.xmp`, it creates one shared sidecar of that
+  form instead. Files with an ambiguous name, such as `A.JPG` next to `A.jpg`, always get their
+  own, such as `A.JPG.xmp`.
   darktable's duplicates such as `IMG_0001_01.NEF.xmp` are neither read nor written, but are
   deleted with the photo.
 - **Merging.** Only the fields you changed are written; everything else another program stored
@@ -57,12 +63,20 @@ scan of the folder.
 - **While honeycomb writes.** honeycomb checks that a sidecar is still the one it read just before
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
-  with *The sidecar changed again while honeycomb wrote it*.
+  with *The sidecar changed again while honeycomb wrote it*. The same holds for a sidecar
+  honeycomb is about to create: if another program, tab or device created it in the meantime,
+  honeycomb reads that one, merges your change into it and saves once more. This is how culling
+  writes. The Duplicates cleanup does not merge: it skips the group and keeps its copies. Nor does
+  *Remove RAWs* merge the sidecar it starts for the JPEG; the RAW then stays.
+- **Before you undo.** *Undo* takes back only what honeycomb wrote. If another program gave the photo
+  another rating, label or flag since, its sidecar keeps that value and the message says *Another
+  program changed the photo since; undo keeps its value*.
 - **Between two culls.** When you open a folder set, honeycomb takes over the decisions in the
   sidecars of photos it has no decision for yet. For a photo you already decided, honeycomb
   remembers which version of each sidecar it last wrote or read. If digiKam changed the pick,
-  reject or *Keep RAW* since, honeycomb takes it over and writes it to the photo's other sidecars;
-  if not, it writes its own decision to the sidecars that differ. So when both changed, digiKam's
+  reject or *Keep RAW* since, honeycomb takes it over and writes it to the photo's other sidecars.
+  It does the same for a sidecar it never saw, where the photo is unflagged without *Keep RAW*.
+  Otherwise it writes its own decision to the sidecars that differ. So when both changed, digiKam's
   wins. With *Write picks, rejects and Keep RAW to XMP sidecars* off, honeycomb still takes over a
   change made on the desktop, but writes nothing to the sidecars; where nothing changed it keeps
   its own decision. Photos in folders you may only read are left as they are.
@@ -111,7 +125,8 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
    open honeycomb again, the job shows in the job strip and the view shows its count or, once it
    ended, its report. With the page open the move starts at once; with every page closed it goes
    on at the next run of Nextcloud's background jobs (cron, usually every five minutes; with the
-   *AJAX* setting only while someone uses Nextcloud). **Stop** ends it after the 20 sidecars on
+   *AJAX* setting only while someone uses Nextcloud). Nextcloud's activity lists the sidecars as
+   deleted by you. **Stop** ends it after the 20 sidecars on
    their way. Only one move runs per account; scan and move never run together: the view says
    "Locked while a job is running". The end says how many moved to the trash bin, how many the
    server skipped (each with its reason) and how many are left. **Retry** moves the ones left or

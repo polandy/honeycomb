@@ -161,8 +161,8 @@ describe('UndoToast', () => {
 		beforeEach(installMarkedCatalogue)
 		afterEach(uninstallMarkedCatalogue)
 
-		it('renders its own text through the catalogue; the message and label come translated', () => {
-			expect(untranslatedText(mountToast({ label: 'Undo' }).element as Element)).toEqual(['Rejected IMG_1', 'Undo'])
+		it('renders its own text through the catalogue; the message and label, also in its tooltip, come translated', () => {
+			expect(untranslatedText(mountToast({ label: 'Undo' }).element as Element)).toEqual(['Rejected IMG_1', 'Undo', 'Undo'])
 		})
 	})
 

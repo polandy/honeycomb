@@ -48,8 +48,10 @@ navigation shows *Background jobs* once a job has started: a spinner and the cou
 jobs while one runs, and, on desktop, a popover with a row per job: its title, photos done of
 total with a bar, a detail, *Pause* or *Resume*, *Stop*, *Open*, and *Dismiss* once it ended. A
 finished or stopped job stays until dismissed. On a phone the rows show in the drawer itself, and
-the navigation toggle has a dot while a job runs. A job runs in the browser: leaving honeycomb
-stops it, and the next open shows it as stopped with an offer to resume (SERIES-004.35).
+the navigation toggle has a dot while a job runs. A job that failed and can go on from its place
+offers *Resume* beside *Dismiss*. A job runs in the browser unless its own spec says it runs on the
+server (SELFOLDERS-002, XMP-009): leaving honeycomb stops a browser job, and the next open shows it
+as stopped with an offer to resume (SERIES-004.35); a server job goes on.
 *Statistics* is a page of its own, so going there leaves honeycomb in this sense and ends a running
 job the same way. A job's folder choice is kept in browser storage, not on the server.
 
@@ -61,11 +63,10 @@ Each page loads its script by the name the build gave it, which carries a hash o
 (ADR 0033), so a new build reaches the browser on the next page load even when the app version
 stays the same.
 
-- **Browse (ADR 0092).** The navigation lists *Folders* (the start), *Browse* (BROWSE-004) and
-  the action *Folder* (the folder picker, drawn with a border), then the pages, *Recent*,
-  *Background jobs* and *Settings*. *Browse* opens the cull page in the *Browse* view; while
-  the originals are protected (APP-001.29) *Delete*, *Move…* and *Remove RAWs* are disabled there
-  and in *Cull*, and deciding stays.
+- **Browse (ADR 0092).** The navigation lists *Folders* (the start), the view entries *Browse* and
+  *Cull* (BROWSE-002) and the action *Folder* (the folder picker, drawn with a border), then the
+  pages, *Recent*, *Background jobs* and *Settings*. While the originals are protected (APP-001.29)
+  *Delete*, *Move…* and *Remove RAWs* are disabled there and in *Cull*, and deciding stays.
 
 ## Acceptance criteria
 
@@ -276,13 +277,18 @@ stays the same.
   position or with the settings open; the address it opened with is then replaced by the cull's
   own (DECISIONS-002.17)
 
-### APP-001.27 – The cull page marks when its start is decided
+### APP-001.27 – The cull page marks when it is settled
 
 - **Given** the cull page opening
 - **When** its stored settings and, where they ask for it, the Immich offer have answered, so the
-  start has decided between *Folders* and Immich (IMMICH-001.22)
-- **Then** its root carries `data-settled`, before that it does not; the browser tests wait for
-  it, bounded by the test's timeout, like the statistics page's own
+  start has decided between *Folders* and Immich (IMMICH-001.22); no folder set is still being
+  listed; and the decided count is final or known to stay unknown (DECISIONS-002.26): the first
+  read of the folder rows has answered or failed, and every sidecar and embedded XMP whose cache
+  row does not state its decision is read (XMP-006.7); a read for the edit alone does not count
+  (XMP-006.15)
+- **Then** its root carries `data-settled`, before that it does not, and it loses it again while a
+  folder set is listed or its count is read; the browser tests wait for it, bounded by the test's
+  timeout, like the statistics page's own
 
 ### APP-001.28 – A folder set that cannot be listed shows an error state
 
@@ -340,6 +346,8 @@ stays the same.
 - **Then** each kind holds one job, both run at once and count as running, pause, resume and stop
   reach the job of their kind, and a job that ended stays until dismissed, while a running one
   cannot be dismissed
+- **Given** a job that failed and says it can go on from its place
+- **Then** its row offers *Resume*; the row of any other ended job does not
 
 ### APP-001.35 – An unexpected error is reported to the server once
 
@@ -365,12 +373,12 @@ stays the same.
 - **When** unexpected errors occur and the page turns hidden
 - **Then** no report is sent, while the toast still shows
 
-### APP-001.38 – The navigation leads with Folders, Browse and Folder
+### APP-001.38 – The navigation leads with Folders, Browse, Cull and Folder
 
 - **Given** any page of the app
 - **When** the navigation shows
-- **Then** its first entries are *Folders*, *Browse* and *Folder* in this order; *Browse* opens the
-  Browse position (BROWSE-004) and *Folder* the folder picker
+- **Then** its first entries are *Folders*, *Browse*, *Cull* and *Folder* in this order; *Browse*
+  and *Cull* switch or open a view (BROWSE-002) and *Folder* the folder picker
 
 ### APP-001.39 – Protected originals still decide in Browse
 
@@ -399,8 +407,9 @@ stays the same.
 - **Then** below *Settings* a line "honeycomb <version>" (13 px, `--color-text-maxcontrast`, at
   least `--default-clickable-area` high, accessible name "About honeycomb <version>", which holds
   the visible text, WCAG 2.5.3, so axe's `label-content-name-mismatch` passes; a name
-  such as "About honeycomb, version <version>" would not) opens the settings at *About* and
-  closes the navigation on a narrow screen; a pre-release or a multi-digit version such as
+  such as "About honeycomb, version <version>" would not) opens the settings at *About*,
+  which lists what is new (APP-007.11), and closes the navigation on a narrow
+  screen; a pre-release or a multi-digit version such as
   `0.15.10` shows verbatim; while the attribute is missing, empty or blank the line is not
   rendered, and the error report names no version (APP-001.37); both page templates,
   `templates/main.php` (the app) and `templates/statistics.php` (the statistics page), render
@@ -451,3 +460,7 @@ stays the same.
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
+| 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |
+| 2026-12-25 | `data-settled` waits for the listing and the final decided count (APP-001.27) |
+| 2026-12-26 | A failed job that can go on offers *Resume* in its row (APP-001.34, SELFOLDERS-002.39) |
+| 2026-12-26 | `data-settled` does not wait for sidecars read again for their edit (APP-001.27) |

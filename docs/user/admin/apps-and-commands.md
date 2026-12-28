@@ -43,7 +43,7 @@ honeycomb has these commands:
 | `occ honeycomb:immich:retired` | Lists the Immich connections gone from the connections file, with user, decision rows and the days left before the daily sweep removes them; changes nothing ([Immich](immich.md#changing-a-connection)) |
 | `occ honeycomb:cleanup --non-photos [--dry-run]` | Removes the picks and rejects of files that are no photo, such as XMP sidecars, and prints how many rows went; `--dry-run` only counts them |
 | `occ honeycomb:cleanup` | Removes the picks and rejects of files that no longer exist or lie in a trash bin, for every user, and prints how many rows went |
-| `occ honeycomb:cleanup --unflagged [--dry-run]` | Removes the flag rows that state *unflagged* without *Keep RAW*, which older versions stored when a pick or reject was undone; they do no harm. With `--dry-run` only prints how many would go |
+| `occ honeycomb:cleanup --unflagged [--dry-run]` | Removes the flag rows that state *unflagged* without *Keep RAW*, kept when a pick or reject is taken back. A photo whose sidecar still states the old pick or reject shows it again the next time its folder is opened, so open the folders of rescued photos first, with *Write picks, rejects and Keep RAW to XMP sidecars* on. With `--dry-run` only prints how many would go |
 | `occ honeycomb:cleanup --all [--dry-run] [--force]` | Deletes every honeycomb row of every user and their honeycomb settings after a question, or without one with `--force` (needed in a script); with `--dry-run` only prints the row counts ([removing](removing.md#deleting-the-data-on-purpose)) |
 | `occ honeycomb:cleanup --all --drop [--dry-run] [--force]` | After a question, or with `--force`, drops the honeycomb tables and deletes its migrations, settings, background jobs and app config, so the app can be removed or installed fresh ([removing](removing.md#deleting-the-tables-too)) |
 
@@ -77,12 +77,12 @@ occ config:app:set honeycomb allow_permanent_delete --value=no
 
 When the trash bin cannot keep a file (too large, or no trash bin on its storage), honeycomb
 normally asks the user and may then delete the file for good, also when a move replaces a file.
-While the value is `no`, those requests are answered per file as if the user had not agreed
-(*larger than the trash bin allows*, *no trash bin on this storage*) and nothing is deleted; the
-dialogs offer no *Delete permanently* or *Replace permanently* and say *Permanent deletion is turned
-off by the administrator.* Files the trash bin keeps are trashed as before, and Immich's trash is
-never permanent. The default is `yes`; any other value, or one Nextcloud cannot read, counts as
-`no` and logs an error. With `protect_originals` on as well, that switch wins. `occ config:app:delete
+While the value is `no`, those requests are answered per file as if the user had not agreed (*larger
+than the trash bin allows*, *no trash bin on this storage*) and nothing is deleted; the dialogs
+offer no *Delete permanently* or *Replace permanently* and say *Permanent deletion is turned off by
+the administrator.* Files the trash bin keeps are trashed as before, and Immich's trash is never
+permanent. The default is `yes`; any other value, or one Nextcloud cannot read, counts as `no` and
+logs an error. With `protect_originals` on as well, that switch wins. `occ config:app:delete
 honeycomb allow_permanent_delete` restores the default.
 
 ## Report browser errors
@@ -119,6 +119,19 @@ small preview of every photo once, which the grid needs anyway, and writes only 
 tables; photo files and sidecars are never touched. A photo whose preview fails is logged and
 tried again in the next run. `occ honeycomb:hashes` runs one folder at once. The sharpness values
 are still measured in the browser, only while a tab is open.
+
+Another job reads ahead for *Selection folders*: for each user who has folders that look like
+selection folders, it reads the photo data a scan compares, so the scan itself takes seconds. One
+cron run reads for at most two minutes for all users together, so a large library finishes over many
+cron runs; it pauses while the user scans, tags or copies, while rejected photos are deleted or
+orphaned sidecars removed, and while a similarity run works. It reads each file once per version,
+writes only honeycomb's own tables and never touches a photo file. A user without such folders costs
+one look an hour.
+
+Two more jobs go on with what a user started on *Selection folders* and left: the scan, which only
+reads photos, and **Tag photos** or **Remove these tags**, which write the XMP sidecars of the
+photos the user confirmed and never a photo file. Each works for at most four minutes per cron run,
+for all users together.
 
 A daily background job removes honeycomb's rows of files that were deleted for good. Deleting a
 user removes all of their honeycomb data at once. Nextcloud's background jobs must run (cron is

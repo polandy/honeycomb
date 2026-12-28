@@ -39,8 +39,9 @@ import SimilarityView from '../components/SimilarityView.vue'
 import TagEntry from '../components/TagEntry.vue'
 import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
+import WhatsNewCard from '../whatsnew/WhatsNewCard.vue'
 import { useBrowsePosition } from '../browse/browse-position-flow.ts'
-import { useBrowseTree } from '../browse/browse-tree-flow.ts'
+import { FOLDER_TREE_READ, useBrowseTree } from '../browse/browse-tree-flow.ts'
 import { useFolderStep } from '../browse/folder-step.ts'
 import { useSubtreeSections } from '../browse/subtree-sections-flow.ts'
 import { useAppCopy } from '../copy/copy-app.ts'
@@ -56,7 +57,9 @@ import { useLeavePrompt } from '../cull/leave-prompt.ts'
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
 import { useDownloadFlow } from '../download/download-flow.ts'
+import { EDIT_SCREEN, provideEditContext, withoutEditKeys } from '../edit/edit-context.ts'
 import { useFoldersHome } from '../folders/folders-home.ts'
+import { FOLDER_SCAN } from '../folders/folders.ts'
 import { useGridDone } from '../folders/grid-done-flow.ts'
 import { useRecent } from '../folders/recent-flow.ts'
 import { useResume } from '../folders/resume.ts'
@@ -66,6 +69,7 @@ import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { pageHash } from '../logic/browse-address.ts'
+import { BROWSE_VIEW, CULL_VIEW } from '../logic/browse-preset.ts'
 import { filesOf } from '../logic/delete-summary.ts'
 import { isInsideRoots } from '../logic/library-roots.ts'
 import { isListingPicture } from '../logic/listing.ts'
@@ -74,7 +78,7 @@ import { waitSeconds } from '../logic/retry-after.ts'
 import { pairingSettings } from '../logic/settings.ts'
 import { immichHiddenKeys, protectedHiddenKeys } from '../logic/source-keys.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
-import { useLoupeOpening } from '../loupe/loupe-opening.ts'
+import { openFirstUndecided, useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
 import { useMoveRecord } from '../move/move-record-flow.ts'
 import { searchHotkeys } from '../search/search-keys.ts'
@@ -84,7 +88,6 @@ import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
 import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useJobs } from '../shared/jobs.ts'
@@ -104,11 +107,13 @@ import { useAppDialogs } from './app-dialogs.ts'
 import { useAppDuplicates } from './app-duplicates.ts'
 import { fileKeys } from './app-file-keys.ts'
 import { useLibraryCleanup } from './app-library-cleanup.ts'
+import { useAppModes } from './app-modes.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
 import { useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
+import { useAppWhatsNew } from './app-whats-new.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
 const toast = useToast(props.schedule)
@@ -129,14 +134,18 @@ const folderPictures = folderPictureSource({ listEntries: props.listEntries, ima
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
-const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
+const rotation = useAppRotation(sidecarFlow.sync)
+const edit = provideEditContext({ sync: sidecarFlow.sync, toast, imageUrl: props.imageUrl, turnOf: rotation.turnOf, setOrientation: rotation.set, loads: images.loads, flushWrites, viewState: viewStateApi, listFolders: listCountedFolders, listEntries: props.listEntries, reloadFolder, pairing: () => pairingSettings(settings.value), jobs })
+const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags, isEdited: edit.edits.isEdited }, props.storage, () => settings.value, sidecars, flagsNotSaved, (step, back) => edit.effect(step, back))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
 const grid = computed(() => gridScreen.value?.grid ?? null)
-// The picker and the move dialog count pictures with the user's extension lists (LISTING-003.24).
-const listFolders = (path: string) => props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
-const selectionFolders = useSelectionFolders(jobs, listFolders, undefined, { sidecars: sidecarFlow.sync, list: async (path, pairing) => (await props.listEntries(path, false, [], { pairing })).entries, pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', toast })
+/** The folders below the path, for the picker and the move dialog, which count pictures with the user's extension lists (LISTING-003.24). */
+function listCountedFolders(path: string) {
+	return props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
+}
+const selectionFolders = useSelectionFolders(jobs, listCountedFolders, props.selectionFolders, { list: (path, pairing) => props.listEntries(path, false, [], { pairing }), pairing: () => cull.pairing.value, toast })
 const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected, openSelectionFolder: selectionFolders.openFolder })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
@@ -170,34 +179,33 @@ function decideInCompare(intent: DecisionIntent, picture: Picture<ListingEntry>,
 }
 const seriesScreen = useTemplateRef<InstanceType<typeof SeriesCompareScreen>>('seriesScreen')
 const immichScreen = useTemplateRef<InstanceType<typeof ImmichScreen>>('immichScreen')
-const overlayScreen = computed(() => (loupe.value !== null || immichScreen.value?.loupe ? '.photo-loupe' : seriesCompare.viewer.open.value ? '.series-viewer' : undefined))
+const overlayScreen = computed(() => (edit.open.value !== null ? EDIT_SCREEN : loupe.value !== null || immichScreen.value?.loupe ? '.photo-loupe' : seriesCompare.viewer.open.value ? '.series-viewer' : undefined))
 const check = freshCheck(folderPictures, { pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', seedSidecar: sidecarFlow.sync.seed })
 /** Decides the steps waiting for their sidecar read, writes the waiting sidecars and waits for the flag saves in flight, before a delete or move reads the folders again (XMP-003.30, DELETE-002.28). */
 async function flushWrites() {
 	await cull.flushSteps()
 	await sidecars.flush()
-	await cull.flushFlags()
+	await Promise.all([cull.flushFlags(), edit.flush()])
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
-const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, queueFolders: () => deleteJob.progress.value.folders, openTrashBin: props.openTrashBin })
+const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, folderMode: () => cull.pairing.value.folderMode, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, queueFolders: () => deleteJob.progress.value.folders, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || seriesCompare.pair.open.value || deleteDialog.value !== null || deleting.busy.value)
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
-const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
+const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, check, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const downloading = useDownloadFlow({ ...props.download, view: () => view.value, loupe, toast: toast.show, error: toast.showError })
-const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
+const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, count: () => cull.countState.value, pairing: () => cull.pairing.value, settleSteps: cull.flushSteps }, toast.showError)
 const activeTime = useActiveTime(props.clock)
-const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, countSettling: () => cull.countSettling.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
-const rotation = useAppRotation(sidecarFlow.sync)
-const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value + rotation.pending.value)
+const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, countState: () => cull.countState.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
+const pendingWrites = computed(() => cull.pendingFlags.value + cull.waitingSteps.value + sidecars.held.value + rotation.pending.value + edit.pending.value)
 jobs.register(moving.job)
-const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder() }, jobs)
-useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
-const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
-const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.counted.value, refreshPositions: recent.refresh, onPageShow: props.onPageShow, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder(), flush: flushWrites, current: sidecarFlow.sync.current }, jobs)
+useLeaveGuard(() => deleting.busy.value || moving.busy.value || edit.pasteJob.active.value || pendingWrites.value > 0)
+const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value, finishOpen: edit.finishOpen })
+const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.counted.value, refreshPositions: recent.refresh, onPageShow: props.onPageShow, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided: () => openFirstUndecided(view.value, cull.decidedOf, openLoupe) })
 const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })
 const browsePosition = useBrowsePosition({ folderSet: () => folderSet.value, pageView: () => cull.pageView.value, hidden: () => home.shown.value, shown: shownFile, viewState: viewStateApi.loadViewState, save: (position) => viewStateApi.saveViewState({ browse_position: position }), schedule: props.schedule, onPageHide: props.onPageHide })
-const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, scanning: () => home.updating.value !== null, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt, closeLoupe: () => (loupe.value = null), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => leavePrompt.switchFolder(() => Promise.resolve(sections.open(node))), pairing: () => cull.pairing.value })
+const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, read: () => (!home.settled.value ? FOLDER_TREE_READ.READING : home.failed.value || home.scanState.value === FOLDER_SCAN.FAILED ? FOLDER_TREE_READ.FAILED : FOLDER_TREE_READ.READ), folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, scanning: () => home.scanState.value === FOLDER_SCAN.RUNNING, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt, closeLoupe: () => (loupe.value = null), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => leavePrompt.switchFolder(() => Promise.resolve(sections.open(node))), pairing: () => cull.pairing.value, opening: () => leavePrompt.switching() || recent.listing.value })
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 /** Steps to the next folder that is not done, for the end card, the end row and Alt+Shift+Down. */
 const stepOpenFolder = useFolderStep({ step: browseTree.stepOpen, loupe, view: () => view.value })
@@ -207,41 +215,35 @@ const finishedCard = useFinishedCard({ pictures: () => pictures.value, decisionO
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepOpenFolder(1), pageView: () => cull.pageView.value })
 recent.refresh()
 watch(pickerOpen, (open) => open && home.refreshCounts())
-const { copy: immichCopy, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, albumName: immichAlbumName, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected, copy: props.immichCopy && { api: props.immichCopy, storage: props.storage, user: props.user(), now: props.now, listFolders, register: jobs.register } })
+const { copy: immichCopy, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, albumName: immichAlbumName, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected, copy: props.immichCopy && { api: props.immichCopy, storage: props.storage, user: props.user(), now: props.now, listFolders: listCountedFolders, register: jobs.register } })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
-const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
+const HIDDEN_KEYS = { immich: withoutEditKeys(immichHiddenKeys()), folder: originalsProtected ? protectedHiddenKeys() : undefined }
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 const resultKeys = () => searchHotkeys({ shown: () => browseTree.search.showing.value, overResults: () => loupe.value !== null && loupeOpening.overResults.value, loupe: () => loupeScreen.value?.loupe?.hotkeys, grid: () => grid.value, view: () => browseTree.search.pictures.value, selection: browseTree.search.selection, common: cull.common, decide, openLoupe: (index) => loupeOpening.openResults(index, () => browseTree.search.pictures.value), openTags: tagEntry.open, toggleFullscreen: () => props.toggleFullscreen(document.documentElement), undo, redo, shortcuts: toggleShortcuts })
 watch([browseTree.search.pictures, browseTree.search.access], ([found, access]) => cull.adopt(found, access))
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + sidecars.held.value + rotation.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe) })
+const modes = useAppModes({ cull, recent, browseTree, browsePosition, loupe: loupeOpening, grid: () => grid.value, immich: () => immichShown.value, away: () => home.shown.value || pageShown.value, groupView: () => loupeScreen.value?.groupShown ?? false, closePages, openRecent, showFolders: () => leavePrompt.request(leaveToFolders), toast: toast.show })
+provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + cull.waitingSteps.value + sidecars.held.value + rotation.pending.value + edit.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe), modes })
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, opening: () => leavePrompt.switching() || recent.listing.value, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: (address) => browseTree.openAddress(address).then((set) => leavePrompt.answered().then(() => set)), open: cull.open, list: recent.list, openPosition: recent.open, settleSteps: cull.flushSteps, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, showCull: () => void (cull.pageView.value === CULL_VIEW || cull.setPageView(CULL_VIEW)), leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
+}, choose: (target) => (target === BROWSE_VIEW || target === CULL_VIEW ? modes.choose(target) : target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
-useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => fireAndLog(browseTree.openAddress(address), 'Could not open the folder of the changed address'), putAddressBack), enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack) })
+useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), restoring: source.restoreEntry.running, leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => source.restoreEntry.browse(address), putAddressBack), enter: (named) => leavePrompt.request(() => source.restoreEntry.cull(named), putAddressBack) })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()
-}
-/** Opens the loupe at the first undecided photo of the view, if there is one. */
-function openFirstUndecided() {
-	const index = view.value.findIndex((picture) => !cull.decidedOf(picture))
-	if (index >= 0) {
-		openLoupe(index)
-	}
 }
 /** Stops an opening folder set and shows the folders; the screen alone stops nothing, as a Recent link empties the address (LISTING-003.29). */
 function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens a folder set under *Recent* at its resume position. */
+/** Opens a folder set under *Recent* at its resume position (BROWSE-002). */
 function openRecent(position: ResumePosition) {
 	return source.openRecent(position)
 }
@@ -253,8 +255,7 @@ function openFolderSetAnew(set: FolderSet) {
 function switchFolderSet(set: FolderSet) {
 	return leavePrompt.switchFolder(() => openFolderSetAnew(set))
 }
-/** Shows or hides the file names above the grid's tiles (GRID-004.3). */
-const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
+const whatsNew = useAppWhatsNew({ release: props.whatsNew, viewState: viewStateApi, dialogs, home, folderSet: () => folderSet.value, strips: [deleteJob, copy.job, ...edit.strips], cleanup, covered: () => !immichOnly.started.value || immichShown.value || pageShown.value || pickerOpen.value || leavePrompt.asking.value || toast.detailed.value !== null || moveRecord.notice.value !== null || moveRecord.report.value !== null })
 useHotkeys(() => {
 	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null) {
 		return null
@@ -263,13 +264,13 @@ useHotkeys(() => {
 		return { undo: immichCull.undo, redo: immichCull.redo, shortcuts: toggleShortcuts, ...immichScreen.value?.hotkeys() }
 	}
 	if (shortcutsOpen.value || folderSet.value === null || immichShown.value || home.shown.value) {
-		return { shortcuts: toggleShortcuts, ...(home.shown.value && !shortcutsOpen.value && !immichShown.value && { search: browseTree.searchFromFolders }) }
+		return { shortcuts: toggleShortcuts, ...(home.shown.value && !shortcutsOpen.value && !immichShown.value && { search: browseTree.searchFromFolders, close: whatsNew.escape }) }
 	}
 	if (seriesCompare.open.value) {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
 	const files = fileKeys({ originalsProtected, deleting, moving, copying: copy.flow, selected: () => selected.value, focused: () => grid.value?.focusedIndex() ?? 0, shown: () => (loupe.value === null ? null : toRaw(loupe.value.pictures[loupe.value.index]) ?? null), toast: toast.show })
-	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0), 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
+	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0), 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, 'toggle-view': modes.toggle, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': () => updateSettings({ showFileNames: !settings.value.showFileNames }), search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>
 
@@ -277,7 +278,7 @@ useHotkeys(() => {
 	<AppLayout
 		:items="recent.items.value"
 		:storage="props.storage"
-		:settled="immichOnly.started.value"
+		:settled="immichOnly.started.value && !recent.listing.value && !cull.countSettling.value"
 		:writesPending="pendingWrites > 0"
 		:hintYear="yearReviewHint.year.value"
 		:source="immich.source.value"
@@ -288,38 +289,41 @@ useHotkeys(() => {
 		:albumId="immichAlbum"
 		:inAppPages="IN_APP_PAGES"
 		:jobs="jobs"
+		:modes="modes.navigation.value"
 		@openPage="openPage"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@openAlbum="openAlbum"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
+		@chooseView="modes.choose"
 		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
-		@openBrowse="closePages(); browseTree.browse()"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openSettings="openSettings($event)">
+		<WhatsNewCard v-bind="whatsNew.notice.value" />
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<JobStrip :job="deleteJob" />
 		<CopyStrip :job="copy.job" />
+		<JobStrip v-for="strip in edit.strips" :key="strip.job.kind" :job="strip" />
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"
 			:rejects="cleanup.rejects"
 			:raws="cleanup.raws"
-			:listFolders="listFolders"
+			:listFolders="listCountedFolders"
 			:originalsProtected="originalsProtected"
 			v-bind="{ folderDelete: cleanup.folderDelete, organise: selectionFolders.folderMenu }" />
 		<SimilarityView
 			v-if="similarity.shown.value"
 			:run="similarity.run"
-			:listFolders="listFolders"
+			:listFolders="listCountedFolders"
 			:roots="settings.libraryRoots"
 			@back="similarity.close()" />
 		<OrphanedSidecarsView
 			v-else-if="orphaned.shown.value"
 			:run="orphaned.run"
-			:listFolders="listFolders"
+			:listFolders="listCountedFolders"
 			:roots="settings.libraryRoots"
 			:protectedOriginals="originalsProtected"
 			@back="orphaned.close()" />
@@ -368,14 +372,14 @@ useHotkeys(() => {
 			v-if="pickerOpen && immichOnly.started.value"
 			:current="folderSet"
 			:immichOnly="onlyOffer ?? 'asked'"
-			:listFolders="listFolders"
+			:listFolders="listCountedFolders"
 			:listEntries="props.listEntries"
 			:roots="settings.libraryRoots"
 			:includeSubfolders="settings.foldersIncludeSubfolders"
 			:originalsProtected="originalsProtected"
 			:pairing="cull.pairing.value"
 			:recent="recent.items.value"
-			@confirm="source.openFolderSet"
+			@confirm="source.confirm"
 			@openRecent="openRecent"
 			@update:includeSubfolders="(on) => updateSettings({ foldersIncludeSubfolders: on })"
 			@immichOnly="immichOnly.choose"
@@ -389,7 +393,7 @@ useHotkeys(() => {
 			:sidecars="sidecarFlow"
 			:folderSet="folderSet"
 			:folders="folders"
-			:listFolders="listFolders"
+			:listFolders="listCountedFolders"
 			:imageUrl="pictureUrl"
 			:permanentDelete="permanentDelete"
 			:container="loupe !== null ? '.photo-loupe' : undefined"
@@ -406,13 +410,9 @@ useHotkeys(() => {
 			:section="settingsSection"
 			:settings="settings"
 			:gestureGuideSeen="viewState.gestureGuideSeen.value"
-			:admin="isAdmin"
 			:originalsProtected="originalsProtected"
-			:listFolders="listFolders"
-			:check="home.check"
-			:clearCache="dialogs.settingsActions.clearCache"
-			:cleanUp="dialogs.settingsActions.cleanUp"
-			:copyVersion="dialogs.settingsActions.copyVersion"
+			:listFolders="listCountedFolders"
+			v-bind="{ ...dialogs.settingsActions, admin: isAdmin, check: home.check, releases: whatsNew.releases }"
 			@update="updateSettings"
 			@showGestureGuide="viewState.showGestureGuide" />
 		<ImmichConnectionDialog

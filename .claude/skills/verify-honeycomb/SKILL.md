@@ -5,8 +5,8 @@ description: Verify honeycomb, the Nextcloud photo-culling app, end to end on a 
 
 # Verify honeycomb
 
-Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the only surface. Run
-everything from the checkout root of the head under test. Needs Docker, Node and npm. The
+Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the surface these journeys
+drive. Run everything from the checkout root of the head under test. Needs Docker, Node and npm. The
 helpers read `EVIDENCE_DIR` (a new empty directory the run owns) from the environment and exit 1
 with a message when it is unset; fanin sets it. Call each helper on its own, as `bash <path>`, with
 no variable prefix, pipe or chained command. Read logs and evidence with the Read and Grep tools.
@@ -60,9 +60,10 @@ bash .claude/skills/verify-honeycomb/helpers/drive.sh cull-grid
 ```
 
 `drive.sh <journey>` runs `helpers/journeys/<journey>.mjs` in
-`mcr.microsoft.com/playwright:v1.65.2-noble` (the `@playwright/test` version in `package-lock.json`)
-on the host network, with `node_modules` and the image fixtures mounted read-only. Each journey
-creates its own user through the OCS provisioning API as the admin (`helpers/journeys/lib.mjs`),
+the Playwright container whose tag is the `@playwright/test` version in
+`package-lock.json` (`scripts/playwright-image.sh` prints it) on the host network,
+with `node_modules` and the image fixtures mounted
+read-only. Each journey creates its own user through the OCS provisioning API as the admin (`helpers/journeys/lib.mjs`),
 logs in as that user through the login form, uses the public WebDAV API like any client to put
 photos into the user's files, and then clicks through the app by ARIA role and name. It exits 1
 and writes `failure.png` when a step fails: that is `fail` when the app misbehaved at an assertion,
@@ -113,4 +114,5 @@ its files are still there afterwards.
 Not covered: series and similarity, duplicates (`src/components/DuplicatesView.vue`), search,
 move, selection folders (`src/selection-folders/`, `lib/SelectionFolders/`, its own page next to
 *Folders*), Immich writes, statistics, settings and orphaned sidecars have no feature file yet; the
-repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them.
+repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them. The `occ` commands
+(`<commands>` in `appinfo/info.xml`) are a second surface that no journey drives.

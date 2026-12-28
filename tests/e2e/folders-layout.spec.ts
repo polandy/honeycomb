@@ -27,7 +27,7 @@ const SCROLL_HEIGHT_PX = 600
 const TOLERANCE_PX = 1
 // WCAG 1.4.11: a part of a graphic needs 3:1 against what it stands on.
 const MIN_CONTRAST = 3
-const COVER = { fileId: 9901, mtime: 1 }
+const COVER = { fileId: 9901, mtime: 1, sidecarIds: [] }
 const PRIMARY = '.folder-row__cull, .folder-row__mark-done, .folder-row__cull-new, .folder-row__mark-all'
 
 let nextId = 9100

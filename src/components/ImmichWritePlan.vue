@@ -9,9 +9,11 @@ import { computed } from 'vue'
 import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
 import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import ImmichWriteStrip from './ImmichWriteStrip.vue'
+import { vRadioBlocked } from '../edit/aria-disabled.ts'
 import { changesText, conflictText, countHeadings, lacksDeleteText, picksText, protectedRejectsText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The planned write, with the counts and the conflicts (IMMICH-004.6). */
@@ -47,9 +49,10 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 				<NcRadioGroupButton
 					v-for="choice in rejectAsChoices().filter((each) => each.value !== 'trash' || !props.plan.originalsProtected)"
 					:key="choice.value"
+					v-radio-blocked="choice.value === 'trash' && !props.plan.canDelete"
 					:value="choice.value"
 					:label="choice.label"
-					:disabled="choice.value === 'trash' && !props.plan.canDelete" />
+					v-bind="blockedTip(choice.label, choice.value === 'trash' && !props.plan.canDelete ? lacksDeleteText() : null)" />
 			</NcRadioGroup>
 			<p v-if="props.plan.originalsProtected">
 				{{ protectedRejectsText() }}
@@ -90,7 +93,8 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 							v-for="choice in ratingConflictChoices()"
 							:key="choice.value"
 							:value="choice.value"
-							:label="choice.label" />
+							:label="choice.label"
+							v-bind="tip(choice.label)" />
 					</NcRadioGroup>
 					<NcRadioGroup
 						v-else-if="conflict.kind === 'shared'"
@@ -102,7 +106,8 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 							v-for="choice in sharedConflictChoices()"
 							:key="choice.value"
 							:value="choice.value"
-							:label="choice.label" />
+							:label="choice.label"
+							v-bind="tip(choice.label)" />
 					</NcRadioGroup>
 				</li>
 			</ul>

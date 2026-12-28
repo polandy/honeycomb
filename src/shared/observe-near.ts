@@ -18,3 +18,15 @@ export const observeNearEnd: ObserveNear = (target, root, onNear) => {
 	observer.observe(target)
 	return () => observer.disconnect()
 }
+
+/** Calls `onNear` the first time `target` is near and observes no longer, for a target that stays where it is. */
+export const observeNearOnce: ObserveNear = (target, root, onNear) => {
+	const observer = new IntersectionObserver((entries) => {
+		if (entries.some((entry) => entry.isIntersecting)) {
+			observer.disconnect()
+			onNear()
+		}
+	}, { root, rootMargin: ONE_SCREEN_BELOW })
+	observer.observe(target)
+	return () => observer.disconnect()
+}

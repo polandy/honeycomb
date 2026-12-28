@@ -10,6 +10,8 @@ export const IPAD_MINI = {
 	landscape: { width: 1133, height: 744 },
 }
 const MIN_TARGET_PX = 44
+/** The mode label is status text, not a control: its target is narrower, as high (design concept §3.4). */
+const MODE_LABEL = { selector: '.mode-label', width: 34 }
 
 const TARGETS = 'button, a[href], input, select, textarea, summary, [role=button], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=treeitem], [role=gridcell], [role=option], [role=slider], [tabindex="0"]'
 
@@ -21,7 +23,7 @@ export async function emulateIpad(page: Page, orientation: keyof typeof IPAD_MIN
 
 /** What is wrong with each control of `scope` that a finger could not use: too small, clipped or off screen. */
 export function touchTargetFaults(scope: Locator): Promise<string[]> {
-	return scope.evaluate((root, { targets, minimum }) => {
+	return scope.evaluate((root, { targets, minimum, label }) => {
 		const faults: string[] = []
 		const visible = (element: Element) => {
 			const style = getComputedStyle(element)
@@ -76,7 +78,7 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 			const height = span(0, 1)
 			if (!reachable) {
 				faults.push(`not reachable: ${name}`)
-			} else if (width < minimum || height < minimum) {
+			} else if (width < (element.matches(label.selector) ? label.width : minimum) || height < minimum) {
 				const top = topAt(centreX, centreY)
 				const covered = width === 1 && height === 1 && top ? `, covered by ${top.tagName.toLowerCase()}.${String(top.className).slice(0, 50)}` : ''
 				faults.push(`hit area ${width}×${height}${covered}: ${name}`)
@@ -90,7 +92,7 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 			}
 		}
 		return faults
-	}, { targets: TARGETS, minimum: MIN_TARGET_PX })
+	}, { targets: TARGETS, minimum: MIN_TARGET_PX, label: MODE_LABEL })
 }
 
 /** Fails with the faults of `scope` on the screen `screen`, leaving out those that match `except`. */

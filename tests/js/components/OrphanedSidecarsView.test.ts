@@ -88,7 +88,7 @@ describe('OrphanedSidecarsView', () => {
 	// spec: XMP-009.11
 	it('lists the orphans of a chosen folder by folder with count and size, and the total', async () => {
 		const { wrapper, fake } = mountView()
-		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('aria-disabled')).toBe('true')
 
 		await scanIn(wrapper)
 
@@ -322,7 +322,7 @@ describe('OrphanedSidecarsView', () => {
 
 		expect(await listed(['/Photos'])).toEqual(['/Photos'])
 		expect(await listed([])).toEqual(['/Photos', '/Docs'])
-		expect(button(mountView(undefined, ['/Photos']).wrapper, 'Whole library')!.attributes('disabled')).toBe('')
+		expect(button(mountView(undefined, ['/Photos']).wrapper, 'Whole library')!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SETTINGS-001.37
@@ -331,8 +331,8 @@ describe('OrphanedSidecarsView', () => {
 
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
 		expect(wrapper.text()).toContain('Folder: /Photos')
-		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBeUndefined()
-		expect(button(mountView(undefined, ['/Photos', '/Archive']).wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('aria-disabled')).toBeUndefined()
+		expect(button(mountView(undefined, ['/Photos', '/Archive']).wrapper, 'Find orphaned sidecars')!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: XMP-009.10
@@ -342,7 +342,7 @@ describe('OrphanedSidecarsView', () => {
 		await wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Photos')
 
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
-		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: APP-001.34

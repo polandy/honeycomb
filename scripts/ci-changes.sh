@@ -2,8 +2,19 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Reads changed paths on stdin and prints which CI job groups run (scripts: the gate tests, safety: the scoped mutation floor);
-# an unknown path or empty input runs all.
+# an unknown path or empty input runs all. With FULL_AT_TURN release or true the first pull_request attempt of the release pull request is light, a re-run is not (docs/dev/releasing.md).
 set -uo pipefail
+
+RELEASE_BRANCH=release-please--branches--main--components--honeycomb
+RELEASE_AUTHOR='polandy-release[bot]'
+
+# Only this repository's exact branch, opened by the release app, is the release pull request; a name alone can be borrowed.
+if [[ ${FULL_AT_TURN:-} == release || ${FULL_AT_TURN:-} == true ]] && [ "${EVENT:-}" = pull_request ] \
+  && [ "${HEAD_BRANCH:-}" = "$RELEASE_BRANCH" ] && [ "${HEAD_AUTHOR:-}" = "$RELEASE_AUTHOR" ] \
+  && [ "${HEAD_REPO:-}" = "${GH_REPO:-}" ] && [ "${RUN_ATTEMPT:-1}" = 1 ]; then
+  printf '%s\n' markdown=true php=false ts=false app=false scripts=false safety=false light=true
+  exit 0
+fi
 
 markdown=false php=false ts=false app=false scripts=false safety=false
 all() { markdown=true php=true ts=true app=true scripts=true safety=true; }
@@ -14,8 +25,8 @@ while IFS= read -r path; do
   seen=true
   case $path in scripts/* | .github/workflows/ci.yml | .github/actions/*) scripts=true ;; esac
   case $path in
-    lib/Service/Sidecar/* | lib/Service/Trash/* | lib/Service/Move/* | lib/Service/Safety/*) safety=true ;;
-    tests/php/Service/Sidecar/* | tests/php/Service/Trash/* | tests/php/Service/Move/* | tests/php/Service/Safety/*) safety=true ;;
+    lib/Service/Sidecar/* | lib/Service/Trash/* | lib/Service/Move/* | lib/Service/Safety/* | lib/Service/Export/*) safety=true ;;
+    tests/php/Service/Sidecar/* | tests/php/Service/Trash/* | tests/php/Service/Move/* | tests/php/Service/Safety/* | tests/php/Service/Export/*) safety=true ;;
     src/logic/xmp/* | src/logic/save-queue.ts | src/logic/picture-bundle.ts) safety=true ;;
     tests/js/logic/xmp/* | tests/js/logic/save-queue.test.ts | tests/js/logic/picture-bundle.test.ts | tests/js/vitest.safety.config.ts) safety=true ;;
   esac

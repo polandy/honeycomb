@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, openLoupe, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 test.describe('the grid and the loupe of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
@@ -13,8 +13,8 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	test.beforeEach(async ({ page }) => {
@@ -121,7 +121,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		await expect(clear).toBeDisabled()
 
 		const asked = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/immich/family/assets') && request.postDataJSON().filters.takenAfter === null)
-		const saved = page.waitForResponse((response) => response.url().includes('/api/v1/view-state') && response.request().method() === 'PUT')
+		const saved = page.waitForResponse((response) => response.url().includes('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('immich_filters') === true)
 		await all.click()
 		await asked
 		expect((await saved).status()).toBe(200)

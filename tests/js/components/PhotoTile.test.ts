@@ -308,3 +308,76 @@ describe('PhotoTile rotation', () => {
 		expect(wrapper.find('img').attributes('style')).toBeUndefined()
 	})
 })
+
+describe('PhotoTile on a video', () => {
+	const CLIP = pictureOf(listingEntry(5, '/A/clip.mp4', { mime: 'video/mp4' }))
+
+	// spec: GRID-001.41
+	it('shows a play mark and the duration once read, and no file kind chip', async () => {
+		const read: string[] = []
+		const wrapper = mountTile(CLIP, {
+			videoUrl: (path: string) => `/dav${path}`,
+			readDuration: async (url: string) => {
+				read.push(url)
+				return 7
+			},
+		})
+		await flushPromises()
+
+		expect(read).toEqual(['/dav/A/clip.mp4'])
+		expect(wrapper.find('.photo-tile__video').text()).toBe('0:07')
+		expect(wrapper.find('.photo-tile__video .app-icon').exists()).toBe(true)
+		expect(wrapper.find('.photo-tile__kind').exists()).toBe(false)
+		expect(wrapper.attributes('aria-label')).toContain('0:07')
+	})
+
+	// spec: GRID-001.41
+	it('reads no WebDAV duration and shows no play mark on a source tile, which keeps its own badge', async () => {
+		const read: string[] = []
+		const wrapper = mountTile(CLIP, {
+			badges: { label: 'Video', pills: [] },
+			readDuration: async (url: string) => {
+				read.push(url)
+				return 7
+			},
+		})
+		await flushPromises()
+
+		expect(read).toEqual([])
+		expect(wrapper.find('.photo-tile__video').exists()).toBe(false)
+	})
+
+	// spec: GRID-001.41
+	it('shows the play mark without a duration when the metadata cannot be read', async () => {
+		const wrapper = mountTile(CLIP, { readDuration: async () => null })
+		await flushPromises()
+
+		expect(wrapper.find('.photo-tile__video').text()).toBe('')
+		expect(wrapper.find('.photo-tile__video .app-icon').exists()).toBe(true)
+	})
+
+	// spec: GRID-001.41
+	it('reads no duration while the tile is only near the viewport, nor for a photo', async () => {
+		const read: string[] = []
+		const readDuration = async (url: string) => {
+			read.push(url)
+			return 7
+		}
+		mountTile(CLIP, { readDuration, offscreen: true })
+		mountTile(PAIR, { readDuration })
+		await flushPromises()
+
+		expect(read).toEqual([])
+	})
+
+	// spec: GRID-001.41
+	it('shows the no-preview state with the play mark when the preview fails', async () => {
+		const { loads, settled } = fakeLoads()
+		const wrapper = mountTile(CLIP, { loads, readDuration: async () => null })
+
+		await settled('/img/5/256/1000', 'reject')
+
+		expect(wrapper.find('.photo-tile__failed').exists()).toBe(true)
+		expect(wrapper.find('.photo-tile__video').exists()).toBe(true)
+	})
+})

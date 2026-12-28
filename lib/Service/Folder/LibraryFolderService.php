@@ -18,6 +18,7 @@ use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
+use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
@@ -35,6 +36,8 @@ final class LibraryFolderService {
 	/** The largest and the default page of the list. */
 	public const int MAX_LIMIT = 200;
 	private const string NUMBER = '/^\d+$/';
+	/** Goes before a summary's etag; raise it when a scan counts differently, so every summary is taken again. */
+	private const string SUMMARY_REVISION = 'v3:';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -115,7 +118,12 @@ final class LibraryFolderService {
 	 */
 	private function summarise(IUser $user, array $folders, \DateTimeZone $zone): array {
 		$byFolder = [];
-		$photos = $this->files->photoFiles(array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders));
+		$ids = array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders);
+		$photos = $this->files->photoFiles($ids);
+		$sidecars = [];
+		foreach ($this->files->sidecarFiles($ids) as $sidecar) {
+			$sidecars[$sidecar['parent']][] = ['fileId' => $sidecar['fileId'], 'name' => $sidecar['name']];
+		}
 		$this->backfill->queueRows($user, $photos);
 		$times = $this->captureTimes->of(array_column($photos, 'fileId'));
 		foreach ($photos as $photo) {
@@ -123,9 +131,9 @@ final class LibraryFolderService {
 		}
 		$now = $this->time->getTime();
 		$extensions = PairingExtensions::defaults();
-		return array_map(static function (LibraryFolder $folder) use ($byFolder, $now, $extensions, $zone): FolderSummary {
+		return array_map(static function (LibraryFolder $folder) use ($byFolder, $sidecars, $now, $extensions, $zone): FolderSummary {
 			$tally = FolderTally::of($byFolder[$folder->fileId] ?? [], $extensions, $zone);
-			return new FolderSummary($folder->fileId, $folder->etag, $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions), $tally['shotDays']);
+			return new FolderSummary($folder->fileId, self::summaryEtag($folder), $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions, $sidecars[$folder->fileId] ?? []), $tally['shotDays']);
 		}, $folders);
 	}
 
@@ -172,6 +180,7 @@ final class LibraryFolderService {
 			'newest' => $summary->newest,
 			'lastActivity' => $summary->lastActivity,
 			'previews' => $summary->previews,
+			'scannedAt' => $summary->scannedAt,
 			'shotDays' => array_map(static fn (string $day, int $photos): array => ['day' => $day, 'photos' => $photos], array_keys($summary->shotDays), array_values($summary->shotDays)),
 			'picked' => $decisions['picked'] ?? 0,
 			'rejected' => $decisions['rejected'] ?? 0,
@@ -184,7 +193,12 @@ final class LibraryFolderService {
 
 	/** @param array<int, FolderSummary> $summaries */
 	private static function isFresh(LibraryFolder $folder, array $summaries): bool {
-		return ($summaries[$folder->fileId] ?? null)?->etag === $folder->etag;
+		return ($summaries[$folder->fileId] ?? null)?->etag === self::summaryEtag($folder);
+	}
+
+	/** The folder's etag under the current revision, cut to the column's length. */
+	private static function summaryEtag(LibraryFolder $folder): string {
+		return substr(self::SUMMARY_REVISION . $folder->etag, 0, VisualHash::MAX_ETAG_LENGTH);
 	}
 
 	/** @throws InvalidRequestException */

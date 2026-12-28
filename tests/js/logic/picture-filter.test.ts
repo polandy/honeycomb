@@ -320,3 +320,32 @@ describe('emptyReason', () => {
 		expect(emptyReason(active, total)).toBe(expected)
 	})
 })
+
+describe('the filter Edited', () => {
+	const pictures = [pair, jpegOnly, rawOnly]
+	const isEdited = (picture: Picture<unknown>) => picture !== jpegOnly
+
+	// spec: EDIT-007.4, GRID-002.19
+	it('passes exactly the photos with an edit, and asks for none while it is off', () => {
+		const asked: Picture<unknown>[] = []
+		const ask = (picture: Picture<unknown>) => {
+			asked.push(picture)
+			return isEdited(picture)
+		}
+		const shown = (active: Filters) => filterPictures(pictures, () => UNDECIDED, () => [], active, undefined, ask)
+
+		expect(shown(DEFAULT_FILTERS)).toEqual(pictures)
+		expect(asked).toEqual([])
+		expect(shown(filters({ edited: new Set(['edited']) }))).toEqual([pair, rawOnly])
+		expect(matchesFilters(pair, UNDECIDED, [], filters({ edited: new Set(['edited']) }))).toBe(false)
+	})
+
+	// spec: GRID-002.19
+	it('narrows the other groups and counts as one filter', () => {
+		const active = filters({ edited: new Set(['edited']), pairings: new Set(['pair', 'rendered-only']) })
+
+		expect(filterPictures(pictures, () => UNDECIDED, () => [], active, undefined, isEdited)).toEqual([pair])
+		expect(activeFilterCount(active)).toBe(2)
+		expect(filtersByDecision(filters({ edited: new Set(['edited']), flags: new Set() }))).toBe(false)
+	})
+})

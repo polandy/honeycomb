@@ -54,7 +54,6 @@ const shortCountText = computed(() => {
 	return `${t('honeycomb', '{matching} of {total}', { matching: formatNumber(matching), total: formatNumber(total) }, undefined, PLAIN_TEXT)} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
 })
 const lead = ref<HTMLElement | null>(null)
-const iconsOnly = ref(false)
 /** The lead's class that hides the chips' counts. */
 const ICONS_ONLY = 'grid-toolbar__lead--icons-only'
 let observer: ResizeObserver | undefined
@@ -66,9 +65,7 @@ function fit() {
 		return
 	}
 	element.classList.remove(ICONS_ONLY)
-	const overflows = element.scrollWidth > element.clientWidth
-	element.classList.toggle(ICONS_ONLY, overflows)
-	iconsOnly.value = overflows
+	element.classList.toggle(ICONS_ONLY, element.scrollWidth > element.clientWidth)
 }
 
 onMounted(() => {
@@ -105,7 +102,6 @@ defineExpose({
 				<FlagFilter
 					:flags="props.flags"
 					:counts="props.counts?.flags ?? null"
-					:iconsOnly="iconsOnly"
 					@update:flags="emit('update:flags', $event)" />
 				<span class="immich-toolbar__count immich-toolbar__count--long">{{ countText }}</span>
 				<span class="immich-toolbar__count immich-toolbar__count--short">{{ shortCountText }}</span>

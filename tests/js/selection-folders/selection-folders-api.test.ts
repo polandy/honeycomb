@@ -4,8 +4,9 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
-import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, listCandidates, pauseScan, readAheadPlace, resumeScan, runScan, saveFolder, savePairFlags, startScan, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { currentTagRun, dismissTagRun, latestTagRun, pauseTagRun, removeTagRun, resumeTagRun, retryTagRun, runTagRun, startTagRun, stopTagRun } from '../../../src/selection-folders/tag-run-api.ts'
+import { copyFacts, scanStatus, tagStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
 const CANDIDATE = { folderId: 100, path: '/Photos/selektion-a', name: 'selektion-a', photos: 3, kind: 'selection' }
@@ -41,6 +42,16 @@ describe('the candidates', () => {
 		await expect(listCandidates()).rejects.toThrow(ApiResponseError)
 	})
 
+	// spec: SELFOLDERS-002.34
+	it('reads how far the reading ahead is and refuses another shape', async () => {
+		const sent = answer({ readAhead: { done: 3, total: 9 } }, { readAhead: null }, { readAhead: { done: '3', total: 9 } }, {})
+		await expect(readAheadPlace()).resolves.toEqual({ done: 3, total: 9 })
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/read-ahead` })
+		await expect(readAheadPlace()).resolves.toBeNull()
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
+	})
+
 	// spec: SELFOLDERS-001.3
 	it('asks for an added folder by path', async () => {
 		const sent = answer({ ...CANDIDATE, kind: null }, { folderId: 'x' })
@@ -64,12 +75,28 @@ describe('the scan', () => {
 	})
 
 	// spec: SELFOLDERS-002.14, SELFOLDERS-002.25
-	it('refuses a status without its places or level, or with an unknown pass', async () => {
+	it('refuses a status without its places or level, or with an unknown state or pass', async () => {
 		const { level: _level, ...noLevel } = scanStatus()
-		answer({ ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } }, noLevel)
+		answer({ ...scanStatus(), state: 'asleep' }, { ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } }, noLevel)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-002.15, SELFOLDERS-002.42
+	it('pauses, resumes, reads and dismisses the run', async () => {
+		const paused = scanStatus({ done: false, state: 'paused' })
+		const sent = answer(paused, scanStatus({ done: false }), { scan: paused }, { scan: null }, {}, [])
+
+		await expect(pauseScan('scan 1')).resolves.toEqual(paused)
+		await expect(resumeScan('scan1')).resolves.toEqual(scanStatus({ done: false }))
+		await expect(currentScan()).resolves.toEqual(paused)
+		await expect(currentScan()).resolves.toBeNull()
+		await expect(currentScan()).rejects.toThrow(ApiResponseError)
+		await dismissScan()
+
+		expect(sent.map(({ method, url }) => [method, url])).toEqual([['post', `${BASE}/scans/scan%201/pause`], ['post', `${BASE}/scans/scan1/resume`], ['get', `${BASE}/scans/run`], ['get', `${BASE}/scans/run`], ['get', `${BASE}/scans/run`], ['delete', `${BASE}/scans/run`]])
 	})
 
 	// spec: SELFOLDERS-001.6
@@ -101,25 +128,50 @@ describe('the choices', () => {
 describe('the tag run', () => {
 	const run = { runId: 'run1', folders: [100], startedAt: 1, entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'], action: 'tagged', recordedAt: 1, removedAt: null }] }
 
-	// spec: SELFOLDERS-004.6, SELFOLDERS-004.7
-	it('starts a run, logs, marks removed and reads the latest, refusing an answer of another shape', async () => {
-		const sent = answer(run, run, run, { run }, { run: null }, { run: { ...run, entries: [{ fileId: 'x' }] } }, { runId: 1 })
+	// spec: SELFOLDERS-004.7
+	it('reads the run log, refusing an answer of another shape', async () => {
+		const sent = answer({ run }, { run: null }, { run: { ...run, entries: [{ fileId: 'x' }] } })
 
-		await expect(startTagRun([100])).resolves.toEqual(run)
-		await logTagRun('run 1', [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }])
-		await removedTagRun('run1', [10])
 		await expect(latestTagRun()).resolves.toEqual(run)
 		await expect(latestTagRun()).resolves.toBeNull()
+		await expect(latestTagRun()).rejects.toThrow(ApiResponseError)
+
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/tag-runs/latest` })
+	})
+
+	// spec: SELFOLDERS-004.17
+	it('starts, removes and steers the run on the server, sending no path', async () => {
+		const status = tagStatus({ failedCount: 1, failed: [{ fileId: 11, path: '/a/2.jpg', reason: 'unsafe' }], unreached: [{ folderId: 100, fileId: 12 }] })
+		const sent = answer(status, status, status, status, status, status, status, { run: status }, { run: null }, {})
+
+		await expect(startTagRun([100], [{ folderId: 100, fileId: 10, path: '/a/1.jpg', tags: ['Selektion/a'] }])).resolves.toEqual(status)
+		await expect(removeTagRun([100])).resolves.toEqual(status)
+		for (const ask of [runTagRun, pauseTagRun, resumeTagRun, stopTagRun, retryTagRun]) {
+			await expect(ask('run 1')).resolves.toEqual(status)
+		}
+		await expect(currentTagRun()).resolves.toEqual(status)
+		await expect(currentTagRun()).resolves.toBeNull()
+		await dismissTagRun()
 
 		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([
-			['post', `${BASE}/tag-runs`, { folders: [100] }],
-			['post', `${BASE}/tag-runs/run%201/log`, { entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }] }],
-			['post', `${BASE}/tag-runs/run1/removed`, { fileIds: [10] }],
-			['get', `${BASE}/tag-runs/latest`, undefined],
-			['get', `${BASE}/tag-runs/latest`, undefined],
+			['post', `${BASE}/tag-runs`, { folders: [100], targets: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }] }],
+			['post', `${BASE}/tag-runs/removal`, { folders: [100] }],
+			...['run', 'pause', 'resume', 'stop', 'retry'].map((ask) => ['post', `${BASE}/tag-runs/run%201/${ask}`, undefined]),
+			['get', `${BASE}/tag-runs/run`, undefined],
+			['get', `${BASE}/tag-runs/run`, undefined],
+			['delete', `${BASE}/tag-runs/run`, undefined],
 		])
-		await expect(latestTagRun()).rejects.toThrow(ApiResponseError)
-		await expect(startTagRun([100])).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-004.17
+	it.each([
+		['no run', {}],
+		['an unknown state', tagStatus({ state: 'lost' as never })],
+		['an unknown reason', tagStatus({ failed: [{ fileId: 1, path: '/a', reason: 'other' as never }] })],
+		['a photo without its folder', tagStatus({ unreached: [{ fileId: 1 } as never] })],
+	])('refuses a status with %s', async (_what, body) => {
+		answer(body)
+		await expect(runTagRun('run1')).rejects.toThrow(ApiResponseError)
 	})
 })
 

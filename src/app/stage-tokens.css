@@ -5,6 +5,40 @@
 /* The stage behind a photo is dark in every theme (docs/dev/design-concept.md §3). */
 :root {
 	--honeycomb-stage: #1a1a1a;
+	--honeycomb-stage-raised: #262626;
+	--honeycomb-stage-hover: #2a2a2a;
+	--honeycomb-stage-border: #3d3d3d;
+	--honeycomb-stage-border-strong: #8c8c8c;
 	--honeycomb-stage-text: #f2f2f2;
+	--honeycomb-stage-text-muted: #b3b3b3;
+	--honeycomb-stage-text-success: #5fd88a;
+	--honeycomb-stage-text-error: #ff8c8c;
+	--honeycomb-stage-text-warning: #f5c26b;
+	--honeycomb-stage-tonal: #1c3a4e;
+	--honeycomb-stage-tonal-hover: #26495f;
+	--honeycomb-stage-tonal-text: #d5e8f4;
 	--honeycomb-photo-shade: rgb(0 0 0 / 70%);
+}
+
+/* Neutral grey, so a photo's colours read true (LOUPE-001.34). */
+.photo-loupe,
+.edit-screen {
+	--color-main-background: var(--honeycomb-stage);
+	--color-main-text: var(--honeycomb-stage-text);
+	--color-text-maxcontrast: var(--honeycomb-stage-text-muted);
+	--color-background-hover: var(--honeycomb-stage-hover);
+	--color-background-dark: var(--honeycomb-stage-raised);
+	--color-border: var(--honeycomb-stage-border);
+	--color-success-text: var(--honeycomb-stage-text-success);
+	--color-error-text: var(--honeycomb-stage-text-error);
+	--color-warning-text: var(--honeycomb-stage-text-warning);
+}
+
+/* Edit has fields, bars and tonal buttons on the stage, which the loupe has not. */
+.edit-screen {
+	--color-background-darker: var(--honeycomb-stage-border);
+	--color-border-maxcontrast: var(--honeycomb-stage-border-strong);
+	--color-primary-element-light: var(--honeycomb-stage-tonal);
+	--color-primary-element-light-hover: var(--honeycomb-stage-tonal-hover);
+	--color-primary-element-light-text: var(--honeycomb-stage-tonal-text);
 }

@@ -39,18 +39,19 @@ trash step SELFOLDERS-005, the move step and the folder states SELFOLDERS-006.
    these tags off again (SELFOLDERS-004).
 5. **Step 2, trash:** unlocks only when step 1 finished; after a separate confirm the identical and
    re-encoded copies go to the trash bin, each original checked again right before (SELFOLDERS-005).
-6. **Step 3, move (optional):** the selection-only photos move into the trip folder; never on by
-   default. A folder left empty offers *Remove empty folder* (SELFOLDERS-006).
+6. **Step 3, move (optional):** the selection-only photos and the ticked *Edited* and *DNG only*
+   copies move into the trip folder; never on by default. A folder left empty offers *Remove
+   empty folder* (SELFOLDERS-006).
 
-## Owner decisions (2026-12-14, binding)
+## Owner decisions (2026-12-14, two rows amended 2026-12-26, binding)
 
 | Question | Decision |
 |---|---|
 | Where the tool lives | Its own navigation page *Selection folders*, beside *Orphaned sidecars*; not in Settings |
 | Preview layout | Variant A, one row per selection folder |
 | Tag | `Selektion/<trip>`, `<trip>` taken from the folder name, editable per folder before step 1 |
-| Copies whose original exists only as a RAW (DNG) | The copy stays; the RAW gets the tag in its sidecar |
-| Edited exports | Stay in place; the original and the export get the tag, the export also `Derivative` |
+| Copies whose original exists only as a RAW (DNG) | The RAW gets the tag in its sidecar; the copy is never trashed and step 3 can move it (2026-12-26) |
+| Edited exports | Never trashed; the original and the export get the tag, the export also `Derivative`; step 3 can move the export (2026-12-26) |
 | Selection-only photos | Never trashed; tagged; an optional move into the trip folder as step 3, never on by default |
 | Empty selection folders afterwards | Stay; *Remove empty folder* only when the folder is really empty |
 | Re-encoded copies | Go to the trash bin with the identical ones (pixels equal after decode, ADR 0106) |
@@ -73,28 +74,29 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   and offers *Open in Selection folders* on such a pair (DUPLICATES-006 *Locked copies*). It opens
   this page on that folder: the folder's detail when the latest scan lists it as scanned and
   ticked, else the scope screen with only that folder ticked, as *Check as selection folder…* does
-  (SELFOLDERS-001.13). A folder this tool marks *Resolved* (SELFOLDERS-006) releases the lock: the
-  module answers the core interface `ReleasedFolders` through one service alias, so *Duplicates*
-  never reads the module's tables.
+  (SELFOLDERS-001.13). A folder step 2 moved a copy out of releases the lock once no matched copy in
+  it waits and none is in doubt (SELFOLDERS-001.14): the module answers the core interface
+  `ReleasedFolders` through one service alias, so *Duplicates* never reads the module's tables.
 - **Intro.** The page starts with one sentence: "Finds copies of photos you once collected in
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
 - **Candidates.** Below the library roots (FOLDERS-004), every folder whose name contains `selekt`,
-  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate.
-  A folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space
-  between its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
+  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. A
+  folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space between
+  its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
   *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The words
-  live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008; `CandidateName`
-  applies them. The list reads "Found by name in your library · 24 folders", one
-  row per folder with a checkbox, its name, its photo count, all unticked by default so the user
-  goes through the folders one at a time; a folder of the last scan starts ticked again
+  live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008;
+  `CandidateName` applies them. The list reads "Found by name in your library · 24 folders", one row
+  per folder with a checkbox, its name, its photo count (image files only), all unticked by default
+  so the user goes through the folders one at a time; a folder of the last scan starts ticked again
   (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
   slideshow candidate with "Slideshow" (a selection candidate names no kind). Above the list,
   *Select all* and *Select none* tick or untick every row the filter shows. *Add a folder…* opens
   the folder tree (LISTING-003) below the list and adds any folder of the user's files, ticked, of
   the kind its name gives (*selection* when its name gives none); `GET
   …/selection-folders/candidates` answers the candidates and `GET …/selection-folders/folder?path=`
-  the added folder.
+  the added folder. Below a Team folder with advanced permissions, a folder the user may not read is
+  neither scanned nor counted, with everything below it (.15).
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
   reads as its parent path from the user root, a slash, and its name: "2019/2019-07 Sardinien /
@@ -129,6 +131,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
   candidate shows `NcEmptyContent` "No selection folders found by name" with *Add a folder…*; a
   failed load shows `ListFailedState` with *Try again*.
+- **Leaving honeycomb** does not stop a scan: it runs on the server and goes on with the page closed
+  (SELFOLDERS-002, ADR 0133). Opening the page during a scan shows the scan, not an old result.
 - **Remembered.** The page remembers the ticked folders, the last scan and the folder states of
   SELFOLDERS-006 on the server (ADR 0104); opening it again shows the preview of the last scan with
   "Scanned 2026-12-14 · 23 folders" and *Scan again*.
@@ -155,7 +159,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `Diashow Rom 2015` and `trip-c`
 - **When** the page loads
 - **Then** all four are listed unticked, `best-of-2014` with "not a selection?", `Diashow Rom 2015`
-  with "Slideshow", `trip-c` is not listed, and each row shows its photo count
+  with "Slideshow", `trip-c` is not listed, and each row shows its photo count,
+  the image files at and below the folder (a video is not counted)
 - **And** `diashow-trip-a`, `Slideshow 2012`, `slide_show x` and `DIA SHOW y` are slideshow
   candidates, `Auswahl Diashow` is a slideshow, and `dias 2012` or `show` is no candidate
 
@@ -184,6 +189,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **When** the user leaves honeycomb and opens the page again
 - **Then** it shows the preview of that scan with "Scanned <date> · 23 folders" and *Scan again*,
   without scanning
+- **Given** a scan that is running or paused
+- **Then** the page shows that scan with its count, *Pause* or *Resume* and *Stop*, not the result
+  before it
 
 ### SELFOLDERS-001.7 – Protected originals
 
@@ -260,12 +268,33 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **When** *Open in Selection folders* is pressed on a Duplicates pair with the first
 - **Then** the page shows the first folder's detail; for the second it shows the scope screen with
   only that folder ticked; either way the page takes the focus to its heading (the scope screen then
-  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed (also when
-  reading the candidates failed, and again for every later start on the open page, also one that
-  arrives after the candidates were read), like in SELFOLDERS-001.13; the loupe's group view hands
-  a locked copy over the same way (LOUPE-005.25)
-- **Given** a tag run that logged a `trashed` copy for a folder
+  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed, so never
+  while the hand-off still reads which of the two it opens and the focus is on the body; when
+  there is no focus to wait for, because the last scan or the candidates cannot be read or the
+  folder cannot be added, it settles then; again for every later start on the open page, also one
+  that arrives after the candidates were read, like in SELFOLDERS-001.13; the loupe's group view
+  hands a locked copy over the same way (LOUPE-005.25)
+- **Given** a tag run, the latest or an earlier one, that logged a `trashed` copy for a folder of the
+  last scan, and no photo in it that waits or is in doubt (DUPLICATES-006.14)
 - **Then** `ReleasedFolders` answers that folder's id, and no other
+- **Given** a copy in it that waits: the scan lists it, matched it to an original of any class or
+  has not matched it yet, and it is neither excluded nor marked *Not a copy*
+- **Then** the folder is not answered until every such copy is in the trash bin, whatever the run
+  log says: whether step 1 did not run for it, stopped before it logged anything, sent no row for an
+  original it handled before, or skipped the original
+- **Given** a folder the last scan left out, so its copies are not known
+- **Then** it is not answered until a scan covers it again
+- **Given** a photo in it that the scan does not list, or a copy in it without an original the user
+  can be shown (DUPLICATES-006.14)
+- **Then** it is not answered
+
+### SELFOLDERS-001.15 – A folder advanced permissions deny stays unknown
+
+- **Given** a Team folder the user may read, with a subfolder its advanced permissions deny them,
+  also one with a folder below it that they allow again
+- **When** the user adds the Team folder and scans it
+- **Then** neither the photo count nor the scan holds a photo or sidecar of the denied subfolder or
+  of any folder below it; the other subfolders are counted and scanned
 
 ## Build plan
 
@@ -294,16 +323,16 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 
 | Kind | What to delete or change |
 |---|---|
-| Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts`, `register.ts` |
+| Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `selection-folders-scan-text.ts`, `selection-folders-tag-run-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts`, `read-ahead-text.ts`, `register.ts` |
 | Frontend tests | `tests/js/selection-folders/`, `tests/e2e/selection-folders*.spec.ts`, their entries in `tests/e2e/shards.txt` |
-| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`, `folderMenu` passed to `FoldersHome`, `openSelectionFolder` in the context of `useAppDuplicates`, which then stays absent so Duplicates reads "keep or remove it in Files"); the `organise` prop of `FoldersHome.vue`, `FoldersScreen.vue` and `FolderLevelList.vue` stays, empty, as a slot for any module; the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
-| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; the six service aliases in `lib/AppInfo/Application.php`, and the seventh, `ReleasedFolders`, which then points at `NoReleasedFolders` so the duplicates lock holds (DUPLICATES-006); the `ScanStore` parameter of `lib/Service/Lifecycle/UserRowStores.php` |
-| Backend tests | `tests/php/SelectionFolders/`, `tests/php-db/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/`; the module's lines in `ApplicationTest`, `PageControllerTest`, `UserRowStoresTest`, `ForgetDeletedUserTest`, `WriteRateLimitTest`, `PackageDependencyTest`, `FileMutationSitesTest`, `AppDataMapperTest` (table count) and the `TABLES` of `tests/php-db/DbTestCase.php` |
+| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the `selectionFolders` seam in `src/app/app-seams-cull.ts` with its scan and tag run and `NO_SCAN_RUN` in `tests/js/app-cull.ts`; the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`, `folderMenu` passed to `FoldersHome`, `openSelectionFolder` in the context of `useAppDuplicates`, which then stays absent so Duplicates reads "keep or remove it in Files"); the `organise` prop of `FoldersHome.vue`, `FoldersScreen.vue` and `FolderLevelList.vue` stays, empty, as a slot for any module; the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
+| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes, the tag writer in `Xmp/`), `lib/Controller/SelectionFoldersController.php` and `lib/Controller/SelectionFolderTagsController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; `lib/BackgroundJob/ReadSelectionFoldersAhead.php`, `lib/BackgroundJob/ScanSelectionFolders.php` and `lib/BackgroundJob/TagSelectionFolders.php`, their `<job>` lines in `appinfo/info.xml` and their entries in `AppRemovalMapper::JOBS`; the eleven service aliases in `lib/AppInfo/Application.php`, and the twelfth, `ReleasedFolders`, which then points at `NoReleasedFolders` so the duplicates lock holds (DUPLICATES-006); the `ScanStore`, `TagQueue`, `ServerRunStore` and `ReadAheadStore` parameters of `lib/Service/Lifecycle/UserRowStores.php` |
+| Backend tests | `tests/php/SelectionFolders/`, `tests/php-db/SelectionFolders/`, the two controller tests, `tests/php/BackgroundJob/ReadSelectionFoldersAheadTest.php`, `tests/php/BackgroundJob/ScanSelectionFoldersTest.php`, `tests/php/BackgroundJob/TagSelectionFoldersTest.php`, fixtures under `tests/fixtures/selection-folders/` and `tests/fixtures/tag-writer/`; the module's lines in `ApplicationTest`, `PageControllerTest`, `UserRowStoresTest`, `ForgetDeletedUserTest`, `WriteRateLimitTest`, `PackageDependencyTest`, `FileMutationSitesTest`, `AppDataMapperTest` (table count) and the `TABLES` of `tests/php-db/DbTestCase.php` |
 | Routes | `GET /selection-folders` (page redirect) and every `/api/v1/selection-folders/…` route (SELFOLDERS-002 to 006) |
-| Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs` and `honeycomb_selfolders_log` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the four names leave `AppDataMapper::TABLES` and the user-deletion list |
-| Settings and app config | None: the module stores no setting and no app config value |
-| l10n | Every string in `src/selection-folders/selection-folders-text.ts`, `selection-folders-move-text.ts` and `selection-folders-kind-text.ts` (the module's only text files) and the navigation name *Selection folders*; no string lives elsewhere |
-| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraph in `docs/user/admin/updating.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107 get a *Superseded* line naming the removal; the mockup stays as history |
+| Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs`, `honeycomb_selfolders_log`, `honeycomb_selfolders_ahead`, `honeycomb_selfolders_runs` and `honeycomb_selfolders_queue` when they exist (the creating migrations stay, migrations are append-only, ADR 0055); a frozen schema fixture; the seven names leave `AppDataMapper::TABLES` and the user-deletion list |
+| Settings and app config | The user values `selection_read_ahead` (how far the reading ahead is) go in the same migration; the module stores no setting and no app config value |
+| l10n | Every string in `src/selection-folders/selection-folders-text.ts`, `selection-folders-scan-text.ts`, `selection-folders-tag-run-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts`, `selection-folders-step-text.ts` and `read-ahead-text.ts` (the module's only text files) and the navigation name *Selection folders*; no string lives elsewhere |
+| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraphs in `docs/user/admin/updating.md` and `docs/user/admin/apps-and-commands.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107, 0113, 0117, 0130, 0131, 0133 and 0134 get a *Superseded* line naming the removal; the mockup stays as history |
 | Tags in users' files | Stay: `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` are ordinary tags once written |
 
 ## Out of scope
@@ -333,3 +362,10 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
 | 2026-12-18 | The hand-off from Duplicates and the lock release through `ReleasedFolders` (SELFOLDERS-001.14, duplicates overhaul step D7) |
 | 2026-12-19 | *Scan 1 folder* focused by the screen shows a class-styled 2 px ring in `--color-main-text` until it blurs, not `focus({focusVisible:true})` (SELFOLDERS-001.13) |
+| 2026-12-23 | A candidate's photo count is its image files, no videos (SELFOLDERS-001.2) |
+| 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |
+| 2026-12-26 | The scan goes on with the page closed, and the page opened during one shows it (SELFOLDERS-001.6, ADR 0133); the Removal table lists the background job, the eighth alias and the table `honeycomb_selfolders_runs` |
+| 2026-12-26 | The scope screen says how far the reading ahead is (SELFOLDERS-002.34); the Removal table lists its job, table, text file and user value |
+| 2026-12-26 | A folder a Team folder's advanced permissions deny is neither scanned nor counted (.15) |
+| 2026-12-26 | Step 3 also moves the ticked *Edited* and *DNG only* copies (SELFOLDERS-006.12) |
+| 2026-12-28 | The Removal table lists the tag run: its controller, background job, aliases, tag writer, text file, fixtures and the table `honeycomb_selfolders_queue` (ADR 0134) |

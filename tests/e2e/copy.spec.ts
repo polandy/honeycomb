@@ -1,29 +1,25 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, runCopyJobs } from './copy.ts'
+import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, runCopyJobs, seedPhotos } from './copy.ts'
 import { cullFolder, putSettings } from './cull.ts'
-import { apiHeaders, createFolder, entryCount, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
+import { apiHeaders, createFolder, entryCount, etagOf, exists, folderIdOf, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { occ, PORT } from './server.ts'
+import { deleteUser, occ, PORT } from './server.ts'
+import { shareWithoutDownload } from './share-without-download.ts'
+import { expectDialogFits } from './viewports.ts'
 
-const MANY = 40
+// The fewest photos that make a copy a big job, which shows the strip.
+const MANY = 20
 
 // A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
 test.afterEach(() => {
 	clearCopyJobs()
 })
-
-/** Uploads `count` JPEGs `IMG_0001.jpg` … to the folder. */
-async function uploadMany(page: Page, folder: string, count: number): Promise<void> {
-	for (let index = 1; index <= count; index++) {
-		await upload(page, `${folder}/IMG_${String(index).padStart(4, '0')}.jpg`, JPEG)
-	}
-}
 
 // spec: MOVE-006.31, MOVE-006.35
 test('copies one photo into a library folder with a busy button and a toast, and Undo takes it back', async ({ page }) => {
@@ -57,7 +53,9 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await exists(page, `${source}/IMG_0002.jpg`)).toBe(true)
 	await expect(toast.getByRole('button', { name: 'Open folder' })).toBeVisible()
 
+	const undone = copyUndone(page)
 	await toast.getByRole('button', { name: 'Undo' }).click()
+	await undone
 	await expect(page.locator('.job-strip')).toBeHidden()
 	runCopyJobs()
 	await expect(page.getByRole('status').filter({ hasText: '1 photo taken back to the trash bin' })).toBeVisible()
@@ -66,17 +64,45 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await trashLocations(page)).toContain(`${target}`)
 })
 
-// spec: MOVE-006.32, MOVE-006.33, MOVE-006.29
-test('copies 40 photos outside the library as a job the reloaded page finds again', async ({ page }) => {
+// spec: MOVE-006.43
+test('copies the sidecar of a rating given just before', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const id = randomUUID().slice(0, 8)
-	const [root, outside] = [`CopyLib ${id}`, `CopyOut ${id}`]
-	await createFolder(page, root)
-	await createFolder(page, `${root}/Src`)
-	await createFolder(page, outside)
-	await uploadMany(page, `${root}/Src`, MANY)
-	await putSettings(page, { libraryRoots: [`/${root}`] })
-	try {
+	const [source, target] = [`CopyRated ${id}`, `CopyRated to ${id}`]
+	await createFolder(page, source)
+	await createFolder(page, target)
+	await upload(page, `${source}/IMG_0001.jpg`, JPEG)
+	await upload(page, `${source}/IMG_0002.jpg`, JPEG)
+	await cullFolder(page, source)
+	const dialog = await openCopy(page, ['IMG_0001'], 'Copy 1 photo')
+	await page.keyboard.press('4')
+	await pressBarAction(page, 'Copy…')
+	await chooseCopyTarget(dialog, target, 'Library')
+	const started = copyStarted(page)
+	await dialog.getByRole('button', { name: /^Copy \d files?$/ }).click()
+	await started
+	runCopyJobs()
+
+	await expect(page.getByRole('status').filter({ hasText: `1 photo copied to ${target}` })).toBeVisible()
+	const copied = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${target}/IMG_0001.jpg.xmp`)
+	expect(copied.status()).toBe(200)
+	expect(await copied.text()).toMatch(/xmp:Rating(>|=")4/)
+})
+
+test.describe('with a library root', () => {
+	// A hook, not `finally`: it keeps its own time when the test ran out of it, so no later spec sees the root.
+	test.afterEach(async ({ page }) => {
+		await putSettings(page, {})
+	})
+
+	// spec: MOVE-006.32, MOVE-006.33, MOVE-006.29
+	test('copies 20 photos outside the library as a job the reloaded page finds again', async ({ page }) => {
+		const id = randomUUID().slice(0, 8)
+		const [root, outside] = [`CopyLib ${id}`, `CopyOut ${id}`]
+		await seedPhotos(`${root}/Src`, MANY, JPEG)
+		await page.goto('/index.php/apps/honeycomb/')
+		await createFolder(page, outside)
+		await putSettings(page, { libraryRoots: [`/${root}`] })
 		await cullFolder(page, `${root}/Src`)
 		const dialog = await openCopy(page, 'all', `Copy ${MANY} photos`)
 		await pressBarAction(page, 'Copy…')
@@ -104,19 +130,16 @@ test('copies 40 photos outside the library as a job the reloaded page finds agai
 		await expect(strip).toBeHidden()
 		await page.reload()
 		await expect(strip).toBeHidden()
-	} finally {
-		await putSettings(page, {})
-	}
+	})
 })
 
 // spec: MOVE-006.34
 test('reports the photos a forced failure left', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const id = randomUUID().slice(0, 8)
 	const [source, target] = [`CopyFail ${id}`, `CopyFail to ${id}`]
-	await createFolder(page, source)
+	await seedPhotos(source, MANY, JPEG)
+	await page.goto('/index.php/apps/honeycomb/')
 	await createFolder(page, target)
-	await uploadMany(page, source, MANY)
 	await cullFolder(page, source)
 	const dialog = await openCopy(page, 'all', `Copy ${MANY} photos`)
 	await pressBarAction(page, 'Copy…')
@@ -135,6 +158,49 @@ test('reports the photos a forced failure left', async ({ page }) => {
 	const panel = page.getByRole('dialog', { name: `Copied to ${target}` })
 	await expect(panel.getByRole('list', { name: 'Photos that failed' })).toContainText('IMG_0007.jpg')
 	expect(await entryCount(page, target)).toBe(MANY - 1)
+})
+
+// spec: MOVE-006.37
+test('the copy dialog names a photo of a share without download and does not copy it', async ({ page }) => {
+	const id = randomUUID().slice(0, 8)
+	const { sharer, shared } = await shareWithoutDownload(id)
+	const target = `CopyOut ${id}`
+	await page.goto('/index.php/apps/honeycomb/')
+	await createFolder(page, target)
+	await cullFolder(page, shared)
+	const dialog = await openCopy(page, ['IMG_0001'], 'Copy 1 photo')
+	await pressBarAction(page, 'Copy…')
+	await chooseCopyTarget(dialog, target, 'Library')
+
+	await expect(dialog).toContainText('1 photo is in a share without download and is not copied.')
+	await expect(dialog.getByRole('button', { name: 'Copy 1 file' })).toBeDisabled()
+	await expectDialogFits(page, dialog, 'copy-share-without-download')
+	await deleteUser(sharer.username, page)
+})
+
+// spec: MOVE-006.37, DOWNLOAD-001.19, IMAGES-001.27
+test('the server hands out no original of a share without download, by copy, download or full image', async ({ page }) => {
+	const id = randomUUID().slice(0, 8)
+	const { sharer, shared } = await shareWithoutDownload(id)
+	const [target, photo] = [`CopyOut ${id}`, `${shared}/IMG_0001.jpg`]
+	await page.goto('/index.php/apps/honeycomb/')
+	await createFolder(page, target)
+	const [headers, fileId, etag] = [await apiHeaders(page), await folderIdOf(page, photo), await etagOf(page, photo)]
+	const app = '/index.php/apps/honeycomb/api/v1'
+
+	const check = await page.request.post(`${app}/download/check`, { headers, data: { pictures: [[fileId]] } })
+	expect([check.status(), await check.json()]).toEqual([404, { error: 'image-not-found' }])
+	const full = await page.request.get(`${app}/image?fileId=${fileId}&size=0`, { headers })
+	expect(full.status()).toBe(200)
+	expect((await full.body()).equals(JPEG)).toBe(false)
+	const started = await page.request.post(`${app}/copy/jobs`, { headers, data: { target: `/${target}`, what: 'whole', conflict: 'suffix', pictures: [{ files: [{ fileId, etag, kind: 'rendered' }] }] } })
+	expect(started.status(), await started.text()).toBe(200)
+	runCopyJobs()
+	const { id: jobId } = await started.json() as { id: number }
+	const job = await page.request.get(`${app}/copy/jobs/${jobId}`, { headers })
+	expect(await job.json()).toMatchObject({ state: 'done', photos: [{ result: 'failed', files: [{ reason: 'notPermitted' }] }] })
+	expect(await entryCount(page, target)).toBe(0)
+	await deleteUser(sharer.username, page)
 })
 
 // spec: MOVE-006.30

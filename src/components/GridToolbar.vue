@@ -13,17 +13,18 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
 import AppIcon from './AppIcon.vue'
 import CullProgress from './CullProgress.vue'
+import DecidedCount from './DecidedCount.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import GridSelectionRow from './GridSelectionRow.vue'
-import ViewSwitch from './ViewSwitch.vue'
+import ModeLabel from './ModeLabel.vue'
 import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	folders: ToolbarFolders
@@ -35,6 +36,8 @@ const props = defineProps<{
 	done?: ToolbarDone | null
 	/** Whether the phone's search field takes the first row (SEARCH-001.2). */
 	searching?: boolean
+	/** The view the mode label names, where it is not the folder's: search results are *Browse* (BROWSE-002.18). */
+	modeView?: PageView
 }>()
 
 const emit = defineEmits<{
@@ -51,8 +54,6 @@ const emit = defineEmits<{
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
 	'update:flags': [flags: ReadonlySet<Flag>]
-	/** Switch the page to the view (BROWSE-002). */
-	'update:pageView': [view: PageView]
 	'update:filtersOpen': [open: boolean]
 	'update:sortOrder': [order: SortOrder]
 	'update:selecting': [selecting: boolean]
@@ -105,11 +106,17 @@ const setName = computed(() => {
 		? n('honeycomb', '{count} folder + subfolders', '{count} folders + subfolders', paths.length, { count })
 		: n('honeycomb', '{count} folder', '{count} folders', paths.length, { count })
 })
+
+/** *Browse*'s count line with `label` for the decided number (BROWSE-002). */
+function browseCountText(label: string | null): string {
+	return countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial, label)
+}
 </script>
 
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting, 'grid-toolbar--searching': props.searching }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
+			<ModeLabel class="grid-toolbar__mode" :view="props.modeView ?? props.view.pageView" :progress="props.progress" />
 			<nav class="grid-toolbar__crumbs" :class="{ 'grid-toolbar__crumbs--tree': props.folders.tree !== undefined }" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
 					v-if="props.folders.tree !== undefined"
@@ -148,6 +155,7 @@ const setName = computed(() => {
 					class="grid-toolbar__folder-button"
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'Folders, current: {name}', { name: setName }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Folders, current: {name}', { name: setName }, undefined, PLAIN_TEXT))"
 					@click="emit('openTree')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -159,6 +167,7 @@ const setName = computed(() => {
 					type="button"
 					class="grid-toolbar__set"
 					:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT))"
 					@click="emit('changeFolders')">
 					<span v-if="parents.length > 0" class="grid-toolbar__parents">
 						<template v-for="(segment, i) in parents" :key="i">
@@ -201,8 +210,7 @@ const setName = computed(() => {
 				class="grid-toolbar__wide"
 				variant="tertiary"
 				:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
-				v-bind="tip(t('honeycomb', 'Review rejects'), keyCap('review-rejects'))"
-				:disabled="props.tasks.rejected === 0 || props.tasks.filesOff !== null"
+				v-bind="blockedTip(t('honeycomb', 'Review rejects'), props.tasks.filesOff ?? (props.tasks.rejected === 0 ? t('honeycomb', 'Nothing is rejected') : null), keyCap('review-rejects'))"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />
@@ -214,8 +222,7 @@ const setName = computed(() => {
 				class="grid-toolbar__wide"
 				variant="tertiary"
 				:ariaLabel="compareSeriesLabel(props.tasks.series)"
-				v-bind="tip(t('honeycomb', 'Compare series'), keyCap('compare'))"
-				:disabled="props.tasks.series === 0"
+				v-bind="blockedTip(t('honeycomb', 'Compare series'), props.tasks.series === 0 ? t('honeycomb', 'No series left to compare') : null, keyCap('compare'))"
 				@click="emit('compareSeries')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -250,7 +257,6 @@ const setName = computed(() => {
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
 					:filesOff="props.tasks.filesOff"
-					:pageView="props.view.pageView"
 					:doneState="props.done?.state ?? null"
 					@update:tileSize="emit('update:tileSize', $event)"
 					@update:groupByFolder="emit('update:groupByFolder', $event)"
@@ -267,13 +273,11 @@ const setName = computed(() => {
 					@compareTwo="fromMenu(() => emit('compareTwo'))"
 					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 					@openSettings="fromMenu(() => emit('openSettings'))"
-					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))"
 					@markDone="fromMenu(() => emit('markDone'))"
 					@reopen="fromMenu(() => emit('reopen'))" />
 			</NcPopover>
 		</div>
 		<div class="grid-toolbar__row grid-toolbar__row--view">
-			<ViewSwitch :view="props.view.pageView" @update:view="emit('update:pageView', $event)" />
 			<FlagFilter
 				:flags="props.view.flags"
 				:counts="props.view.flagCounts"
@@ -303,8 +307,15 @@ const setName = computed(() => {
 				:decided="props.progress.decided"
 				:total="props.progress.total"
 				:shown="props.progress.shown"
-				:cut="props.progress.cut ?? false" />
-			<span v-else class="grid-toolbar__count">{{ countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial) }}</span>
+				:cut="props.progress.cut ?? false"
+				:count="props.progress.count" />
+			<span v-else class="grid-toolbar__count">
+				<DecidedCount
+					:decided="props.progress.decided"
+					:total="props.progress.total"
+					:count="props.progress.count"
+					:text="browseCountText" />
+			</span>
 			<span class="grid-toolbar__spacer" />
 			<slot name="saveState" />
 			<NcButton
@@ -323,6 +334,7 @@ const setName = computed(() => {
 				v-else-if="props.done != null"
 				data-reopen
 				variant="secondary"
+				v-bind="tip(t('honeycomb', 'Reopen'))"
 				@click="emit('reopen')">
 				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>

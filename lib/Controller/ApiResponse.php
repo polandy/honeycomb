@@ -13,6 +13,11 @@ use OCA\Honeycomb\Service\Copy\CopyJobNotFoundException;
 use OCA\Honeycomb\Service\Copy\CopyJobRunningException;
 use OCA\Honeycomb\Service\Copy\QuotaExceededException;
 use OCA\Honeycomb\Service\Download\NothingToDownloadException;
+use OCA\Honeycomb\Service\Export\InvalidExportNameException;
+use OCA\Honeycomb\Service\Export\NameOfRawException;
+use OCA\Honeycomb\Service\Export\NoSpaceForExportException;
+use OCA\Honeycomb\Service\Export\NotAJpegException;
+use OCA\Honeycomb\Service\Export\UploadTooLargeException;
 use OCA\Honeycomb\Service\Files\FolderExistsException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
@@ -22,6 +27,7 @@ use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
+use OCA\Honeycomb\Service\Support\TurnTakenException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobGoneException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\RejectsRunGoneException;
@@ -55,10 +61,16 @@ final class ApiResponse {
 		OriginalsProtectedException::class => ApiError::Protected,
 		OrphanedTrashJobRunningException::class => ApiError::JobRunning,
 		CopyJobRunningException::class => ApiError::JobRunning,
+		TurnTakenException::class => ApiError::Busy,
 		CopyJobNotFoundException::class => ApiError::JobNotFound,
 		RejectsRunGoneException::class => ApiError::JobNotFound,
 		OrphanedTrashJobGoneException::class => ApiError::JobNotFound,
 		QuotaExceededException::class => ApiError::Quota,
+		NoSpaceForExportException::class => ApiError::Quota,
+		UploadTooLargeException::class => ApiError::TooLarge,
+		InvalidExportNameException::class => ApiError::Name,
+		NotAJpegException::class => ApiError::NotAJpeg,
+		NameOfRawException::class => ApiError::PairsWithRaw,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
 		GenericFileException::class => ApiError::Storage,

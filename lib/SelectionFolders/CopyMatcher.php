@@ -21,7 +21,7 @@ final class CopyMatcher {
 	private array $photos = [];
 
 	/**
-	 * @param iterable<FileRow> $library the library's rows; unread and unreadable ones are no original
+	 * @param iterable<FileRow> $library the library's rows; unread and lost ones are no original
 	 * @param ?StoredVisualHashes $visual the tie-break's hashes; without them several EXIF candidates stay ambiguous
 	 */
 	public function __construct(
@@ -29,7 +29,7 @@ final class CopyMatcher {
 		private readonly ?StoredVisualHashes $visual = null,
 	) {
 		foreach ($library as $row) {
-			if (!$row->isRead() || $row->unreadable) {
+			if (!$row->isRead() || $row->isLost()) {
 				continue;
 			}
 			foreach ($row->documentIds->document as $id) {

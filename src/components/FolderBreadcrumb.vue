@@ -9,6 +9,7 @@ import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The levels above the shown one (FOLDERS-009.4); `library` leads with the *Library* of several roots. */
 const props = defineProps<{ crumbs: readonly Crumb[], library: boolean }>()
@@ -42,6 +43,7 @@ function toggle(levels: readonly Level[]) {
 					v-else
 					class="folder-breadcrumb__crumb"
 					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Library'))"
 					@click="emit('open', null)">
 					{{ t('honeycomb', 'Library') }}
 				</NcButton>
@@ -53,6 +55,7 @@ function toggle(levels: readonly Level[]) {
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'More levels')"
 					:aria-expanded="String(between.length > 0)"
+					v-bind="tip(t('honeycomb', 'More levels'))"
 					@click="toggle(crumb.levels)">
 					<template #icon>
 						<AppIcon name="more" />
@@ -68,6 +71,7 @@ function toggle(levels: readonly Level[]) {
 					class="folder-breadcrumb__crumb"
 					variant="tertiary"
 					translate="no"
+					v-bind="tip(crumb.name)"
 					@click="emit('open', crumb.path)">
 					{{ crumb.name }}
 				</NcButton>
@@ -79,6 +83,7 @@ function toggle(levels: readonly Level[]) {
 				:key="level.path"
 				variant="tertiary"
 				translate="no"
+				v-bind="tip(level.name)"
 				@click="emit('open', level.path)">
 				{{ level.name }}
 			</NcButton>

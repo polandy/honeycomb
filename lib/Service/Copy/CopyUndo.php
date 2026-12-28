@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -30,6 +31,7 @@ final class CopyUndo {
 		private CopyJobStore $store,
 		private TrashBinGuard $trashBin,
 		private LockWait $lockWait,
+		private TrashNameSpacing $spacing,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
 	) {
@@ -57,7 +59,7 @@ final class CopyUndo {
 			return $refusal === TrashResult::TooLarge ? CopyFileReason::TooLarge : CopyFileReason::NoTrashBin;
 		}
 		try {
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $copy->delete(...));
+			$this->spacing->trash($userId, $copy, fn (): mixed => $this->lockWait->run(self::LOCK_WAIT_SECONDS, $copy->delete(...)));
 		} catch (\Throwable $e) {
 			$reason = CopyFileReason::of($e);
 			$this->logger->warning('A copy could not be undone', ['fileId' => $fileId, 'exception' => $e]);

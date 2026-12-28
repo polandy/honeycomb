@@ -10,8 +10,8 @@ export const ALLOWED_WRITES: readonly string[] = [
 	...BOOKKEEPING_WRITES,
 ]
 
-/** The POSTs below `v1/` that only read: the Immich screen sends its filter as a body (ImmichController), the download sends its pictures (DownloadController). */
-export const READ_POSTS: readonly RegExp[] = [...IMMICH_READ_POSTS, /^v1\/download(?:\/check)?$/]
+/** The POSTs below `v1/` that only read: the Immich screen sends its filter as a body (ImmichController), the download sends its pictures (DownloadController), the flags lookup its file ids (FlagController). */
+export const READ_POSTS: readonly RegExp[] = [...IMMICH_READ_POSTS, /^v1\/download(?:\/check)?$/, /^v1\/flags\/lookup$/]
 
 /** Whether a request changes data in the app API of `baseUrl` and is not on the allowed list; the acceptance suite aborts it and fails. */
 export function isUnlistedWrite(method: string, url: string, baseUrl: string): boolean {

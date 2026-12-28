@@ -12,7 +12,7 @@ const ADDRESS = `/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.strin
 const CAP = 20_000
 const NOTICE = 'Showing the first 20,000 of 20,312 photos by capture time – pick fewer folders to see the rest'
 
-/** Answers the entries request as the server cuts a set of `total` photos: the real listing's first entry repeated as distinct photos, at most CAP of them. */
+/** Answers the entries request as the server cuts a set of `total` photos: the uploaded photo repeated as distinct photos, at most CAP of them. */
 async function listPhotos(page: Page, total: number) {
 	const root = `Cap ${randomUUID().slice(0, 8)}`
 	await page.goto('/index.php/apps/honeycomb/')
@@ -20,8 +20,11 @@ async function listPhotos(page: Page, total: number) {
 	await upload(page, `${root}/IMG_0001.jpg`, JPEG)
 	await page.route(ENTRIES, async (route) => {
 		const body = await (await route.fetch()).json() as { entries: { fileId: number, path: string }[] }
-		const [first] = body.entries
-		const entries = first === undefined ? [] : Array.from({ length: Math.min(total, CAP) }, (_, index) => ({ ...first, fileId: 9_000_000 + index, path: `/Cap/IMG_${index}.jpg` }))
+		const photo = body.entries.find((entry) => entry.path.endsWith(`/${root}/IMG_0001.jpg`))
+		if (photo === undefined) {
+			throw new Error(`The listing lacks the uploaded photo of ${root}`)
+		}
+		const entries = Array.from({ length: Math.min(total, CAP) }, (_, index) => ({ ...photo, fileId: 9_000_000 + index, path: `/Cap/IMG_${index}.jpg` }))
 		await route.fulfill({ json: { ...body, entries, truncated: total > CAP, total } })
 	})
 }

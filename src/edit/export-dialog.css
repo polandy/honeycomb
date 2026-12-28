@@ -1,0 +1,82 @@
+/* SPDX-FileCopyrightText: 2026 honeycomb contributors */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The export dialog for one photo and for several: their frame and its summary. */
+/* Two lines at every width, so the rows never move with what the edit's read tells. */
+.export-dialog__lead {
+	min-height: 2.8em;
+	margin: 0 0 calc(var(--default-grid-baseline) * 3);
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+/* The folder tree lies over the rows, which keep their room, so the dialog does not change its size. */
+.export-dialog__body {
+	position: relative;
+}
+
+.export-dialog__rows--hidden {
+	visibility: hidden;
+}
+
+.export-dialog__rows--locked {
+	opacity: .5;
+}
+
+.export-dialog__picker {
+	position: absolute;
+	inset: 0;
+}
+
+/* Two lines as well, for the message of a failure. */
+.export-dialog__summary {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: calc(2.8em + var(--default-grid-baseline) * 4);
+	margin-block: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2);
+	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 3);
+	border-radius: var(--border-radius-element);
+	background: var(--color-background-dark);
+	line-height: 1.4;
+}
+
+.export-dialog__line,
+.export-dialog__problem {
+	width: 100%;
+	margin: 0;
+}
+
+.export-dialog__line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 3);
+	font-variant-numeric: tabular-nums;
+}
+
+.export-dialog__problem {
+	color: var(--color-error-text);
+}
+
+.export-dialog__sending {
+	color: var(--color-text-maxcontrast);
+}
+
+.export-dialog__rendering {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	color: var(--color-text-maxcontrast);
+}
+
+/* As wide with every word, so Cancel stays where it is. */
+.export-dialog__action {
+	min-width: calc(var(--default-grid-baseline) * 32);
+}
+
+.export-dialog__action[aria-disabled='true'] {
+	opacity: .5;
+}

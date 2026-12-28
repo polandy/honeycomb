@@ -4,10 +4,10 @@ import type { Route } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
-import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, PHONE } from './immich-copy-steps.ts'
+import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, partsIn, PHONE } from './immich-copy-steps.ts'
 import { ALICE } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const COPY = '**/api/v1/immich/family/copy'
 
@@ -25,9 +25,8 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		})
 
 		test.afterEach(async ({ page }) => {
-			await leavePage(page)
+			await deleteUser(ALICE.username, page)
 			await resetStub()
-			occ(['user:delete', ALICE.username])
 		})
 
 		// spec: IMMICH-008.1, IMMICH-008.4, IMMICH-008.12, IMMICH-008.22, IMMICH-008.24
@@ -42,7 +41,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 			await expect(panel.locator('li[data-state="verified"]')).toHaveCount(3)
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[0]}`)).toEqual(original(0))
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[2]}`)).toEqual(original(5))
-			expect(await aliceFile(page, `${FOLDER}/.${NAMES[0]}.honeycomb-part`)).toBeNull()
+			expect(await partsIn(page, FOLDER)).toEqual([])
 			const immich = await stubState()
 			expect([immich.trashed, immich.archived, immich.favourite, immich.trashCalls]).toEqual([undefined, undefined, undefined, undefined])
 		})
@@ -58,7 +57,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 			await expect(panel.locator('li[data-state="failed"]')).toContainText('Checksum differs from Immich’s. Nothing was kept. Stays in Immich.')
 			await expect(panel.getByRole('button', { name: 'Try again (1)' })).toBeVisible()
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[1]}`)).toBeNull()
-			expect(await aliceFile(page, `${FOLDER}/.${NAMES[1]}.honeycomb-part`)).toBeNull()
+			expect(await partsIn(page, FOLDER)).toEqual([])
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[0]}`)).toEqual(original(0))
 		})
 

@@ -10,6 +10,7 @@ import FolderEndDone from './FolderEndDone.vue'
 import { noOpenFolderText } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	folder: string
@@ -49,6 +50,7 @@ const emit = defineEmits<{
 				@reopen="emit('reopen')" />
 			<NcButton
 				v-if="props.previous !== null"
+				v-bind="tip(t('honeycomb', 'Previous folder: {folder} ‹', { folder: props.previous }), keyCap('previous-folder'))"
 				@click="emit('previous')">
 				{{ t('honeycomb', 'Previous folder: {folder} ‹', { folder: props.previous }) }}
 				<kbd>{{ keyCap('previous-folder') }}</kbd>
@@ -57,6 +59,7 @@ const emit = defineEmits<{
 			<NcButton
 				v-if="props.next !== null"
 				:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"
+				v-bind="tip(t('honeycomb', 'Next folder: {folder} ›', { folder: props.next }), keyCap('next-folder'))"
 				@click="emit('next')">
 				{{ t('honeycomb', 'Next folder: {folder} ›', { folder: props.next }) }}
 				<kbd>{{ keyCap('next-folder') }}</kbd>

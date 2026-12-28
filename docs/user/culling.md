@@ -38,7 +38,7 @@ are one photo. The toolbar shows the progress (*x of y decided*) and the flag ch
 **Unflagged** and **Rejected**; by default rejected photos are hidden. A photo you reject stays
 in place, dimmed, until you open another folder set or reload, and the first Reject says once
 that rejected photos are hidden. **Filters** opens the filter bar for rating, colour label,
-pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
+pairing, *Keep RAW*, *Edited*, tags and folder. The ⋯ menu sets the
 thumbnail size and the sort order (*File name* or *Capture time*). For a single folder of your
 library the toolbar also offers **Mark done**
 ([Cleaning up the library](cleaning-up-the-library.md#mark-done-and-reopen)).
@@ -59,6 +59,14 @@ the top left with a *RAW* and a *JPG* slot: a dark *RAW* slot and a white *JPG* 
 present, a grey struck-out slot for a missing one (*RAW only*, *JPG only*), and a honey *RAW ✓*
 slot for a pair marked *Keep RAW*. A HEIC photo reads *HEIC*. A grid without any RAW shows no chip;
 the loupe shows the chip beside the photo's name, and its filmstrip two small squares.
+
+A photo you edited shows its edited look in the grid, in the loupe's filmstrip and in every other
+small picture (series, similar photos, Duplicates, the delete reviews, the compare view), with a
+small round **Edited** mark (sliders) in a corner. Folder covers show the edit without the mark, but
+not one kept in a sidecar in another folder, such as a RAW subfolder. Outside the folder you culled
+a photo shows as edited only once honeycomb has listed its folder. **Filters → Edited** lists only
+those photos. A browser that cannot draw edits shows the original
+with the mark. Nextcloud Files and Photos always show the original.
 
 A honey **bracket** above the tiles marks every series ([similarity](similarity.md)), like the
 frame in the loupe's filmstrip: it spans the gaps between the tiles, continues onto the next row
@@ -91,7 +99,9 @@ the download, a message says what started, for example *Downloading 12 photos ·
 browser shows the progress. This works the same on an iPad, where Safari may first ask whether to
 download the file. If the browser takes nothing within about a minute, an error says nothing was
 downloaded; try again. A file
-you may not read is left out and counted in that message. Two files with the same name get a
+you may not read, or one from a
+[share without download](shared-folders.md#shares-without-download), is left out and counted in that
+message. Two files with the same name get a
 number in the ZIP (`IMG_0001 (2).JPG`). If a file vanishes while the ZIP is sent, the ZIP ends with
 `download-problems.txt`, which names it. Downloading only reads your files, so it stays when an
 admin protects the originals; it is not offered on an Immich connection.
@@ -131,6 +141,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   if it could not be saved it says "Not saved: IMG_0001" with **Try again**, and the photo keeps
   its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
   On the last photo, *Next* or a flag opens the end card over the photo, its buttons inside it.
+  While honeycomb still reads your folders, the card shows at once and fills in the next folder when
+  it is known. It says "End of the library." only once every folder is read.
   In *Cull* it shows one bar of the folder's rejected, unflagged and picked photos with "n of m
   photos stay"; at the end of several folders opened together it reads "End of n folders." with
   the bar and *Back to the grid*. In *Browse*, over search results and
@@ -139,6 +151,23 @@ Tap a tile to open the **loupe**: one photo full screen.
   down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.
   After a pick or reject the loupe goes on to the next undecided photo; the settings change the
   swipes and turn this off.
+- **Edit** (`Shift+E`) opens the photo's settings: Light, Colour, Effects and Detail sliders, and
+  **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the
+  loupe, which then shows the edited photo; **Cancel** drops the changes. The message after *Done*
+  has **Undo**. The photo file itself never changes: the settings are written to its sidecar. **Copy
+  settings** asks which settings to take along, **Paste settings** applies them to another photo,
+  and **Copy to next** carries them to the next photo at once; they are in the ⋯ menu (on a phone in
+  that of *Edit*) and beside the photo in *Edit*. In the grid, *Paste settings* in the selection's
+  **More** menu applies them to all selected photos; its **Undo** leaves a photo edited since as it
+  is, also one you edited in another tab or on another device. *Export* in the same menu saves [copies
+  of all selected photos](export.md#several-photos-at-once). With the *Reject* and *Next* buttons,
+  *Edit* is in the ⋯ menu. A photo you may not change, a video, a search result and a photo in
+  Immich have no *Edit*. The keys inside *Edit* are in [keyboard
+  shortcuts](keyboard-shortcuts.md#edit).
+- **Export** (`Shift+S`) saves a copy of the photo as a new JPEG, with its edit applied, in one of
+  your Nextcloud folders or on your device. The button is beside *Info*, on a phone in the ⋯ menu,
+  and in *Edit*, which saves your changes first. The original and its sidecar stay as they are. A
+  photo that has no *Edit* has no *Export*. The choices are in [exporting a copy](export.md).
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.
 
@@ -147,8 +176,8 @@ Tap a tile to open the **loupe**: one photo full screen.
 
 Every other decision shows a message with **Undo**. `Esc` returns to the grid at the photo you saw last.
 When you open the folder set again, on any device, the toolbar offers a
-**Resume** button (*Continue where you left off*). It goes once you open a photo, decide or scroll;
-the ⋯ menu keeps *Resume at …*.
+**Resume** button (*Continue where you left off*), on a phone as its ▷ icon alone. It goes
+once you open a photo, decide or scroll; the ⋯ menu keeps *Resume at …*.
 
 Reloading the browser page opens the same folder set again, and the loupe at the same photo when it
 was open; the page address holds both. When a move or delete fails or skips a photo because the folder
@@ -161,7 +190,9 @@ toolbar, or `N`, shows one series at a time side by side; in the loupe the chip 
 opens the series of the shown photo. Beside it a second chip, *3 copies · 6 similar*, tells what the
 loupe found for the shown photo after it has stayed on it for a moment: copies of it anywhere in
 your library and similar photos in its folder, its sibling folders and its parent folder. It says
-*Checking…* meanwhile and *Check failed* if the look-up failed; tap it to try again. A tap on the
+*Checking…* meanwhile, a little longer when you page quickly or have honeycomb open in a second tab,
+as the server looks up one photo at a time for you, and *Check failed* if the look-up failed; tap it
+to try again. A tap on the
 chip, `S` or *More › Copies and similar…* opens the group over the photo:
 
 - **Copies** lists every copy as the *Duplicates* page does, with its folder, the folder's kind and
@@ -188,7 +219,8 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   `Shift+P` or *Pick this, reject the other n* picks it and rejects the other cards shown. Photos in
   a selection or slideshow folder are locked and never flagged here; a done folder stays done.
   Each step can be undone once with *Undo* in its message or `Ctrl+Z`. If the flags cannot be
-  saved, the cards go back to what they showed before and a message says so.
+  saved, the cards go back to what they showed before and a message says so. Leaving the page while
+  a step is still being saved asks first, as for every other decision.
 - The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
   closes the group. Decide the shown photo itself in the loupe.
 
@@ -261,6 +293,9 @@ bin.
 With photos selected, **Remove RAWs…** in the selection bar does the same for the selected photos
 only; the summary says how many RAWs go and how many photos it skips (marked *Keep RAW*,
 rejected, no RAW).
+A RAW whose JPEG was deleted or moved away meanwhile stays too, because it is then the only file of
+the photo; the delete report lists it as skipped. A page left open over an update of honeycomb
+removes no RAW until you reload it.
 
 ## 7. Move the keepers
 
@@ -284,19 +319,24 @@ on, the patterns become your setting. *Next* and *Move* tell you what is still m
 *Enter a job code first.*, and `Enter` presses them. While the photos are sent the dialog shows *0
 of N* at once and a bar that fills; **Stop** finishes the request in flight and leaves the rest
 where it is, and **Run in background** closes the dialog and keeps the move in the job list. The
-photos being moved are dimmed in the grid, and actions that would collide with the move are
-disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
-only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
-200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
-moves together, with its decision. The message after the move offers **Undo**, which moves the
-whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take
-it out of its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the
-trash bin would not keep it (its storage has none, or it is larger than the trash bin allows), a
-warning names it first: *Replace permanently* deletes it for good and moves the photo, which
-*Undo* cannot bring back; *Cancel* leaves the photo where it is. If your administrator turned
-permanent deletion off, the warning says so, offers only *Close*, and the photo stays where it is.
-If a replace stops half-way, for example because the server restarts, a photo can stay hidden in
-the target folder until your admin restores it.
+photos being moved are dimmed in the grid, and actions that would collide with the move are disabled
+with the reason. A move that ends with failures lists them with **Retry**, which moves only the
+failed files and counts those Nextcloud had moved without an answer as moved. Closing the window
+asks first. A big move lists 200 photos at a time, *Show 200 more* lists the next; the counts and
+*All conflicts:* cover every photo. Every file of a photo moves together, with its decision, also a
+sidecar another program added since you opened the folder. A photo whose files changed since then,
+or whose folder cannot be read again, stays and is listed. If another file takes a name while the
+move runs, that file stays, and the photo goes back and is listed as failed. A file that was
+already in place is never listed as moved back. The message after the
+move offers **Undo** when a file left its place,
+which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays
+where it is when the move would take it out of its share or storage. *Replace* sends the old file to
+the Nextcloud trash bin; when the trash bin would not keep it (its storage has none, or it is larger
+than the trash bin allows), a warning names it first: *Replace permanently* deletes it for good and
+moves the photo, which *Undo* cannot bring back; *Cancel* leaves the photo where it is. If your
+administrator turned permanent deletion off, the warning says so, offers only *Close*, and the photo
+stays where it is. If a replace stops half-way, for example because the server restarts, a photo can
+stay hidden in the target folder until your admin restores it.
 
 If the page is reloaded or closed while a move runs, the next time you open honeycomb in that tab
 it says *A move was interrupted: n moved, m failed, k not started*. **Show report** lists the files
@@ -314,17 +354,24 @@ folder* creates one, and the folder you choose says *Library* or *Outside the li
 does not show copies outside the library, so open the folder in *Files*. A folder you may not create
 files in says *Read only* and cannot be copied to. **What to copy:** *Whole photos*, *RAW only* or
 *JPEG only*, with the number of files and their size, the photos that have no file of your choice,
+the photos a [share without download](shared-folders.md#shares-without-download) keeps back,
 and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
-(the old file goes to the trash bin). Press *Copy N files*.
+(the old file goes to the trash bin). Press *Copy N files*. *Whole photos* and *RAW only* take the
+sidecars along, with the ratings, labels and tags you have just given. With *Replace*, of two
+selected photos with the same name only the first is copied; copy the other with *Add suffix*. A
+photo whose RAW and JPEG folders each hold a sidecar of the same name is not copied and is listed as
+failed.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
-whole or not at all. Fewer than 20 files finish while the dialog waits and a message follows; more
-show a bar at the foot of the screen with the count (tap it for **Stop** and **Hide**). A message or
-the panel at the end offers **Open folder** (in *Files*) and **Undo**, which moves the copies to the
-trash bin. Photos that failed are listed with the reason; **Try again** copies only those. When you
-open honeycomb again the running or finished copy is still there until you press **Close**. Only one
-copy runs at a time. If your administrator protects the originals, **Copy…** stays, because it
-leaves them alone.
+whole or not at all, and never over a file that appears in the folder meanwhile. Nextcloud's
+activity lists the copies as made by you. Fewer than 20 files finish while the dialog waits and a
+message follows; more show a bar at the foot of the screen with the count (tap it for **Stop** and
+**Hide**). A message or the panel at the end offers **Open folder** (in *Files*) and **Undo**, which
+moves the copies to the trash bin. If a stopped copy could not clear away a half-copied photo, the
+message says so; **Undo** removes its files. Photos that failed are listed with the reason; **Try
+again** copies only those. When you open honeycomb again the running or finished copy is still there
+until you press **Close**. Only one copy runs at a time. If your administrator protects the
+originals, **Copy…** stays, because it leaves them alone.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

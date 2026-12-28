@@ -55,4 +55,21 @@ final class PairingExtensionsTest extends TestCase {
 
 		PairingExtensions::fromRequest($raw, $rendered);
 	}
+
+	// spec: LISTING-002.12
+	public function testAVideoPairsUnderItsWholeNameAndAPhotoUnderItsBaseName(): void {
+		$extensions = PairingExtensions::defaults();
+
+		$this->assertSame('img_1.mov', $extensions->pairingBase('IMG_1.MOV'));
+		$this->assertSame('img_1', $extensions->pairingBase('IMG_1.HEIC'));
+		$this->assertSame('rendered', $extensions->roleOf('mp4'));
+	}
+
+	// spec: LISTING-002.12
+	public function testAListedVideoExtensionIsNotAVideo(): void {
+		$extensions = PairingExtensions::fromRequest(null, ['jpg', 'mov']);
+
+		$this->assertSame('img_1', $extensions->pairingBase('IMG_1.MOV'));
+		$this->assertSame('img_1.mp4', $extensions->pairingBase('IMG_1.MP4'));
+	}
 }

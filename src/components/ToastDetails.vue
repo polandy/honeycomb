@@ -8,6 +8,7 @@ import type { DetailedToast } from '../shared/toast.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	detailed: DetailedToast
@@ -26,7 +27,7 @@ const emit = defineEmits<{
 			</li>
 		</ul>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

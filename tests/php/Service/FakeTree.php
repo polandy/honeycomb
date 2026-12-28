@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
+use OCA\Honeycomb\Service\Move\NameLock;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCP\Config\IUserConfig;
 use OCP\Files\File;
@@ -22,11 +24,15 @@ use OCP\Files\Search\ISearchQuery;
 use OCP\Files\Storage\IStorage;
 use OCP\IAppConfig;
 use OCP\IUser;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Assert;
+use Psr\Log\NullLogger;
 
 /** An in-memory tree of alice's files under `/alice/files` that `OCP\Files` stubs read and change. */
 trait FakeTree {
+	use SharedStorages;
+
 	private const string TREE_ROOT = '/alice/files';
 
 	/** @var array<int, string> file id → path below the user's files, with a leading `/` */
@@ -43,6 +49,8 @@ trait FakeTree {
 	private array $unreadable = [];
 	/** @var array<string, true> folder paths where another storage is mounted, as a share or a group folder */
 	private array $mounts = [];
+	/** @var array<string, true> folder paths received as a share without the download permission */
+	private array $noDownload = [];
 	/** @var array<int, \Throwable> file id → what its next move throws */
 	private array $moveFailures = [];
 	/** @var array<int, \Throwable> file id → what reading its ETag throws */
@@ -64,6 +72,12 @@ trait FakeTree {
 	private array $folderChanges = [];
 	/** @var array<int, \Closure(): void> file id → what happens in the folder right after its delete */
 	private array $afterDelete = [];
+	/** @var array<int, \Closure(): void> file id → what happens right after its next move, as another client writing meanwhile */
+	private array $afterMove = [];
+	/** @var array<int, \Closure(): void> file id → what happens right after its next copy */
+	private array $afterCopy = [];
+	/** @var list<int> file ids lost because a move, a copy or a new file took their path */
+	private array $overwritten = [];
 	/** @var array<int, string> file id → its bytes where they are not `content-<id>` */
 	private array $contents = [];
 	/** @var array<int, \Throwable> file id → what its next copy throws */
@@ -74,6 +88,7 @@ trait FakeTree {
 	private int|float $freeSpace = FileInfo::SPACE_UNLIMITED;
 	/** The id the next copy or new file gets. */
 	private int $nextFileId = 5000;
+	private ?ILockingProvider $treeLocks = null;
 
 	private function treeUser(): IUser {
 		$user = $this->createStub(IUser::class);
@@ -83,8 +98,14 @@ trait FakeTree {
 
 	private function treeRoot(): IRootFolder {
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')]]);
+		// bob sees the same tree, for jobs of two users.
+		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')], ['bob', $this->treeFolder('/')]]);
 		return $root;
+	}
+
+	/** The lock on target names; other requests hold what `$treeLocks` holds. */
+	private function nameLock(?FakeClock $clock = null): NameLock {
+		return new NameLock($this->treeLocks ??= new FakeLocks(), new LockWait($clock ?? new FakeClock()), new NullLogger());
 	}
 
 	/** The trash bin guard with alice's trash bin size, `-1` for none, and none on the server. */
@@ -146,6 +167,7 @@ trait FakeTree {
 		$folder->method('getPath')->willReturn(rtrim(self::TREE_ROOT . $path, '/'));
 		$folder->method('getEtag')->willReturnCallback(fn (): string => 'etag-folder' . $path . (isset($this->folderChanges[$path]) ? '-' . $this->folderChanges[$path] : ''));
 		$folder->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
+		$folder->method('getStorage')->willReturnCallback(fn (): IStorage => $this->treeStorage($path) ?? $this->ownStorage());
 		$folder->method('getRelativePath')->willReturnCallback(static fn (string $full): ?string => match (true) {
 			$full === rtrim(self::TREE_ROOT . $path, '/') => '/',
 			str_starts_with($full, rtrim(self::TREE_ROOT . $path, '/') . '/') => substr($full, strlen(rtrim(self::TREE_ROOT . $path, '/'))),
@@ -177,9 +199,7 @@ trait FakeTree {
 		});
 		$folder->method('newFile')->willReturnCallback(function (string $name, mixed $content = null) use ($path): File {
 			$new = rtrim($path, '/') . '/' . $name;
-			if ($this->treeNode($new) !== null) {
-				throw new NotPermittedException("$new exists");
-			}
+			$this->treeOverwrite($new);
 			$id = $this->nextFileId++;
 			$this->files[$id] = $new;
 			$this->contents[$id] = is_string($content) ? $content : '';
@@ -213,13 +233,15 @@ trait FakeTree {
 				throw $failure;
 			}
 			$path = substr($target, strlen(self::TREE_ROOT));
-			if (!isset($this->folders[dirname($path)]) || $this->treeNode($path) !== null) {
+			if (!isset($this->folders[dirname($path)]) || isset($this->folders[$path])) {
 				throw new NotPermittedException("cannot copy $id to $path");
 			}
+			$this->treeOverwrite($path);
 			$newId = $this->nextFileId++;
 			$this->files[$newId] = $path;
 			$this->contents[$newId] = $this->contents[$id] ?? "content-$id";
 			$this->log[] = "copy $id $path";
+			$this->treeHook($this->afterCopy, $id);
 			return $this->treeFile($newId);
 		});
 		$file->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
@@ -236,8 +258,9 @@ trait FakeTree {
 		$file->method('getOwner')->willReturn($this->treeUser());
 		$file->method('getParent')->willReturnCallback(fn (): Folder => $this->treeFolder(dirname($path)));
 		$storage = $this->createStub(IStorage::class);
+		$storage->method('getId')->willReturn('home::alice');
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => !isset($this->noTrashBin[$id]) && $class === 'OCA\\Files_Trashbin\\Storage');
-		$file->method('getStorage')->willReturn($storage);
+		$file->method('getStorage')->willReturnCallback(fn (): IStorage => $this->treeStorage($path) ?? $storage);
 		$file->method('delete')->willReturnCallback(function () use ($id, $path): void {
 			$this->treeLock($id);
 			if (isset($this->deleteFailures[$id])) {
@@ -257,14 +280,16 @@ trait FakeTree {
 				throw $failure;
 			}
 			$path = substr($target, strlen(self::TREE_ROOT));
-			if (!isset($this->folders[dirname($path)]) || $this->treeNode($path) !== null) {
+			if (!isset($this->folders[dirname($path)]) || isset($this->folders[$path])) {
 				throw new NotPermittedException("cannot move $id to $path");
 			}
 			unset($this->files[$id]);
+			$this->treeOverwrite($path);
 			$newId = $this->newIds[$id] ?? $id;
 			unset($this->newIds[$id]);
 			$this->files[$newId] = $path;
 			$this->log[] = "move $id $path";
+			$this->treeHook($this->afterMove, $id);
 			return $this->treeFile($newId);
 		});
 		return $file;
@@ -286,12 +311,43 @@ trait FakeTree {
 		return array_map($this->treeFile(...), array_keys($found));
 	}
 
+	/** Loses the file at the path for good, as core does when a move, a copy or a new file takes it: no trash bin, no version. */
+	private function treeOverwrite(string $path): void {
+		$lost = array_search($path, $this->files, true);
+		if ($lost !== false) {
+			unset($this->files[$lost]);
+			$this->overwritten[] = $lost;
+		}
+	}
+
+	/**
+	 * Runs the file's hook once.
+	 * @param array<int, \Closure(): void> $hooks
+	 */
+	private function treeHook(array &$hooks, int $id): void {
+		$hook = $hooks[$id] ?? null;
+		unset($hooks[$id]);
+		if ($hook !== null) {
+			$hook();
+		}
+	}
+
 	/** Throws as core's file locking does while another request holds the file. */
 	private function treeLock(int $id): void {
 		if (($this->heldLocks[$id] ?? 0) > 0) {
 			$this->heldLocks[$id]--;
 			throw new LockedException("file $id");
 		}
+	}
+
+	/** The storage of the share without download the path lies in, else null. */
+	private function treeStorage(string $path): ?IStorage {
+		foreach (array_keys($this->noDownload) as $root) {
+			if ($path === $root || str_starts_with($path, $root . '/')) {
+				return $this->sharedStorage(download: false, id: "shared::$root");
+			}
+		}
+		return null;
 	}
 
 	/** The mount of the deepest mount root on the path; the user's home is mounted at `/alice/`. */

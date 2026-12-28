@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, upload } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const FIXTURES = 'tests/fixtures/selection-folders'
@@ -27,8 +27,6 @@ const FILES: readonly (readonly [string, Buffer, string])[] = [
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 /** The file ids and etags of the user's folder, as the cull lists them. */
 async function listed(page: Page, folder: string): Promise<{ fileId: number, etag: string }[]> {
 	const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}` }, headers: await apiHeaders(page) })
@@ -37,7 +35,6 @@ async function listed(page: Page, folder: string): Promise<{ fileId: number, eta
 }
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `seltie-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -59,9 +56,8 @@ test.beforeEach(async ({ page }) => {
 	expect(await save.json()).toEqual({ saved: hashes.map(({ fileId }) => fileId) })
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** A light and a dark screenshot of the page for the pull request. */

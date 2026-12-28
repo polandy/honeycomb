@@ -43,17 +43,17 @@ describe('FoldersScreen failure and counting states', () => {
 		const wrapper = mountScreen(list)
 		await showAll(wrapper)
 		const cull = () => wrapper.find('.folder-level-header .page-title-row__actions button')
-		expect(cull().attributes('disabled')).toBeUndefined()
+		expect(cull().attributes('aria-disabled')).toBeUndefined()
 
 		list.state.value = 'failed'
 		await flushPromises()
-		expect(cull().attributes('disabled')).toBeDefined()
+		expect(cull().attributes('aria-disabled')).toBe('true')
 		list.state.value = 'loading'
 		await flushPromises()
-		expect(cull().attributes('disabled')).toBeDefined()
+		expect(cull().attributes('aria-disabled')).toBe('true')
 		list.state.value = 'ready'
 		await flushPromises()
-		expect(cull().attributes('disabled')).toBeUndefined()
+		expect(cull().attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: FOLDERS-007.25

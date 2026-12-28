@@ -236,7 +236,7 @@ describe('batchMarks', () => {
 })
 
 describe('subtreePreviews', () => {
-	const shot = (fileId: number) => ({ fileId, mtime: fileId })
+	const shot = (fileId: number) => ({ fileId, mtime: fileId, sidecarIds: [] })
 	const tree = buildHierarchy(['/Photos'], [
 		row({ fileId: 1, path: '/Photos/Trip', previews: [] }),
 		row({ fileId: 2, path: '/Photos/Trip/A', previews: [shot(21), shot(22)] }),
@@ -249,15 +249,22 @@ describe('subtreePreviews', () => {
 		expect(subtreePreviews(trip, true).map((preview) => preview.fileId)).toEqual([21, 31, 34])
 	})
 
+	// spec: FOLDERS-005.35
+	it('names each picture\'s own folder and the version of that folder\'s summary', () => {
+		const tree2 = buildHierarchy(['/Photos'], [row({ fileId: 2, path: '/Photos/Trip/A', scannedAt: 7, previews: [shot(21)] }), row({ fileId: 3, path: '/Photos/Trip/B', scannedAt: 9, previews: [shot(31)] })])
+
+		expect(subtreePreviews(findLevel(tree2, '/Photos/Trip')!, true).map(({ folder, version }) => [folder, version])).toEqual([['/Photos/Trip/A', 7], ['/Photos/Trip/B', 9]])
+	})
+
 	// spec: FOLDERS-009.20
 	it('takes the folder\'s own previews only without the subfolders', () => {
 		const own = buildHierarchy(['/Photos'], [row({ fileId: 1, path: '/Photos/Trip', previews: [shot(11)] }), row({ fileId: 2, path: '/Photos/Trip/A', previews: [shot(21)] })])
-		expect(subtreePreviews(findLevel(own, '/Photos/Trip')!, false)).toEqual([shot(11)])
+		expect(subtreePreviews(findLevel(own, '/Photos/Trip')!, false)).toEqual([{ ...shot(11), folder: '/Photos/Trip', version: 0 }])
 		expect(subtreePreviews(trip, false)).toEqual([])
 	})
 
 	it('shows all of fewer than three, and none for a subtree without previews', () => {
-		expect(subtreePreviews(findLevel(tree, '/Photos/Trip/A')!, true)).toEqual([shot(21), shot(22)])
+		expect(subtreePreviews(findLevel(tree, '/Photos/Trip/A')!, true)).toEqual([shot(21), shot(22)].map((each) => ({ ...each, folder: '/Photos/Trip/A', version: 0 })))
 		const bare = buildHierarchy(['/Photos'], [row({ path: '/Photos/Trip/A', previews: [] })])
 		expect(subtreePreviews(bare[0]!, true)).toEqual([])
 	})

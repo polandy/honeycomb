@@ -34,6 +34,10 @@ The options:
 - Before a picture is trashed, each file is checked against these rules in `TrashBinGuard`, next
   to the ETag and permission checks. A file that fails reports the new result `noTrashBin`; as
   with any failed check, no file of that picture is touched (DELETE-001.9).
+- After a delete to the trash bin, `TrashBinArrival` looks the file's id up in the file cache
+  (`OCP\Files\Cache\IFileAccess`), 2026-12-26: a trashed file keeps its id, one deleted for good
+  has none and reports `failed` with an error in the log (DELETE-001.26). It cannot save that file,
+  but no loss is reported as *trashed*.
 - The storage classes of `files_trashbin` and Team folders are named as strings, because they
   are not part of `OCP`; a class that no longer exists makes the check refuse, never delete.
 - The summaries' note no longer says nothing is deleted for good. It names the retention time

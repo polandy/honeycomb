@@ -6,13 +6,15 @@
 import type { CopyAction, CopyJobState } from '../copy/copy-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
 import { COPY_ACTION, COPY_TONE } from '../copy/copy-job.ts'
 import { t } from '../shared/l10n.ts'
+import { useStripRoom } from '../shared/strip-room-flow.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 // A null default, as Vue casts a left-out boolean prop to false.
 const props = withDefaults(defineProps<{
@@ -30,6 +32,8 @@ const phase = computed(() => props.job.phase.value)
 const ended = computed(() => !props.job.active.value)
 const shown = computed(() => phase.value !== null && !props.job.hidden.value)
 const lines = computed(() => props.job.lines.value)
+const strip = ref<HTMLElement | null>(null)
+useStripRoom(strip, () => phone.value && shown.value)
 const percent = computed(() => (props.job.progress.value.total === 0 ? 0 : RING_LENGTH * props.job.progress.value.done / props.job.progress.value.total))
 
 const LABELS: Record<Exclude<CopyAction, typeof COPY_ACTION.RETRY>, () => string> = {
@@ -48,11 +52,13 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 	<template v-if="shown">
 		<button
 			v-if="!props.job.expanded.value"
+			ref="strip"
 			type="button"
 			class="job-strip copy-strip"
 			:class="[`job-strip--${props.job.tone.value}`, { 'job-strip--phone': phone }]"
 			aria-expanded="false"
 			:aria-label="`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`"
+			v-bind="tip(`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`)"
 			@click="props.job.open()">
 			<span v-if="ended" class="job-strip__end" aria-hidden="true">
 				<AppIcon :name="props.job.tone.value === COPY_TONE.OK ? 'check' : 'warn'" />
@@ -104,6 +110,7 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 						class="job-panel__collapse"
 						variant="tertiary"
 						:aria-label="t('honeycomb', 'Collapse')"
+						v-bind="tip(t('honeycomb', 'Collapse'))"
 						@click="props.job.collapse()">
 						<template #icon>
 							<AppIcon name="down" />
@@ -135,10 +142,15 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 						<BusyButton
 							v-if="action === COPY_ACTION.RETRY"
 							:busyLabel="t('honeycomb', 'Copying the failed photos again…')"
-							:action="props.job.retry">
+							:action="props.job.retry"
+							v-bind="tip(t('honeycomb', 'Try again'))">
 							{{ t('honeycomb', 'Try again') }}
 						</BusyButton>
-						<NcButton v-else :variant="primary(index) ? 'primary' : 'secondary'" @click="props.job.act(action)">
+						<NcButton
+							v-else
+							:variant="primary(index) ? 'primary' : 'secondary'"
+							v-bind="tip(LABELS[action]())"
+							@click="props.job.act(action)">
 							{{ LABELS[action]() }}
 						</NcButton>
 					</template>

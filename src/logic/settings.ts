@@ -11,7 +11,7 @@ import { FLAG_BUTTONS_LAYOUTS } from './loupe-bar.ts'
 import { DEFAULT_SWIPES } from './loupe-gesture.ts'
 import { parseNameTemplate } from './name-template/parse.ts'
 import { DEFAULT_NAME_TEMPLATE } from './name-template/presets.ts'
-import { DEFAULT_PAIRING_SETTINGS } from './pairing.ts'
+import { DEFAULT_PAIRING_SETTINGS, SAME_FOLDER, SEPARATE_SUBFOLDERS, SHARED_SUBFOLDERS } from './pairing.ts'
 import { SIDECAR_EXTENSION } from './sidecars.ts'
 
 /** The per-user settings (`docs/dev/plan.md` M4 item 4, ADR 0014). */
@@ -68,7 +68,7 @@ export type ExtensionList = 'rawExtensions' | 'renderedExtensions'
 export type ExtensionRefusal = 'empty' | 'sidecar' | 'invalid' | 'in-this-list' | 'in-other-list'
 
 /** The subfolder names a switch to separate subfolders starts with, as in the mockup. */
-export const DEFAULT_SUBFOLDERS = { rawSubfolder: 'RAW', renderedSubfolder: 'JPG' } as const
+export const DEFAULT_SUBFOLDERS = SHARED_SUBFOLDERS
 
 /** What a user without stored settings gets. */
 export const DEFAULT_SETTINGS: Settings = {
@@ -152,7 +152,7 @@ export function pairingSettings(settings: Settings): PairingSettings {
 
 /** The folder mode of the kind; an empty subfolder name takes its default. */
 export function folderMode(kind: FolderMode['kind'], rawSubfolder: string, renderedSubfolder: string): FolderMode {
-	if (kind === 'same-folder') {
+	if (kind === SAME_FOLDER) {
 		return { kind }
 	}
 	const name = (value: string, fallback: string) => value.trim() || fallback
@@ -193,11 +193,11 @@ function parseExtensions(value: unknown): string[] | null {
 
 /** The stored folder mode, the same folder when it is not a known one. */
 function parseFolderMode(value: unknown): FolderMode {
-	if (!isObject(value) || value.kind !== 'separate-subfolders') {
-		return { kind: 'same-folder' }
+	if (!isObject(value) || value.kind !== SEPARATE_SUBFOLDERS) {
+		return { kind: SAME_FOLDER }
 	}
 	const name = (field: unknown) => (typeof field === 'string' ? field : '')
-	return folderMode('separate-subfolders', name(value.rawSubfolder), name(value.renderedSubfolder))
+	return folderMode(SEPARATE_SUBFOLDERS, name(value.rawSubfolder), name(value.renderedSubfolder))
 }
 
 /** The stored swipes, each invalid direction at its default. */

@@ -9,6 +9,7 @@ import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 import { computed } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { readOnlyText, sharedWarningText, stayText } from '../trash/rejects-text.ts'
 
 const props = defineProps<{
@@ -48,6 +49,7 @@ function countText(scope: RejectScope): string {
 				:value="item.scope"
 				:modelValue="props.flow.scope.value"
 				:description="countText(item.scope)"
+				v-bind="tip(item.label)"
 				@update:modelValue="props.flow.chooseScope(item.scope)">
 				{{ item.label }}
 			</NcCheckboxRadioSwitch>
@@ -56,6 +58,7 @@ function countText(scope: RejectScope): string {
 			type="switch"
 			:modelValue="props.flow.includeShared.value"
 			:description="props.flow.sharedFolders.value.length > 0 ? sharedWarningText(props.flow.sharedFolders.value) : undefined"
+			v-bind="tip(t('honeycomb', 'Include folders shared by you'))"
 			@update:modelValue="props.flow.setIncludeShared">
 			{{ t('honeycomb', 'Include folders shared by you') }}
 		</NcCheckboxRadioSwitch>
@@ -63,6 +66,7 @@ function countText(scope: RejectScope): string {
 			type="switch"
 			:modelValue="props.flow.onlyDone.value"
 			:description="stayText(props.flow.notDonePhotos.value)"
+			v-bind="tip(t('honeycomb', 'Only folders marked done'))"
 			@update:modelValue="props.flow.setOnlyDone">
 			{{ t('honeycomb', 'Only folders marked done') }}
 		</NcCheckboxRadioSwitch>

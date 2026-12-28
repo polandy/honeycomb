@@ -11,6 +11,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import AppIcon from './AppIcon.vue'
 import { connectionFacts, connectionLine, stateHelp } from '../immich/immich-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The opened connection, none with a broken connections file. */
@@ -50,10 +51,14 @@ const description = computed(() => {
 		<template v-if="props.connection === null || props.status !== null" #action>
 			<div class="immich-state__actions">
 				<template v-if="props.connection !== null">
-					<NcButton v-if="failed" :variant="retryIsPrimary ? 'primary' : 'secondary'" @click="emit('retry')">
+					<NcButton
+						v-if="failed"
+						:variant="retryIsPrimary ? 'primary' : 'secondary'"
+						v-bind="tip(t('honeycomb', 'Try again'))"
+						@click="emit('retry')">
 						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
-					<NcButton :variant="failed && retryIsPrimary ? 'secondary' : 'primary'" @click="emit('details')">
+					<NcButton :variant="failed && retryIsPrimary ? 'secondary' : 'primary'" v-bind="tip(t('honeycomb', 'Connection details'))" @click="emit('details')">
 						{{ t('honeycomb', 'Connection details') }}
 					</NcButton>
 				</template>
@@ -61,7 +66,8 @@ const description = computed(() => {
 					v-if="failed || props.connection === null"
 					variant="tertiary"
 					:href="help.url"
-					target="_blank">
+					target="_blank"
+					v-bind="tip(t('honeycomb', 'Help for your admin'), undefined, true)">
 					{{ t('honeycomb', 'Help for your admin') }}
 				</NcButton>
 			</div>

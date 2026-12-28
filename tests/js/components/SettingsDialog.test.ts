@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { Settings } from '../../../src/logic/settings.ts'
+import type { NewsSection } from '../../../src/whatsnew/news.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,6 +22,7 @@ interface CacheActions {
 	cleanUp: () => Promise<void>
 	copyVersion?: () => Promise<void>
 	section?: string | null
+	releases?: NewsSection[]
 }
 
 const IDLE_CACHE: CacheActions = { clearCache: async () => {}, cleanUp: async () => {} }
@@ -260,7 +262,7 @@ describe('SettingsDialog', () => {
 	it('keeps the last extension of a list', () => {
 		const wrapper = mountDialog({ renderedExtensions: ['jpg'] })
 
-		expect(wrapper.find(`button[aria-label="${MARK}Remove JPG"]`).attributes('disabled')).toBe('')
+		expect(wrapper.find(`button[aria-label="${MARK}Remove JPG"]`).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SETTINGS-001.8
@@ -388,9 +390,41 @@ describe('SettingsDialog', () => {
 		expect(plain(about.text())).toContain('0.15.10')
 		expect(plain(about.text())).toContain('Nextcloud 32.0.3')
 		expect(about.findAll('a').map((link) => [plain(link.text()), link.attributes('href')])).toEqual([
-			["What's new in 0.15.10", 'https://github.com/polandy/honeycomb/releases/tag/v0.15.10'],
 			['Report a problem', 'https://github.com/polandy/honeycomb/issues'],
+			['Every change on GitHub', 'https://github.com/polandy/honeycomb/releases/tag/v0.15.10'],
 		])
+	})
+
+	// spec: SETTINGS-001.46
+	it('lists what is new per release, the newest open, and opens an older one in place', async () => {
+		pageVersion('0.23.0')
+		const point = (title: string) => ({ title: `${title}.`, text: `How ${title} works.`, place: 'Edit > Crop' })
+		const about = aboutOf(mountDialog({}, false, false, undefined, false, { ...IDLE_CACHE, releases: [{ version: '0.23.0', points: ['One', 'Two', 'Three', 'Four'].map(point) }, { version: '0.22.0', points: [point('Scan')] }] }))
+		const release = (version: string) => about.find(`button[aria-label="${MARK}What's new in ${version}"]`)
+		const panelOf = (version: string) => about.find(`#${release(version).attributes('aria-controls')}`)
+
+		expect(plain(about.find('h4').text())).toBe('What\'s new')
+		expect([release('0.23.0').attributes('aria-expanded'), release('0.22.0').attributes('aria-expanded')]).toEqual(['true', 'false'])
+		expect(panelOf('0.23.0').findAll('strong').map((each) => each.text())).toEqual(['One', 'Two', 'Three', 'Four'])
+		expect(panelOf('0.23.0').text()).toMatch(/How Four works\.\s*Edit › Crop/)
+		expect(panelOf('0.22.0').classes()).not.toContain('disclosure--open')
+
+		await release('0.22.0').trigger('click')
+		expect(panelOf('0.22.0').classes()).toContain('disclosure--open')
+		expect(panelOf('0.22.0').text()).toContain('How Scan works.')
+
+		await release('0.23.0').trigger('click')
+		expect(release('0.23.0').attributes('aria-expanded')).toBe('false')
+	})
+
+	// spec: SETTINGS-001.46
+	it('shows no empty list of releases', () => {
+		pageVersion('0.21.0')
+
+		const about = aboutOf(mountDialog())
+
+		expect(about.find('h4').exists()).toBe(false)
+		expect(plain(about.text())).toContain('Every change on GitHub')
 	})
 
 	// spec: SETTINGS-001.44

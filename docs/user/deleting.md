@@ -66,22 +66,27 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    and says how many photos would stay with it on. A folder you may not delete in is skipped and
    named. Rejects saved only in XMP sidecars are not included.
 2. **Review the rejected photos**, grouped by folder. Tap a photo to rescue it: it is saved as
-   unflagged at once and stays. **Continue: delete N** counts without the rescued ones.
+   unflagged at once and stays, also when its sidecar still says rejected, and it keeps its *Keep
+   RAW*. **Continue: delete N** counts without the rescued ones.
 3. The summary says how many photos and files go, how much space is freed once the trash bin is
    emptied, how many pairs, singles and XMP sidecars, from which folders, and what is not touched.
    *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
    needs the word `delete` typed, in any case, before **Move N files to trash** works.
 4. The dialog closes and the server moves the photos, each photo as a whole and only while it is
-   still rejected; the job strip at the bottom shows the progress. The run goes on on the server
+   still rejected; the job strip at the bottom shows the progress. On a phone the grid scrolls on
+   past its last row, so the strip never covers the buttons there. The run goes on on the server
    when you leave the view, reload, close the tab or the browser; when honeycomb opens again, on
    this or another device, the strip shows the run or how it ended. With every honeycomb page closed
-   it goes on at the next background job run (within five minutes with system cron; with *AJAX*
-   cron only while someone uses Nextcloud). **Stop** ends the run after the photos in progress;
-   what moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
+   it goes on at the next background job run (within five minutes with system cron; with *AJAX* cron
+   only while someone uses Nextcloud). Nextcloud's activity lists these files as deleted by you,
+   as it does with the page open. **Stop** ends the run after the photos in progress; what
+   moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason; each reason has its own words, and a delete the
    server did not take says so for the whole run. When a step of the run moves no file, the server
-   logs a warning with the count of each result, for the administrator. **Restore N** brings the
+   logs a warning with the count of each result, for the administrator. A file Nextcloud deleted
+   without keeping it in the trash bin counts as not moved, and the server logs an error with its
+   file id. **Restore N** brings the
    moved photos back from the trash bin, rejected again; the toast after **Close**
    offers *Restore* too.
    honeycomb sends a large delete, and a large move of orphaned sidecars, in parts of at most
@@ -114,8 +119,12 @@ rejected…*.
    its RAW, and a message says how many.
 5. A photo marked *Keep RAW* never loses its RAW: the server checks *Keep RAW* again on each photo
    right before it moves its RAW, so marking it during the run, here or on another device, still
-   keeps it. The result counts it among the photos that stayed in place. **Restore N** brings the
-   RAWs back with the decision of their JPEG.
+   keeps it. A RAW whose JPEG was deleted or moved away meanwhile stays too, because it is then the
+   only file of the photo. The result counts both among the photos that stayed in place. **Restore
+   N** brings the RAWs back with the decision of their JPEG.
+
+**⋯ → Remove RAWs…** inside a folder keeps such a RAW too
+([Culling photos](culling.md)), and the delete report lists it as skipped.
 
 While your admin protects the originals, none of this shows.
 

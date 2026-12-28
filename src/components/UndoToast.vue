@@ -101,6 +101,7 @@ onBeforeUnmount(() => {
 				v-if="props.toast.action !== null"
 				type="button"
 				class="undo-toast__action"
+				v-bind="tip(props.toast.action.label)"
 				@mousedown.prevent
 				@click="emit('act')">
 				{{ props.toast.action.label }}
@@ -109,6 +110,7 @@ onBeforeUnmount(() => {
 				v-if="props.toast.details"
 				type="button"
 				class="undo-toast__action undo-toast__details"
+				v-bind="tip(t('honeycomb', 'Details'))"
 				@mousedown.prevent
 				@click="emit('details')">
 				{{ t('honeycomb', 'Details') }}
@@ -117,6 +119,7 @@ onBeforeUnmount(() => {
 				type="button"
 				class="undo-toast__action undo-toast__close"
 				:aria-label="t('honeycomb', 'Close')"
+				v-bind="tip(t('honeycomb', 'Close'))"
 				@mousedown.prevent
 				@click="emit('close')">
 				<AppIcon name="close" />
@@ -166,6 +169,17 @@ onBeforeUnmount(() => {
 		top: calc(70px + env(safe-area-inset-top, 0px));
 		bottom: auto;
 	}
+}
+
+/* Below the status line, unless Edit covers it: a phone's 72 px header, the 28 px pill and its two 8 px gaps (LOUPE-002.36). */
+:global(body:has(.photo-loupe:not([inert]) .loupe-status-line) .undo-toast) {
+	top: calc(72px + 28px + 2 * 8px + env(safe-area-inset-top, 0px));
+	bottom: auto;
+}
+
+/* With the Nextcloud navigation shown the loupe, and so its status line, starts below it. */
+:global(body:has(.photo-loupe--below-header:not([inert]) .loupe-status-line) .undo-toast) {
+	top: calc(var(--header-height) + 72px + 28px + 2 * 8px + env(safe-area-inset-top, 0px));
 }
 
 .undo-toast__action {

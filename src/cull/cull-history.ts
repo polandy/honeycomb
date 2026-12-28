@@ -29,6 +29,11 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 		return entry
 	}
 
+	/** Keeps a step that has already taken effect, without applying it (EDIT-004.13). */
+	function note(entry: E) {
+		keep(recordStep(history, entry))
+	}
+
 	/** Takes back the latest step and returns it, or null when there is none. */
 	function undo(): E | null {
 		let step = undoStep(history)
@@ -59,5 +64,5 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 		return step.entry
 	}
 
-	return { reset, record, undo, redo, undoable: readonly(undoable) }
+	return { reset, record, note, undo, redo, undoable: readonly(undoable) }
 }

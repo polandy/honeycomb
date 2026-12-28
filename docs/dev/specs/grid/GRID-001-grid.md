@@ -37,6 +37,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
   part of the tile's accessible name. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
   undecided tile shows none of them.
+- A tile of an edited photo shows the edited look and the *Edited* mark, a 22 px round badge in the
+  top corner at the inline end, below the lock and the ambiguous-name mark where the tile has them;
+  its accessible name ends in ", edited" (EDIT-007).
 - The tile size is stepless from 90 to 340 px, 160 px by default. Ctrl + wheel, a two-finger
   pinch and the size control in the ⋯ menu change it; the browser keeps it per device.
 - *Group by folder* in the ⋯ menu is offered when the cull spans more than one folder (off by
@@ -117,13 +120,15 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 ### GRID-001.30 – The toolbar fits a phone without sideways scroll
 
-- **Given** an open cull on a touch phone of 390 px or wider, also with *Mark done* shown
+- **Given** an open cull on a touch phone of 360 px or wider, also with *Mark done* or *Resume* shown
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable; only the first row keeps room for the navigation toggle; *Mark done* is
   an entry of the ⋯ menu (BROWSE-001.13); each row keeps to one line, the counter words the
   progress without "photos" ("4 of 24 decided") and wraps its text before a button or the save
   state leaves the row, and every control keeps its 44 px touch target
+- **And** *Resume* shows its icon alone, named *Continue where you left off*; below 390 px the mode
+  label is hidden while *Resume* is offered, so the folder button keeps its touch target
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -134,9 +139,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   the background work holds at most four of them and starts only while no tile load waits, so a
   visible tile's load starts next, before any background work queued earlier; the warm-up, whose
   requests render for seconds, holds at most one of those four, so the tiles get five requests
-  once the short ones answer; a tile that leaves the rendered rows drops its waiting load; the
-  same holds on a 1440 px desktop, an iPad in landscape and a 390 px phone, with the photos
-  compared and with every photo hashed
+  once the short ones answer; a cull's hash or measure that waits for a worker (SERIES-004.6)
+  behind the cull's own hashes and measures holds no image request, while one that waits behind a
+  Similarity run, which shares the workers, may hold one; a tile that leaves the rendered rows
+  drops its waiting load; the same holds on a 1440 px desktop, an iPad in landscape and a 390 px
+  phone, with the photos
+  compared and with every photo hashed; the budget is also measured with two cores, on the 1440 px
+  desktop with the photos compared
 
 ### GRID-001.5 – Ambiguous name
 
@@ -420,6 +429,18 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** a row below the last reads "End of ⟨folder⟩" with *Next folder: ⟨next folder⟩ ›*
   (BROWSE-003.4)
 
+### GRID-001.41 – A video's tile shows its frame and its duration
+
+- **Given** a folder with a video, one whose preview cannot be rendered, and a photo
+- **When** the grid shows them
+- **Then** the video's tile shows core's preview frame with a play mark and a duration badge
+  (`0:07`, `1:02:03` from an hour) once the browser has read the file's metadata, the badge is
+  absent while it has not or when it cannot; a video whose preview fails shows the tile's
+  no-preview state with the play mark and its name, and stays selectable and decidable; no tile
+  plays; a video is counted by the progress and by Mark done like any picture, and is never
+  part of a series or hashed; a source's tile (Immich) is no Nextcloud file, so it reads no
+  duration from WebDAV and keeps its own badges instead of the play mark
+
 ## History
 
 | Date | Change |
@@ -469,3 +490,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |
 | 2026-12-15 | The breadcrumb's name shows whole at 1280 to 1920 px; the search field gives way, narrow parents hide (GRID-001.34, 0.12.0 acceptance) |
+| 2026-12-21 | A video's tile: frame, play mark, duration (.41, ADR 0125) |
+| 2026-12-23 | GRID-001.31: a cull's hash or measure waiting behind the cull's own jobs holds no image request; the budget is also measured with two cores |
+| 2026-12-24 | A tile shows its photo's edit and the *Edited* mark (EDIT-007, task T18) |
+| 2026-12-25 | GRID-001.30: from 360 px, also while *Resume* is offered: its icon alone, and below 390 px without the mode label (honeycomb-717) |

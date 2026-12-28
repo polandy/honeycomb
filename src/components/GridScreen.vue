@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
 import type { GridPlace } from '../grid/photo-grid-props.ts'
-import type { PageView } from '../logic/browse-preset.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import GridExportDialog from '../edit/GridExportDialog.vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridDoneBand from './GridDoneBand.vue'
@@ -27,11 +27,13 @@ import SearchStrip from './SearchStrip.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
-import { viewSwitchedText } from '../browse/view-text.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useGridExport } from '../edit/use-grid-export.ts'
+import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
-import { isPicked } from '../logic/decision.ts'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
+import { COUNT_STATE, isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { landingTarget } from '../logic/loupe-pictures.ts'
@@ -48,10 +50,14 @@ const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capp
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
 const searching = computed(() => search?.showing.value === true)
+/** The view the mode labels name: search results are *Browse* (BROWSE-002.18). */
+const modeView = computed(() => (searching.value ? BROWSE_VIEW : cull.pageView.value))
 /** The selection mode the grid shows: the results' own while they show (GRID-003.21). */
 const shownSelection = computed(() => (searching.value && search !== undefined ? search.selection : selection))
 const selecting = computed(() => shownSelection.value.selecting.value)
 const selected = computed(() => shownSelection.value.selected.value)
+const pasting = useGridPaste({ selected: () => selected.value, writabilityOf: cull.writabilityOf, offers: () => !searching.value, note: cull.note })
+const exporting = useGridExport({ selected: () => selected.value, listed: () => pictures.value, isSelecting: () => selection.selecting.value, writabilityOf: cull.writabilityOf, offers: () => !searching.value, say: toast })
 
 /** The bar hides below the drawer breakpoint, where its row is dear (APP-006.7). */
 const narrow = useMediaQuery('(max-width: 1023px)')
@@ -113,7 +119,7 @@ const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters, l
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
 const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: subtree.toolbar.value?.flags ?? flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
-const toolbarProgress = computed<ToolbarProgress>(() => subtree.toolbar.value ?? ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
+const toolbarProgress = computed<ToolbarProgress>(() => ({ ...(subtree.toolbar.value ?? { ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }), ...(cull.countState.value === COUNT_STATE.FINAL ? {} : { count: cull.countState.value }) }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
 	const offer = home.done.offer.value
 	return offer && { state: offer.state, undecided: offer.undecided, at: offer.row.done?.at ?? null }
@@ -159,17 +165,6 @@ function onCompareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<
 	}, 'grid')
 }
 
-/** Switches the page's preset, keeping the focused photo and the scroll position, and says what changed (BROWSE-002.2). */
-function switchView(next: PageView) {
-	const change = () => cull.setPageView(next)
-	if (grid.value) {
-		fireAndLog(grid.value.keepPlace(change), 'keep the grid place on a view switch')
-	} else {
-		change()
-	}
-	toast(viewSwitchedText(next), null)
-}
-
 defineExpose({ grid })
 </script>
 
@@ -186,6 +181,7 @@ defineExpose({ grid })
 						:tasks="toolbarTasks"
 						:done="toolbarDone"
 						:searching="search?.fieldOpen.value === true"
+						:modeView="modeView"
 						@changeFolders="pickerOpen = true"
 						@home="home.back"
 						@back="home.back"
@@ -195,7 +191,6 @@ defineExpose({ grid })
 						@update:groupByFolder="groupByFolder = $event"
 						@update:fileNames="updateSettings({ showFileNames: $event })"
 						@update:flags="cull.setFlags"
-						@update:pageView="switchView"
 						@update:filtersOpen="filtersOpen = $event"
 						@update:sortOrder="sortOrder = $event"
 						@update:selecting="shownSelection.setSelecting"
@@ -384,6 +379,9 @@ defineExpose({ grid })
 			:copyBlocked="copying.blocked.value"
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected || searching"
+			:pasteOffered="pasting.offered.value"
+			:pasteBlocked="pasting.blocked.value"
+			v-bind="exporting.bar.value"
 			:downloadBusy="downloading.busy.value"
 			:rawRemovable="deleting.rawRemovableOf(selected)"
 			@decide="decide($event, selected)"
@@ -393,8 +391,10 @@ defineExpose({ grid })
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
 			@compare="seriesCompare.pair.openSelection(selected[0]!, selected[1]!)"
+			@pasteSettings="pasting.start"
 			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
+		<GridExportDialog :exporting="exporting" />
 		<SeriesReduction
 			v-if="reduction !== null"
 			:plan="reduction"

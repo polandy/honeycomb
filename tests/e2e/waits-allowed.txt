@@ -22,7 +22,6 @@ tests/e2e/loupe-stage.spec.ts: the browser's Fullscreen API leaves fullscreen as
 tests/e2e/loupe.spec.ts: hit testing of the header under the loupe once it is shown
 tests/e2e/loupe.spec.ts: hit testing of the header once the navigation toggle uncovered it
 tests/e2e/modal-panel.spec.ts: the panel's focus trap takes the focus after mount, a browser focus change
-tests/e2e/modal-panel.spec.ts: the panel's focus trap takes the focus after mount, before Tab wraps
 tests/e2e/navigation.spec.ts: the navigation's open state reaches localStorage in the browser, no server write
 tests/e2e/navigation.spec.ts: the opened drawer's computed background, a browser style
 tests/e2e/navigation.spec.ts: the closed drawer's computed shadow, a browser style

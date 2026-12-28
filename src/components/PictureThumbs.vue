@@ -10,8 +10,12 @@ import type { Picture } from '../logic/pairing.ts'
 import { reactive } from 'vue'
 import FileKindChip from './FileKindChip.vue'
 import PreviewFallback from './PreviewFallback.vue'
+import SmallPicture from './SmallPicture.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
+import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
@@ -30,6 +34,10 @@ const emit = defineEmits<{
 	tap: [picture: Picture<ListingEntry>]
 }>()
 
+const thumbOf = useThumbEdits()
+/** What ends the name of an edited photo's tile. */
+const editedSuffix = t('honeycomb', ', edited')
+
 /** The sources whose image failed to load; their tile shows the fallback (DELETE-002.50). */
 const failed = reactive(new Set<string>())
 </script>
@@ -41,18 +49,21 @@ const failed = reactive(new Set<string>())
 				type="button"
 				class="picture-thumbs__tile"
 				:class="`picture-thumbs__tile--${props.tone}`"
+				v-bind="tip(`${props.action}: ${picture.baseName}`)"
 				@click="emit('tap', picture)">
 				<PreviewFallback
 					v-if="failed.has(smallSource(imageMember(picture), props.imageUrl))"
 					class="picture-thumbs__fallback"
 					aria-hidden="true"
 					:type="badgeExtension(imageMember(picture))" />
-				<img
+				<SmallPicture
 					v-else
-					:src="smallSource(imageMember(picture), props.imageUrl)"
-					alt=""
+					class="picture-thumbs__image"
 					loading="lazy"
-					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))">
+					:src="smallSource(imageMember(picture), props.imageUrl)"
+					:thumb="thumbOf(picture)"
+					aria-hidden="true"
+					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))" />
 				<FileKindChip
 					v-if="props.marker !== null"
 					class="picture-thumbs__kind"
@@ -61,6 +72,7 @@ const failed = reactive(new Set<string>())
 				<span class="picture-thumbs__name">{{ picture.baseName }}</span>
 				<span v-if="props.caption(picture)" class="picture-thumbs__caption">{{ props.caption(picture) }}</span>
 				<span class="picture-thumbs__action">{{ props.action }}</span>
+				<span v-if="thumbOf(picture) !== null" class="hidden-visually">{{ editedSuffix }}</span>
 			</button>
 		</li>
 	</ul>
@@ -105,7 +117,7 @@ const failed = reactive(new Set<string>())
 	border-color: var(--color-primary-element);
 }
 
-.picture-thumbs__tile img,
+.picture-thumbs__image,
 .picture-thumbs__fallback {
 	width: 100%;
 	aspect-ratio: 1;

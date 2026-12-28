@@ -13,6 +13,7 @@ import ImmichCopyNames from './ImmichCopyNames.vue'
 import ModalPanel from './ModalPanel.vue'
 import { n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: ImmichCopyFlow
@@ -26,6 +27,7 @@ const STEPS = computed(() => [
 	{ id: 'names', label: t('honeycomb', '2 · New names') },
 	{ id: 'confirm', label: t('honeycomb', '3 · Copy') },
 ])
+const copyLabel = computed(() => n('honeycomb', 'Copy {count} photo to Nextcloud', 'Copy {count} photos to Nextcloud', flow.counts.value.photos, { count: flow.counts.value.photos }))
 /** Why *Next* waits on the destination (IMMICH-008.5). */
 const why = computed(() => {
 	switch (flow.waitsFor.value) {
@@ -64,32 +66,32 @@ const why = computed(() => {
 		<ImmichCopyConfirm v-else :flow="flow" />
 		<template #actions>
 			<span v-if="flow.step.value === 'destination' && why !== ''" class="immich-copy__why">{{ why }}</span>
-			<NcButton v-if="flow.step.value !== 'destination'" @click="flow.back()">
+			<NcButton v-if="flow.step.value !== 'destination'" v-bind="tip(t('honeycomb', 'Back'))" @click="flow.back()">
 				{{ t('honeycomb', 'Back') }}
 			</NcButton>
-			<NcButton @click="flow.close()">
+			<NcButton v-bind="tip(t('honeycomb', 'Cancel'))" @click="flow.close()">
 				{{ t('honeycomb', 'Cancel') }}
 			</NcButton>
 			<NcButton
 				v-if="flow.step.value === 'destination'"
 				variant="primary"
-				:disabled="flow.waitsFor.value !== null || flow.checking.value"
+				v-bind="flow.checking.value ? blockedTip(t('honeycomb', 'Next: new names'), t('honeycomb', 'Checking the target…')) : blockedTip(t('honeycomb', 'Next: new names'), flow.waitsFor.value === null ? null : why || t('honeycomb', 'Still loading'))"
 				@click="flow.toNames()">
 				{{ flow.checking.value ? t('honeycomb', 'Checking the target…') : t('honeycomb', 'Next: new names') }}
 			</NcButton>
 			<NcButton
 				v-else-if="flow.step.value === 'names'"
 				variant="primary"
-				:disabled="!flow.writable.value"
+				v-bind="blockedTip(t('honeycomb', 'Next: confirm'), flow.writable.value ? null : t('honeycomb', 'You may not create files in this folder'))"
 				@click="flow.toConfirm()">
 				{{ t('honeycomb', 'Next: confirm') }}
 			</NcButton>
 			<NcButton
 				v-else
 				variant="primary"
-				:disabled="flow.plan.value.length === 0"
+				v-bind="blockedTip(copyLabel, flow.plan.value.length === 0 ? t('honeycomb', 'No photo to copy') : null)"
 				@click="flow.copy()">
-				{{ n('honeycomb', 'Copy {count} photo to Nextcloud', 'Copy {count} photos to Nextcloud', flow.counts.value.photos, { count: flow.counts.value.photos }) }}
+				{{ copyLabel }}
 			</NcButton>
 		</template>
 	</ModalPanel>

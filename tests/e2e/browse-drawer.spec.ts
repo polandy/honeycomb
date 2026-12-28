@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 /** A library root without photos of its own: a trip of two days, and a folder beside it. */
 const PHOTOS: Record<string, number> = { 'Iceland/Day 1': 2, 'Iceland/Day 2': 1, Jura: 1 }
@@ -22,10 +22,7 @@ const TOUCH_PX = 44
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, isMobile: true })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `drawer-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -42,10 +39,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Opens *Browse* from the navigation, which starts closed below 1,024 px, on the first folder *Day 1*. */
@@ -128,7 +123,7 @@ for (const device of PHONES) {
 		test.use({ viewport: { width: device.width, height: device.height } })
 
 		// spec: BROWSE-001.13, GRID-001.30
-		test('keeps the Browse toolbar to two rows, the view switch and no Mark done in the More menu', async ({ page }, testInfo) => {
+		test('keeps the Browse toolbar to two rows with the mode label, no view switch or Mark done in the More menu', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const toolbar = page.locator('.grid-toolbar')
 
@@ -138,12 +133,12 @@ for (const device of PHONES) {
 				await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
 			}
 			await expect(toolbar.getByRole('button', { name: /^Filters/ })).toBeInViewport({ ratio: 1 })
-			await expect(toolbar.getByRole('group', { name: 'View' })).toBeHidden()
+			await expect(toolbar.locator('.mode-label')).toContainText('Browse')
 			await expect(toolbar.locator('[data-mark-done]')).toBeHidden()
 			await page.screenshot({ path: testInfo.outputPath(`browse-toolbar-${device.name}.png`) })
 
 			await toolbar.getByRole('button', { name: 'More', exact: true }).click()
-			await expect(page.getByRole('button', { name: 'Switch to Cull view' })).toBeVisible()
+			await expect(page.getByRole('button', { name: /^Switch to/ })).toHaveCount(0)
 			await expect(page.locator('[data-menu-mark-done]')).toHaveCount(0)
 			await page.screenshot({ path: testInfo.outputPath(`browse-more-${device.name}.png`) })
 		})

@@ -28,8 +28,8 @@ export type HotkeyCommand
 	= | 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
-		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
-		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
+		| 'toggle-view' | 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
+		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -37,7 +37,7 @@ export type HotkeyAction
 		| { readonly kind: HotkeyCommand }
 
 /** The groups of the shortcut sheet, in its order. */
-export type KeymapGroup = 'flags' | 'rating' | 'views' | 'filter' | 'undo' | 'vi'
+export type KeymapGroup = 'flags' | 'rating' | 'views' | 'edit' | 'filter' | 'undo' | 'vi'
 
 /** One row of the shortcut sheet: its keys as the user doc writes them; `range` shows the two as "from – to". */
 export interface KeymapEntry {
@@ -75,6 +75,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'open', group: 'views', caps: ['Enter'] },
 	{ id: 'grid', group: 'views', caps: ['G'] },
 	{ id: 'loupe', group: 'views', caps: ['E'] },
+	{ id: 'toggle-view', group: 'views', caps: ['V'] },
 	{ id: 'compare', group: 'views', caps: ['N'] },
 	{ id: 'lookalikes', group: 'views', caps: ['S'] },
 	{ id: 'space-next', group: 'views', caps: ['Space', 'Shift+Space'] },
@@ -84,8 +85,18 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'fullscreen', group: 'views', caps: ['F'] },
 	{ id: 'header', group: 'views', caps: ['Tab'] },
 	{ id: 'info', group: 'views', caps: ['I'] },
+	{ id: 'info-overlay', group: 'views', caps: ['Shift+I'] },
 	{ id: 'file-names', group: 'views', caps: ['Shift+J'] },
 	{ id: 'close', group: 'views', caps: ['Esc'] },
+	{ id: 'edit', group: 'edit', caps: ['Shift+E'] },
+	{ id: 'copy-settings', group: 'edit', caps: ['Shift+C'] },
+	{ id: 'paste-settings', group: 'edit', caps: ['Shift+V'] },
+	{ id: 'export', group: 'edit', caps: ['Shift+S'] },
+	{ id: 'edit-auto', group: 'edit', caps: ['A'] },
+	{ id: 'edit-step', group: 'edit', caps: ['←', '→'] },
+	{ id: 'edit-before', group: 'edit', caps: ['Y'] },
+	{ id: 'edit-zoom', group: 'edit', caps: ['Z'] },
+	{ id: 'edit-done', group: 'edit', caps: ['Enter', 'Esc'] },
 	{ id: 'search', group: 'filter', caps: ['/'] },
 	{ id: 'filter-bar', group: 'filter', caps: ['\\'] },
 	{ id: 'filters-off', group: 'filter', caps: ['Ctrl+L'] },
@@ -146,6 +157,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	'/': 'search',
 	Escape: 'close',
 	b: 'flag-buttons',
+	v: 'toggle-view',
 	n: 'compare',
 	s: 'lookalikes',
 	'?': 'shortcuts',
@@ -173,9 +185,14 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	return event.shiftKey && !['+', '/'].includes(key) ? null : command(CTRL_COMMANDS[key])
 }
 
-const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', '<': 'rotate-left', '>': 'rotate-right', ' ': 'previous' }
+/** Copy and paste of the edit's settings, the same keys in the loupe and inside Edit (EDIT-006). */
+export const COPY_COMMANDS = { c: 'copy-settings', v: 'paste-settings' } as const
+/** The keys that do the same in the loupe and inside Edit. */
+const SHARED_COMMANDS = { ...COPY_COMMANDS, s: 'export', i: 'info-overlay' } as const
 
-/** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names or the help sheet. */
+const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', e: 'edit', ...SHARED_COMMANDS, '<': 'rotate-left', '>': 'rotate-right', ' ': 'previous' }
+
+/** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names, Edit, its copy, paste and export or the help sheet. */
 function shiftKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	const digit = /^Digit([0-5])$/.exec(event.code)
 	if (digit !== null) {
@@ -232,4 +249,29 @@ export function hotkey(event: HotkeyEvent, state: HotkeyState): { action: Hotkey
 		return { action: vi, state: next }
 	}
 	return { action: event.shiftKey ? shiftKey(event, key) : plainKey(event, key), state: next }
+}
+
+/** What a key does inside Edit, where the culling keys do nothing (EDIT-004). */
+export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
+
+const EDIT_STEP_KEYS: Readonly<Record<string, EditKeyAction>> = { ArrowLeft: 'previous', ArrowRight: 'next' }
+
+/** The actions that go to another photo, which a held key repeats. */
+export const EDIT_STEPS: ReadonlySet<EditKeyAction> = new Set(Object.values(EDIT_STEP_KEYS))
+
+const EDIT_KEYS: Readonly<Record<string, EditKeyAction>> = { a: 'edit-auto', y: 'before', z: 'zoom', Enter: 'done', Escape: 'done', ...EDIT_STEP_KEYS }
+const EDIT_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = SHARED_COMMANDS
+const EDIT_CTRL_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'undo' }
+const EDIT_CTRL_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'redo' }
+
+/** The action of a key inside Edit, or null for a key it does not use. */
+export function editKeyAction(event: HotkeyEvent): EditKeyAction | null {
+	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+	if (event.altKey) {
+		return null
+	}
+	if (event.ctrlKey || event.metaKey) {
+		return (event.shiftKey ? EDIT_CTRL_SHIFT_KEYS : EDIT_CTRL_KEYS)[key] ?? null
+	}
+	return (event.shiftKey ? EDIT_SHIFT_KEYS : EDIT_KEYS)[key] ?? null
 }

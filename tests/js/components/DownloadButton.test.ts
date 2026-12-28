@@ -8,8 +8,8 @@ import DownloadButton from '../../../src/components/DownloadButton.vue'
 
 enableAutoUnmount(afterEach)
 
-function mountButton(props: { disabled?: boolean, busy?: boolean } = {}) {
-	return mount(DownloadButton, { props: { disabled: false, busy: false, ...props } })
+function mountButton(props: { blocked?: string | null, busy?: boolean } = {}) {
+	return mount(DownloadButton, { props: { blocked: null, busy: false, ...props } })
 }
 
 describe('DownloadButton', () => {
@@ -25,8 +25,11 @@ describe('DownloadButton', () => {
 	})
 
 	// spec: DOWNLOAD-001.12
-	it('is disabled with nothing to download', () => {
-		expect(mountButton({ disabled: true }).get('button').attributes('disabled')).toBeDefined()
+	// spec: APP-002.14
+	it('says why there is nothing to download and stays focusable', () => {
+		const { 'aria-disabled': ariaDisabled, 'data-tip': tip, disabled } = mountButton({ blocked: 'No photo selected' }).get('button').attributes()
+
+		expect({ ariaDisabled, tip, disabled }).toEqual({ ariaDisabled: 'true', tip: 'Download: No photo selected', disabled: undefined })
 	})
 
 	// spec: DOWNLOAD-001.15

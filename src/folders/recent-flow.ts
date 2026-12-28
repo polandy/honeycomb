@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { CountState } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
@@ -24,7 +25,11 @@ import { notOpenedText } from './recent-text.ts'
 export interface RecentCull {
 	readonly folderSet: () => FolderSet | null
 	readonly progress: () => { decided: number, total: number }
+	/** Whether the open cull's decided count can be shown (DECISIONS-002.26). */
+	readonly count?: () => CountState
 	readonly pairing: () => PairingSettings
+	/** Decides the steps of the open cull that wait for a sidecar read, before another cull replaces it (XMP-008.24). */
+	readonly settleSteps?: () => Promise<void>
 }
 
 /** How a folder set under *Recent* opens; apart from `RecentCull`, since it needs the resume flow. */
@@ -50,10 +55,13 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 	/** The folders the open has listed of all, null while none opens (LISTING-003.30). */
 	const openProgress = shallowRef<{ done: number, total: number } | null>(null)
 
+	/** The latest read of the stored positions. */
+	let loaded: Promise<void> = Promise.resolve()
+
 	/** Reads the stored positions again; a failed read keeps the list. */
 	function refresh() {
 		const read = ++reading
-		api.loadPositions().then((answer) => {
+		loaded = api.loadPositions().then((answer) => {
 			if (read === reading) {
 				positions.value = parsePositions(answer)
 			}
@@ -97,6 +105,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 			}
 			const { listings } = await source.list(folderSet, null, { pairing: cull.pairing(), signal, onListed })
 			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
+			await cull.settleSteps?.()
 			if (!signal.aborted) {
 				openCull(folderSet, entries, access)
 				opened()
@@ -130,12 +139,17 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		end()
 	}
 
-	const items = computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress()))
+	const items = computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress(), cull.count?.()))
 
 	return {
 		items,
+		/** The newest stored position once the read answered, which *Cull* opens (BROWSE-002.14). */
+		newest: async () => {
+			await loaded
+			return positions.value[0] ?? null
+		},
 		/** The positions with the counts *Recent* shows, which *Continue* offers (FOLDERS-007.26). */
-		counted: computed(() => items.value.map(({ position, decided, total }) => ({ ...position, decided, total }))),
+		counted: computed(() => items.value.map(({ position, decided, total, count }) => ({ ...position, decided, total, ...(count === undefined ? {} : { count }) }))),
 		refresh,
 		open,
 		openSet,

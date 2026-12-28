@@ -64,6 +64,7 @@ export function useViewState(api: ViewStateApi, storage: BrowserStorage) {
 	}
 
 	return {
+		loaded: computed(() => loaded.value),
 		infoPanelOpen: computed(() => state.value.info_panel_open),
 		/** Seen until the view state is read, so the gesture guide never flashes. */
 		gestureGuideSeen: computed(() => !loaded.value || state.value.gesture_guide_seen),

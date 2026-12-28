@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	controls: LoupeBarControls
@@ -18,6 +18,9 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ undo: [], reject: [], next: [], pick: [] }>()
+
+/** Why *Pick* and *Reject* wait: the edges show no photo the user may decide. */
+const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only')
 
 /** The stack at the thumb of the right hand: Reject above Next; the mirrored one has them at the left (LOUPE-002.22, .32). */
 const primary = computed(() => (props.controls.mirrored ? 'left' : 'right'))
@@ -34,10 +37,9 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 			<button
 				type="button"
 				class="loupe-edges__button loupe-edges__pick"
-				:disabled="!props.controls.pick"
 				:aria-pressed="props.controls.pickPressed"
 				:aria-label="t('honeycomb', 'Pick')"
-				v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'), true)"
+				v-bind="blockedTip(t('honeycomb', 'Pick'), props.controls.pick ? null : decisionOff, keyCap('pick'), true)"
 				@click="emit('pick')">
 				<AppIcon :name="props.controls.pickPressed ? 'flagPick' : 'flagOutline'" />
 				<span>{{ t('honeycomb', 'Pick') }}</span>
@@ -45,9 +47,8 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 			<button
 				type="button"
 				class="loupe-edges__button loupe-edges__undo"
-				:disabled="!props.controls.undo"
 				:aria-label="t('honeycomb', 'Undo')"
-				v-bind="tip(t('honeycomb', 'Undo'), keyCap('undo'), true)"
+				v-bind="blockedTip(t('honeycomb', 'Undo'), props.controls.undo ? null : t('honeycomb', 'Nothing to undo'), keyCap('undo'), true)"
 				@click="emit('undo')">
 				<AppIcon name="undo" />
 				<span>{{ t('honeycomb', 'Undo') }}</span>
@@ -61,9 +62,9 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 			<button
 				type="button"
 				class="loupe-edges__button loupe-edges__reject"
-				:disabled="!props.controls.reject"
 				:aria-pressed="props.controls.rejectPressed"
 				:aria-label="t('honeycomb', 'Reject')"
+				v-bind="blockedTip(t('honeycomb', 'Reject'), props.controls.reject ? null : decisionOff, keyCap('reject'), true)"
 				@click="emit('reject')">
 				<AppIcon name="flagX" />
 				<span>{{ t('honeycomb', 'Reject') }}</span>
@@ -71,8 +72,8 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 			<button
 				type="button"
 				class="loupe-edges__button loupe-edges__next"
-				:disabled="!props.controls.next"
 				:aria-label="t('honeycomb', 'Next')"
+				v-bind="blockedTip(t('honeycomb', 'Next'), props.controls.next ? null : t('honeycomb', 'No photo after this one'), keyCap('space-next'), true)"
 				@click="emit('next')">
 				<AppIcon name="chevronRight" />
 				<span>{{ t('honeycomb', 'Next') }}</span>
@@ -154,12 +155,7 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.loupe-edges__button:hover:not(:disabled, [aria-pressed='true']) {
+.loupe-edges__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.loupe-edges__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 </style>

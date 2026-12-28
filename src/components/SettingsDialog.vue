@@ -6,6 +6,7 @@
 import type { Folder } from '../api/index.ts'
 import type { FolderMode } from '../logic/pairing.ts'
 import type { ExtensionList, Settings } from '../logic/settings.ts'
+import type { NewsSection } from '../whatsnew/news.ts'
 
 import { reactive, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
@@ -25,7 +26,7 @@ import { extensionRefusalText, shown } from '../settings/settings-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	open: boolean
@@ -44,6 +45,8 @@ const props = defineProps<{
 	cleanUp: () => Promise<void>
 	/** Copies the versions for a bug report and tells how it went (SETTINGS-001.43). */
 	copyVersion: () => Promise<void>
+	/** What is new per release, which *About* lists (SETTINGS-001.46). */
+	releases?: readonly NewsSection[]
 	/** The section to scroll to when the dialog opens; null for the top (SETTINGS-001.45). */
 	section?: string | null
 }>()
@@ -57,24 +60,27 @@ const emit = defineEmits<{
 	/** The user confirmed that their statistics go. */
 }>()
 
-/** Scrolls to the asked section once the dialog shows. */
+/** The frames a dialog may take to show and take the focus. */
 const SCROLL_FRAMES = 120
 
 /** The next animation frame. */
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-/** Scrolls to the section once it is laid out and the dialog's fade has ended, which is when its focus trap moves the focus and the scroll. */
+/** Whether the dialog around the element holds the focus, which its focus trap moves there after the fade, scrolling to the top. */
+const dialogHasFocus = (element: HTMLElement) => element.closest('.modal-mask')?.contains(document.activeElement) === true
+
+/** Scrolls to the section once it is laid out and the dialog has taken the focus, or after `SCROLL_FRAMES` without it. */
 async function scrollToSection(id: string) {
+	const section = () => document.getElementById(`settings-section_${id}`)
 	for (let frames = 0; frames < SCROLL_FRAMES; frames++) {
-		const element = document.getElementById(`settings-section_${id}`)
-		if (element !== null && element.getBoundingClientRect().height > 0) {
-			await Promise.allSettled(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)).map((animation) => animation.finished))
-			await nextFrame()
-			element.scrollIntoView()
-			return
+		const element = section()
+		if (element !== null && element.getBoundingClientRect().height > 0 && dialogHasFocus(element)) {
+			break
 		}
 		await nextFrame()
 	}
+	await nextFrame()
+	section()?.scrollIntoView()
 }
 
 watch(() => [props.open, props.section] as const, ([open, section]) => {
@@ -159,8 +165,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 							variant="tertiary-no-background"
 							size="small"
 							:aria-label="t('honeycomb', 'Remove {name}', { name: shown(extension) })"
-							v-bind="tip(t('honeycomb', 'Remove {name}', { name: shown(extension) }))"
-							:disabled="settings[list].length === 1"
+							v-bind="blockedTip(t('honeycomb', 'Remove {name}', { name: shown(extension) }), settings[list].length === 1 ? t('honeycomb', 'Keep at least one type') : null)"
 							@click="remove(list, extension)">
 							<template #icon>
 								<AppIcon name="close" />
@@ -175,7 +180,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 							autocapitalize="characters"
 							:placeholder="t('honeycomb', 'add…')"
 							:aria-label="t('honeycomb', 'Add extension')">
-						<NcButton type="submit">
+						<NcButton type="submit" v-bind="tip(t('honeycomb', 'Add'))">
 							{{ t('honeycomb', 'Add') }}
 						</NcButton>
 					</form>
@@ -192,6 +197,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 					name="folder-mode"
 					value="same-folder"
 					:modelValue="settings.folderMode.kind"
+					v-bind="tip(t('honeycomb', 'Same folder'))"
 					@update:modelValue="setFolderMode('same-folder')">
 					{{ t('honeycomb', 'Same folder') }}
 				</NcCheckboxRadioSwitch>
@@ -200,6 +206,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 					name="folder-mode"
 					value="separate-subfolders"
 					:modelValue="settings.folderMode.kind"
+					v-bind="tip(t('honeycomb', 'Separate subfolders'))"
 					@update:modelValue="setFolderMode('separate-subfolders')">
 					{{ t('honeycomb', 'Separate subfolders') }}
 				</NcCheckboxRadioSwitch>
@@ -231,6 +238,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 				type="switch"
 				:modelValue="settings.showSingles"
 				:description="SWITCHES.singles.description"
+				v-bind="tip(SWITCHES.singles.label)"
 				@update:modelValue="emit('update', { showSingles: $event })">
 				{{ SWITCHES.singles.label }}
 			</NcCheckboxRadioSwitch>
@@ -257,6 +265,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 				type="switch"
 				:modelValue="settings.viKeys"
 				:description="SWITCHES.viKeys.description"
+				v-bind="tip(SWITCHES.viKeys.label)"
 				@update:modelValue="emit('update', { viKeys: $event })">
 				{{ SWITCHES.viKeys.label }}
 			</NcCheckboxRadioSwitch>
@@ -274,7 +283,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 			<CacheSettings :admin="admin" :clearCache="props.clearCache" :cleanUp="props.cleanUp" />
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="about" :name="t('honeycomb', 'About')">
-			<AboutSettings :copyVersion="props.copyVersion" />
+			<AboutSettings :copyVersion="props.copyVersion" :releases="props.releases ?? []" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

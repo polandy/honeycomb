@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { rejectsInRows } from '../logic/library-rejects.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { originalsLockText, rejectsLineText } from '../trash/rejects-text.ts'
 
 const props = defineProps<{
@@ -37,7 +38,7 @@ const rejects = computed(() => rejectsInRows(props.rows))
 	</p>
 	<div v-else class="rejects-line">
 		<span class="rejects-line__text">{{ rejectsLineText(rejects.photos, rejects.bytes, rejects.folders) }}</span>
-		<NcButton variant="error" @click="emit('delete')">
+		<NcButton variant="error" v-bind="tip(t('honeycomb', 'Delete rejected…'))" @click="emit('delete')">
 			<template #icon>
 				<AppIcon name="trash" />
 			</template>

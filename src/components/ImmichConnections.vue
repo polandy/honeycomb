@@ -10,6 +10,7 @@ import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcListItem from '@nextcloud/vue/components/NcListItem'
 import AppIcon from './AppIcon.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	connections: readonly ConnectionLine[]
@@ -56,7 +57,7 @@ function markState(working: boolean | null): keyof typeof MARKS {
 			</ul>
 		</li>
 	</template>
-	<NcAppNavigationItem :name="t('honeycomb', 'Connection details')" @click="emit('details')">
+	<NcAppNavigationItem :name="t('honeycomb', 'Connection details')" v-bind="tip(t('honeycomb', 'Connection details'))" @click="emit('details')">
 		<template #icon>
 			<AppIcon name="user" />
 		</template>

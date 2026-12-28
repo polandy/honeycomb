@@ -3,31 +3,47 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CountState } from '../logic/decision.ts'
+
 import { computed } from 'vue'
+import DecidedCount from './DecidedCount.vue'
 import ProgressBar from './ProgressBar.vue'
 import { cullProgressShortText, cullProgressText, shownDecidedText } from '../cull/decision-text.ts'
+import { COUNT_STATE } from '../logic/decision.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	decided: number
 	total: number
 	/** The photos the grid shows while the filters hide some, else null. */
 	shown: number | null
 	/** Whether the folder set was cut, so the numbers count the shown photos only. */
 	cut?: boolean
-}>()
+	/** Whether the decided count can be shown (DECISIONS-002.26). */
+	count?: CountState | undefined
+}>(), { count: COUNT_STATE.FINAL })
 
-const progressText = computed(() => cullProgressText(props.decided, props.total, props.shown))
-const shortText = computed(() => cullProgressShortText(props.decided, props.total, props.shown))
+const final = computed(() => props.count === COUNT_STATE.FINAL)
+const progressText = (label: string | null) => cullProgressText(props.decided, props.total, props.shown, label)
+const shortText = (label: string | null) => cullProgressShortText(props.decided, props.total, props.shown, label)
 </script>
 
 <template>
-	<div class="cull-progress" v-bind="props.cut ? tip(shownDecidedText(props.decided, props.total)) : {}">
-		<span class="cull-progress__count" aria-live="polite">{{ progressText }}</span>
-		<span class="cull-progress__count-short" aria-live="polite">{{ shortText }}</span>
+	<div class="cull-progress" v-bind="props.cut && final ? tip(shownDecidedText(props.decided, props.total)) : {}">
+		<span class="cull-progress__count" aria-live="polite"><DecidedCount
+			:decided="props.decided"
+			:total="props.total"
+			:count="props.count"
+			:text="progressText" /></span>
+		<span class="cull-progress__count-short" aria-live="polite"><DecidedCount
+			:decided="props.decided"
+			:total="props.total"
+			:count="props.count"
+			:text="shortText" /></span>
 		<ProgressBar
 			class="cull-progress__bar"
+			:class="{ 'cull-progress__bar--unread': !final }"
 			:label="t('honeycomb', 'Decided')"
 			:value="props.decided"
 			:max="props.total" />
@@ -56,6 +72,11 @@ const shortText = computed(() => cullProgressShortText(props.decided, props.tota
 .cull-progress__bar {
 	flex: 0 1 80px;
 	min-width: 16px;
+}
+
+/* Keeps its room, so nothing jumps when the count arrives. */
+.cull-progress__bar--unread {
+	visibility: hidden;
 }
 
 /* The counter alone carries the progress where the toolbar has no room for its bar. */

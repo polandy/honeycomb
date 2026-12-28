@@ -17,12 +17,13 @@ export default defineConfig({
 			provider: 'v8',
 			include: ['src/**/*.ts', 'src/**/*.vue'],
 			// Entry and logger wiring; the e2e case covers them.
-			exclude: ['src/app/main.ts', 'src/trash/orphaned-sidecars-main.ts', 'src/statistics/statistics-main.ts', 'src/hashes/hash-worker.ts', 'src/series/peaking-worker.ts', 'src/shared/logger.ts'],
+			exclude: ['src/app/main.ts', 'src/trash/orphaned-sidecars-main.ts', 'src/statistics/statistics-main.ts', 'src/hashes/hash-worker.ts', 'src/series/peaking-worker.ts', 'src/raw/decoder/worker-entry.ts', 'src/shared/logger.ts'],
 			reporter: ['text', 'lcov'],
 			thresholds: {
 				'src/logic/**/*.ts': { lines: 95, branches: 90 },
 				'src/api/*.ts': { lines: 90, branches: 85, perFile: true },
-				'src/{app,cull,folders,grid,hashes,immich,loupe,move,series,settings,shared,sidecars,statistics,trash}/*.ts': { lines: 75, branches: 75, perFile: true },
+				'src/{app,cull,edit,folders,grid,hashes,immich,loupe,move,series,settings,shared,sidecars,statistics,trash}/*.ts': { lines: 75, branches: 75, perFile: true },
+				'src/raw/**/*.ts': { lines: 75, branches: 75, perFile: true },
 				'src/**/*.vue': { lines: 75, branches: 75, perFile: true },
 				'src/selection-folders/{copy-class,trip-tag,preview-model,folder-menu-state}.ts': { lines: 95, branches: 90, perFile: true },
 				'src/selection-folders/{register,scan-run,selection-folders-api,selection-folders-text,folder-menu}.ts': { lines: 75, branches: 75, perFile: true },

@@ -67,7 +67,7 @@ describe('FolderDetail', () => {
 			field.vm.$emit('update:modelValue', text)
 			await flushPromises()
 			expect(field.props('helperText')).toBe(reason)
-			expect(save().attributes('disabled')).toBeDefined()
+			expect(save().attributes('aria-disabled')).toBe('true')
 		}
 		await wrapper.find('form').trigger('submit')
 		expect(wrapper.emitted('trip')).toBeUndefined()
@@ -92,7 +92,7 @@ describe('FolderDetail', () => {
 		expect(wrapper.emitted('kind')).toEqual([['slideshow']])
 
 		await wrapper.setProps({ tagFixed: true })
-		expect(wrapper.findAll('[data-kind]').map((kind) => kind.attributes('disabled'))).toEqual(['', ''])
+		expect(wrapper.findAll('[data-kind]').map((kind) => kind.attributes('aria-disabled'))).toEqual(['true', 'true'])
 	})
 
 	// spec: SELFOLDERS-003.10

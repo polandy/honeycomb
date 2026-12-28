@@ -1,180 +1,112 @@
-import type { JobStatus } from '../shared/feedback.ts'
-import type { Job, JobRow } from '../shared/jobs.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Job, JobRow } from '../shared/jobs.ts'
+import type { RunAsk } from './scan-break.ts'
 import type { LatestScan, ScanStatus } from './selection-folders-api.ts'
+import type { ServerRunApi } from './server-run.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { scanJobTitle } from './selection-folders-text.ts'
+import { useServerRun } from './server-run.ts'
 
 /** The server calls the scan needs. */
-export interface ScanApi {
+export interface ScanApi extends ServerRunApi<ScanStatus> {
 	readonly start: (folderIds: readonly number[]) => Promise<ScanStatus>
-	readonly run: (scanId: string) => Promise<ScanStatus>
-	readonly stop: (scanId: string) => Promise<ScanStatus>
 	readonly latest: () => Promise<LatestScan>
 }
 
 /** Where the page's load of the last scan stands. */
 export type LoadState = 'loading' | 'ready' | 'failed'
+const LOAD_FAILED: LoadState = 'failed'
 
-/** The scan job of the page: starts, runs chunk after chunk, pauses, stops and resumes a scan the server keeps (SELFOLDERS-002.14 to 002.16). */
-export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void) {
-	const status = ref<'idle' | JobStatus>('idle')
-	const scan = shallowRef<ScanStatus | null>(null)
+/** Whether the photos done or the pass changed between two answers. */
+function moved(before: ScanStatus, after: ScanStatus): boolean {
+	return before.scanId !== after.scanId || before.pass !== after.pass || before.level !== after.level || JSON.stringify(before.passes) !== JSON.stringify(after.passes)
+}
+
+/** The user's scan, which runs on the server, with its result (SELFOLDERS-002.14 to 002.16, ADR 0133). */
+export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void, onUnsent: (kind: RunAsk, error: unknown) => void, onRefused: (error: unknown) => boolean = () => false) {
 	const latest = shallowRef<LatestScan | null>(null)
 	const load = ref<LoadState>('loading')
-	let pauseRequested = false
-	let stopRequested = false
-	let releasePause: (() => void) | null = null
+	let reads = 0
+	let newest = 0
 
-	/** A scan the server kept unfinished and nobody stopped: left by a reload, the page offers *Resume*. */
-	const interrupted = computed(() => status.value === 'idle' && scan.value !== null && !scan.value.done)
+	const run = useServerRun<ScanStatus>(api, {
+		idOf: (scan) => scan.scanId,
+		isUnfinished: (scan) => !scan.done,
+		moved,
+		progressed: (before, now) => (now.finished.length === before.finished.length ? Promise.resolve() : refresh()),
+		ended: (scan) => (scan === null ? reload() : refresh()),
+		// A page that showed no scan yet reads the result when the user opens it.
+		found: (now, before) => ((before !== null || latest.value !== null) && !hasRead(now) ? refresh() : Promise.resolve()),
+		gone: async (): Promise<ScanStatus | null> => (latest.value === null ? run.current.value : (await readLatest()).scan),
+	}, onError, onUnsent)
+	const { current: scan, status, broken } = run
+
+	/** Whether the last scan could not be read, so the page shows no scope screen. */
+	const loadFailed = computed(() => load.value === LOAD_FAILED)
 	/** Where the scan stands: the current pass, its photos done and their total. */
 	const place = computed(() => {
-		const current = scan.value
-		if (current === null) {
+		const now = scan.value
+		if (now === null) {
 			return null
 		}
-		const pass = current.pass === 'done' ? 'match' : current.pass
-		return { pass, level: current.level, ...current.passes[pass] }
+		const pass = now.pass === 'done' ? 'match' : now.pass
+		return { pass, level: now.level, ...now.passes[pass] }
 	})
 
-	/**
-	 *
-	 */
+	/** Reads the last scan with its result; an answer older than one already shown is not shown. */
+	async function readLatest(): Promise<LatestScan> {
+		const read = ++reads
+		const answer = await api.latest()
+		if (read > newest) {
+			newest = read
+			latest.value = answer
+		}
+		return answer
+	}
+
+	/** Whether the result read last is the one of this answer. */
+	function hasRead(now: ScanStatus): boolean {
+		const read = latest.value?.scan ?? null
+		return read !== null && read.state === now.state && !moved(read, now)
+	}
+
+	/** Reads the last scan, and takes over a run that is on. */
 	async function reload() {
 		load.value = 'loading'
 		try {
-			const answer = await api.latest()
-			latest.value = answer
-			if (status.value === 'idle') {
-				scan.value = answer.scan
-			}
+			const answer = await readLatest()
 			load.value = 'ready'
+			run.show(answer.scan)
 		} catch (error) {
-			load.value = 'failed'
+			load.value = LOAD_FAILED
 			onError(error)
 		}
 	}
 
-	/** Refreshes the last scan so finished folders appear while the rest runs; a failed refresh waits for the next chunk. */
+	/** Refreshes the last scan so finished folders appear while the rest runs; a failed refresh waits for the next one. */
 	async function refresh() {
 		try {
-			latest.value = await api.latest()
+			await readLatest()
 		} catch (error) {
 			onError(error)
 		}
 	}
 
-	/**
-	 *
-	 */
-	async function waitWhilePaused() {
-		if (!pauseRequested) {
-			return
-		}
-		status.value = 'paused'
-		await new Promise<void>((resolve) => {
-			releasePause = resolve
-		})
-		releasePause = null
-		status.value = 'running'
-	}
+	/** Starts a scan of the folders; while one runs the page stays with it. Answers false when the server refused it and the user was told why. */
+	const start = (folderIds: readonly number[]) => run.start(() => api.start(folderIds), refresh, onRefused)
 
-	/**
-	 *
-	 */
-	async function drive(first: ScanStatus) {
-		scan.value = first
-		let finished = first.finished.length
-		await refresh()
-		while (!scan.value.done) {
-			await waitWhilePaused()
-			if (stopRequested) {
-				scan.value = await api.stop(scan.value.scanId)
-				break
-			}
-			scan.value = await api.run(scan.value.scanId)
-			if (scan.value.finished.length !== finished) {
-				finished = scan.value.finished.length
-				await refresh()
-			}
-		}
-		status.value = scan.value.stopped ? 'stopped' : 'done'
-		await refresh()
-	}
-
-	/**
-	 *
-	 */
-	async function guarded(work: () => Promise<void>) {
-		pauseRequested = false
-		stopRequested = false
-		status.value = 'running'
-		try {
-			await work()
-		} catch (error) {
-			status.value = 'failed'
-			onError(error)
-		}
-	}
-
-	/** Starts a scan of the folders. */
-	function start(folderIds: readonly number[]) {
-		return guarded(async () => drive(await api.start(folderIds)))
-	}
-
-	/** Goes on with the scan a reload left (SELFOLDERS-002.16). */
-	function resume() {
-		if (releasePause !== null) {
-			pauseRequested = false
-			releasePause()
-			return Promise.resolve()
-		}
-		const left = scan.value
-		return left === null || left.done ? Promise.resolve() : guarded(() => drive(left))
-	}
-
-	/** Sends no further chunk until *Resume*. */
-	function pause() {
-		if (status.value === 'running') {
-			pauseRequested = true
-			status.value = 'pausing'
-		}
-	}
-
-	/** Ends the scan after the chunk in flight. */
-	function stop() {
-		if (status.value === 'running' || status.value === 'pausing' || status.value === 'paused') {
-			stopRequested = true
-			pauseRequested = false
-			status.value = 'stopping'
-			releasePause?.()
-		}
-	}
-
-	/** Lets the next page open start fresh: the ended job leaves the job list. */
-	function dismiss() {
-		if (status.value !== 'running' && status.value !== 'pausing' && status.value !== 'paused' && status.value !== 'stopping') {
-			status.value = 'idle'
-		}
-	}
-
-	/**
-	 *
-	 */
+	/** The run in the job list, null without one. */
 	function row(): JobRow | null {
 		const at = place.value
 		if (status.value === 'idle' || at === null) {
 			return null
 		}
-		return { title: scanJobTitle(), status: status.value, done: at.done, total: at.total, detail: '', pausable: true }
+		return { title: scanJobTitle(), status: status.value, done: at.done, total: at.total, detail: '', pausable: true, resumable: broken.value !== null }
 	}
 
-	const job: Job = { kind: 'selection-folders-scan', row, pause, resume: () => {
-		resume().catch(onError)
-	}, stop, dismiss }
+	const job: Job = { kind: 'selection-folders-scan', row, ...run.steer }
 
-	return { status, scan, latest, load, interrupted, place, job, reload, start, resume, pause, stop, dismiss }
+	return { status, scan, latest, load, loadFailed, broken, place, job, attach: run.attach, reload, start, resume: run.resume, pause: run.pause, stop: run.stop, dismiss: run.dismiss }
 }

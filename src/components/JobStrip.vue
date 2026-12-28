@@ -3,22 +3,25 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { StripJob } from '../shared/jobs.ts'
 import type { DeleteJob } from '../trash/delete-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import JobPanel from './JobPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { t } from '../shared/l10n.ts'
+import { useStripRoom } from '../shared/strip-room-flow.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { countText } from '../trash/delete-job-text.ts'
 import { permanentTitleText } from '../trash/rejects-text.ts'
 
 // A null default, as Vue casts a left-out boolean prop to false.
 const props = withDefaults(defineProps<{
-	/** The background delete the strip shows (DELETE-005.23). */
-	job: DeleteJob
+	/** The background job the strip shows: a delete (DELETE-005.23) or a paste (EDIT-006.12). */
+	job: DeleteJob | StripJob
 	/** A full-width bar and a bottom sheet; the screen width decides when null. */
 	phone?: boolean | null
 }>(), { phone: null })
@@ -35,16 +38,21 @@ const progress = computed(() => props.job.progress.value)
 const percent = computed(() => (progress.value.total === 0 ? 0 : RING_LENGTH * progress.value.done / progress.value.total))
 const asking = computed(() => props.job.asking.value)
 const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0))
+
+const strip = ref<HTMLElement | null>(null)
+useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidden.value)
 </script>
 
 <template>
 	<button
 		v-if="stripShown"
+		ref="strip"
 		type="button"
 		class="job-strip"
 		:class="[`job-strip--${props.job.tone.value}`, { 'job-strip--phone': phone }]"
 		aria-expanded="false"
 		:aria-label="`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`"
+		v-bind="tip(`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`)"
 		@click="props.job.open()">
 		<span v-if="ended" class="job-strip__end" aria-hidden="true">
 			<AppIcon :name="props.job.tone.value === 'ok' ? 'check' : 'warn'" />

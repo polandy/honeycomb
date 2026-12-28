@@ -170,7 +170,8 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 - **When** it ends
 - **Then** the panel's end view lists each skipped photo with its reason, *Try again* is held
   while no file failed, and the strip's end adds how many photos were skipped; when every picture
-  was skipped, nothing is sent
+  was skipped, nothing is sent. The delete report's note under the list names no cause of its own
+  and points to the reason listed with each photo
 
 ### DELETE-002.17 – honeycomb's own writes are no change
 
@@ -178,7 +179,10 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
   created since the folder was listed, the last write still waiting
 - **When** the user confirms *Delete…*
 - **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last
-  save, the created sidecar goes with its picture, and every picture moves to the trash bin
+  save, the created sidecar, `<member file>.xmp` or the pair's shared `<base>.xmp`, goes with its
+  picture, and every picture moves to the trash bin. A sidecar honeycomb merged into where it
+  would have created one (XMP-003.8) goes the same way. A shared sidecar belongs to every file of
+  the pair, so it still goes with the one that is left at its path
 
 ### DELETE-002.18 – Another program's change still holds the picture
 
@@ -433,6 +437,13 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the tile shows a broken-image glyph, the photo's file type and *No preview* in place of
   the image, keeps its name and caption, and a tap rescues it as on any tile
 
+### DELETE-002.51 – A created sidecar belongs to its file, not to its path
+
+- **Given** a sidecar honeycomb created for a file since the folder was listed
+- **When** another file later has that path and no sidecar
+- **Then** the new file gets no created sidecar: its preview shows no earlier turn and a delete
+  sends none with it
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -467,3 +478,7 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |
 | 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
 | 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .9, .11, .13, .14, .16, .21, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
+| 2026-12-23 | A sidecar honeycomb created belongs to the file it was created for, not to the path (.51) |
+| 2026-12-23 | *Delete…* also sends a shared `<base>.xmp` honeycomb created, with whichever file of the pair is left, in one folder or in subfolders (DELETE-002.17) |
+| 2026-12-26 | The delete report's note on skipped photos points to the listed reasons (.16) |
+| 2026-12-28 | A sidecar merged where one would have been created goes with its picture (.17) |

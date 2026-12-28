@@ -279,8 +279,8 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 
 ### XMP-001.32 – A sidecar that does not read back as merged is not sent
 
-- **Given** a merged sidecar whose written bytes do not parse, or read back with another decision
-  or other tags than were merged
+- **Given** a merged sidecar whose written bytes do not parse, or read back with another decision,
+  other tags or another edit than were merged, or give a property two values
 - **When** it is written
 - **Then** it fails as `XmpSelfCheckError` with no file name or content, nothing is saved, the write
   reports it failed and is taken back as any failed write, and the failure is logged once with the
@@ -326,11 +326,43 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
   from 1 while that prefix is taken; a prefix starting with `xml`, which XML keeps for itself,
   becomes `ns`, and `xml:lang` declares nothing
 
+### XMP-001.41 – A property that declares its own namespace is replaced
+
+- **Given** a sidecar whose property element binds its own prefix or a default namespace
+  (`<xmp:Rating xmlns:xmp="…">2</xmp:Rating>`), or whose `rdf:Description` binds the default one
+- **When** that property is written twice, or removed
+- **Then** the element itself is replaced or removed, so the sidecar holds one value and the second
+  write succeeds; its prefix is declared on the `rdf:Description` where that does not bind it yet,
+  and an element whose own declaration gives a known prefix another namespace stays as it is
+
+### XMP-001.39 – An edit is one more field of the write
+
+- **Given** a sidecar written by digiKam or by darktable
+- **When** an edit is written into it
+- **Then** only the edit's properties ([`06-xmp-interop.md`](../../06-xmp-interop.md#edit-settings))
+  are patched in, every other byte stays, and ExifTool and Exiv2 read the edit and everything else
+  unchanged
+
+### XMP-001.40 – A crop is stored on the stored photo
+
+- **Given** a photo shown in any of the eight EXIF orientations, and a crop drawn on it
+- **When** the edit is written and read again
+- **Then** the sidecar holds the crop and its angle on the stored photo, before `tiff:Orientation`,
+  and the read gives the crop on the photo as shown
+
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
   on a decision, and *Write decisions to sidecars…* in shared folders: `TODO.md` M5.2 and M5.3.
 - Tags: XMP-004. Embedded XMP in JPEG or DNG.
+
+### XMP-001.38 – A video's sidecar is named after the file
+
+- **Given** `clip.mp4` without a sidecar, then Pick, 4 stars and a colour label on it
+- **When** the decision is written, and the folder is listed again
+- **Then** `clip.mp4.xmp` is created next to it (the member-named form digiKam uses), holds the
+  flag, rating and label like a photo's sidecar, and the listing pairs it to
+  the video (ADR 0125)
 
 ## History
 
@@ -345,3 +377,6 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 | 2026-12-05 | Review H05: characters XML forbids are dropped (.31), the written sidecar is read back before it is sent (.32) |
 | 2026-12-08 | A write patches the sidecar in place and writes only the fields that change (ADR 0089; .17, .23, .25, .33–.36) |
 | 2026-12-08 | A new namespace never takes a prefix starting with `xml` (.37) |
+| 2026-12-21 | A video's sidecar is `<file name>.xmp` (.38, ADR 0125) |
+| 2026-12-23 | An edit is one more field of the write, its crop on the stored photo; the self-check compares the edit too (.32, .39, .40; ADR 0124) |
+| 2026-12-26 | A property that declares its own namespace is replaced in place (.41); the self-check refuses two values of a property (.32) |

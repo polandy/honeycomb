@@ -67,7 +67,7 @@ const scope = computed(() => {
 		:title="n('honeycomb', 'Delete {count} photo', 'Delete {count} photos', summary.pictures, { count: formatNumber(summary.pictures) }, PLAIN_TEXT)"
 		:confirmLabel="props.busy ? runningText(props.progress) : n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', summary.files, { count: formatNumber(summary.files) }, PLAIN_TEXT)"
 		:progress="props.progress"
-		:confirmDisabled="props.busy"
+		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : null"
 		:back="props.fromReview"
 		:backLabel="t('honeycomb', 'Back to review')"
 		cancel

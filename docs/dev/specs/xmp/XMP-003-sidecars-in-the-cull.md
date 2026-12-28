@@ -36,15 +36,19 @@ carries the ETag of its member's sidecar (`<member file>.xmp`, else the shared `
 the row knows which sidecar it came from. A later change in another program is taken over at the
 next visit by its ETag, with the setting off too (.49).
 **Syncing (ADR 0056).** Each member row holds the ETag of its sidecar as honeycomb last knew it:
-every sidecar save records the new ETag for the members whose sidecar it is, with the setting on
-or off (.45). A visit compares each rateable picture with rows with each read
-sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
-differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
-what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
-without counting it, and with the setting on writes it to the sidecars that still differ (.47);
-where they differ and no sidecar changed, or none is known, it writes the row's state to the
-sidecars that differ, with the setting on (.48). A picture with a refused sidecar, or one not
-read, and a read-only picture are not synced (.49).
+every sidecar save names the members whose sidecar it is, and the server records the new ETag on
+their rows in the same request (XMP-002.21), with the setting on or off (.45), so a page closed
+before the answer leaves no older ETag behind. A visit compares each rateable picture with rows
+with each read sidecar, as the export does: where a sidecar states nothing else than the row, it
+records the ETags that differ (.46); where they differ and a member's sidecar has another ETag than
+its row's non-null one, or the row holds no decision (*unflagged* without *Keep RAW*) and a differing
+sidecar was never known (.64), the picture takes over the flag and the *Keep RAW* its deciding
+sidecar states by the rules of *Reading*, each only when it is stated (.63), saves it as rows without
+an undo step and without counting it, and with the setting on writes it to the sidecars that still
+differ (.47); where they differ and neither holds, it writes the row's state to the sidecars that
+differ, with the setting on (.48). A take-over the server did not save records no ETag and writes no
+sidecar, so the next visit takes over again (.62). A picture with a refused sidecar, or one not read,
+and a read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
 ***Write picks/rejects to XMP* (M8 PR 7):** the grid's ⋯ entry, shown with the number of sidecars
 to write (GRID-001.21), writes the flag and *Keep RAW* of every rateable
@@ -96,6 +100,11 @@ yet* marker on its tile. The page going hidden (`visibilitychange`) or away (`pa
 the waiting picture at once, best effort; a delete, *Remove RAWs* and a move write it, and wait for
 every write in flight, before they send their first request. A step undone while it waits leaves
 the sidecars as they state, so no sidecar is saved for it (XMP-003.17).
+
+**Undo and other programs (ADR 0032).** An undo resets a field only where the sidecar still states
+what the undone step wrote. A field another program changed since stays, the other fields are
+written, and the sidecar is reported as changed elsewhere (.61). A redo is a decision like any
+other and is written.
 
 **Requests.** The client packs sidecar lookups into requests of at most 1,000 file ids and 8 MiB by
 the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
@@ -170,7 +179,13 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** a sidecar whose save answers `changed`
 - **When** the decision is written through
-- **Then** the sidecar is read again, merged again and saved once more
+- **Then** the sidecar is read again, merged again and saved once more (the *Undo* of a paste job
+  does not merge, EDIT-006)
+- **And** a new sidecar is treated the same, read from the file the answer names as holding its
+  path (XMP-002.24); where it names none, it is reported as changed (XMP-003.13); the seed before
+  *Remove RAWs* does not merge, and the RAW stays (DELETE-003.9)
+- **And** a named file that a later lookup does not find, and that the folder never listed, is
+  forgotten, so that write creates the sidecar
 
 ### XMP-003.9 – Writes run in order with the current decision
 
@@ -439,7 +454,10 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** the setting off, and a pair with `IMG_0001.NEF.xmp` and the shared `IMG_0001.xmp`
 - **When** the user rates it and the saves answer new ETags
 - **Then** the RAW's row records the ETag of `IMG_0001.NEF.xmp` and the JPEG's that of
-  `IMG_0001.xmp`, in one request; a failed request is logged and changes nothing shown
+  `IMG_0001.xmp`, by the save itself, so a flag given after a save whose answer never came is still
+  there at the next visit; only a member the save did not record, such as one without a row yet, or
+  one with a flag save or an older ETag record still open, is recorded in a request of its own after
+  those, whose failure is logged and changes nothing shown
 
 ### XMP-003.46 – A visit records the ETag of a sidecar that agrees
 
@@ -496,10 +514,12 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 ### XMP-003.52 – A new sidecar follows the folder's naming
 
 - **Given** a folder whose sidecars all are shared (`IMG_0001.xmp`), one whose are `<member
-  file>.xmp`, and one with both or none
+  file>.xmp`, and one with both or none; an ambiguous single (LISTING-002.4) in the first
 - **When** a decision creates a sidecar for a picture without one
 - **Then** the first creates one shared `<base>.xmp` beside the RAW, the others `<member file>.xmp`
   for each member; the backend saves either path beside the image it names
+- **And** the ambiguous single creates `<member file>.xmp`, and its own sidecar does not count
+  towards the folder's naming
 - **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
   sidecar of the JPEG is (`TODO.md`)
 
@@ -533,6 +553,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   rating* on the three stars writes the rating 0, it is never a no-op; flag and *Keep RAW* steps do
   not wait; the toast naming the change, with *Undo*, appears when the step is decided, not when the
   key was pressed
+- **When** the user opens another folder before the read answers
+- **Then** the step is decided and written before that folder opens (XMP-008.24)
 - **When** the loupe shows a photo whose sidecars are not read yet
 - **Then** that photo's sidecars are read ahead of the rest of the folder set
 
@@ -554,10 +576,96 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** no further pack starts and the save rejects once the packs in flight answered
 - **And** a save queue of rows (flags, series) waits at most 60 s however long a `429` asks
 
+### XMP-003.57 – A sidecar honeycomb saved belongs to its file, not to its path
+
+- **Given** a sidecar honeycomb saved for a file since the app was opened
+- **When** another file later has that path
+- **Then** a write to it takes nothing from the earlier save: it reads the sidecar listed for the
+  new file or creates one, with the new JPEG's embedded XMP as a source, and *Write picks/rejects
+  to XMP* counts it as not yet written
+- **And** `<member file>.xmp` belongs to that member, a shared `<base>.xmp` stays with its picture
+  while one of the picture's files stays
+- **And** a file that left the picture and comes back gets what was last saved to the shared
+  sidecar, also by the other file alone
+
+### XMP-003.58 – An edit is one more field of the pass
+
+- **Given** a decision, a tag change, an orientation and two edits of one picture waiting for a pass
+- **When** the pass runs
+- **Then** each sidecar of the picture is saved once, with all of them and the later edit
+- **And** a sidecar that is read only, locked, refused, unreachable or changed twice is answered with
+  its reason, and the picture's other sidecar is still written
+- **And** a failed edit alone is only answered to its caller, which shows it, not in the toast of .13;
+  a failed decision, tag change or orientation of the same pass still is
+
+### XMP-003.59 – The newest sidecar states the edit
+
+- **Given** a picture with several sidecars
+- **When** its edit is read
+- **Then** the newest one decides, a tie going to the RAW member's, and bytes honeycomb saved in this
+  visit count before the listed ones; a picture without sidecars reads as neutral
+- **And** when the newest one cannot be read, the answer is its reason, never a neutral edit nor that
+  of an older sidecar
+
+### XMP-003.60 – Saved bytes another program replaced are forgotten
+
+- **Given** a sidecar honeycomb saved with three stars, which another program, tab or device then
+  changes to five
+- **When** the folder is opened again without reloading the page, shows five stars, and the user
+  rates the photo three
+- **Then** the write reads the sidecar again and saves three stars; also when the visit finds the
+  change while a write is on its way
+- **And** a listing made before or after honeycomb's own save keeps the saved bytes
+
+### XMP-003.61 – An undo leaves what another program changed
+
+- **Given** a photo rated three stars in honeycomb, whose sidecar another program then set to five
+- **When** the user undoes the rating
+- **Then** the sidecar still states five, the photo shows five, and the toast says *Could not write
+  1 sidecar.* with *Another program changed the photo since; undo keeps its value* and *Details*
+- **And** a colour label the other program changed instead does not stop the undo, and a step waiting
+  beside the undo is written; a rating given after the undo, or a redo, is written over the five
+- **And** a step undone before it was written leaves the other program's value the same way
+- **And** so does an undo after honeycomb read the five or wrote another field over it, such as a
+  colour label given and undone in between, and a second undo of the rating
+
+### XMP-003.62 – A take-over that was not saved is taken over again
+
+- **Given** the setting on, a pair stored as *rejected* with the ETag `e1`, whose sidecar is listed
+  with `e2` and states picked
+- **When** the cull opens and the save of the take-over fails or skips a member
+- **Then** the picture shows picked, but no sidecar is written and no ETag is recorded for its
+  members, neither `e2` nor that of a sidecar save made while the take-over is on its way or later,
+  which does not name them (XMP-002.21), until a flag of theirs is saved; the next visit takes
+  picked over again
+- **And** the sidecars of a cull left before the save answered are written at the next visit
+
+### XMP-003.63 – Only what a changed sidecar states is taken over
+
+- **Given** a pair stored as *picked* and *Keep RAW* with the ETag `e1`, whose sidecar is now listed
+  with `e2`
+- **When** the cull opens and the deciding sidecar states no flag and no `honeycomb:KeepRaw`, only a
+  flag, or only `honeycomb:KeepRaw`
+- **Then** a value it does not state stays as the row says and a stated one is taken over; a flag
+  stated as cleared (`digiKam:PickLabel` 0) is one; `e2` is recorded when the sidecar states nothing
+  else than the row then says; with the setting on the row is written to the sidecar
+- **And** a flag cleared by removing its fields, as darktable does when a rejected photo gets a
+  rating, is not taken over: the sidecar no longer tells it from one that never stated a flag
+
+### XMP-003.64 – A sidecar appearing after an undecided row is taken over
+
+- **Given** an unflagged picture without *Keep RAW* whose row has no ETag, and a sidecar another
+  program created since, stating picked, rejected or, on a pair, *Keep RAW*
+- **When** the cull opens
+- **Then** the picture takes over the sidecar's flag as in .47, also with the setting off (.49)
+- **And** a row with a pick, a reject or *Keep RAW* and no ETag stays, as in .48
+- **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over
+  from the picture's other sidecars
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
-  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49).
+  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49, .64).
 - The *Storage* setting of the mockup (database, sidecars or both); the sidecars hold the decisions
   (ADR 0032).
 
@@ -593,3 +701,9 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-06 | A rating or label waits for the sidecar read; unread photos show loading; the shown photo is read first (.55) |
 | 2026-12-06 | Arch review H16: saves at most two packs at once, pause and retry a `429`, time out after 30 s (.53 changed, .56) |
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
+| 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |
+| 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |
+| 2026-12-26 | The save records the ETag itself (.45); a folder opens after a rating waiting for its read (.55); an undo leaves what another program changed (.61) |
+| 2026-12-26 | Data-safety review: replaced bytes are forgotten, only stated values are taken over, a failed take-over records no ETag (.60, .62, .63, .46 to .49 text) |
+| 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.64; .48 unchanged) |
+| 2026-12-28 | A new sidecar whose path is taken is read, merged and saved once more too (.8) |

@@ -219,6 +219,22 @@ guarded by `hasTable`, the fixture `honeycomb.json` gains the table and the froz
 `slideshow`, null for the kind its name gives (SELFOLDERS-003.13). The `addColumn` is guarded by
 `hasColumn`, the fixture `honeycomb.json` gains the column and the frozen fixtures stay.
 
+## Amendment 2026-12-24: the edit in the XMP cache
+
+`Version000219Date20261224120000` adds the nullable column `edit` `string(2000)` to
+`honeycomb_xmp_cache`: the edit properties of a sidecar as short JSON, null without an edit
+(EDIT-001.16, ADR 0124). The `addColumn` is guarded by `hasColumn`, the rows read by the earlier
+reader are read again (`XMP_READER` 4), the fixture `honeycomb.json` gains the column and the frozen
+fixtures stay.
+
+## Amendment 2026-12-26: the reading ahead of the selection folders
+
+`Version000222Date20261226130000` creates `honeycomb_selfolders_ahead` (`user_id`, `file_id`, `etag`
+and the values read of that etag, unique on `user_id, file_id`) and adds the nullable column
+`worked_at` `bigint` to `honeycomb_selfolders_folders`: when a scan last worked (ADR 0131). The table
+name has 29 characters with the `oc_` prefix; `createTable` and `addColumn` are guarded, the fixture
+`honeycomb.json` gains both and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by

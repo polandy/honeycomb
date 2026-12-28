@@ -23,8 +23,10 @@ Without a library root in the settings there is nothing to scan.
 
 The page opens on **By folder**: one row for every two folders that hold copies of the same
 photos, the pair that frees the most space first. A row shows both folders with their whole path
-(a long path loses its middle, `Photos/…/Camera`; hold the pointer over it for the rest), what each
-folder is, how many copies and how much space they take, and "98 % of this folder are copies".
+(a long path loses its middle, `Photos/…/Camera`; hold the pointer over it for the rest; rows that
+would read alike show the folder in which they differ, and then a long path may take two lines),
+what each folder is, how many copies and how much space they take, and "98 % of this folder are
+copies".
 
 Each folder is labelled with a **kind**, found from its name: **Trip** (`2020-08 Gardasee` in the
 folder `2020`), **Backup**, **Export**, **Import**, **Selection folder**, **Slideshow folder** or
@@ -70,8 +72,15 @@ need a **decision** (a pick and a reject, burst frames, or nothing tells the cop
 many need a **check**, and what the merge writes into the kept copies ("37 ratings, 12 tag sets").
 A group's line then reads "Keeps IMG_2041.jpg: is in the folder your rule keeps".
 
+These counts can be incomplete or wrong, since the preview reads no files: a folder you never
+opened has ratings and tags honeycomb has not read yet. The confirmation before anything moves reads
+the files and names what is really merged.
+
 A rule never keeps the smaller copy: when the other copy has more pixels, or a RAW the kept one
-lacks, the group says *Check this one* and the other rules pick the keeper. A rule never removes a
+lacks, the group says *Check this one* and the other rules pick the keeper. Without a rule, too, a
+group whose suggested copy has fewer pixels than another one says *Check this one*, and so does one
+where a copy to remove has a RAW that is not the same file as the kept copy's; if nothing else tells
+such copies apart, the group **Needs a decision**. A rule never removes a
 copy in a selection or slideshow folder either; those belong to *Selection folders*.
 
 ### Clean up a pair by its rule
@@ -92,9 +101,23 @@ selection folder**; the other copies can still go, so a backup copy beside a tri
 slideshow copy is removed while the slideshow copy stays. The space a group frees never counts a
 locked copy, and the server refuses to move one.
 
-Once *Selection folders* marks the folder **Resolved**, the copies left in it are not locked any
-more and are treated like any other copy. Without the *Selection folders* page in your installation
-the lock stays, and the pair reads "Selection folder: keep or remove it in Files."
+Once *Selection folders* moved copies out of the folder and you settled every copy left in it with
+**Exclude** or *Not a copy*, those copies are not locked any more and are treated like any other
+copy. When in doubt, the folder stays locked. These photos keep it locked, each with its own way out:
+
+- **A photo your last scan does not list although a scan can,** such as one added since: scan the
+  folder again in *Selection folders* and settle the photo there.
+- **A hidden photo** (its name, or the name of a folder above it, starts with a dot) **or a photo in
+  a subfolder you may not open.** Every scan leaves these out, so scanning again changes nothing
+  while the photo stays hidden or closed to you. Move the photo out of the folder or delete it; in a
+  subfolder you may not open, someone with access has to do that. Or make the photo visible, or get
+  access to the subfolder, then scan the folder again and settle the photo.
+- **A copy without an original you can open,** also an excluded one: move it out of the folder, for
+  example into its trip folder. If its original is only hidden or closed to you, you can also make
+  the original visible or get access to it, then scan again and settle the copy.
+
+Without the *Selection folders* page in your installation the lock stays, and the pair reads
+"Selection folder: keep or remove it in Files."
 
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins
 over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or
@@ -111,8 +134,11 @@ Open a group, choose which copies to keep (the suggested one is kept at first) a
 copies to trash…**. The dialog lists the copies, files and space, then the same per folder: "From
 Photos/Handy-Backup 2020/DCIM/Camera: 398 copies, 412 files" with its space, and the folder the
 kept copies stay in. It says what the kept copy takes over from the others: the pick or reject they
-agree on, *Keep RAW*, the highest rating, a colour label and every tag. **Cancel** has focus; only
-**Move 2 copies to trash** goes on.
+agree on, *Keep RAW*, the highest rating, a colour label and every tag. honeycomb reads these from the
+photos' sidecars, or from inside a JPEG without one, at that moment, also in folders you never opened
+in the cull; with many groups that takes a little while, and the button waits for it. If the ratings
+of a group cannot be read, the dialog says so, and the group keeps its copies. **Cancel** has focus;
+only **Move 2 copies to trash** goes on.
 
 ## Clean up many groups at once
 
@@ -133,7 +159,9 @@ The cleanup runs in the background (**Cleaning up duplicates** under **Backgroun
 group honeycomb first writes the merged rating, colour label and tags into the kept photo's XMP
 sidecar (it creates one if needed) and saves its flag, then moves the other copies, their RAWs and
 sidecars included, to the Nextcloud trash bin. Before it does, the server checks that the kept copy
-has not changed since the scan; a group whose kept copy changed is skipped and stays in the list.
+has not changed since the scan and, for exact copies, that every RAW that goes is also in the kept
+copy; a group that fails the check, or whose ratings and tags cannot be read, is skipped and stays in
+the list.
 The kept photo itself is never moved, renamed or rewritten, and the last copy is never removed.
 
 The card shows "Moving to trash: 3 of 24 groups" with a bar and **Stop**, which ends the job after
@@ -159,7 +187,8 @@ bin after 30 days by default, so a cleanup older than that is no longer listed.
 When a cleanup left a source folder with nothing in it, hidden files included, the card offers
 **Remove empty folder Camera…**. It asks first ("Move the empty folder … to the trash bin?", with
 **Cancel** in focus) and moves only that folder to the trash bin. A folder is never removed
-automatically, and one that received a file in the meantime stays.
+automatically, and one that received a file in the meantime stays. A folder that still holds something
+you cannot see, such as files a Team folder's permissions hide from you, is not empty and stays too.
 
 **digiKam:** let digiKam rescan the folders afterwards. It sees the removed copies as gone and reads
 the merged tags and rating from the kept photo's sidecar. A copy restored from the trash bin

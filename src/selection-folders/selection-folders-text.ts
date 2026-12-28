@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ClassCounts, CopyClass, CopyVerdict } from './copy-class.ts'
 import type { ScanPass } from './selection-folders-api.ts'
+import type { TagFailureReason } from './tag-actions.ts'
 import type { TripNameProblem } from './trip-tag.ts'
 
 import { factsText } from '../shared/feedback-text.ts'
 import { formatDateTime, formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 import { COPY_CLASSES } from './copy-class.ts'
+import { TAG_FAILURE } from './tag-actions.ts'
 
 /** The page title and navigation entry. */
 export function pageTitle(): string {
@@ -73,11 +75,6 @@ export function ruleCountsText(counts: { readonly documentId: number, readonly c
 		t('honeycomb', 'EXIF {count}', { count: formatNumber(counts.exif) }),
 		t('honeycomb', 'Left {count}', { count: formatNumber(counts.left) }),
 	)
-}
-
-/** "The scan stopped at 1,240 of 2,010 photos.". */
-export function interruptedText(done: number, total: number): string {
-	return t('honeycomb', 'The scan stopped at {done} of {total} photos.', { done: formatNumber(done), total: formatNumber(total) })
 }
 
 /** "Scanned 2026-12-14 · 23 folders". */
@@ -192,10 +189,8 @@ function ruleText(verdict: CopyVerdict): string {
 	}
 }
 
-/**
- *
- */
-function reasonText(verdict: CopyVerdict): string | null {
+/** Why a copy is *Edited* or has no original; null for any other. */
+export function reasonText(verdict: CopyVerdict): string | null {
 	switch (verdict.reason) {
 		case 'pixels-differ':
 			return t('honeycomb', 'pixels differ')
@@ -352,21 +347,25 @@ export function tagsWrittenText(count: number): string {
 	return t('honeycomb', 'Tagged {photos}', { photos: photosText(count) })
 }
 
-/** Why a file failed. */
-export function tagFailureText(reason: 'changed' | 'read-only' | 'unsaved' | 'missing'): string {
+/** Why a file failed in step 1. */
+export function tagFailureText(reason: TagFailureReason): string {
 	switch (reason) {
 		case 'changed':
 			return t('honeycomb', 'changed since it was read')
 		case 'read-only':
 			return t('honeycomb', 'read only')
 		case 'missing':
-			return t('honeycomb', 'not found in its folder')
+			return t('honeycomb', 'no longer in your files; scan again')
+		case TAG_FAILURE.UNLISTED:
+			return t('honeycomb', 'its folder cannot be read')
+		case TAG_FAILURE.UNSAFE:
+			return t('honeycomb', 'its sidecar cannot be changed safely')
 		default:
 			return t('honeycomb', 'could not be saved')
 	}
 }
 
-const copiesText = (count: number) => n('honeycomb', '{count} copy', '{count} copies', count, { count: formatNumber(count) })
+export const copiesText = (count: number) => n('honeycomb', '{count} copy', '{count} copies', count, { count: formatNumber(count) })
 export const trashJobTitle = () => t('honeycomb', 'Moving copies to trash')
 export const trashRecheckText = () => t('honeycomb', 'Each original is checked again just before its copy moves; a changed or missing original keeps its copy. The trash bin can restore every copy to its folder.')
 export const protectedStepText = () => t('honeycomb', 'Moving and removing is switched off by your admin')
@@ -380,18 +379,6 @@ export const trashConfirmButton = (count: number) => t('honeycomb', 'Move {copie
 /** "Moving 0 of 969 photos to trash…". */
 export function trashProgressText(done: number, total: number): string {
 	return t('honeycomb', 'Moving {done} of {total} photos to trash…', { done: formatNumber(done), total: formatNumber(total) })
-}
-
-/** The counts per class of the confirm and what stays (SELFOLDERS-005 *Confirm*). */
-export function trashLineTexts(lines: { readonly identical: number, readonly reEncoded: number, readonly edited: number, readonly dngOnly: number, readonly noOriginal: number }): { moves: string[], stays: string } {
-	return {
-		moves: [t('honeycomb', 'identical copies {count}', { count: formatNumber(lines.identical) }), t('honeycomb', 're-encoded copies {count}', { count: formatNumber(lines.reEncoded) })],
-		stays: t('honeycomb', 'Stay in place: {edited}, {dngOnly}, {selectionOnly}.', {
-			edited: n('honeycomb', '{count} edited export', '{count} edited exports', lines.edited, { count: formatNumber(lines.edited) }),
-			dngOnly: n('honeycomb', '{count} copy of DNG-only originals', '{count} copies of DNG-only originals', lines.dngOnly, { count: formatNumber(lines.dngOnly) }),
-			selectionOnly: n('honeycomb', '{count} selection-only photo', '{count} selection-only photos', lines.noOriginal, { count: formatNumber(lines.noOriginal) }),
-		}),
-	}
 }
 
 /** Why a copy stayed, for *Details*. */

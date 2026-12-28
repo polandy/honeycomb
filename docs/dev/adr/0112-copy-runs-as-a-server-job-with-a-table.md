@@ -32,6 +32,9 @@ gets tables.
   a runner that dies would lose it. `CopyPhotos` therefore queues itself again before it works,
   takes a lease of 300 s on the job row by one conditional `UPDATE`, renews it after each photo and
   removes itself once the job has ended. A second runner that meets a live lease returns at once.
+- **One user's file system at a time** (2026-12-28). The job tears Nextcloud's file system down
+  (`ISetupManager::tearDown()`) before it works, as ADR 0108 explains: one cron process may run the
+  jobs of several users, and replace and *Undo* delete files (MOVE-006.44).
 - **Resume without copying twice.** A photo is `copying` from its first file on; each file the job
   creates is saved in the photo's row before the next. A worker that meets a `copying` photo (its
   predecessor died) moves the files saved there to the trash bin and copies the photo again; a
@@ -53,6 +56,7 @@ gets tables.
   they are keyed by ETag or belong to the source's series.
 - **Undo** sets the job `undoing`; the job runner moves the files the job created to the trash
   bin, photo by photo. Files a replace sent to the trash bin stay there for the user to restore.
+  A half copy that cannot be removed ends the job `stopped`, so *Undo* stays on offer (MOVE-006.42).
 
 ## Consequences
 

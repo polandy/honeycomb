@@ -20,23 +20,28 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Config\IUserConfig;
+use OCP\Files\ISetupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\NullLogger;
 
 /** The copy services over alice's in-memory files, a job list that only queues, and the job runner run by hand. */
 trait CopyFixture {
+	use FakeActor;
 	use ProtectsOriginals;
 	use FakeTree;
+	use SpacesTrashNames;
 
 	private ?FakeCopyJobStore $copyStore = null;
 	private ?FakeFlagStore $copyFlags = null;
@@ -47,6 +52,8 @@ trait CopyFixture {
 	private bool $trashBinOn = true;
 	/** Whether alice's account is deleted before the job runner runs. */
 	private bool $aliceGone = false;
+	/** What the job runner tears down before a copy job; a stub where a test watches none. */
+	private ?ISetupManager $fileSystem = null;
 	/** @var list<string> alice's library roots; none means her whole home */
 	private array $libraryRoots = [];
 
@@ -96,16 +103,29 @@ trait CopyFixture {
 	private function service(): CopyJobService {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'files_trashbin' && $this->trashBinOn);
-		return new CopyJobService($this->photos(), $this->planner(), $this->store(), $this->jobList(), $this->clock(), $this->originalsGuard(), $apps);
+		return new CopyJobService($this->photos(), $this->planner(), $this->store(), $this->jobList(), $this->clock(), $this->originalsGuard(), $apps, $this->copier(new LockWait(new FakeClock())));
+	}
+
+	private function copier(LockWait $lockWait): PhotoCopier {
+		return new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->trashSpacing(), $this->nameLock(), $this->fileAudit(), $this->clock(), new NullLogger());
 	}
 
 	private function runner(): CopyRunner {
 		$users = $this->createStub(IUserManager::class);
-		$users->method('get')->willReturnCallback(fn (string $userId): ?IUser => $userId === 'alice' && !$this->aliceGone ? $this->treeUser() : null);
+		$users->method('get')->willReturnCallback(fn (string $userId): ?IUser => match (true) {
+			$userId === 'alice' && !$this->aliceGone => $this->treeUser(),
+			$userId === 'bob' => $this->bob(),
+			default => null,
+		});
 		$lockWait = new LockWait(new FakeClock());
-		$copier = new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->fileAudit(), $this->clock(), new NullLogger());
-		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->fileAudit(), new NullLogger());
-		return new CopyRunner($this->store(), $users, $this->photos(), $copier, $undo, $this->library(), $this->clock());
+		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->trashSpacing(), $this->fileAudit(), new NullLogger());
+		return new CopyRunner($this->store(), $users, $this->photos(), $this->copier($lockWait), $undo, $this->library(), $this->clock(), $this->actingUser());
+	}
+
+	private function bob(): IUser {
+		$bob = $this->createStub(IUser::class);
+		$bob->method('getUID')->willReturn('bob');
+		return $bob;
 	}
 
 	/** Runs the queued jobs as core's job runner does: each is taken off the list, then run; until none is left. */
@@ -115,7 +135,7 @@ trait CopyFixture {
 			self::assertSame(CopyPhotos::class, $entry[0]);
 			/** @var mixed $argument */
 			$argument = $entry[1];
-			$job = new CopyPhotos($this->clock(), $this->runner(), $this->jobList(), new NullLogger());
+			$job = new CopyPhotos($this->clock(), $this->runner(), $this->jobList(), $this->fileSystem ?? $this->createStub(ISetupManager::class), new NullLogger());
 			(new \ReflectionMethod($job, 'run'))->invoke($job, $argument);
 		}
 	}

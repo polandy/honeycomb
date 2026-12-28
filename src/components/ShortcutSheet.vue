@@ -10,6 +10,7 @@ import ModalPanel from './ModalPanel.vue'
 import { formatCaps, KEYMAP } from '../logic/hotkeys.ts'
 import { isMac } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The element the dialog opens in; the loupe's while it is open, as it lies above the page. */
@@ -26,6 +27,7 @@ const GROUPS: Record<KeymapGroup, string> = {
 	flags: t('honeycomb', 'Flags'),
 	rating: t('honeycomb', 'Rating, colour label, Keep RAW'),
 	views: t('honeycomb', 'Views and photos'),
+	edit: t('honeycomb', 'Edit'),
 	filter: t('honeycomb', 'Filter and selection'),
 	undo: t('honeycomb', 'Undo, delete and help'),
 	vi: t('honeycomb', 'Vi keys (Settings › Keyboard)'),
@@ -60,6 +62,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	loupe: t('honeycomb', 'Loupe'),
 	compare: t('honeycomb', 'Compare series; loupe: the shown photo\'s series'),
 	lookalikes: t('honeycomb', 'Loupe: the copies and similar photos of the shown photo'),
+	'toggle-view': t('honeycomb', 'Grid and loupe: switch between the Browse and the Cull view'),
 	'space-next': t('honeycomb', 'Loupe: next photo, previous photo'),
 	zoom: t('honeycomb', 'Loupe: fit / 100 %'),
 	'zoom-in': t('honeycomb', 'Zoom in'),
@@ -67,8 +70,18 @@ const LABELS: Readonly<Record<string, string>> = {
 	fullscreen: t('honeycomb', 'Fullscreen'),
 	header: t('honeycomb', 'Show or hide the header (loupe: the controls)'),
 	info: t('honeycomb', 'Show or hide the info panel'),
+	'info-overlay': t('honeycomb', 'Loupe and Edit: show the histogram, the details or neither over the photo'),
 	'file-names': t('honeycomb', 'Grid: show or hide the file names'),
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
+	edit: t('honeycomb', 'Loupe: open Edit'),
+	export: t('honeycomb', 'Loupe and Edit: export a copy'),
+	'copy-settings': t('honeycomb', 'Loupe and Edit: choose settings to copy'),
+	'paste-settings': t('honeycomb', 'Loupe and Edit: paste the copied settings'),
+	'edit-auto': t('honeycomb', 'Edit: Auto'),
+	'edit-before': t('honeycomb', 'Edit: hold for Before'),
+	'edit-step': t('honeycomb', 'Edit: save and go to the previous or next photo; on a slider: change its value'),
+	'edit-zoom': t('honeycomb', 'Edit: fit / 100 %'),
+	'edit-done': t('honeycomb', 'Edit: save and go back to the loupe'),
 	search: t('honeycomb', 'Search'),
 	'filter-bar': t('honeycomb', 'Show or hide the filter bar'),
 	'filters-off': t('honeycomb', 'Filters off / on'),
@@ -99,7 +112,7 @@ const sections = (Object.keys(GROUPS) as KeymapGroup[]).map((group) => ({
 		range: entry.range === true,
 		label: LABELS[entry.id],
 	})),
-}))
+})).filter(({ rows }) => rows.length > 0)
 </script>
 
 <template>
@@ -132,7 +145,7 @@ const sections = (Object.keys(GROUPS) as KeymapGroup[]).map((group) => ({
 			</tbody>
 		</table>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

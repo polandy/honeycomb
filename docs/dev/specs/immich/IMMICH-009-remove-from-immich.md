@@ -17,12 +17,14 @@ Immich*, and later on every *In Nextcloud* tile.
 ## Behaviour
 
 - **Copy record:** each copy answered `verified` or `identical` records every member: its picture,
-  its Nextcloud file, size, SHA-1 and etag, and whether it is a motion part (ADR 0103).
+  its Nextcloud file, size, SHA-1 and etag, and whether it is a motion part (ADR 0103). The
+  picture's member count includes a live photo's motion part that was left out (IMMICH-008.9).
 - **Offer:** when the copy ends with verified pictures, the panel's primary action is *Remove N
   from Immich…* (N counts the verified and the identical pictures), next to *Keep in Immich*.
 - **Confirm:** a red `ConfirmDialog`, the focus on *Cancel*, title *Remove N photos from Immich?*,
   the facts one per line: only photos whose copy in Nextcloud is verified; Immich's trash, restorable
-  there for 30 days; pairs and live photos leave whole; each shared album by name. The confirm
+  there for 30 days; pairs and live photos leave whole; a live photo copied without its motion part
+  stays in Immich; each shared album by name. The confirm
   button is *Remove N from Immich*.
 - **The run:** the same job and strip as the copy, *Removing X of N photos from Immich…*, in blocks
   of at most 100 asset ids that never split a picture. *Stop* ends after the block in flight; a
@@ -31,6 +33,9 @@ Immich*, and later on every *In Nextcloud* tile.
   has a record, its file exists by id with the recorded size, and a changed etag recomputes the
   SHA-1. A picture that fails stays in Immich with *The copy in Nextcloud changed; kept in Immich*
   or *The copy is no longer in Nextcloud; kept in Immich*.
+- **The motion part:** the recheck then asks Immich for each still. A live photo whose motion part
+  has no record stays with *No verified copy is recorded for it; kept in Immich*, also when an
+  earlier version wrote the record. A still Immich no longer shows stays as `gone`.
 - **Never for good:** `DELETE /assets` with `force: false`, motion parts left out.
 - **`protect_originals`:** while it is on, no removal shows and the server refuses it.
 
@@ -56,8 +61,8 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Given** *Remove N from Immich…*
 - **When** the user chooses it
 - **Then** a red confirmation opens with the focus on *Cancel*, titled *Remove N photos from
-  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole and each shared
-  album by name; its button says *Remove N from Immich*
+  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole, a live photo copied
+  without its motion part staying, and each shared album by name; its button says *Remove N from Immich*
 
 ### IMMICH-009.4 – Cancel sends nothing
 
@@ -93,6 +98,9 @@ Immich*, and later on every *In Nextcloud* tile.
 - **When** its removal request arrives
 - **Then** it stays in Immich with the reason `changed` or `missing`, no trash request names it,
   and a file with a new etag but the recorded SHA-1 passes
+- **And** a picture whose still Immich names a motion part for, without a record of that part, stays
+  with `notCopied`, whichever version wrote its records; a still Immich no longer shows, in its
+  trash and archive too, stays with `gone`; neither is named in a trash request
 
 ### IMMICH-009.9 – A pair leaves whole
 
@@ -119,7 +127,9 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Given** a block whose trash call Immich does not answer or refuses
 - **When** the removal runs
 - **Then** every picture of the block stays in Immich with its reason, no record is marked removed,
-  the earlier blocks stay removed, and an unknown asset repeats the call per picture
+  the earlier blocks stay removed, and an unknown asset repeats the call per picture. When Immich
+  does not answer the question for the motion parts, the pictures that passed the recheck stay too,
+  with `noAnswer` or `failed`, and no trash request follows
 
 ### IMMICH-009.13 – Repeated safely
 
@@ -171,7 +181,19 @@ Immich*, and later on every *In Nextcloud* tile.
 
 - **Given** a user deleted, or a connection gone past its grace
 - **When** the cleanup runs
-- **Then** their copy records are removed
+- **Then** their copy records are removed; a connection gone for less than 30 days keeps them, also
+  when it has nothing but copy records (IMMICH-003.32)
+
+### IMMICH-009.21 – A live photo copied without its motion part stays
+
+- **Given** a live photo copied with *Include the motion part of live photos* off
+- **When** its removal is asked
+- **Then** it stays in Immich with the reason `notCopied`, *Not every part of it has a verified copy;
+  kept in Immich.*, and no trash request names it, since Immich would trash the motion part too; once
+  a later copy takes the motion part along, it leaves whole
+
+A record written before 2026-12-26 does not count the left-out motion part; the question to Immich
+of IMMICH-009.8 keeps such a live photo too.
 
 ## Out of scope
 

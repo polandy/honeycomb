@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page, Request } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { test } from '@playwright/test'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
 
 const DEFAULT_PORT = 8180
 
@@ -22,6 +25,9 @@ export const RESULTS_DIR = PORT === DEFAULT_PORT ? 'test-results' : `test-result
 /** The container `scripts/e2e-server.sh` names after the port. */
 const CONTAINER = `honeycomb-e2e-${PORT}`
 
+/** Waits in the container on the journal of Apache's requests. */
+const OPEN_REQUESTS_SCRIPT = '/var/www/html/custom_apps/honeycomb/tests/e2e/nextcloud/apache/open-requests.sh'
+
 /** Runs `occ` in the e2e container as the web server user and returns its output; a failure names the exit code, stdout and stderr. */
 export function occ(args: string[], env: Record<string, string> = {}): string {
 	const envArgs = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`])
@@ -32,9 +38,13 @@ export function occ(args: string[], env: Record<string, string> = {}): string {
 	return result.stdout
 }
 
-/** Drops the page's open requests, so no request still writes to the SQLite database when `occ` deletes the user (SQLSTATE 5, database is locked). */
-export async function leavePage(page: Page): Promise<void> {
-	await page.goto('about:blank')
+/** Runs honeycomb's timed background job `name` once now, as a cron run would. */
+export function runBackgroundJob(name: string): void {
+	const jobs = JSON.parse(occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
+	if (jobs.length !== 1) {
+		throw new Error(`expected one background job ${name}, found ${jobs.length}`)
+	}
+	occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 }
 
 /** Runs a shell script in the e2e container as the web server user; a failure names the exit code and stderr. */
@@ -71,65 +81,52 @@ export function sql(statement: string, params: (number | string)[] = []): void {
 	nextcloudPhp('\\OCP\\Server::get(\\OCP\\IDBConnection::class)->executeStatement($argv[1], json_decode($argv[2]));', [statement, JSON.stringify(params)])
 }
 
-/** Logs `user` in through the login form. */
-export async function logIn(page: Page, user: { username: string, password: string }): Promise<void> {
-	await page.goto('/index.php/login')
+/** Gives the users a spec file creates an empty home, without the 63 MB of sample files Nextcloud copies at the first login; those take seconds and are scanned too. */
+export function withoutSampleFiles(): void {
+	test.beforeAll(() => {
+		occ(['config:system:set', 'skeletondirectory', '--value='])
+	})
+	test.afterAll(() => {
+		occ(['config:system:delete', 'skeletondirectory'])
+	})
+}
+
+/** Logs `user` in through the login form, which opens Nextcloud's default app or the page at the path `landing`. */
+export async function logIn(page: Page, user: { username: string, password: string }, landing?: string): Promise<void> {
+	await page.goto(landing === undefined ? '/index.php/login' : `/index.php/login?redirect_url=${encodeURIComponent(landing)}`)
 	await page.getByLabel('Account name or email').fill(user.username)
 	await page.getByLabel('Password', { exact: true }).fill(user.password)
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
 	await page.waitForURL(/\/apps\//)
 }
 
-/** The annotation type under which a drain names the requests it waits for. */
+/** The annotation type that names a request `requestsAnswered` waits for. */
 export const OPEN_REQUESTS = 'open requests'
 
-/** A request as `GET /path?query (resourceType)`. */
-function describeRequest(request: Request): string {
-	const url = new URL(request.url())
-	return `${request.method()} ${url.pathname}${url.search} (${request.resourceType()})`
+/** Waits until the server has answered every request sent so far, also one of a closed page; with `page`, that page first sends nothing more and is left. Each request still open is annotated and given to `onOpen`. */
+export async function requestsAnswered(page?: Page, onOpen: (request: string) => void = () => {}): Promise<void> {
+	if (page !== undefined) {
+		await page.route('**', (route) => route.abort())
+		// Leaving drops a request a route holds, which never reaches the server; one that did reach it runs on there.
+		await page.goto('about:blank')
+	}
+	const marker = `answered=${randomUUID()}`
+	await fetch(`http://127.0.0.1:${PORT}/robots.txt?${marker}`)
+	const child = spawn('docker', ['exec', CONTAINER, 'bash', OPEN_REQUESTS_SCRIPT, marker])
+	let stderr = ''
+	child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()))
+	createInterface({ input: child.stdout }).on('line', (request) => {
+		test.info().annotations.push({ type: OPEN_REQUESTS, description: request })
+		onOpen(request)
+	})
+	const [status, signal] = await once(child, 'close') as [number | null, string | null]
+	if (status !== 0) {
+		throw new Error(`the wait for the open requests exited with ${status ?? signal}\nstderr: ${stderr}`)
+	}
 }
 
-/** Tracks the page's requests; the returned function names the open ones under `OPEN_REQUESTS`, blocks new ones and resolves once every sent one of the current document is answered. */
-export function trackRequests(page: Page): () => Promise<void> {
-	const open = new Set<Request>()
-	let navigation: Request | undefined
-	let drained = (): void => {}
-	const settle = (request: Request): void => {
-		open.delete(request)
-		if (open.size === 0) {
-			drained()
-		}
-	}
-	page.on('request', (request) => {
-		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
-			navigation = request
-		}
-		open.add(request)
-	})
-	page.on('requestfinished', settle)
-	page.on('requestfailed', settle)
-	// Chromium never settles a request of the document the page left, so a new document drops them, as Playwright's networkidle does.
-	page.on('framenavigated', (frame) => {
-		if (frame !== page.mainFrame() || navigation === undefined) {
-			return
-		}
-		const kept = navigation
-		navigation = undefined
-		for (const request of [...open]) {
-			if (request !== kept) {
-				settle(request)
-			}
-		}
-	})
-	return async () => {
-		if (open.size > 0) {
-			test.info().annotations.push({ type: OPEN_REQUESTS, description: [...open].map(describeRequest).join(', ') })
-		}
-		await page.route('**', (route) => route.abort())
-		if (open.size > 0) {
-			await new Promise<void>((resolve) => {
-				drained = resolve
-			})
-		}
-	}
+/** Deletes the user once `requestsAnswered`: SQLite refuses `occ` while a request still writes (SQLSTATE 5, database is locked). */
+export async function deleteUser(username: string, page?: Page, onOpen?: (request: string) => void): Promise<void> {
+	await requestsAnswered(page, onOpen)
+	occ(['user:delete', username])
 }

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- a <rdf:RDF> in a comment -->
+<x:xmpmeta xmlns:x='adobe:ns:meta/'>
+	<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>
+		<rdf:Description rdf:about=''
+			xmlns:dc='http://purl.org/dc/elements/1.1/'
+			xmlns:lr='http://ns.adobe.com/lightroom/1.0/'
+			xmlns:MicrosoftPhoto='http://ns.microsoft.com/photo/1.0/'
+			xmlns:mediapro='http://ns.iview-multimedia.com/mediapro/1.0/'
+			xmlns:acdsee='http://ns.acdsee.com/iptc/1.0/'
+			xmlns:xmp='http://ns.adobe.com/xap/1.0/'
+			acdsee:categories='&lt;Categories>x&lt;/Categories>'
+			xmp:Rating = '2'
+			dc:subject='Rome'>
+			<!-- kept -->
+			<MicrosoftPhoto:LastKeywordXMP>
+				<rdf:Bag><rdf:li><![CDATA[Places/Italy & Rome]]></rdf:li><rdf:li>a|b/ c /</rdf:li></rdf:Bag>
+			</MicrosoftPhoto:LastKeywordXMP>
+			<mediapro:CatalogSets><rdf:Bag><rdf:li>Places|Italy &amp; Rome</rdf:li></rdf:Bag></mediapro:CatalogSets>
+			<lr:hierarchicalSubject><rdf:Bag><rdf:li>Other|One</rdf:li></rdf:Bag></lr:hierarchicalSubject>
+		</rdf:Description>
+	</rdf:RDF>
+</x:xmpmeta>

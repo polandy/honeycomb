@@ -186,20 +186,40 @@ e2e_ports_hold() {
   done
 }
 
+# Adds the first free port from $1 on to e2e_ports, under the ports lock; the lock is let go when there is none.
+e2e_ports=()
+e2e_ports_take() {
+  local port
+  port=$(e2e_free_port "$1" "${e2e_ports[@]}") || { exec 8>&-; return 1; }
+  e2e_ports+=("$port")
+}
+
+# Leaves the ports lock to a background process that holds it until every taken port answers.
+e2e_ports_handover() {
+  e2e_ports_hold $$ "${e2e_ports[@]}" </dev/null >/dev/null 2>&1 &
+  exec 8>&-
+}
+
 # Exports a free port for the e2e and, in the full tier ($1), one for the oldest-Nextcloud e2e; the ports lock is held until they answer.
 e2e_ports_choose() {
-  local ports
+  e2e_ports=()
   e2e_ports_lock || return 1
-  HONEYCOMB_E2E_PORT=$(e2e_free_port "$(e2e_port)") || { exec 8>&-; return 1; }
-  export HONEYCOMB_E2E_PORT
-  ports=("$HONEYCOMB_E2E_PORT")
+  e2e_ports_take "$(e2e_port)" || return 1
+  export HONEYCOMB_E2E_PORT=${e2e_ports[0]}
   if [ "$1" = full ]; then
-    HONEYCOMB_E2E_OLDEST_PORT=$(e2e_free_port "$(e2e_oldest_port)" "$HONEYCOMB_E2E_PORT") || { exec 8>&-; return 1; }
-    export HONEYCOMB_E2E_OLDEST_PORT
-    ports+=("$HONEYCOMB_E2E_OLDEST_PORT")
+    e2e_ports_take "$(e2e_oldest_port)" || return 1
+    export HONEYCOMB_E2E_OLDEST_PORT=${e2e_ports[1]}
   fi
-  e2e_ports_hold $$ "${ports[@]}" </dev/null >/dev/null 2>&1 &
-  exec 8>&-
+  e2e_ports_handover
+}
+
+# Fills e2e_ports with $1 free ports, counted up from the e2e port; the ports lock is held until they answer.
+e2e_ports_choose_row() {
+  local i
+  e2e_ports=()
+  e2e_ports_lock || return 1
+  for ((i = 0; i < $1; i++)); do e2e_ports_take $(($(e2e_port) + i)) || return 1; done
+  e2e_ports_handover
 }
 
 # Records a stage the tier leaves to CI, so the end of the run names it.

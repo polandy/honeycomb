@@ -21,9 +21,10 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 - **Filter bar:** collapsible, toggled from the toolbar, which counts the active filter groups.
   Groups: rating (*Any*, 0–5 and a comparison button cycling *at least → at most → exactly*),
   colour label (nine swatches), pairing (*Pairs*, *JPEG only*, *RAW only*), *Keep RAW*
-  (*Marked*, *Not marked*), tags ([TAGS-004](../tags/TAGS-004-tag-filter-and-tile.md): a picture
-  needs every chosen tag) and, for a cull of several folders, folder. OR within a group, AND
-  across groups. *Clear filters* resets every group, the flag filter to its default.
+  (*Marked*, *Not marked*), edit (*Edited*: the photos with an edit, EDIT-007), tags
+  ([TAGS-004](../tags/TAGS-004-tag-filter-and-tile.md): a picture needs every chosen tag) and, for
+  a cull of several folders, folder. OR within a group, AND across groups. *Clear filters* resets
+  every group, the flag filter to its default.
 - **Progress:** "x of y photos decided" as text and as a bar, over all pictures of the cull;
   "· n photos shown" follows it while the filters hide pictures.
 - **Sort:** *File name* or *Capture time* in the ⋯ menu. One folder starts by file name, several
@@ -172,6 +173,13 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 - **When** it opens and its sections list
 - **Then** the chips read 12,000, 30,000 and 6,000 from the first render on (BROWSE-005.5)
 
+### GRID-002.19 – The group *Edit*
+
+- **Given** a folder with three edited photos of four
+- **When** the user presses *Edited* in the group *Edit* of the filter bar
+- **Then** exactly those three show, the toolbar counts one more active filter, and *Clear filters*
+  releases the chip
+
 ## History
 
 | Date | Change |
@@ -186,3 +194,4 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-12-05 | A pressed chip keeps its width (.15) |
 | 2026-12-08 | The view sets the flag filter's default and the count line (GRID-002.16–.18, ADR 0092) |
 | 2026-12-08 | GRID-002.18 implemented: the chips count a subtree's sections not listed from their summaries (BROWSE-005) |
+| 2026-12-24 | The group *Edit* with the chip *Edited* (.19, EDIT-007.4, task T18) |

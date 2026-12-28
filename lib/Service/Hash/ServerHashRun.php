@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Support\RetryOnConflict;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Lock\ILockingProvider;
@@ -58,7 +59,7 @@ final class ServerHashRun {
 	 * @throws \Throwable what broke the run off; the state is `failed` with the reason `error` and the next run goes on from its last page
 	 */
 	public function run(IUser $user, string $path, int $budgetSeconds = self::BUDGET_SECONDS): ?HashRunState {
-		$lock = self::LOCK_PREFIX . $user->getUID();
+		$lock = self::lockKey($user->getUID());
 		try {
 			$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		} catch (LockedException) {
@@ -69,6 +70,11 @@ final class ServerHashRun {
 		} finally {
 			$this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		}
+	}
+
+	/** The lock a run of the user holds while it works. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 
 	private function locked(IUser $user, string $path, int $budgetSeconds): HashRunState {

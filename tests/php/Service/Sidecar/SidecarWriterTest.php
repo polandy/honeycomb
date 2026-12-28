@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
 use OCA\Honeycomb\Tests\Service\FakeSidecarFolder;
 use OCP\Files\AlreadyExistsException;
+use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -90,6 +91,64 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
+	// spec: XMP-002.24
+	public function testAChangedAnswerOfANewSidecarNamesTheFileThatHoldsItsPath(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.NEF.xmp'), $this->existing('new', size: 4)]);
+
+		$this->assertSame([['result' => SidecarResult::Changed, 'fileId' => 9], ['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.24
+	public function testAChangedAnswerNamesNoFileWhereAFolderHoldsThePath(): void {
+		$this->subfolders = ['IMG_0002.JPG.xmp'];
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
+
+		$this->assertSame([['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.24
+	public function testAFileThatCannotBeNamedAnswersChangedWithoutAnIdAndIsLogged(): void {
+		$this->failures['get'] = new NotPermittedException('no');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->anything(), $this->callback(
+			static fn (array $context): bool => $context['exception'] instanceof NotPermittedException,
+		));
+
+		$results = $this->writer($logger)->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.NEF.xmp')]);
+
+		$this->assertSame([['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.22, XMP-002.24
+	public function testANewSidecarNeverReplacesOneCreatedAfterTheCheck(): void {
+		$this->afterCheck = function (): void {
+			$this->disk['IMG_0002.JPG.xmp'] = 'theirs';
+		};
+
+		$results = $this->writer()->save($this->user(), [$this->created('mine'), $this->existing('new')]);
+
+		$this->assertSame([SidecarResult::Changed, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(self::NEW_ID, $results[0]['fileId'] ?? null);
+		$this->assertSame('theirs', $this->disk['IMG_0002.JPG.xmp']);
+		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
+		$this->assertSame([], $this->locks?->held);
+	}
+
+	// spec: XMP-002.22
+	public function testANewSidecarWhoseNameAnotherRequestHoldsAnswersLocked(): void {
+		$writer = $this->writer();
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn(self::FOLDER_ID);
+		$this->sidecarNames()->hold($folder, 'img_0002.jpg.xmp');
+
+		$results = $writer->save($this->user(), [$this->created('mine')]);
+
+		$this->assertSame([SidecarResult::Locked], $this->resultsOf($results));
+		$this->assertSame([], $this->events);
+		$this->assertArrayNotHasKey('IMG_0002.JPG.xmp', $this->disk);
+	}
+
 	// spec: XMP-002.6
 	public function testReportsWhatItCannotFindAndSavesTheOthers(): void {
 		$results = $this->writer()->save($this->user(), [
@@ -114,7 +173,7 @@ final class SidecarWriterTest extends TestCase {
 
 	// spec: XMP-002.6
 	public function testWithoutPermissionNothingIsWritten(): void {
-		$this->updateable = false;
+		$this->readOnly = ['IMG_0001.NEF.xmp'];
 		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($this->writer()->save($this->user(), [$this->existing('new')])));
 
 		$this->creatable = false;
@@ -122,6 +181,97 @@ final class SidecarWriterTest extends TestCase {
 
 		$this->assertSame([], $this->events);
 		$this->assertArrayNotHasKey('IMG_0002.JPG.xmp', $this->disk);
+	}
+
+	/** @return array<string, array{list<string>, string}> */
+	public static function newSidecarsOfReadOnlyImages(): array {
+		return [
+			'named after its image' => [['IMG_0002.JPG'], '/Photos/IMG_0002.JPG.xmp'],
+			'shared, its only image' => [['IMG_0002.JPG'], '/Photos/IMG_0002.xmp'],
+			'shared, the first of its two images' => [['IMG_0001.NEF'], '/Photos/IMG_0001.xmp'],
+			'shared, the last of its two images' => [['IMG_0001.jpg'], '/Photos/IMG_0001.xmp'],
+		];
+	}
+
+	/** @param list<string> $readOnly */
+	// spec: XMP-002.23
+	#[DataProvider('newSidecarsOfReadOnlyImages')]
+	public function testNoSidecarIsCreatedForAnImageTheUserMayNotUpdate(array $readOnly, string $path): void {
+		$this->disk['IMG_0001.jpg'] = 'jpeg';
+		$this->readOnly = $readOnly;
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', $path), $this->existing('new')]);
+
+		$existing = $readOnly === ['IMG_0001.NEF'] ? SidecarResult::NotPermitted : SidecarResult::Saved;
+		$this->assertSame([SidecarResult::NotPermitted, $existing], $this->resultsOf($results));
+		$this->assertArrayNotHasKey(basename($path), $this->disk);
+	}
+
+	// spec: XMP-002.23
+	public function testAnExistingSidecarOfAnImageTheUserMayNotUpdateKeepsItsBytes(): void {
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer()->save($this->user(), [$this->existing('new'), $this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::NotPermitted, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
+	}
+
+	// spec: XMP-002.23
+	public function testAnExistingSharedSidecarOfAReadOnlyImageKeepsItsBytes(): void {
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer(nodeNamed: 'IMG_0001.xmp')->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
+	}
+
+	// spec: XMP-002.23
+	public function testAFileNamedLikeTheBaseNameDoesNotHideAReadOnlyImage(): void {
+		$this->disk['IMG_0001'] = 'notes';
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer(nodeNamed: 'IMG_0001.xmp')->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
+	}
+
+	/** @return array<string, array{array<string, string>, list<string>}> */
+	public static function entriesNamedLikeTheBaseName(): array {
+		return [
+			'a file' => [['IMG_0001' => 'notes'], []],
+			'a folder' => [[], ['IMG_0001']],
+		];
+	}
+
+	// spec: XMP-002.4
+	#[DataProvider('entriesNamedLikeTheBaseName')]
+	public function testNoSharedSidecarIsCreatedBesideAnEntryNamedLikeTheBaseName(array $files, array $subfolders): void {
+		$this->disk += $files;
+		$this->subfolders = $subfolders;
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.xmp'), $this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::NotFound, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertArrayNotHasKey('IMG_0001.xmp', $this->disk);
+	}
+
+	// spec: XMP-002.23
+	public function testAnExistingSidecarWithoutAnImageIsSaved(): void {
+		$this->disk = ['IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
+		$this->readOnly = ['IMG_0002.JPG'];
+
+		$this->assertSame([SidecarResult::Saved], $this->resultsOf($this->writer()->save($this->user(), [$this->existing('new')])));
+	}
+
+	// spec: XMP-002.23
+	public function testAFolderIsListedOnceForAllSharedSidecarsOfASave(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('a', '/Photos/IMG_0001.xmp'), $this->created('b', '/Photos/IMG_0002.xmp')]);
+
+		$this->assertSame([SidecarResult::Saved, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(1, $this->listings);
 	}
 
 	/** @return array<string, array{string, \Exception, SidecarResult}> */
@@ -249,13 +399,13 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
-	// spec: XMP-002.17
+	// spec: XMP-002.17, XMP-002.24
 	public function testANewSidecarNeverReplacesAFileOnlyTheStorageKnows(): void {
 		$this->behindCache['IMG_0002.JPG.xmp'] = 'dk1';
 
 		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
 
-		$this->assertSame([SidecarResult::Changed], $this->resultsOf($results));
+		$this->assertSame([['result' => SidecarResult::Changed, 'fileId' => self::NEW_ID]], $results);
 		$this->assertSame([], $this->events);
 		$this->assertSame(['files/Photos/IMG_0002.JPG.xmp'], $this->scans);
 		$this->assertSame('dk1', $this->disk['IMG_0002.JPG.xmp']);

@@ -109,15 +109,30 @@ final class FileCacheListingTest extends DbTestCase {
 		return array_combine(array_map(static fn (ListedFile $file): string => $file->path, $files), $files);
 	}
 
-	// spec: LISTING-001.4, LISTING-001.5, LISTING-001.13
+	// spec: LISTING-001.4, LISTING-001.5, LISTING-001.13, LISTING-001.26
 	public function testListsThePhotosAndSidecarsOfEveryFolderBelowButHiddenOnes(): void {
 		$this->files($this->uid, [
-			'Photos/a.jpg', 'Photos/b.CR3', 'Photos/b.xmp', 'Photos/notes.txt', 'Photos/clip.mp4', 'Photos/.c.jpg',
+			'Photos/a.jpg', 'Photos/b.CR3', 'Photos/b.xmp', 'Photos/notes.txt', 'Photos/clip.mp4', 'Photos/song.mp3', 'Photos/.c.jpg',
 			'Photos/.thumbnails/d.jpg', 'Photos/2024/.e.jpg', 'Photos/2024/e.jpg', 'Photos/2024/Trip/f.png', 'Other/g.jpg',
 		]);
 
-		$this->assertSame(['/Photos/2024/Trip/f.png', '/Photos/2024/e.jpg', '/Photos/a.jpg', '/Photos/b.CR3', '/Photos/b.xmp'], $this->paths('Photos'));
-		$this->assertSame(['/Photos/a.jpg', '/Photos/b.CR3', '/Photos/b.xmp'], $this->paths('Photos', false));
+		$this->assertSame(['/Photos/2024/Trip/f.png', '/Photos/2024/e.jpg', '/Photos/a.jpg', '/Photos/b.CR3', '/Photos/b.xmp', '/Photos/clip.mp4'], $this->paths('Photos'));
+		$this->assertSame(['/Photos/a.jpg', '/Photos/b.CR3', '/Photos/b.xmp', '/Photos/clip.mp4'], $this->paths('Photos', false));
+	}
+
+	// spec: LISTING-001.5
+	public function testLeavesOutHiddenFoldersBelowAFolderNamedWithAWildcard(): void {
+		$this->files($this->uid, ['My_Photos/a.jpg', 'My_Photos/.c.jpg', 'My_Photos/2024/.d.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg']);
+
+		$this->assertSame(['/My_Photos/2024/b.jpg', '/My_Photos/a.jpg'], $this->paths('My_Photos'));
+		$this->assertSame(['/100%/c.jpg'], $this->paths('100%'));
+	}
+
+	// spec: LISTING-001.5
+	public function testListsAHiddenFolderNamedWithAWildcardPickedOnPurpose(): void {
+		$this->files($this->uid, ['.my_private/a.jpg', '.my_private/.thumbs/x.jpg', '.my_private/Day/b.jpg']);
+
+		$this->assertSame(['/.my_private/Day/b.jpg', '/.my_private/a.jpg'], $this->paths('.my_private'));
 	}
 
 	// spec: LISTING-001.5

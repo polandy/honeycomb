@@ -13,5 +13,6 @@ For everyone who builds honeycomb. The rules for agents and humans are in
 | [`specs/`](specs/) | What the merged code does, one spec per feature |
 | [`adr/`](adr/) | Why decisions were made |
 | [`plan.md`](plan.md) | Milestones, project structure, target versions |
+| [`edit-look.md`](edit-look.md) | Measuring the look of the photo edit against exports of a crs-aware developer: the one export, step by step |
 | [`releasing.md`](releasing.md) | The release tarball, its signatures and the App Store upload, with the owner's one-time steps |
 | [`release-acceptance.md`](release-acceptance.md) | The acceptance script run after every release install, and its Playwright suite |

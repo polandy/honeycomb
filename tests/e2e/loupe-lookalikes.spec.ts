@@ -142,6 +142,38 @@ test.describe('on the desktop', () => {
 		await expect(loupe.getByRole('button', { name: 'No copies or similar photos' })).toBeVisible()
 	})
 
+	// spec: LOUPE-005.29
+	test('keeps Checking… while the server turns the look-up away, then shows the result', async ({ page }) => {
+		let calls = 0
+		let release = () => {}
+		const held = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		let askAgain = () => {}
+		const askedAgain = new Promise<void>((resolve) => {
+			askAgain = resolve
+		})
+		await page.route(LOOKUP, async (route) => {
+			calls += 1
+			if (calls === 1) {
+				await route.fulfill({ status: 409, json: { error: 'busy' } })
+				return
+			}
+			askAgain()
+			await held
+			await route.fulfill({ json: FOUND })
+		})
+		const loupe = await openFive(page)
+		const chip = loupe.locator('.loupe-title-row__lookalikes')
+		await askedAgain
+
+		await expect(chip).toHaveAccessibleName('Copies and similar: checking')
+		release()
+
+		await expect(chip).toHaveAccessibleName('Copies and similar: 3 copies, 6 similar photos')
+		expect(calls).toBe(2)
+	})
+
 	for (const scheme of SCHEMES) {
 		// spec: LOUPE-001.44
 		test(`finds no accessibility fault on the chip with a result, in the ${scheme} theme`, async ({ page }) => {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { placeTip, TIP_DELAY_MS, TIP_PRESS_MS, TIP_WARM_MS, tipController } from '../../../src/logic/tooltip.ts'
+import { placeTip, TIP_DELAY_MS, TIP_PRESS_MS, TIP_STAY_MS, TIP_WARM_MS, tipController } from '../../../src/logic/tooltip.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 
 const FRAME = { left: 0, top: 0, right: 1000, bottom: 800 }
@@ -54,6 +54,27 @@ function controller() {
 	const shown: (string | null)[] = []
 	const tips = tipController<string>({ schedule: scheduler.schedule, now: () => clock.now }, (anchor) => shown.push(anchor))
 	return { ...scheduler, clock, shown, tips }
+}
+
+/** A controller whose timers run as `run(ms)` lets the time pass. */
+function timed() {
+	let now = 0
+	let due: { at: number, call: () => void }[] = []
+	const shown: (string | null)[] = []
+	const schedule = (call: () => void, ms: number) => {
+		const timer = { at: now + ms, call }
+		due.push(timer)
+		return () => {
+			due = due.filter((each) => each !== timer)
+		}
+	}
+	const run = (ms: number) => {
+		now += ms
+		const ready = due.filter((timer) => timer.at <= now)
+		due = due.filter((timer) => timer.at > now)
+		ready.forEach((timer) => timer.call())
+	}
+	return { run, shown, tips: tipController<string>({ schedule, now: () => now }, (anchor) => shown.push(anchor)) }
 }
 
 describe('tipController', () => {
@@ -135,18 +156,107 @@ describe('tipController', () => {
 		expect(shown).toEqual(['reject', null])
 	})
 
-	// spec: APP-002.3
-	it('shows after a 500 ms long-press, hides on release and swallows the click that follows', () => {
+	// spec: APP-002.3, APP-002.12
+	it('shows after a 500 ms long-press, stays 1.5 s after the lift and swallows the click that follows', () => {
 		const { timers, fire, shown, tips } = controller()
 
 		tips.pressDown('pick', 10, 10)
 		fire()
 		tips.pressEnd()
-
-		expect(timers.map((timer) => timer.ms)).toEqual([TIP_PRESS_MS])
-		expect(shown).toEqual(['pick', null])
+		expect(shown).toEqual(['pick'])
 		expect(tips.takeClick()).toBe(true)
 		expect(tips.takeClick()).toBe(false)
+		fire()
+
+		expect(timers.map((timer) => timer.ms)).toEqual([TIP_PRESS_MS, TIP_STAY_MS])
+		expect(TIP_STAY_MS).toBe(1500)
+		expect(shown).toEqual(['pick', null])
+	})
+
+	// spec: APP-002.12
+	it('shows for a press held 500 ms, not for one of 499 ms', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		run(499)
+		tips.pressEnd()
+		run(5000)
+		expect(shown).toEqual([])
+		expect(tips.takeClick()).toBe(false)
+		tips.pressDown('pick', 10, 10)
+		run(500)
+
+		expect(shown).toEqual(['pick'])
+	})
+
+	// spec: APP-002.12
+	it('hides 1.5 s after the lift, not before, and at once on the next press', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		run(500)
+		run(3000)
+		tips.pressEnd()
+		run(1499)
+		expect(shown).toEqual(['pick'])
+		run(1)
+		expect(shown).toEqual(['pick', null])
+		tips.pressDown('pick', 10, 10)
+		run(500)
+		tips.pressEnd()
+		tips.pressDown(null, 90, 90)
+
+		expect(shown).toEqual(['pick', null, 'pick', null])
+	})
+
+	// spec: APP-002.12
+	it('leaves the bubble of the next control alone when the stay of the last one would end', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		run(500)
+		tips.pressEnd()
+		tips.focus('reject', true)
+		run(5000)
+
+		expect(shown).toEqual(['pick', 'reject'])
+	})
+
+	// spec: APP-002.12
+	it('stays when the swallowed click focuses the control without a focus ring', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		run(500)
+		tips.pressEnd()
+		tips.focus('pick', false)
+
+		expect(shown).toEqual(['pick'])
+	})
+
+	// spec: APP-002.3
+	it('hides at once when the browser takes the pointer, and stops a press that has not shown', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		run(500)
+		tips.pressCancel()
+		tips.pressDown('pick', 10, 10)
+		tips.pressCancel()
+		run(5000)
+
+		expect(shown).toEqual(['pick', null])
+	})
+
+	// spec: APP-002.3
+	it('keeps a press whose finger moved exactly 10 px', () => {
+		const { run, shown, tips } = timed()
+
+		tips.pressDown('pick', 10, 10)
+		tips.pressMove(20, 10)
+		run(500)
+
+		expect(shown).toEqual(['pick'])
 	})
 
 	// spec: APP-002.3

@@ -52,16 +52,33 @@ describe('FilterBar', () => {
 		expect(chip(mountBar({ hints: new Set(['shake-risk']) }), 'Shake risk').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: EDIT-007.4, GRID-002.19
+	it('has the group Edit whose chip switches the filter Edited, which Clear filters resets', async () => {
+		const wrapper = mountBar()
+		const group = wrapper.findAll('[role="group"]').find((found) => plain(found.attributes('aria-label')) === 'Edit')!
+
+		expect(group.findAll('button').map((button) => plain(button.text()))).toEqual(['Edited'])
+		expect(chip(wrapper, 'Edited').attributes('aria-pressed')).toBe('false')
+		await chip(wrapper, 'Edited').trigger('click')
+		expect(emitted(wrapper)).toEqual([{ ...DEFAULT_FILTERS, edited: new Set(['edited']) }])
+
+		const pressed = mountBar({ edited: new Set(['edited']) })
+		expect(chip(pressed, 'Edited').attributes('aria-pressed')).toBe('true')
+		await chip(pressed, 'Edited').trigger('click')
+		await chip(pressed, 'Clear filters').trigger('click')
+		expect(emitted(pressed)).toEqual([DEFAULT_FILTERS, DEFAULT_FILTERS])
+	})
+
 	// spec: GRID-002.3
 	it('selects Any while no rating filter is active and disables the comparison', () => {
 		const wrapper = mountBar()
 
 		expect(chip(wrapper, 'Any').attributes('aria-pressed')).toBe('true')
-		expect(comparison(wrapper).attributes('disabled')).toBe('')
+		expect(comparison(wrapper).attributes('aria-disabled')).toBe('true')
 		expect(comparison(wrapper).text()).toBe('≥')
 		expect(comparison(wrapper).attributes('aria-label')).toBe(`${MARK}Rating comparison: pick a star count first`)
 		// spec: APP-002.9
-		expect(comparison(wrapper).attributes('data-tip')).toBe(`${MARK}Rating comparison: pick a star count first`)
+		expect(comparison(wrapper).attributes('data-tip')).toBe(`${MARK}${MARK}Rating comparison: ${MARK}Pick a star count first`)
 	})
 
 	// spec: GRID-002.3
@@ -166,7 +183,7 @@ describe('FilterBar', () => {
 
 	// spec: GRID-002.6
 	it('resets every group, the flag filter to its default, and is disabled while none is active', async () => {
-		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBe('')
+		expect(chip(mountBar({}), 'Clear filters').attributes('aria-disabled')).toBe('true')
 		const wrapper = mountBar({ rating: 3, flags: new Set(['picked']) })
 
 		await chip(wrapper, 'Clear filters').trigger('click')
@@ -177,7 +194,7 @@ describe('FilterBar', () => {
 	// spec: BROWSE-002.4
 	it('resets to the view\'s own defaults, disabled while the filters are at them', async () => {
 		const browse = { ...DEFAULT_FILTERS, flags: new Set<Flag>() }
-		expect(chip(mountBar({ flags: new Set() }, undefined, browse), 'Clear filters').attributes('disabled')).toBe('')
+		expect(chip(mountBar({ flags: new Set() }, undefined, browse), 'Clear filters').attributes('aria-disabled')).toBe('true')
 		const wrapper = mountBar({}, undefined, browse)
 
 		await chip(wrapper, 'Clear filters').trigger('click')
@@ -199,6 +216,6 @@ describe('FilterBar', () => {
 	it('renders no text that bypasses the catalogue but folder names', () => {
 		const wrapper = mountBar({ rating: 1 })
 
-		expect(untranslatedText(wrapper.element as Element)).toEqual(['Trip', 'Day 2'])
+		expect(untranslatedText(wrapper.element as Element)).toEqual(['Trip', 'Trip', 'Day 2', 'Day 2'])
 	})
 })

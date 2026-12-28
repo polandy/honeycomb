@@ -37,7 +37,7 @@ final class FolderTrashServiceTest extends TestCase {
 		$this->store = new FakeScanStore();
 		$this->folders = new FakeFolderTrasher();
 		$this->store->startScan('anna', 'scan1', [self::EMPTY => '/Auswahl/a', self::WITH_HIDDEN_FILE => '/Auswahl/b', self::WITH_COPY => '/Auswahl/d'], 10);
-		$this->store->setPass('anna', 'scan1', FolderRow::DONE, 20);
+		$this->store->setPass('anna', 'scan1', FolderRow::DONE, 20, 20);
 		$this->store->saveFiles('anna', [FileRow::listed(9, FileRow::COPY, 9, self::WITH_COPY, '/Auswahl/d/x.jpg', 1, 'e', FileRow::RENDERED)]);
 		$this->folders->empty = [self::EMPTY => true, self::WITH_HIDDEN_FILE => false, self::WITH_COPY => true];
 	}
@@ -81,7 +81,7 @@ final class FolderTrashServiceTest extends TestCase {
 	// spec: SELFOLDERS-006.8
 	public function testAFolderThatIsNoSelectionFolderOfTheUserOrIsGoneIsNotFound(): void {
 		$this->store->startScan('bert', 'scan9', [500 => '/x'], 10);
-		$this->store->setPass('bert', 'scan9', FolderRow::DONE, 20);
+		$this->store->setPass('bert', 'scan9', FolderRow::DONE, 20, 20);
 		$this->folders->empty[500] = true;
 		unset($this->folders->empty[self::EMPTY]);
 
@@ -100,7 +100,7 @@ final class FolderTrashServiceTest extends TestCase {
 
 	// spec: SELFOLDERS-006.8
 	public function testAFolderTheScanHasNotFinishedIsNotRemoved(): void {
-		$this->store->setPass('anna', 'scan1', 'copies', null);
+		$this->store->setPass('anna', 'scan1', 'copies', null, 20);
 
 		$this->expectException(FolderNotFoundException::class);
 		$this->service()->trash($this->anna(), self::EMPTY);

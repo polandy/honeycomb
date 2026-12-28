@@ -54,12 +54,12 @@ await run(async (page) => {
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 	step('selected IMG_0002, pressed Reject, Got it on the digiKam note, Done; after a reload Cull hides it, 1 of 2 photos decided')
 
-	await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Browse' }).click()
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
 	await grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).waitFor()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await page.getByText('2 photos · 1 decided').waitFor()
 	await shot(page, '04-browse.png')
-	step('switched to Browse: both tiles, the rejected one too, count line 2 photos · 1 decided')
+	step('pressed Browse in the navigation: both tiles, the rejected one too, count line 2 photos · 1 decided')
 
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folders', exact: true }).click()
 	const list = page.locator('.folders-screen')

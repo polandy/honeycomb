@@ -17,8 +17,25 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   version of the reading rules), `state` (`read`, `refused`, `none`), `reason` (only for
   `refused`), `rating` −1 to 5 (−1: a reject derived only from `xmp:Rating` −1, XMP-001.8), `flag`
   (`picked`, `rejected`, `unflagged`), `colourLabel` (one of nine),
-  `keepRaw` and `tags` (a list of tag paths). Each value is `null` when the source says nothing.
-  One row per user and file id.
+  `keepRaw`, `orientation` (1 to 8, LOUPE-004.3), `edit` and `tags` (a list of tag paths). Each value
+  is `null` when the source says nothing. One row per user and file id. A saved row may leave out
+  `orientation` and `edit`, as an older open page does; they are then `null`.
+- `edit` is the edit of a sidecar as text (EDIT-001.16): a JSON object of the properties honeycomb
+  owns (EDIT-001, EDIT-011), name to text as the sidecar states them, keys sorted, no spaces, as in
+  `{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}`. It includes a RAW's white balance,
+  profile and noise reduction and the as-shot note; another program's settings are left out. A
+  sidecar with nothing but `crs:HasSettings` or the as-shot note among them has no edit. An
+  embedded XMP never has one, because an edit lives in sidecars. The cache holds the sidecar's
+  text, not honeycomb's numbers, because reading a sidecar knows neither the photo's size nor its
+  input kind; whoever shows the edit reads the text with both. A text that is no such object
+  counts as no edit.
+- The column holds 2,000 bytes of UTF-8. The server stores a longer `edit` as `null`, with a warning
+  that names the file id and the length, never the content: the grid then shows the picture as
+  unedited, and Edit still reads its sidecar.
+- A picture's edit is that of its newest read sidecar, a tie going to the RAW member's, also when an
+  embedded XMP is newer and decides the rest. A newest sidecar without an edit means no edit. A
+  refused sidecar takes no part, as for the decision: an older read sidecar's edit then counts,
+  although Edit itself does not open while the newest sidecar cannot be read (XMP-003.59).
 - `POST /apps/honeycomb/api/v1/xmp-cache/lookup` with `{"fileIds": [...]}` answers
   `{"entries": [...]}` with the stored rows only; `PUT /apps/honeycomb/api/v1/xmp-cache` with
   `{"entries": [...]}` stores whole rows, replacing a stored one; at most 60,000 each, in one
@@ -33,10 +50,20 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   ADR 0056 (XMP-003.46–.48) and the count of *Write picks/rejects to XMP* (XMP-003.39). Rating,
   colour label and tags show as before.
 - A save adds the tags of the rows it stores to the user's tag list (TAGS-003.13).
-- A row is valid while its `etag` equals the ETag the listing gives the file and its `reader` is
-  the current version; the client reads every other listed source again and stores the new row.
+- A row is valid while its `etag` equals the ETag the listing gives the file and its `reader`
+  states the same decision, orientation and tags as the current version, 4: readers 3 and 4 do. The
+  client reads every other listed source again and stores the new row.
   The cull reads every picture through the cache this way (XMP-003.1), and stores the row of each
-  sidecar it saves, from the bytes saved and the new ETag.
+  sidecar it saves, from the bytes saved and the new ETag. A row read before such a
+  save is not stored after it.
+- Reader 4 only added a sidecar's edit. A sidecar's row of reader 3 therefore counts at once, and
+  its file is read again behind the answer for the edit (.15); an embedded XMP's row of reader 3
+  misses nothing and is not read again.
+- **Reading order** (.16). The client looks the cache up first, three requests at a time. It then
+  reads the files without a valid row in batches of at most 1,000 of one kind, sidecars before
+  embedded XMP, three batches at a time. The rows of a batch are stored as soon as it is read, one
+  save after another, and the cull does not wait for a save. Last come the files read for the edit
+  alone, one batch at a time.
 - `occ honeycomb:cache:clear [<user>]` removes the XMP cache rows of one user, or without an
   argument those of every user and every visual hash and quality value, and prints how many
   rows it removed. An unknown user fails with a message and removes nothing.
@@ -91,8 +118,8 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 
 ### XMP-006.7 – A stale row is read again
 
-- **Given** a cache row whose `etag` differs from the listed ETag, one with an older `reader`, one
-  valid row, and a listed sidecar without a row
+- **Given** a cache row whose `etag` differs from the listed ETag, one with a `reader` below 3 or
+  above the current version, one valid row, and a listed sidecar without a row
 - **When** the cull opens them
 - **Then** the first two and the fourth file are read again and their new rows stored; the third
   is not read, and its picture shows the row's values
@@ -136,8 +163,38 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 
 - **Given** 5,000 files to look up, or 5,000 rows to store
 - **When** the cull reads or stores them
-- **Then** three requests of at most 2,000 ids or rows are sent one after another, the rows read in
-  the order asked; a failing request rejects the call and the rows already stored stay
+- **Then** requests of at most 2,000 ids or rows are sent, look-ups up to three at a time and saves
+  one after another, the rows read in the order asked; a failing request rejects the call, no
+  further one starts and the rows already stored stay
+
+### XMP-006.14 – An over-long edit is stored as null
+
+- **Given** a row to save whose `edit` has 2,000 bytes, and one with 2,001
+- **When** they are saved
+- **Then** the first is stored as sent; the second is stored with `edit` null and every other field
+  as sent, and one warning names its file id and length, not its content
+
+### XMP-006.15 – A row without the edit counts at once
+
+- **Given** a sidecar's row of reader 3 and an embedded XMP's row of reader 3, both with the listed
+  ETag
+- **When** the cull opens their pictures
+- **Then** both show the decision, orientation and tags of their rows without waiting for a file,
+  and the decided count is final (DECISIONS-002.26)
+- **And** only the sidecar is read again behind it, once also when its picture is read a second time
+  meanwhile; its new row with the edit is then shown and stored
+- **And** a sidecar honeycomb saved meanwhile keeps the row of that save; after a failed read the
+  old row stays and the next opening reads the sidecar again
+
+### XMP-006.16 – Files are read side by side and kept as they arrive
+
+- **Given** a folder set with 2,001 sidecars and 1,001 embedded XMPs without a row
+- **When** the cull opens it
+- **Then** they are read in five batches of at most 1,000, three at a time, a next one once one
+  answered, and every file once
+- **And** the rows of a batch are stored while others are still read, so an opening that is left
+  early does not start over; the pictures do not wait for the rows to be stored
+- **And** a batch that fails leaves only its own files unread
 
 ## Out of scope
 
@@ -156,3 +213,5 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 | 2026-11-20 | Hashes and quality values are every user's: only the command without a user clears them (.5, .6, ADR 0046) |
 | 2026-11-24 | ADR 0056: .12 with the setting off; the flag fields also serve the sync |
 | 2026-12-05 | The cache is read and stored in requests of at most 2,000 (.13, arch review H11) |
+| 2026-12-24 | The rows carry the edit, reader version 4 (.14, EDIT-001.16, task T17) |
+| 2026-12-26 | Rows of reader 3 count at once, files are read side by side and stored per batch (.7, .13, .15, .16) |

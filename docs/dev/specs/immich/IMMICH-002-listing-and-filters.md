@@ -393,7 +393,7 @@ what is on screen is loaded, and every number comes from the server.
   touch
 - **When** the chips with their counts do not fit that row (measured, so a larger font or a
   seven-digit count is handled)
-- **Then** the chips show their icons only; each keeps the count in its accessible name and title
+- **Then** the chips show their icons only; each keeps the count in its accessible name and tooltip
 
 ### IMMICH-002.40 – Counts are kept a few seconds
 

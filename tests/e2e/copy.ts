@@ -3,10 +3,23 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect } from '@playwright/test'
-import { occ, sql } from './server.ts'
+import { ADMIN } from './admin.ts'
+import { containerShell, occ, requestsAnswered, sql } from './server.ts'
 
 const JOB = 'OCA\\Honeycomb\\BackgroundJob\\CopyPhotos'
 const MOST_PASSES = 8
+
+/** Puts `count` JPEGs `IMG_0001.jpg` … into a new folder of `owner` on the server and scans it once; an upload per file costs most of a test's time. */
+export async function seedPhotos(folder: string, count: number, jpeg: Buffer, owner: string = ADMIN.username): Promise<void> {
+	await requestsAnswered()
+	containerShell([
+		'set -e',
+		`mkdir -p '/var/www/html/data/${owner}/files/${folder}' && cd '/var/www/html/data/${owner}/files/${folder}'`,
+		`echo ${jpeg.toString('base64')} | base64 -d > IMG_0001.jpg`,
+		`for i in $(seq 2 ${count}); do cp IMG_0001.jpg "$(printf 'IMG_%04d.jpg' "$i")"; done`,
+	].join('\n'))
+	occ(['files:scan', '--path', `/${owner}/files/${folder}`])
+}
 
 /** Runs the queued copy job now, as cron would, until none is left. */
 export function runCopyJobs(): void {
@@ -29,6 +42,9 @@ export function clearCopyJobs(): void {
 
 /** The response of the request that starts a copy job. */
 export const copyStarted = (page: Page) => page.waitForResponse((response) => response.url().endsWith('/api/v1/copy/jobs') && response.request().method() === 'POST')
+
+/** The response of the request that undoes a copy job. */
+export const copyUndone = (page: Page) => page.waitForResponse((response) => /\/api\/v1\/copy\/jobs\/\d+\/undo$/.test(response.url()) && response.request().method() === 'POST')
 
 /** Opens *Copy…* on the clicked photos of the grid and returns its dialog. */
 export async function openCopy(page: Page, photos: string[] | 'all', title: string): Promise<Locator> {

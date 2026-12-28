@@ -53,11 +53,11 @@ describe('FolderPicker status line', () => {
 		await picker.tick('Trip')
 
 		expect(picker.status()).toBe('Counting photos…')
-		expect(picker.confirm().attributes('disabled')).toBe('')
+		expect(picker.confirm().attributes('aria-disabled')).toBe('true')
 		picker.calls[0]!.answer(photos(12_000))
 		await flushPromises()
 		expect(picker.status()).toBe('12,000 photos in 1 folder')
-		expect(picker.confirm().attributes('disabled')).toBeUndefined()
+		expect(picker.confirm().attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LISTING-003.25

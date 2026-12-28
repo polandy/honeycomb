@@ -31,24 +31,21 @@ final class SchemaUpgradeTest extends TestCase {
 	private const string COLUMN = '/^(\w+)(?:\((\d+)\))? (notnull|null)(?: default (\S+))?( autoincrement)?$/';
 	/** `unique(a, b)`: the kind and its columns. */
 	private const string INDEX = '/^(\w+)\((.*)\)$/';
+	private const string EDIT_MIGRATION = '000219Date20261224120000';
 
 	private IDBConnection $db;
-	private IAppConfig $config;
-	private IJobList $jobs;
 	/** @var array<string, array{columns: array<string, string>, indexes: array<string, string>}>|null */
 	private static ?array $fresh = null;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->db = Server::get(IDBConnection::class);
-		$this->config = Server::get(IAppConfig::class);
-		$this->jobs = Server::get(IJobList::class);
 	}
 
+	/** Once for the class, as every test starts by dropping the tables itself: a full migration run costs seconds. */
 	#[\Override]
-	protected function tearDown(): void {
-		$this->removal()->dropTables();
-		$this->migrate();
+	public static function tearDownAfterClass(): void {
+		self::reinstall();
 	}
 
 	/**
@@ -73,12 +70,29 @@ final class SchemaUpgradeTest extends TestCase {
 		foreach ($rows as $table => $row) {
 			$this->insert($table, $row);
 		}
-		$this->migrate();
+		self::migrate();
 
 		$this->assertSame(json_encode($fresh, JSON_PRETTY_PRINT), json_encode(SchemaSnapshot::live(), JSON_PRETTY_PRINT));
 		foreach ($rows as $table => $row) {
 			$this->assertSame([$this->expectedRow($table, $row, $fresh[$table]['columns'])], $this->rows($table, $fresh[$table]['columns']), $table);
 		}
+	}
+
+	// spec: EDIT-001.16
+	public function testTheEditColumnOfTheXmpCacheIsNullableTextAndAddingItAgainChangesNothing(): void {
+		$fresh = $this->freshSchema();
+		self::reinstall();
+		$row = ['user_id' => 'alice', 'file_id' => 7, 'kind' => 'sidecar', 'etag' => 'etag-7', 'reader' => 4, 'state' => 'read', 'edit' => '{"crs:Exposure2012":"+0.65"}'];
+		$this->insert('honeycomb_xmp_cache', $row);
+		$forgotten = $this->db->executeStatement('DELETE FROM *PREFIX*migrations WHERE app = ? AND version = ?', [self::APP, self::EDIT_MIGRATION]);
+
+		self::migrate();
+
+		$this->assertSame(1, $forgotten, 'The migration ran before and runs again.');
+		$columns = $fresh['honeycomb_xmp_cache']['columns'];
+		$this->assertSame('string(2000) null', $columns['edit']);
+		$this->assertSame(json_encode($fresh, JSON_PRETTY_PRINT), json_encode(SchemaSnapshot::live(), JSON_PRETTY_PRINT));
+		$this->assertSame([$this->expectedRow('honeycomb_xmp_cache', $row, $columns)], $this->rows('honeycomb_xmp_cache', $columns));
 	}
 
 	/**
@@ -87,18 +101,23 @@ final class SchemaUpgradeTest extends TestCase {
 	 */
 	private function freshSchema(): array {
 		if (self::$fresh === null) {
-			$this->removal()->dropTables();
-			$this->migrate();
+			self::reinstall();
 			self::$fresh = SchemaSnapshot::live();
 		}
 		return self::$fresh;
 	}
 
-	private function removal(): AppRemovalMapper {
-		return new AppRemovalMapper($this->db, $this->config, $this->jobs);
+	/** Drops the app's tables, whatever a test left of them, and runs every migration as a fresh install does. */
+	private static function reinstall(): void {
+		self::dropTables();
+		self::migrate();
 	}
 
-	private function migrate(): void {
+	private static function dropTables(): void {
+		(new AppRemovalMapper(Server::get(IDBConnection::class), Server::get(IAppConfig::class), Server::get(IJobList::class)))->dropTables();
+	}
+
+	private static function migrate(): void {
 		(new MigrationService(self::APP, Server::get(Connection::class)))->migrate();
 	}
 
@@ -107,7 +126,7 @@ final class SchemaUpgradeTest extends TestCase {
 	 * @param list<string> $migrations
 	 */
 	private function installRelease(string $version, array $migrations): void {
-		$this->removal()->dropTables();
+		self::dropTables();
 		$connection = Server::get(Connection::class);
 		$schema = new SchemaWrapper($connection);
 		foreach ($this->fixture(self::FIXTURES . '/honeycomb-' . $version . '.json') as $name => ['columns' => $columns, 'indexes' => $indexes]) {

@@ -32,7 +32,7 @@ paths. The day is the calendar day in the user's Nextcloud time zone, UTC withou
 | Sidecars from digiKam or darktable | `sidecars_foreign` | A sidecar updated that holds data of digiKam or darktable: `darktable:xmp_version`, or a digiKam property honeycomb does not write |
 | Series done | `series_done` | A series write sets a stored open series to done or creates a series as done |
 | Folders done | `folders_done` | A *Mark done* request succeeds (FOLDERS-006); a reopen subtracts nothing |
-| Photos moved | `pictures_moved` | A move reports every file of a picture as moved |
+| Photos moved | `pictures_moved` | A move reports every file of a picture as moved and moved at least one of them |
 | Active time | `active_seconds` | Seconds of the cull with an input at most 2 minutes earlier |
 
 Only successful results count. A day's net counter never goes below zero. An Immich decision
@@ -342,6 +342,8 @@ while the period holds a removed copy; it is no part of the bar and no row of th
 - **When** it ends
 - **Then** only the saved items' counts count; a sidecar saved in the second round carries the
   counts again
+- **And** an undo that leaves another program's value (XMP-003.61) counts nothing, also when another
+  step on the photo is written with it
 
 ### STATS-001.37 – Ratings, colour labels and tags count each change
 
@@ -443,6 +445,13 @@ while the period holds a removed copy; it is no part of the bar and no row of th
 - **Given** a move of 2 pictures where one file of the second fails and its files move back
 - **When** it ends
 - **Then** pictures moved rise by 1
+
+### STATS-001.102 – A picture already in place counts no move
+
+- **Given** a picture that an earlier request moved
+- **When** it is sent again to the same paths, as *Retry* does (MOVE-004.44)
+- **Then** every file is reported `moved` and pictures moved do not rise; a picture of which only
+  some files are already in place rises by 1 when the others move
 
 ### STATS-001.40 – The navigation entry opens the page
 
@@ -641,7 +650,8 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
   again releases it and the panel asks to select a bar; a mouse over another bar shows that bar
   until it leaves, then the held bar again; a bar to come says *Still to come.*, one before the
   first counted day *Before counting began.* and one without a counter *Nothing counted.*; the
-  panel is announced politely and never covers the chart; a new period releases the bar
+  panel is announced politely and never covers the chart; a bar has no tooltip, so no bubble covers
+  the chart either (APP-002.15); a new period releases the bar
 
 ### STATS-001.65 – Drill down from a month or a year
 
@@ -1030,3 +1040,5 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 | 2026-12-12 | Reject-first: the bar of rejected, unflagged and picked, the keep rate of what stays, the reject rate, done folders count their unflagged photos (STATS-001.96–.99, gaps; .97 replaces .60 once built; `docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-12 | Built: *Mark done* and *Reopen* change `pictures_decided` by the folder's unflagged photos (STATS-001.99, reject-first R1) |
 | 2026-12-13 | Built: the bar of rejected, unflagged and picked with *Review n rejects* on *Cull finished*, the keep rate of what stays, the reject rate in the hero; .60 removed, replaced by .97 (STATS-001.96–.98, reject-first R6) |
+| 2026-12-26 | An undo that leaves another program's value counts nothing (.36) |
+| 2026-12-28 | A picture sent again after it moved counts no second move (.102) |

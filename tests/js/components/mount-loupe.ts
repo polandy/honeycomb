@@ -15,7 +15,7 @@ import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { ActionsStub, DialogStub } from './stubs.ts'
 
 const listeners: ((event: KeyboardEvent) => void)[] = []
-afterEach(() => listeners.splice(0).forEach((listener) => window.removeEventListener('keydown', listener)))
+afterEach(() => listeners.splice(0).forEach((listener) => document.removeEventListener('keydown', listener)))
 
 export const PICTURES = picturesOf(Array.from({ length: 10 }, (_, at) => listingEntry(at + 1, `/P/IMG_${at + 1}.JPG`, { width: 3000, height: 2000 })))
 
@@ -54,7 +54,7 @@ export async function mountLoupe(index = 4, stored: Record<string, string> = {},
 	})
 	const listener = hotkeyListener(() => wrapper.vm.hotkeys, () => wrapper.props('settings').viKeys)
 	listeners.push(listener)
-	window.addEventListener('keydown', listener)
+	document.addEventListener('keydown', listener)
 	await flushPromises()
 	return { wrapper, root: wrapper.find('[role="dialog"]'), decoded, fullscreen, scheduler, stored, savedViewState }
 }

@@ -66,7 +66,7 @@ describe('MoveDialogs: job code', () => {
 		expect(wrapper.find('.move-job__error').exists()).toBe(false)
 		await toNewNames(wrapper)
 		expect(wrapper.find('.new-name__new').text()).toBe('Hochzeit-Mueller_IMG_1')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBeUndefined()
 		wrapper.unmount()
 	})
 
@@ -77,7 +77,7 @@ describe('MoveDialogs: job code', () => {
 		expect(wrapper.find('.move-job__error').exists()).toBe(false)
 		expect(wrapper.find('.move-landing__job--missing').exists()).toBe(false)
 		expect(field(wrapper).attributes('aria-invalid')).toBe('false')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBeUndefined()
 		wrapper.unmount()
 	})
 

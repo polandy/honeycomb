@@ -13,6 +13,7 @@ import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { blocksHint, checkingText, downText, failedText, resultText, skippedText, writeButtonText, writingText } from '../immich/immich-write-text.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The write's state on the opened connection (IMMICH-004.25). */
@@ -24,6 +25,8 @@ const FAILED_THUMBNAILS = 100
 
 const step = computed(() => props.write.step.value)
 const assets = computed(() => props.write.plan.value?.counts.assets ?? 0)
+/** Why a plan without a change cannot be written; null when it can. */
+const emptyPlan = computed(() => (assets.value === 0 ? t('honeycomb', 'Nothing to write') : null))
 const progress = computed(() => {
 	const shown = step.value
 	if (shown.kind === 'checking') {
@@ -72,7 +75,7 @@ const progress = computed(() => {
 		</div>
 		<template #actions>
 			<template v-if="step.kind === 'finished'">
-				<NcButton variant="primary" @click="props.write.close()">
+				<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="props.write.close()">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</template>
@@ -80,10 +83,10 @@ const progress = computed(() => {
 				<p v-if="step.kind === 'ready'" class="immich-write__hint">
 					{{ blocksHint(assets) }}
 				</p>
-				<NcButton variant="tertiary" :disabled="step.kind === 'writing'" @click="props.write.close()">
+				<NcButton variant="tertiary" v-bind="blockedTip(t('honeycomb', 'Cancel'), step.kind === 'writing' ? t('honeycomb', 'Still writing') : null)" @click="props.write.close()">
 					{{ t('honeycomb', 'Cancel') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="step.kind !== 'ready' || assets === 0" @click="props.write.write()">
+				<NcButton variant="primary" v-bind="blockedTip(writeButtonText(assets), step.kind === 'ready' ? emptyPlan : t('honeycomb', 'Still running'))" @click="props.write.write()">
 					{{ writeButtonText(assets) }}
 				</NcButton>
 			</template>

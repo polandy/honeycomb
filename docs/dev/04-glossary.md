@@ -4,6 +4,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 
 | Term | Meaning |
 |---|---|
+| **release text** | What `whatsnew.md` says about one release: up to five **points**, or `nothing visible` (APP-007). |
 | **picture** | What the user sees and decides on: one pair or one single. In code: `Picture`. |
 | **pair** | A RAW file and a rendered file with the same base name that belong together. |
 | **single** | A picture with only one image file: *JPEG only* or *RAW only*. |
@@ -33,7 +34,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **cull** | Going through a folder set and rating, labelling, flagging and deleting pictures. |
 | **Browse** | The view of the cull page that shows a folder's photos without the feel of a cull: no flag filter by default, no auto-advance, a count line instead of the progress bar, rejected photos dimmed with a cross mark; also the navigation entry that opens it. German: *Ansehen*, never *Durchsuchen* (ADR 0092, BROWSE-002). |
 | **Cull view** | The other view of the same page, with the cull's preset; *Browse* and *Cull* are switched by the view switch, never two pages (ADR 0092). |
-| **view switch** | The two-segment control *Browse* \| *Cull* at the left of the toolbar's second row; switching keeps folder, focused photo and scroll position (BROWSE-002). |
+| **view switch** | The two navigation entries *Browse* and *Cull*; with a folder set open either switches the view in place, keeping folder, focused photo and scroll position (BROWSE-002). Also `V` and the loupe's ⋯ entry. |
+| **mode label** | The icon and word of the shown view, in *Cull* with the progress "d/n": at the start of the toolbar's first row and in the loupe's title row; in a row under 1060 px the icon alone, with a bubble. Status text, not a control (BROWSE-002). |
 | **folder tree** | The tree of the library's folders beside the grid in both views, built from the folder summaries; a sidebar on desktop and tablet landscape, a drawer on tablet portrait, a bottom sheet on a phone (BROWSE-001). |
 | **Browse position** | The one folder and photo per user that the navigation entry *Browse* reopens; not a resume position and not in *Recent* (BROWSE-004). |
 | **end card** | The card after the last photo of a folder in the loupe and at the grid's foot that offers the next folder (BROWSE-003). |
@@ -102,12 +104,19 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **view state** | The loupe's per-user state that is not a setting: whether the info panel is open and whether the gesture guide was dismissed. Stored on the server (ADR 0019). |
 | **tap zone** | The left or right 30 % of the whole photo area in the loupe and series viewer, margins beside, above and below the photo included; a tap there goes to the previous or next photo. The middle shows or hides the overlays (`plan.md`, *Tap zones*). |
 | **name bar** | The strip above a grid tile that shows its picture's base name, when *Show file names* is on. |
-| **edit** | The saved settings of a picture: Light, Colour, Effects, Detail, the crop and the angle, as `crs:` properties in its sidecars; the original stays unchanged (ADR 0124, EDIT-001). *Edit* is also the action in the loupe that opens them (EDIT-004). |
+| **edit** | The saved settings of a picture: Light, Colour, Effects, Detail, the crop and the angle, and for a RAW picture its white balance and profile, as `crs:` properties in its sidecars; the original stays unchanged (ADR 0124, ADR 0126, EDIT-001). *Edit* is also the action in the loupe that opens them (EDIT-004). |
 | **Edited** (mark) | The mark on a picture that has an edit, on every thumbnail and as a chip in the loupe (EDIT-007). Not the copy class *Edited*. |
 | **Edited elsewhere** | The chip on a picture whose sidecar holds settings honeycomb does not render (EDIT-004.19). |
 | **Auto** | Sets the Light and Colour sliders from the picture, as one undo step (EDIT-003). |
 | **Copy settings**, **Paste settings**, **Copy to next**, **Reset edit** | Take the checked settings of an edit; put them on other pictures; put them on the next picture; remove the edit (EDIT-006, EDIT-004.14). Not *copy* (MOVE-006). |
-| **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). |
+| **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). For a RAW picture it is the unedited develop. |
+| **input kind** | What a picture is edited from: its rendered file (*rendered*), or the sensor data of its RAW when the camera is supported (*raw*). It belongs to the picture, not to the device; a video has none and is never edited (EDIT-010, ADR 0126). |
+| **RAW picture** | In the edit specs: a picture whose input kind is *raw*. Carries the chip *RAW* in Edit. |
+| **develop** | Render a picture from its RAW's sensor data. It happens when Edit opens on a RAW picture, and for showing an edited one; an unedited RAW picture is never developed for viewing (EDIT-010). |
+| **proxy** | The small linear picture a RAW is decoded to once per device; a cache in the browser, never a file of the user's (EDIT-010). |
+| **Profile** | The base look a RAW picture is developed with: Standard, Neutral, Vivid (EDIT-011). Not another program's camera profile. |
+| **As Shot** | The white balance the camera stored with the RAW; the neutral white balance of a RAW picture (EDIT-011). |
+| **approximate preview** | A RAW picture's edit shown on its rendered file where the device has no proxy; it cannot show recovered highlights (EDIT-012.2). |
 | **info overlay** | The histogram or the details shown over the photo, stepped by a two-finger tap or `Shift+I` (EDIT-009). Not the info panel and not the tile info. |
 | **Export** | Writing a new JPEG with the edit applied, into a Nextcloud folder or as a download (EDIT-008). Not *copy*, not *download* alone. |
 | **exported copy** | The file an export wrote; the original is never replaced. Not a *copy* of MOVE-006. |

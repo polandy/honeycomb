@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import { connectionLine, IMMICH_SCOPES_URL } from '../immich/immich-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	connection: ImmichConnection
@@ -89,13 +90,17 @@ function test() {
 			{{ t('honeycomb', 'Your Nextcloud admin sets up the Immich connections. To add an account, change its API key or remove it, ask your admin.') }}
 		</p>
 		<template #actions>
-			<NcButton variant="tertiary" :href="IMMICH_SCOPES_URL" target="_blank">
+			<NcButton
+				variant="tertiary"
+				:href="IMMICH_SCOPES_URL"
+				target="_blank"
+				v-bind="tip(t('honeycomb', 'Help for your admin'), undefined, true)">
 				{{ t('honeycomb', 'Help for your admin') }}
 			</NcButton>
-			<NcButton variant="tertiary" @click="test">
+			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Test connection'))" @click="test">
 				{{ t('honeycomb', 'Test connection') }}
 			</NcButton>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

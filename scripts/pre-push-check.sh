@@ -20,21 +20,7 @@ title=${1-}
 [ -n "$title" ] || title=$(git log --no-merges --reverse --format=%s "$base..HEAD" | head -n 1)
 PULL_REQUEST_TITLE=$title "$dir/check-pr-title.sh" >/dev/null || failed=1
 
-# Test first: the first commit that touches production code must come after a commit that touches tests.
-tests_seen=false
-while IFS= read -r sha; do
-  code=false tests=false
-  while IFS= read -r path; do
-    case $path in
-      lib/* | src/* | appinfo/* | templates/* | css/*) code=true ;;
-      tests/*) tests=true ;;
-    esac
-  done < <(git diff-tree --no-commit-id --name-only -r "$sha")
-  if $code; then
-    $tests_seen || fail "Commit $(git log -1 --format='%h %s' "$sha") changes code before a test commit: commit the failing test first (§2.3)."
-  fi
-  ! $tests || tests_seen=true
-done < <(git log --no-merges --reverse --format=%H "$base..HEAD")
+"$dir/commit-order.sh" || failed=1
 
 files=$(git diff --name-only "$base...HEAD")
 mapfile -t markdown < <(printf '%s\n' "$files" | grep -E '\.md$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
@@ -43,11 +29,29 @@ if [ "${#markdown[@]}" -gt 0 ]; then
   $markdownlint --no-globs "${markdown[@]}" || failed=1
 fi
 
+messages=$(git log --no-merges --format=%B "$base..HEAD")
+
 # Code changes owe a docs or TODO.md change, or a Docs-Unchanged line in a commit message.
 if printf '%s\n' "$files" | grep -qE '^(lib|src|appinfo|templates|css)/'; then
-  messages=$(git log --no-merges --format=%B "$base..HEAD")
   if ! grep -qE '^(docs/|TODO\.md$)' <<<"$files" && ! grep -qE '^Docs-Unchanged: *[^ ]' <<<"$messages"; then
     fail "Code changed but neither docs/ nor TODO.md did: update them, or add 'Docs-Unchanged: <document> <reason>' to a commit body."
+  fi
+fi
+
+# The pull request's doc-duty map (§2.5), judged on the commit messages.
+printf '%s\n' "$files" | SPEC_MESSAGE=$messages "$dir/doc-duty.sh" ||
+  fail "Before the push, add the 'Docs-Unchanged:' line to a commit body: this check does not read the description."
+
+# A push to an open pull request starts the screenshots check at once, so what it reads must be there already (§2.7).
+branch=$(git branch --show-current)
+shots() { printf '%s\n' "$files" | SPEC_HEAD_REF=$branch PULL_REQUEST_BODY=$1 SCREENSHOT_COMMENTS=$2 "$dir/check-pr-screenshots.sh"; }
+if git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null && ! shots '' '' >/dev/null; then
+  if pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty') &&
+    { [ -z "$pr" ] || { body=$(gh pr view "$pr" --json body --jq .body) &&
+      comments=$(gh pr view "$pr" --json comments --jq '.comments[].body'); }; }; then
+    [ -z "$pr" ] || shots "$body" "$comments" || failed=1
+  else
+    fail "UI paths changed on a pushed branch, but gh could not read its pull request: the screenshots are unchecked."
   fi
 fi
 

@@ -9,12 +9,13 @@ import type { RecentFolderSet } from '../../../src/logic/recent.ts'
 import type { ListedAccess } from '../../../src/logic/writability.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FolderPicker from '../../../src/components/FolderPicker.vue'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import PickerRecentSets from '../../../src/components/PickerRecentSets.vue'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { NO_ACCESS } from '../../../src/logic/writability.ts'
+import { deferred } from '../hash-run-fakes.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 import { DialogStub } from './stubs.ts'
@@ -62,6 +63,8 @@ async function mountPicker(current: FolderSet | null = null, pairing: PairingSet
 	return { wrapper, ...api }
 }
 
+type HeldList = ReturnType<typeof deferred<Folder[]>>
+
 type Picker = Awaited<ReturnType<typeof mountPicker>>
 
 async function tick({ wrapper }: Picker, name: string) {
@@ -102,7 +105,7 @@ describe('FolderPicker', () => {
 		expect(picker.wrapper.text()).toContain(`${MARK}Choose one or more folders of photos to start culling.`)
 		expect(countLine(picker)).toBe(`${MARK}Tick one or more folders.`)
 		expect(confirmButton(picker).text()).toBe(`${MARK}Choose`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 		expect(picker.wrapper.find('[role="dialog"]').attributes('data-no-close')).toBe('false')
 		const cancel = picker.wrapper.findAll('button').find((button) => button.text() === `${MARK}Cancel`)!
 		await cancel.trigger('click')
@@ -119,7 +122,21 @@ describe('FolderPicker', () => {
 		expect(picker.calls).toEqual(['/Trip'])
 		expect(countLine(picker)).toBe(`${MARK}2 photos in 1 folder`)
 		expect(confirmButton(picker).text()).toBe(`${MARK}${MARK}Cull 2 photos`)
-		expect(confirmButton(picker).attributes('disabled')).toBeUndefined()
+		expect(confirmButton(picker).attributes('aria-disabled')).toBeUndefined()
+	})
+
+	// spec: XMP-008.24
+	it('turns busy at once when confirmed, and confirms only once', async () => {
+		const picker = await mountPicker()
+		await tick(picker, 'Trip')
+		await settleAll(picker)
+
+		await confirmButton(picker).trigger('click')
+		expect(confirmButton(picker).text()).toBe(`${MARK}Opening…`)
+		expect(confirmButton(picker).attributes('aria-busy')).toBe('true')
+		await confirmButton(picker).trigger('click')
+
+		expect(picker.wrapper.emitted('confirm')).toHaveLength(1)
 	})
 
 	// spec: LISTING-003.6
@@ -172,7 +189,7 @@ describe('FolderPicker', () => {
 		await settleAll(picker)
 
 		expect(countLine(picker)).toBe(`${MARK}No photos in the ticked folders.`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LISTING-003.9
@@ -224,7 +241,7 @@ describe('FolderPicker', () => {
 		await flushPromises()
 
 		expect(picker.wrapper.text()).toContain(`${MARK}Could not count the photos.`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 		await tick(picker, 'Empty')
 		await settleAll(picker)
 		expect(picker.wrapper.text()).not.toContain(`${MARK}Could not count the photos.`)
@@ -278,6 +295,52 @@ describe('FolderPicker', () => {
 		expect(html.indexOf('folder-tree')).toBeGreaterThan(-1)
 		expect(html.indexOf('folder-tree')).toBeLessThan(html.indexOf('picker-recent-sets'))
 		expect(picker.wrapper.text()).not.toContain(`${MARK}Folders`)
+	})
+
+	// spec: LISTING-003.31
+	it.each([
+		['has loaded', (answer: HeldList) => answer.resolve(ROOT), 3],
+		['has failed', (answer: HeldList) => answer.reject(new Error('folders')), 0],
+	])('shows Recent only once the folder list above it %s, and keeps it while a folder expands', async (_, settle, rows) => {
+		const position = { folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 2, decided: 1, total: 3 }
+		const answer = deferred<Folder[]>()
+		const listFolders = vi.fn(() => new Promise<Folder[]>(() => {})).mockReturnValueOnce(answer.promise)
+		const wrapper = mount(FolderPicker, {
+			props: { current: null, listFolders, listEntries: fakeApi().listEntries, recent: [{ position, current: false, decided: 1, total: 3 }] },
+			global: { stubs: { NcDialog: DialogStub } },
+		})
+		await flushPromises()
+		expect(wrapper.find('[role="tree"]').attributes('aria-busy')).toBe('true')
+		expect(wrapper.findComponent(PickerRecentSets).exists()).toBe(false)
+
+		settle(answer)
+		await flushPromises()
+
+		expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(rows)
+		expect(wrapper.findComponent(PickerRecentSets).exists()).toBe(true)
+		if (rows > 0) {
+			await wrapper.find('button.folder-tree__twisty').trigger('click')
+			expect(listFolders).toHaveBeenLastCalledWith('/Trip')
+			expect(wrapper.findComponent(PickerRecentSets).exists()).toBe(true)
+		}
+	})
+
+	// spec: LISTING-003.31
+	it('waits with Recent for every folder list a ticked folder opens', async () => {
+		const position = { folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 2, decided: 1, total: 3 }
+		const below = deferred<Folder[]>()
+		const wrapper = mount(FolderPicker, {
+			props: { current: { paths: ['/Trip/Day 2'], subfolders: false }, listFolders: (path: string) => (path === '/Trip' ? below.promise : Promise.resolve(ROOT)), listEntries: fakeApi().listEntries, recent: [{ position, current: false, decided: 1, total: 3 }] },
+			global: { stubs: { NcDialog: DialogStub } },
+		})
+		await flushPromises()
+		expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(3)
+		expect(wrapper.findComponent(PickerRecentSets).exists()).toBe(false)
+
+		below.resolve([])
+		await flushPromises()
+
+		expect(wrapper.findComponent(PickerRecentSets).exists()).toBe(true)
 	})
 
 	// spec: LISTING-003.13

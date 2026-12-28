@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Info overlay, decisions 55 to 59), mockup
-  `docs/dev/mockup/minimal-edit/` (`*-info-histogram.png`, `*-info-details.png`); build steps E29,
-  E30
+  `docs/dev/mockup/minimal-edit/` (`*-info-histogram.png`, `*-info-details.png`); tasks T29,
+  T30
 - Depends on: LOUPE-001, LOUPE-003, EDIT-004, KEYS-001, APP-002
 
 ## Purpose
@@ -20,8 +20,23 @@ bins over each other, scaled to the peak without the two end bins, counted on a 
 256 px of the picture as shown. The details are plain white text with a soft shadow, no panel:
 position and state ("6 of 8 | Original" or "Edited"), the file name, the date and time taken, the
 flag in the glossary's words and the star rating. It is stepped by a two-finger tap on the photo,
-`Shift+I` (`I` stays the Info panel) or the ⓘ button in the title row; inside Edit on a phone the
-button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019).
+`Shift+I` (`I` stays the Info panel) or the ⓘ button in the title row; on a phone the button is in
+the ⋮ menu, in the loupe and in Edit. The state is kept per user in the view state (ADR 0019). A
+two-finger tap is not half of a double-tap: a tap before it and a tap after it do not pair.
+
+- **Place:** the overlay belongs to the screen and does not move or scale with the photo. It is at the
+  photo area's top left; up to 520 px wide it starts lower, below the *Edited elsewhere* chip and
+  the message pill that lie along that edge.
+- **Button:** its icon is an i in a photo's frame, as the round ⓘ beside it opens the Info panel. On
+  a phone (up to 520 px in the loupe) the ⋮ entry has the same name, *Photo info overlay*, so the
+  loupe's name and status line keep their room (LOUPE-001.42).
+- **Split view:** the histogram counts the edited picture on both sides of the divider.
+- **Loading:** the histogram is an empty panel of its full size until the shown photo is counted. A
+  picture the browser may not read, such as one from another server, has no histogram.
+- **Edited or Original:** in Edit the word follows the open edit, saved or not.
+- **Stars:** a photo without stars shows only its flag.
+- **Place in the listing:** where an Immich photo's place is not known, the first line gives only
+  the number of photos ("1,200 photos | Original").
 
 ## Acceptance criteria
 
@@ -35,7 +50,7 @@ button is in the ⋮ menu. The state is kept per user in the view state (ADR 001
 ### EDIT-009.2 – The button and the menu step it
 
 - **Given** the loupe or Edit
-- **When** the user taps the ⓘ button, or on a phone inside Edit the ⋮ menu's entry
+- **When** the user taps the ⓘ button, or on a phone the ⋮ menu's entry
 - **Then** the state steps as with `Shift+I`; the button is `aria-pressed` while a state is on and
   has a tooltip with its key
 
@@ -51,7 +66,9 @@ button is in the ⋮ menu. The state is kept per user in the view state (ADR 001
 - **Given** the histogram on in Edit
 - **When** the user drags Exposure, or holds Before
 - **Then** the histogram follows the edited picture with each rendered frame, and shows the
-  original while Before is held; it reads a small sample and costs no extra full-size render
+  original while Before is held; it reads a small sample and costs no extra full-size render. A
+  video has no histogram (ADR 0125): in that state nothing is drawn over it, and the details state
+  reads as for a photo
 
 ### EDIT-009.5 – The histogram is counted right
 
@@ -92,3 +109,6 @@ histogram (Later).
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-22 | A video has no histogram (.4, ADR 0125) |
+| 2026-12-24 | The logic is in place: the RGB histogram, the states and their order, the detail lines and the two-finger tap (.1, .3, .5, .6; task T29) |
+| 2026-12-25 | The overlay shows in the loupe and in Edit: its place, the button and the ⋮ entry, the sampled histogram, the stored state and the moved *Before* label (.1 to .8; task T30) |

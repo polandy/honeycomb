@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
+use OCA\Honeycomb\Db\InsertStatements;
+use OCA\Honeycomb\Db\UserRowQueries;
 use OCP\DB\QueryBuilder\IParameter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -14,6 +16,9 @@ use OCP\IDBConnection;
 /** The module's tables `honeycomb_selfolders_*` (ADR 0104); the run log is ADR 0107. */
 final class SelectionFoldersMapper implements ScanStore {
 	use FileRowColumns;
+	use FileRowReads;
+	use LogReads;
+	use UserRowQueries;
 
 	private const string FOLDERS = 'honeycomb_selfolders_folders';
 	private const string FILES = 'honeycomb_selfolders_files';
@@ -24,17 +29,18 @@ final class SelectionFoldersMapper implements ScanStore {
 	/** Ids per `IN` list, below every database's limit. */
 	private const int CHUNK = 500;
 
+	private readonly ReadAheadStore $ahead;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
-	public function __construct(
-		private IDBConnection $db,
-	) {
+	public function __construct(IDBConnection $db) {
+		$this->db = $db;
+		$this->ahead = new ReadAheadMapper($db);
 	}
 
 	#[\Override]
 	public function forgetUser(string $userId): void {
 		foreach ([self::FOLDERS, self::FILES, self::PAIRS, self::LOG] as $table) {
-			$query = $this->db->getQueryBuilder();
-			$query->delete($table)->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))->executeStatement();
+			$this->deleteUserRows($table, $userId);
 		}
 	}
 
@@ -42,7 +48,7 @@ final class SelectionFoldersMapper implements ScanStore {
 	public function folders(string $userId): array {
 		$folders = [];
 		foreach ($this->userRows(self::FOLDERS, $userId) as $row) {
-			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped'], self::text($row['kind']));
+			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped'], self::text($row['kind']), self::integer($row['worked_at']));
 		}
 		usort($folders, static fn (FolderRow $a, FolderRow $b): int => FolderPathOrder::compare($a->path, $b->path));
 		return $folders;
@@ -52,16 +58,11 @@ final class SelectionFoldersMapper implements ScanStore {
 	public function startScan(string $userId, string $scanId, array $folders, int $now): void {
 		$this->db->beginTransaction();
 		try {
-			$kept = [];
-			foreach ($this->folders($userId) as $folder) {
-				$kept[$folder->folderId] = $folder;
-			}
-			$this->deleteWhere(self::FOLDERS, $userId, 'folder_id', array_values(array_diff(array_keys($kept), array_keys($folders))));
+			// Only writes, so SQLite takes the write lock at once rather than failing after another request commits.
+			$this->deleteUnlisted(self::FOLDERS, $userId, 'folder_id', array_keys($folders));
 			foreach ($folders as $folderId => $path) {
-				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false];
-				if (isset($kept[$folderId])) {
-					$this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values);
-				} else {
+				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false, 'worked_at' => $now];
+				if ($this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values) === 0) {
 					$this->insert(self::FOLDERS, ['user_id' => $userId, 'folder_id' => $folderId, 'included' => true, ...$values]);
 				}
 			}
@@ -73,8 +74,8 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt): void {
-		$this->update(self::FOLDERS, $userId, 'scan_id', $scanId, ['scan_pass' => $pass, 'scanned_at' => $scannedAt]);
+	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt, int $now): void {
+		$this->update(self::FOLDERS, $userId, 'scan_id', $scanId, ['scan_pass' => $pass, 'scanned_at' => $scannedAt, 'worked_at' => $now]);
 	}
 
 	#[\Override]
@@ -100,29 +101,48 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
+	public function filled(string $userId, array $rows): array {
+		$ahead = $this->ahead->find($userId, array_map(static fn (FileRow $row): int => $row->fileId, $rows));
+		return array_map(static fn (FileRow $row): FileRow => isset($ahead[$row->fileId]) ? $row->filledFrom($ahead[$row->fileId]->withoutFailures()) : $row, $rows);
+	}
+
+	#[\Override]
 	public function replaceFiles(string $userId, array $rows): void {
-		$old = [];
-		foreach ($this->files($userId) as $row) {
-			$old[$row->fileId] = $row;
+		$listed = [];
+		foreach ($rows as $row) {
+			$listed[$row->fileId] = $row;
 		}
+		ksort($listed);
 		$this->db->beginTransaction();
 		try {
-			$listed = [];
-			foreach ($rows as $row) {
-				$listed[$row->fileId] = true;
-				$before = $old[$row->fileId] ?? null;
-				if ($before === null) {
-					$this->insert(self::FILES, ['user_id' => $userId, ...self::fileValues($row)]);
-				} elseif (self::fileValues($before->relisted($row)) !== self::fileValues($before)) {
-					$this->update(self::FILES, $userId, 'file_id', $row->fileId, self::fileValues($before->relisted($row)));
-				}
+			$after = 0;
+			// In blocks, so the memory does not hold the listed, the stored and the read ahead rows of the library at once.
+			foreach (array_chunk($listed, self::CHUNK) as $chunk) {
+				$fileIds = array_map(static fn (FileRow $row): int => $row->fileId, $chunk);
+				$last = max($fileIds);
+				// A write before the first read, so SQLite takes the write lock at once rather than failing after another request commits.
+				$this->deleteUnlisted(self::FILES, $userId, 'file_id', $fileIds, $after, $last);
+				$this->replaceChunk($userId, $chunk);
+				$after = $last;
 			}
-			$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_diff(array_keys($old), array_keys($listed))));
+			$this->deleteUnlisted(self::FILES, $userId, 'file_id', [], $after);
 			$this->db->commit();
 		} catch (\Throwable $failure) {
 			$this->db->rollBack();
 			throw $failure;
 		}
+	}
+
+	/** @param list<FileRow> $listed */
+	private function replaceChunk(string $userId, array $listed): void {
+		$old = [];
+		foreach ($this->rows($userId, array_map(static fn (FileRow $row): int => $row->fileId, $listed)) as $row) {
+			$old[$row->fileId] = $row;
+		}
+		$kept = $this->filled($userId, array_map(static fn (FileRow $row): FileRow => isset($old[$row->fileId]) ? $row->filledFrom($old[$row->fileId]) : $row, $listed));
+		$changed = array_values(array_filter($kept, static fn (FileRow $row): bool => !isset($old[$row->fileId]) || self::fileValues($row) !== self::fileValues($old[$row->fileId])));
+		$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_intersect(array_map(static fn (FileRow $row): int => $row->fileId, $changed), array_keys($old))));
+		$this->insertFiles($userId, $changed);
 	}
 
 	#[\Override]
@@ -182,27 +202,6 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function run(string $userId, string $runId): ?TagRunRow {
-		foreach ($this->runRows($userId, $runId) as $row) {
-			return self::runRow($row);
-		}
-		return null;
-	}
-
-	#[\Override]
-	public function latestRun(string $userId): ?TagRunRow {
-		$query = $this->db->getQueryBuilder();
-		$query->select('*')->from(self::LOG)
-			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-			->andWhere($query->expr()->eq('action', $query->createNamedParameter(self::RUN)))
-			->orderBy('id', 'DESC')->setMaxResults(1);
-		$result = $query->executeQuery();
-		$row = $result->fetch();
-		$result->closeCursor();
-		return is_array($row) ? self::runRow($row) : null;
-	}
-
-	#[\Override]
 	public function logTags(string $userId, string $runId, array $entries): void {
 		$this->db->beginTransaction();
 		try {
@@ -217,28 +216,17 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void {
+	public function markRemoved(string $userId, array $folderIds, array $fileIds, int $now): void {
 		foreach (array_chunk($fileIds, self::CHUNK) as $chunk) {
 			$query = $this->db->getQueryBuilder();
 			$query->update(self::LOG)->set('removed_at', $query->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-				->andWhere($query->expr()->eq('run_id', $query->createNamedParameter($runId)))
+				->andWhere($query->expr()->in('folder_id', $query->createNamedParameter($folderIds, IQueryBuilder::PARAM_INT_ARRAY)))
 				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
 				->andWhere($query->expr()->isNull('removed_at'))
 				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
 			$query->executeStatement();
 		}
-	}
-
-	#[\Override]
-	public function logEntries(string $userId, string $runId): array {
-		$entries = [];
-		foreach ($this->runRows($userId, $runId) as $row) {
-			if ($row['action'] !== self::RUN) {
-				$entries[] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), (string)$row['action'], (int)$row['recorded_at'], self::integer($row['removed_at']));
-			}
-		}
-		return $entries;
 	}
 
 	#[\Override]
@@ -256,27 +244,6 @@ final class SelectionFoldersMapper implements ScanStore {
 			$result->closeCursor();
 		}
 		return $found;
-	}
-
-	#[\Override]
-	public function taggedEntries(string $userId, array $fileIds): array {
-		$entries = [];
-		foreach (array_chunk(array_values(array_unique($fileIds)), self::CHUNK) as $chunk) {
-			$query = $this->db->getQueryBuilder();
-			$query->select('*')->from(self::LOG)
-				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
-				->andWhere($query->expr()->isNull('removed_at'))
-				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
-				->orderBy('id', 'ASC');
-			$result = $query->executeQuery();
-			foreach ($result->fetchAll() as $row) {
-				$entries[(int)$row['id']] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), LogEntry::TAGGED, (int)$row['recorded_at'], null, (string)$row['run_id']);
-			}
-			$result->closeCursor();
-		}
-		ksort($entries);
-		return array_values($entries);
 	}
 
 	#[\Override]
@@ -316,31 +283,6 @@ final class SelectionFoldersMapper implements ScanStore {
 		}
 	}
 
-	/** @return list<array<string, mixed>> the run's rows, its header first */
-	private function runRows(string $userId, string $runId): array {
-		$query = $this->db->getQueryBuilder();
-		$query->select('*')->from(self::LOG)
-			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-			->andWhere($query->expr()->eq('run_id', $query->createNamedParameter($runId)))
-			->orderBy('id', 'ASC');
-		$result = $query->executeQuery();
-		$rows = $result->fetchAll();
-		$result->closeCursor();
-		return $rows;
-	}
-
-	/** @param array<string, mixed> $row */
-	private static function runRow(array $row): TagRunRow {
-		return new TagRunRow((string)$row['run_id'], array_map(intval(...), self::tagList($row['tags'])), (int)$row['recorded_at']);
-	}
-
-	/** @return list<string> */
-	private static function tagList(mixed $json): array {
-		/** @var mixed $list */
-		$list = json_decode((string)$json, true, 8, JSON_THROW_ON_ERROR);
-		return is_array($list) ? array_values(array_map(strval(...), $list)) : [];
-	}
-
 	/** @return list<array<string, mixed>> */
 	private function userRows(string $table, string $userId): array {
 		$query = $this->db->getQueryBuilder();
@@ -362,6 +304,17 @@ final class SelectionFoldersMapper implements ScanStore {
 		$query->executeStatement();
 	}
 
+	/**
+	 * Inserts many rows with few statements: a first scan lists the whole library.
+	 * @param list<FileRow> $rows
+	 */
+	private function insertFiles(string $userId, array $rows): void {
+		$types = ['user_id' => IQueryBuilder::PARAM_STR, ...array_fill_keys(array_keys(self::fileValues(FileRow::listed(0, '', 0, null, '', 0, '', ''))), IQueryBuilder::PARAM_STR)];
+		$types = [...$types, ...array_fill_keys(['file_id', 'picture_id', 'folder_id', 'size'], IQueryBuilder::PARAM_INT), 'unreadable' => IQueryBuilder::PARAM_BOOL];
+		$values = array_map(static fn (FileRow $row): array => ['user_id' => $userId] + self::fileValues($row), $rows);
+		$this->insertRows(new InsertStatements(self::FILES, $types), $values);
+	}
+
 	private function exists(string $table, string $userId, string $keyColumn, int $key): bool {
 		$query = $this->db->getQueryBuilder();
 		$query->select('id')->from($table)
@@ -374,8 +327,11 @@ final class SelectionFoldersMapper implements ScanStore {
 		return $found;
 	}
 
-	/** @param array<string, mixed> $values */
-	private function update(string $table, string $userId, string $keyColumn, int|string $key, array $values): void {
+	/**
+	 * Answers the number of rows it matched, changed or not.
+	 * @param array<string, mixed> $values
+	 */
+	private function update(string $table, string $userId, string $keyColumn, int|string $key, array $values): int {
 		$query = $this->db->getQueryBuilder();
 		$query->update($table);
 		/** @var mixed $value */
@@ -384,6 +340,24 @@ final class SelectionFoldersMapper implements ScanStore {
 		}
 		$query->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
 			->andWhere($query->expr()->eq($keyColumn, $query->createNamedParameter($key, is_int($key) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR)));
+		return $query->executeStatement();
+	}
+
+	/**
+	 * Deletes the user's rows whose key is above `$after`, up to `$last`, and not one of `$keys`, at most `CHUNK` of them.
+	 * @param list<int> $keys
+	 */
+	private function deleteUnlisted(string $table, string $userId, string $keyColumn, array $keys, int $after = 0, ?int $last = null): void {
+		$query = $this->db->getQueryBuilder();
+		$query->delete($table)
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->gt($keyColumn, $query->createNamedParameter($after, IQueryBuilder::PARAM_INT)));
+		if ($last !== null) {
+			$query->andWhere($query->expr()->lte($keyColumn, $query->createNamedParameter($last, IQueryBuilder::PARAM_INT)));
+		}
+		if ($keys !== []) {
+			$query->andWhere($query->expr()->notIn($keyColumn, $query->createNamedParameter($keys, IQueryBuilder::PARAM_INT_ARRAY)));
+		}
 		$query->executeStatement();
 	}
 

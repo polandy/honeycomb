@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { openFolderPicker } from './cull.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
@@ -19,8 +19,8 @@ test.describe('as a user who only uses Immich', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	// spec: IMMICH-001.22

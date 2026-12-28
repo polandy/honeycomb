@@ -11,10 +11,13 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import CompareHelp from '../../../src/components/CompareHelp.vue'
+import ComparePane from '../../../src/components/ComparePane.vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FileKindChip from '../../../src/components/FileKindChip.vue'
+import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
+import { exposed, fakeEditContext, writeOf } from '../edit/edit-fakes.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { ActionsStub, DialogStub } from './stubs.ts'
 
@@ -47,7 +50,7 @@ function fakeWorker() {
 const measured = (id: number, sharpness: number): PeakingAnswer => ({ id, result: 'measured', mask: MASK, sharpness })
 
 /** The compare of IMG_1 and IMG_2 measured at `width` × `height`, IMG_2 picked; `props` override the defaults. */
-function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 800) {
+function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 800, provide: Record<symbol, unknown> = {}) {
 	const decisions: Record<string, Decision> = { IMG_2: { ...UNDECIDED, flag: 'picked' } }
 	return mount(CompareTwo, {
 		attachTo: document.body,
@@ -71,7 +74,7 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 			loadFaces: async () => ({ faces: [], failed: false }),
 			...props,
 		},
-		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub } },
+		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub }, provide },
 	})
 }
 
@@ -224,6 +227,7 @@ describe('CompareTwo', () => {
 		const decide = wrapper.find('.compare-two__decide')
 
 		expect(decide.findAll('.compare-two__actions button').map((each) => each.text())).toEqual(['Swap', 'Next candidate', 'Undo'])
+		expect(decide.findAll('.compare-two__actions button').map((each) => each.attributes('data-tip-key'))).toEqual(['S', 'N', 'Ctrl+Z'])
 		await decide.findAll('.compare-two__actions button')[0]!.trigger('click')
 		expect(wrapper.emitted('swap')).toEqual([[]])
 		expect(wrapper.find('[role="toolbar"]').text()).not.toContain('Swap')
@@ -319,7 +323,7 @@ describe('CompareTwo', () => {
 		const help = wrapper.find('.compare-two__help')
 		expect(help.findAll('dt').map((term) => term.text())).toContain('Space')
 		expect(help.text()).not.toContain('phase 2')
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 		await nextTick()
 
 		expect(wrapper.find('.compare-two__help').exists()).toBe(false)
@@ -419,7 +423,7 @@ describe('CompareTwo', () => {
 		const wrapper = mountTwo({ loadFaces })
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBeUndefined()
 		await press(wrapper, 'j')
 		expect(status(wrapper)).toBe('Face 1 of 1, in photo A only (53 %).')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('53 %')
@@ -430,13 +434,60 @@ describe('CompareTwo', () => {
 	// spec: SERIES-010.21
 	it('disables Face and Eyes without face regions and says when they could not be read', async () => {
 		const wrapper = mountTwo({ loadFaces: async () => ({ faces: [], failed: true }) })
-		expect(button(wrapper, 'Face ▸').attributes('title')).toBe('Reading the face regions…')
+		expect(button(wrapper, 'Face ▸').attributes('data-tip-reason')).toBe('Reading the face regions…')
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeDefined()
-		expect(button(wrapper, 'Eyes ▸').attributes('title')).toBe('No face regions in these photos\' XMP.')
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Eyes ▸').attributes('data-tip-reason')).toBe('No face regions in these photos\' XMP.')
 		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
 		await press(wrapper, 'j')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('Fit · 20 %')
+	})
+})
+
+describe('the compare of an edited photo', () => {
+	// spec: EDIT-007.2
+	it('gives the pane the edit and sizes the side by what its crop keeps', async () => {
+		const crop = { cx: 0, cy: 0, w: 300, h: 400, angle: 0 }
+		const settings = { ...exposed(1), crop }
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(settings)]]), stored: new Map([[1, settings]]) })
+		const wrapper = mountTwo({}, 1200, 800, { [EDIT_CONTEXT as symbol]: context })
+		await flushPromises()
+
+		const pane = wrapper.findAllComponents(ComparePane)[0]!
+		expect(pane.props('edits')[0]!.edit!.settings!.values.exposure).toBe(1)
+		expect(pane.props('edits')[1]).toBeNull()
+		expect(pane.props('geometries').map(({ image }) => image)).toEqual([{ width: 300, height: 400 }, { width: 6000, height: 4000 }])
+	})
+
+	/** The compare with IMG_1 cropped to its left half, and IMG_2's face only if asked. */
+	async function mountCropped(props: Record<string, unknown> = {}) {
+		const settings = { ...exposed(1), crop: { cx: -150, cy: 0, w: 300, h: 400, angle: 0 } }
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(settings)]]), stored: new Map([[1, settings]]) })
+		const wrapper = mountTwo(props, 1200, 800, { [EDIT_CONTEXT as symbol]: context })
+		await flushPromises()
+		return wrapper
+	}
+
+	// spec: EDIT-007.2
+	it('measures the peaking of a cropped photo on the part of the original it shows', async () => {
+		const worker = fakeWorker()
+		const wrapper = await mountCropped({ startPeaking: () => worker })
+
+		await press(wrapper, 'F', { shiftKey: true })
+
+		expect(worker.posted[0]!.part).toEqual({ x: 0, y: 0, width: 0.5, height: 1 })
+		expect(worker.posted[1]!.part).toEqual({ x: 0, y: 0, width: 1, height: 1 })
+	})
+
+	// spec: EDIT-007.2
+	it('jumps to a face of the original where the cropped picture draws it', async () => {
+		const face = { x: 0.2, y: 0.3, width: 0.1, height: 0.2 }
+		const wrapper = await mountCropped({ loadFaces: async (picture: Picture<ListingEntry>) => ({ faces: picture.baseName === 'IMG_1' ? [face] : [], failed: false }) })
+
+		await press(wrapper, 'j')
+
+		// The face's middle lies at a quarter of the original, so at half of the left-half crop.
+		expect(wrapper.findAllComponents(ComparePane)[0]!.props('pair').views[0]!.cx).toBeCloseTo(150)
 	})
 })

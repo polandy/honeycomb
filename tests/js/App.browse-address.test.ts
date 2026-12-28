@@ -86,11 +86,13 @@ describe('App: the Browse address and position', () => {
 
 	// spec: BROWSE-006.10
 	it('opens the tree\'s first folder for an address whose folder is gone', async () => {
-		const { wrapper, listed } = openApp('#/browse/Photos/gone?v=1')
+		const { wrapper, listed, pushed, replaced } = openApp('#/browse/Photos/gone?v=1')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
 		expect(wrapper.findComponent(UndoToast).text()).toContain('This folder is no longer there')
+		expect(pushed).toEqual([])
+		expect(replaced.at(-1)).toBe('#/browse/Photos/Alps?v=1')
 	})
 
 	// spec: BROWSE-006.12
@@ -122,7 +124,7 @@ describe('App: the Browse address and position', () => {
 		const { wrapper, listed, grid } = openApp('', { path: '/Photos/Trip', subfolders: false, fileId: 4 })
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Trip'])
@@ -136,11 +138,11 @@ describe('App: the Browse address and position', () => {
 		const { wrapper, saved } = openApp('', { path: '/Photos/Trip', subfolders: false, fileId: 4 })
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 		expect(saved.filter((patch) => 'browse_position' in patch)).toEqual([{ browse_position: { path: '/Photos/Trip', subfolders: false, fileId: null } }])
 
-		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		wrapper.findComponent(BrowseTree).vm.$emit('select', '/Photos/Alps')
 		await flushPromises()
 		expect(saved.filter((patch) => 'browse_position' in patch)).toHaveLength(1)

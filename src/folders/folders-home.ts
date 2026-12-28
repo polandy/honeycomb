@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PageView } from '../logic/browse-preset.ts'
+import type { CountState } from '../logic/decision.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
@@ -31,7 +32,7 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	listing(): boolean
 	positionOf(set: FolderSet): ResumePosition | null
 	/** The stored positions, the most recent first, with the counts *Recent* shows (DECISIONS-002.24). */
-	positions(): readonly ResumePosition[]
+	positions(): readonly (ResumePosition & { readonly count?: CountState | undefined })[]
 	/** Opens a folder set at its stored position, as *Recent* does. */
 	openPosition(position: ResumePosition): void
 	/** Opens a folder set at the start of its grid. */
@@ -56,7 +57,7 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	/** Opens the loupe of the open cull at its first undecided photo (FOLDERS-007.26). */
 	openFirstUndecided(): void
 	/** Hands the list's rows to the open cull, which takes the done folders from them (FOLDERS-006.19). */
-	shareRows(rows: () => readonly FolderRow[], settled: () => boolean): void
+	shareRows(rows: () => readonly FolderRow[], settled: () => boolean, failed: () => boolean): void
 	/** Reads the stored positions again. */
 	refreshPositions(): void
 	/** Runs `run` each time the page shows again, which reads the counts again (DECISIONS-002.25). */
@@ -69,7 +70,7 @@ type Then = 'none' | 'new' | 'move' | 'undecided' | 'browse'
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
 	const folders = useFolders(api, options)
-	options.shareRows(() => folders.rows.value, () => folders.settled.value)
+	options.shareRows(() => folders.rows.value, () => folders.settled.value, () => folders.failed.value)
 	const done = useFolderDone(api, { setDone: folders.setDone, toast: options.toast, toastError: options.toastError })
 	/** The key of the folder set the list opened, null for one opened elsewhere. */
 	let culled: string | null = null

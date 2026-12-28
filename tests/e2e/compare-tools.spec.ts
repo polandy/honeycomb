@@ -86,7 +86,7 @@ test('skips peaking for a small RAW-only preview and disables the jump without f
 	})
 
 	await openMore(page, dialog)
-	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toHaveAttribute('title', 'No face regions in these photos\' XMP.')
+	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toHaveAttribute('data-tip', 'Jump to the next face: No face regions in these photos\' XMP.')
 	await expect(page.getByRole('menuitem', { name: 'Eyes ▸' })).toBeDisabled()
 	await closeMore(dialog)
 	await page.keyboard.press('Shift+F')

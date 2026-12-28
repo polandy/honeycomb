@@ -12,6 +12,7 @@ import ModalPanel from './ModalPanel.vue'
 import { folderLabel } from '../logic/cull.ts'
 import { splitFolder } from '../logic/file-name.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 
 const props = defineProps<{
@@ -49,7 +50,7 @@ function shownPath(path: string): string {
 			{{ t('honeycomb', 'By default digiKam writes into the JPEG and ignores sidecars. This note appears once.') }}
 		</p>
 		<template #actions>
-			<NcButton variant="primary" @click="props.flow.closeSetup">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Got it'))" @click="props.flow.closeSetup">
 				{{ t('honeycomb', 'Got it') }}
 			</NcButton>
 		</template>
@@ -66,7 +67,7 @@ function shownPath(path: string): string {
 			</li>
 		</ul>
 		<template #actions>
-			<NcButton variant="primary" @click="props.flow.close">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="props.flow.close">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

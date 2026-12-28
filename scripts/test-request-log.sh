@@ -14,7 +14,7 @@ chmod +x "$work/date"
 failed=0
 expect() {
   local name=$1 mode=$2 input=$3 want=$4 got
-  got=$(printf '%s\n' "$input" | PATH="$work:$PATH" sh tests/e2e/nextcloud/apache/request-log.sh "$mode" 2>&1 >/dev/null)
+  got=$(printf '%s\n' "$input" | REQUEST_JOURNAL="$work/journal" PATH="$work:$PATH" sh tests/e2e/nextcloud/apache/request-log.sh "$mode" 2>&1 >/dev/null)
   if [ "$got" != "$want" ]; then
     echo "FAIL $name: want '$want' got '$got'"
     failed=1
@@ -31,6 +31,15 @@ expect start-api-not-at-root start '+YkV5|GET /x/apps/honeycomb/api/v1/move HTTP
 expect start-end-marker start '-YkV1' ''
 expect start-several start "$(printf '%s\n' '+A|GET /apps/files/ HTTP/1.1|H:x' '+B|PUT /apps/honeycomb/api/v1/rating HTTP/1.1|H:x' '-A')" \
   '[request-start] 2026-11-29T08:00:00.123 B PUT /apps/honeycomb/api/v1/rating'
+
+rm -f "$work/journal"
+expect start-journal start "$(printf '%s\n' '+A|GET /apps/files/?a=b\n HTTP/1.1|H:x' '+B|PUT /remote.php/dav/x HTTP/1.1|H:x' '-A')" ''
+journal=$(cat "$work/journal")
+want=$(printf '%s\n' '+A GET /apps/files/?a=b\n' '+B PUT /remote.php/dav/x' '-A')
+if [ "$journal" != "$want" ]; then
+  echo "FAIL journal-of-every-request: want '$want' got '$journal'"
+  failed=1
+fi
 
 expect slow-under-threshold slow '2026-11-29T08:00:01.500 999999 200 + YkV1 POST /apps/honeycomb/api/v1/move' ''
 expect slow-at-threshold slow '2026-11-29T08:00:01.500 1000000 200 + YkV1 POST /apps/honeycomb/api/v1/move' \

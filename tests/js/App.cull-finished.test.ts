@@ -6,6 +6,7 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import AppNavigation from '../../src/components/AppNavigation.vue'
 import CullFinished from '../../src/components/CullFinished.vue'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
@@ -128,7 +129,7 @@ describe('App: Cull finished', () => {
 	// spec: BROWSE-002.12
 	it('does not open in Browse when the user decides the last undecided photo', async () => {
 		const { wrapper, grid } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected')])
-		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'browse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 		expect(shownNames(wrapper)).toContain('IMG_10')
 		focus(wrapper, grid, 'IMG_9')

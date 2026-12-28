@@ -4,18 +4,24 @@
 -->
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FlagMark from './FlagMark.vue'
 import PathText from './PathText.vue'
-import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
+import SmallPicture from './SmallPicture.vue'
+import { FLAG_ICONS, FLAG_KEYS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { toggledFlag } from '../logic/lookalike-flags.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	name: string
 	folder: string
 	/** How close it is and when, in words, or *This photo* for the shown one. */
@@ -23,13 +29,15 @@ const props = defineProps<{
 	/** Its marks in words: *Series*, a lock, a done folder. */
 	marks: readonly string[]
 	preview: string
+	/** The photo and its edit, null for an unedited one. */
+	thumb?: { readonly picture: Picture<SourceEntry>, readonly edit: EditWrite | null } | null
 	/** Its flag, with *Pick* and *Reject*; null for a card that is not flagged here, the shown photo's or a locked one (LOUPE-005.13). */
 	flag: Flag | null
 	/** Whether the flag buttons wait, while the flags are read. */
 	disabled: boolean
 	/** The buttons' tabindex: the card's, so only the Tab stop's card reaches them. */
 	buttonTabindex: number
-}>()
+}>(), { thumb: null })
 
 const emit = defineEmits<{
 	/** The flag a button sets: the pressed one, unflagged when it was set. */
@@ -47,17 +55,20 @@ const flagWord = computed(() => {
 const label = computed(() => [props.name, props.folder, props.line, ...props.marks, flagWord.value].filter((part) => part !== '').join(', '))
 /** The two toggles: *Pick* and *Reject*, with the glossary's flag icons. */
 const TOGGLES = [FLAG.PICKED, FLAG.REJECTED] as const
+/** The key of a toggle, on the Tab stop's card only, as the flag keys act on that one (LOUPE-005.13). */
+const capOf = (toggle: Flag) => (props.buttonTabindex === 0 ? keyCap(FLAG_KEYS[toggle]) : undefined)
 /** The flag the card's mark shows, none while unflagged. */
 const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG.REJECTED ? props.flag : null))
 </script>
 
 <template>
 	<li class="lookalike-card" :aria-label="label">
-		<img
+		<SmallPicture
 			class="lookalike-card__photo"
+			loading="lazy"
 			:src="props.preview"
-			alt=""
-			loading="lazy">
+			:thumb="props.thumb"
+			contain />
 		<span class="lookalike-card__name">{{ props.name }}</span>
 		<PathText class="lookalike-card__folder" :path="props.folder" />
 		<span class="lookalike-card__line">{{ props.line }}</span>
@@ -74,7 +85,7 @@ const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG
 				:key="toggle"
 				variant="secondary"
 				:tabindex="props.buttonTabindex"
-				:disabled="props.disabled"
+				v-bind="blockedTip(flagLabel(toggle), props.disabled ? t('honeycomb', 'Still loading') : null, capOf(toggle), true)"
 				:pressed="props.flag === toggle"
 				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle))">
 				<template #icon>

@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Service\Xmp\JpegXmp;
 
-/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and the XMP packet a DNG or a JPEG embeds (ADR 0105, 0113, 0117). */
+/** Reads the EXIF match key and the orientation from a JPEG's Exif segment or a TIFF-based RAW, and the XMP packet a DNG or a JPEG embeds (ADR 0105, 0113, 0117). */
 final readonly class ExifReader {
 	private const string JPEG_START = "\xFF\xD8";
 	private const string EXIF_HEADER = "Exif\x00\x00";
@@ -22,12 +22,14 @@ final readonly class ExifReader {
 	private const int SUBSEC_TIME_ORIGINAL = 0x9291;
 	private const int MAKE = 0x010F;
 	private const int MODEL = 0x0110;
+	private const int ORIENTATION = 0x0112;
+	private const int MAX_ORIENTATION = 8;
 	private const int ENTRY_SIZE = 12;
 	private const int MAX_ENTRIES = 1000;
 	/** Byte size per TIFF field type: BYTE, ASCII, SHORT, LONG, RATIONAL, SBYTE, UNDEFINED. */
 	private const array TYPE_SIZES = [1 => 1, 2 => 1, 3 => 2, 4 => 4, 5 => 8, 6 => 1, 7 => 1];
 
-	/** The key and the XMP packet of the photo's TIFF header, for a JPEG else of its XMP segment; both null where the bytes hold none. */
+	/** The key and the XMP packet of the photo's TIFF header, for a JPEG else of its XMP segment; both null where the bytes hold none, and its orientation. */
 	public function read(string $bytes): ExifFacts {
 		[$tiff, $embedded] = str_starts_with($bytes, self::JPEG_START) ? self::jpegSegments($bytes) : [$bytes, null];
 		$order = $tiff === null ? null : self::byteOrder($tiff);
@@ -43,7 +45,16 @@ final readonly class ExifReader {
 		}
 		$key = ExifKey::of($fields[self::DATE_TIME_ORIGINAL], $fields[self::SUBSEC_TIME_ORIGINAL], $fields[self::MAKE], $fields[self::MODEL]);
 		$xmp = isset($first[self::XMP]) ? self::raw($tiff, $order, $first[self::XMP]) : null;
-		return new ExifFacts($key, $xmp ?? $embedded);
+		return new ExifFacts($key, $xmp ?? $embedded, self::orientation($tiff, $order, $first));
+	}
+
+	/**
+	 * The orientation the first IFD states; upright where it states none or an invalid one.
+	 * @param array<int, array{type: int, count: int, at: int}> $first
+	 */
+	private static function orientation(string $tiff, string $order, array $first): int {
+		$value = isset($first[self::ORIENTATION]) ? self::number($tiff, $order, $first[self::ORIENTATION]) : null;
+		return $value !== null && $value >= ExifFacts::UPRIGHT && $value <= self::MAX_ORIENTATION ? $value : ExifFacts::UPRIGHT;
 	}
 
 	/**

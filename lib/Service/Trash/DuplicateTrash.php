@@ -13,13 +13,18 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\IUser;
+use OCP\Lock\LockedException;
 
 /**
  * Moves the removed copies of duplicate groups into the trash bin once their keeper is checked again (DUPLICATES-006, ADR 0101).
@@ -27,6 +32,8 @@ use OCP\IUser;
  * @psalm-type DuplicateRemoval = array{tier: DuplicateTier, keeper: non-empty-list<DuplicateFile>, copies: non-empty-list<non-empty-list<DuplicateFile>>}
  */
 final class DuplicateTrash {
+	private const string LOCK_PREFIX = 'honeycomb/duplicate-trash/';
+
 	public function __construct(
 		private TrashService $trash,
 		private UserPhotos $photos,
@@ -34,11 +41,12 @@ final class DuplicateTrash {
 		private OriginalsGuard $originals,
 		private FolderKindStore $kinds,
 		private FolderLocks $locks,
+		private UserJobLock $lock,
 	) {
 	}
 
 	/**
-	 * Trashes each group's copies while its keeper is as listed, and reports every file by group, copy and file in the order sent.
+	 * Trashes each group's copies while its keeper is as listed, one cleanup of the user at a time (DUPLICATES-006.22), and reports every file by group, copy and file in the order sent.
 	 * @param array<array-key, mixed> $groups
 	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
 	 * @throws InvalidRequestException for a malformed request, or `locked` for a copy in a selection or slideshow folder; nothing is touched
@@ -51,7 +59,20 @@ final class DuplicateTrash {
 		$this->originals->refuse();
 		$userFolder = $this->photos->userFolder($user);
 		$this->refuseLocked($user, $userFolder, $groups);
-		$hashes = $this->hashes->find(array_merge(...array_map(self::leads(...), $groups)));
+		try {
+			return $this->lock->run(self::lockKey($user->getUID()), fn (): array => $this->trashChecked($user, $userFolder, $groups));
+		} catch (LockedException) {
+			return array_map(static fn (array $group): array => self::untouched($group, TrashResult::Locked), $groups);
+		}
+	}
+
+	/**
+	 * Checks each group's keeper and trashes its copies; runs under the user's lock, so no other cleanup trashes a keeper between its check and the move.
+	 * @param list<DuplicateRemoval> $groups
+	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
+	 */
+	private function trashChecked(IUser $user, Folder $userFolder, array $groups): array {
+		$hashes = $this->hashes->find(array_merge(...array_map(self::fileIds(...), $groups)));
 		$pictures = [];
 		$kept = [];
 		foreach ($groups as $index => $group) {
@@ -65,9 +86,18 @@ final class DuplicateTrash {
 		foreach ($groups as $index => $group) {
 			$answer[] = $kept[$index]
 				? array_splice($results, 0, count($group['copies']))
-				: array_map(static fn (array $copy): array => array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => TrashResult::KeeperChanged], $copy), $group['copies']);
+				: self::untouched($group, TrashResult::KeeperChanged);
 		}
 		return $answer;
+	}
+
+	/**
+	 * `$result` for every file of the group's copies.
+	 * @param DuplicateRemoval $group
+	 * @return list<list<array{fileId: int, result: TrashResult}>>
+	 */
+	private static function untouched(array $group, TrashResult $result): array {
+		return array_map(static fn (array $copy): array => array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => $result], $copy), $group['copies']);
 	}
 
 	/**
@@ -93,7 +123,7 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * Whether every keeper file is at its listed etag and, in an exact group, the leads still share one stored hash of those etags.
+	 * Whether every keeper file is at its listed etag and, in an exact group, the leads still share one stored hash of those etags and every other removed photo file has an equal one among the keeper's files.
 	 * @param DuplicateRemoval $group
 	 * @param array<int, ContentHash> $hashes
 	 */
@@ -108,12 +138,24 @@ final class DuplicateTrash {
 		}
 		$keeper = $group['keeper'][0];
 		$sha = self::hashOf($keeper, $hashes);
+		$kept = array_filter(array_map(static fn (array $file): ?string => self::hashOf($file, $hashes), $group['keeper']), is_string(...));
 		foreach ($group['copies'] as $copy) {
 			if ($sha === null || self::hashOf($copy[0], $hashes) !== $sha) {
 				return false;
 			}
+			foreach (array_slice($copy, 1) as $file) {
+				if (!in_array(self::hashOf($file, $hashes), $kept, true) && $this->holdsPhoto($userFolder, $file['fileId'])) {
+					return false;
+				}
+			}
 		}
 		return true;
+	}
+
+	/** Whether the file exists and is no sidecar. */
+	private function holdsPhoto(Folder $userFolder, int $fileId): bool {
+		$node = $userFolder->getFirstNodeById($fileId);
+		return $node !== null && !($node instanceof File && PhotoFiles::isSidecar($node));
 	}
 
 	/**
@@ -127,12 +169,12 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * The file ids of the group's leads: the keeper's and each copy's first file.
+	 * The file ids of the keeper and the copies.
 	 * @param DuplicateRemoval $group
 	 * @return list<int>
 	 */
-	private static function leads(array $group): array {
-		return [$group['keeper'][0]['fileId'], ...array_map(static fn (array $copy): int => $copy[0]['fileId'], $group['copies'])];
+	private static function fileIds(array $group): array {
+		return array_column(array_merge($group['keeper'], ...$group['copies']), 'fileId');
 	}
 
 	/**
@@ -187,5 +229,10 @@ final class DuplicateTrash {
 			$parsed[] = ['fileId' => $fileId, 'etag' => $etag];
 		}
 		return $parsed;
+	}
+
+	/** The lock a duplicate cleanup of the user holds from the keeper check to the last move. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 }

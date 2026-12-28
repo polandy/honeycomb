@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { keepsRaw, rawSummary } from '../logic/library-raws.ts'
 import { formatFileSize, formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { rawsLeftOutText } from '../trash/raws-text.ts'
 
 const props = defineProps<{
@@ -62,6 +63,7 @@ const rows = computed(() => {
 						<NcCheckboxRadioSwitch
 							v-if="row.why === null"
 							:modelValue="!props.flow.unchecked.value.has(row.folder.fileId)"
+							v-bind="tip(row.name)"
 							@update:modelValue="props.flow.toggleFolder(row.folder.fileId)">
 							<span translate="no">{{ row.name }}</span>
 						</NcCheckboxRadioSwitch>
@@ -77,6 +79,7 @@ const rows = computed(() => {
 							v-if="row.why === null"
 							variant="tertiary"
 							:aria-label="t('honeycomb', 'Review {name}…', { name: row.name }, undefined, PLAIN_TEXT)"
+							v-bind="tip(t('honeycomb', 'Review {name}…', { name: row.name }, undefined, PLAIN_TEXT))"
 							@click="props.flow.review(row.folder.fileId)">
 							{{ t('honeycomb', 'Review…') }}
 						</NcButton>

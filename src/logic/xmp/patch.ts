@@ -3,9 +3,9 @@
 import type { XmpFields, XmpNode, XmpPacket } from './model.ts'
 import type { SourceAttribute, SourceElement } from './source.ts'
 
-import { NAMESPACE, PREFERRED_PREFIXES, xmpKey, xmpName } from './model.ts'
+import { NAMESPACE, PREFERRED_PREFIXES, xmpName } from './model.ts'
 import { escapeAttribute, serializeProperty } from './serialize.ts'
-import { localOf, marginAt, prefixOf, scanXml, scopeOf } from './source.ts'
+import { DECLARATION, localOf, marginAt, prefixOf, scanXml, scopeOf } from './source.ts'
 
 /** A replacement of the text between two offsets. */
 interface Edit {
@@ -30,9 +30,9 @@ const RDF_PREFIX = 'rdf'
 /** Prefixes XML keeps for itself (Namespaces in XML 1.0, section 3). */
 const RESERVED_PREFIX = /^xml/i
 
-/** The sidecar's text with only the top-level properties that differ between the packets rewritten, each in the form the file gives it; null when the file's layout cannot be patched (ADR 0089). */
-export function patchXmp(bytes: Uint8Array, before: XmpPacket, after: XmpPacket): Uint8Array | null {
-	let source = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
+/** The sidecar's text with only the top-level properties that differ between the packets rewritten, each in the form the file gives it; null when the file's layout cannot be patched (ADR 0089). A declaration nothing uses any more goes with its last property, except of the `declared` namespaces. */
+export function patchXmp(bytes: Uint8Array, before: XmpPacket, after: XmpPacket, declared: ReadonlySet<string> = new Set()): Uint8Array | null {
+	let source = textOf(bytes)
 	const removed = new Set<string>()
 	for (const key of new Set([...before.properties.keys(), ...after.properties.keys()])) {
 		const old = before.properties.get(key)
@@ -45,14 +45,25 @@ export function patchXmp(bytes: Uint8Array, before: XmpPacket, after: XmpPacket)
 			return null
 		}
 		source = applied(source, edits)
-		if (node === null) {
-			removed.add(xmpName(key).namespace)
+		const { namespace } = xmpName(key)
+		if (node === null && !declared.has(namespace)) {
+			removed.add(namespace)
 		}
 	}
 	for (const namespace of removed) {
 		source = applied(source, unusedDeclarations(source, namespace))
 	}
 	return new TextEncoder().encode(source)
+}
+
+/** The namespaces the sidecar's top-level descriptions declare, used or not. */
+export function declaredNamespaces(bytes: Uint8Array): ReadonlySet<string> {
+	return new Set(descriptionsOf(textOf(bytes)).flatMap(({ element }) => element.attributes.filter(({ name }) => name.startsWith(DECLARATION)).map(({ value }) => value)))
+}
+
+/** The sidecar's text, a byte order mark kept. */
+function textOf(bytes: Uint8Array): string {
+	return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
 }
 
 /** Whether two nodes hold the same value and qualifiers; struct fields and qualifiers in any order. */
@@ -115,7 +126,10 @@ function propertyEdits(source: string, key: string, node: XmpNode | null, filePr
 	}
 	const prefixes = prefixesFor(source, description, key, node, filePrefixes)
 	const margin = marginAt(source, target.start)
-	return [{ start: target.start, end: target.end, text: serializeProperty(target.name, node, margin, unitOf(source, description), prefixes.chosen) }, ...prefixes.declarations]
+	const prefix = prefixOf(target.name)
+	// The rewritten element drops its own declarations, so its prefix counts only as the description binds it.
+	const name = prefix !== '' && description.scope.get(prefix) === xmpName(key).namespace ? target.name : prefixes.name
+	return [{ start: target.start, end: target.end, text: serializeProperty(name, node, margin, unitOf(source, description), prefixes.chosen) }, ...prefixes.declarations]
 }
 
 /** The edits that add a property missing from the file: an attribute where the description has some or no children, else an element after its last child. */
@@ -151,10 +165,10 @@ function prefixesFor(source: string, description: Description, key: string, node
 	const namespaces = new Set<string>()
 	collectNamespaces(node, namespaces)
 	namespaces.delete(NAMESPACE.xml)
-	const bound = new Map([...scope].map(([prefix, namespace]) => [namespace, prefix]))
+	const bound = new Map([...scope].filter(([prefix]) => prefix !== '').map(([prefix, namespace]) => [namespace, prefix]))
 	const taken = new Set(scope.keys())
 	const declarations: Edit[] = []
-	const last = [...element.attributes].reverse().find((attribute) => attribute.name.startsWith('xmlns:'))
+	const last = [...element.attributes].reverse().find((attribute) => attribute.name.startsWith(DECLARATION))
 	const at = last?.end ?? element.nameEnd
 	const prefixFor = (namespace: string): string => {
 		const prefix = bound.get(namespace)
@@ -192,7 +206,7 @@ function collectNamespaces(node: XmpNode, namespaces: Set<string>): void {
 /** The declarations of the namespace on top-level descriptions whose prefix nothing in them uses any more. */
 function unusedDeclarations(source: string, namespace: string): Edit[] {
 	return descriptionsOf(source).flatMap(({ element }) => element.attributes
-		.filter((attribute) => attribute.name.startsWith('xmlns:') && attribute.value === namespace && !usesPrefix(element, attribute.name.slice('xmlns:'.length)))
+		.filter((attribute) => attribute.name.startsWith(DECLARATION) && attribute.value === namespace && !usesPrefix(element, attribute.name.slice(DECLARATION.length)))
 		.map((attribute) => ({ start: attribute.start, end: attribute.end, text: '' })))
 }
 
@@ -219,17 +233,29 @@ function isRdf(element: SourceElement, scope: ReadonlyMap<string, string>, local
 
 /** Where the property stands in a description, as attribute or as child element. */
 function occurrences(description: Description, key: string): Occurrence[] {
-	const keyOf = (name: string) => xmpKey(description.scope.get(prefixOf(name)) ?? '', localOf(name))
+	const { namespace, local } = xmpName(key)
+	const { attributes, children } = heldIn(description, namespace)
 	return [
-		...description.element.attributes.filter((attribute) => isPropertyAttribute(attribute.name) && keyOf(attribute.name) === key).map((attribute) => ({ description, attribute })),
-		...description.element.children.filter((child) => keyOf(child.name) === key).map((element) => ({ description, element })),
+		...attributes.filter(({ name }) => localOf(name) === local).map((attribute) => ({ description, attribute })),
+		...children.filter(({ name }) => localOf(name) === local).map((element) => ({ description, element })),
 	]
+}
+
+/** The property attributes and the child elements of a description in the namespace; a child's own declarations count for its name. */
+function heldIn({ element, scope }: Description, namespace: string): { readonly attributes: readonly SourceAttribute[], readonly children: readonly SourceElement[] } {
+	return {
+		attributes: element.attributes.filter(({ name }) => isPropertyAttribute(name) && scope.get(prefixOf(name)) === namespace),
+		children: element.children.filter((child) => new Map([...scope, ...scopeOf([child])]).get(prefixOf(child.name)) === namespace),
+	}
 }
 
 /** The description holding a property of the key's namespace, which a new property joins. */
 function targetOf(descriptions: readonly Description[], key: string): Description | undefined {
 	const { namespace } = xmpName(key)
-	return descriptions.find(({ element, scope }) => [...element.attributes, ...element.children].some(({ name }) => scope.get(prefixOf(name)) === namespace))
+	return descriptions.find((description) => {
+		const { attributes, children } = heldIn(description, namespace)
+		return attributes.length + children.length > 0
+	})
 }
 
 /** Whether an attribute of a description is a property, not a declaration, `rdf:` or `xml:` attribute. */

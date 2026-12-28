@@ -7,13 +7,14 @@ import { ref } from 'vue'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
 import StarRating from './StarRating.vue'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The rating, or undefined where a selection's ratings differ. */
 	rating: number | undefined
-	disabled?: boolean
-}>(), { disabled: false })
+	/** Why the rating cannot be set; null when it can (APP-002.14). */
+	blocked?: string | null
+}>(), { blocked: null })
 
 const emit = defineEmits<{ rate: [rating: number] }>()
 
@@ -32,10 +33,9 @@ function rate(value: number) {
 			<button
 				type="button"
 				class="rating-button"
-				:disabled="props.disabled"
 				:aria-expanded="shown"
 				:aria-label="props.rating === undefined ? t('honeycomb', 'Rating') : t('honeycomb', 'Rating: {count}', { count: formatNumber(props.rating) })"
-				v-bind="tip(t('honeycomb', 'Rating'))">
+				v-bind="blockedTip(t('honeycomb', 'Rating'), props.blocked, undefined, true)">
 				{{ props.rating === undefined || props.rating === 0 ? '★' : `${formatNumber(props.rating)}★` }}
 			</button>
 		</template>
@@ -55,11 +55,6 @@ function rate(value: number) {
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	cursor: pointer;
-}
-
-.rating-button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 .rating-button__stars {

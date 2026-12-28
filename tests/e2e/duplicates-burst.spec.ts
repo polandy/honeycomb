@@ -5,33 +5,29 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const SECOND = '2026:11:10 10:00:00'
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `burst-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
-	await logIn(page, user)
-	await page.goto('/index.php/apps/honeycomb/')
+	await logIn(page, user, '/index.php/apps/honeycomb/')
 	await resetViewState(page)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 // spec: DUPLICATES-002.11
 test('shows two burst frames of one second as a series in the cull and only their re-export in Duplicates', async ({ page }, testInfo) => {
-	for (const folder of ['Photos/Burst', 'Photos/Exports']) {
+	for (const folder of ['Photos', 'Photos/Burst', 'Photos/Exports']) {
 		await createFolder(page, folder, user.username)
 	}
 	// The same pixels and second: the frames differ in counter and sub-second, the re-export only in its bytes.

@@ -7,6 +7,7 @@ import type { FilterSummary } from '../immich/immich-filter-text.ts'
 
 import { computed } from 'vue'
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	summary: FilterSummary
@@ -35,6 +36,7 @@ const label = computed(() => t('honeycomb', 'Filters: {filters}', { filters: [pr
 			:aria-label="label"
 			:aria-controls="props.controls"
 			:aria-expanded="props.expanded"
+			v-bind="tip(label)"
 			@click="emit('open')">
 			<span class="immich-summary__time">{{ props.summary.time }}</span>
 			<span class="immich-summary__more">{{ more === '' ? t('honeycomb', 'Filters') : more }}</span>

@@ -37,7 +37,29 @@ final class CopyJobServiceTest extends TestCase {
 
 		$plan = $this->planner()->plan($this->treeUser(), '/Out', 'whole', [self::pairPicture(), self::picture([[4, 'rendered']])]);
 
-		$this->assertSame(['target' => '/Out', 'writable' => true, 'freeBytes' => 10_000, 'neededBytes' => 100 + 200 + 300 + 400, 'fits' => true, 'inLibrary' => true, 'existing' => ['A.RAF']], $plan);
+		$this->assertSame(['target' => '/Out', 'writable' => true, 'freeBytes' => 10_000, 'neededBytes' => 100 + 200 + 300 + 400, 'fits' => true, 'inLibrary' => true, 'existing' => ['A.RAF'], 'notPermitted' => 0], $plan);
+	}
+
+	// spec: MOVE-006.37
+	public function testTheProbeCountsThePhotosOfAShareWithoutDownloadAndLeavesThemOut(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Shared/C.RAF', 11 => '/Shared/C.JPG', 12 => '/Out/C.JPG']);
+		$this->noDownload['/Shared'] = true;
+
+		$plan = $this->planner()->plan($this->treeUser(), '/Out', 'whole', [self::picture([[10, 'raw'], [11, 'rendered']]), self::picture([[4, 'rendered']])]);
+
+		$this->assertSame([1, 400, []], [$plan['notPermitted'], $plan['neededBytes'], $plan['existing']]);
+	}
+
+	// spec: MOVE-006.37
+	public function testTheProbeAllowsACopyWithinTheShareWithoutDownload(): void {
+		$this->addFiles([10 => '/Shared/C.JPG']);
+		$this->addFolder('/Shared/Sorted');
+		$this->noDownload['/Shared'] = true;
+
+		$plan = $this->planner()->plan($this->treeUser(), '/Shared/Sorted', 'whole', [self::picture([[10, 'rendered']])]);
+
+		$this->assertSame([0, 1000], [$plan['notPermitted'], $plan['neededBytes']]);
 	}
 
 	// spec: MOVE-006.1
@@ -120,7 +142,7 @@ final class CopyJobServiceTest extends TestCase {
 		$job = $this->start([self::pairPicture(), self::picture([[4, 'rendered']])], '/Out', 'raw', 'skip', true);
 
 		$this->assertSame(['id' => 1, 'state' => 'running', 'reason' => null, 'target' => '/Out', 'what' => 'raw', 'conflict' => 'skip', 'writeDecisions' => true, 'total' => 2,
-			'counts' => ['pending' => 2, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], 'photos' => [], 'createdAt' => 1_000, 'updatedAt' => 1_000], $job);
+			'counts' => ['pending' => 2, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], 'halfCopy' => false, 'photos' => [], 'createdAt' => 1_000, 'updatedAt' => 1_000], $job);
 		$this->assertSame([[CopyPhotos::class, ['jobId' => 1]]], $this->queue);
 		$this->assertSame([], $this->filesIn('/Out'));
 	}
@@ -200,6 +222,57 @@ final class CopyJobServiceTest extends TestCase {
 
 		$this->expectException(CopyJobRunningException::class);
 		$this->service()->undo($this->treeUser(), 1);
+	}
+
+	// spec: MOVE-006.38
+	public function testEachUsersCopyAndUndoRunInThatUsersNameAndNobodyIsNamedAfter(): void {
+		$this->addFiles([1 => '/In/A.JPG', 2 => '/In/B.JPG']);
+		$this->addFolder('/Out');
+		$this->addFolder('/Bob');
+		$this->start([self::picture([[1, 'rendered']])]);
+		$this->service()->start($this->bob(), '/Bob', 'whole', 'suffix', false, false, [self::picture([[2, 'rendered']])]);
+		$actors = [];
+		foreach ([1, 2] as $id) {
+			$this->afterCopy[$id] = function () use ($id, &$actors): void {
+				$actors[$id] = $this->actor;
+			};
+		}
+
+		$this->runQueued();
+
+		$this->assertSame([1 => 'alice', 2 => 'bob'], $actors);
+		$this->assertNull($this->actor);
+
+		$undone = null;
+		$this->afterDelete[$this->filesIn('/Out')['/Out/A.JPG']] = function () use (&$undone): void {
+			$undone = $this->actor;
+		};
+		$this->service()->undo($this->treeUser(), 1);
+		$this->runQueued();
+
+		$this->assertSame('alice', $undone);
+		$this->assertNull($this->actor);
+	}
+
+	// spec: MOVE-006.38
+	public function testNobodyStaysNamedAfterACopyRunThatThrows(): void {
+		$this->pair();
+		$this->start([self::pairPicture()]);
+		$seen = null;
+		$this->store()->afterSave = function () use (&$seen): void {
+			$seen = $this->actor;
+			throw new \Error('boom');
+		};
+
+		try {
+			$this->runQueued();
+			$this->fail('the run throws');
+		} catch (\Error $e) {
+			$this->assertSame('boom', $e->getMessage());
+		}
+
+		$this->assertSame('alice', $seen);
+		$this->assertNull($this->actor);
 	}
 
 	// spec: MOVE-006.20

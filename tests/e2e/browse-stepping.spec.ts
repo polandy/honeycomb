@@ -8,8 +8,9 @@ import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
+import { switchView } from './view-switch.ts'
 
 /** Two folders side by side in the tree, Alps first. */
 const PHOTOS: Record<string, number> = { Alps: 2, Trip: 1 }
@@ -23,13 +24,11 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
 const fileIds: Record<string, number[]> = {}
 const consoleErrors: string[] = []
 const positionPuts: { path: string, fileId: number | null }[] = []
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	consoleErrors.length = 0
 	positionPuts.length = 0
 	page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()))
@@ -57,10 +56,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Opens Browse from the navigation, which opens the tree's first folder. */
@@ -171,13 +168,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 				await page.setViewportSize({ width: 1133, height: 744 })
 			}
 			await openBrowse(page)
-			if (name === 'pixel-portrait') {
-				// A phone keeps the view switch in the More menu.
-				await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
-				await page.getByRole('button', { name: 'Switch to Cull view' }).click()
-			} else {
-				await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
-			}
+			await switchView(page, 'Cull')
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0001/ }).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()

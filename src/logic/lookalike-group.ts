@@ -46,6 +46,8 @@ export interface SimilarPhoto {
 	readonly etag: string
 	/** The file ids of its JPEG and RAW, whose flags the group saves (LOUPE-005). */
 	readonly members: readonly number[]
+	/** The file ids of its sidecars, whose cached edit its card shows (EDIT-007.2). */
+	readonly sidecarIds?: readonly number[]
 }
 
 /** The folders and photos of one scope part. */
@@ -85,6 +87,7 @@ function isSimilar(value: unknown): value is SimilarPhoto {
 		&& (value.offset === null || isCount(value.offset)) && typeof value.series === 'boolean' && isKind(value.kind)
 		&& typeof value.locked === 'boolean' && typeof value.done === 'boolean' && isPart(value.part) && typeof value.etag === 'string'
 		&& Array.isArray(value.members) && value.members.every(isCount)
+		&& (value.sidecarIds === undefined || (Array.isArray(value.sidecarIds) && value.sidecarIds.every(isCount)))
 }
 
 /** The copy group as the answer lists it, the folder id not checked yet. */

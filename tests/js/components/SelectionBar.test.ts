@@ -7,6 +7,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
+import SelectionMore from '../../../src/components/SelectionMore.vue'
 
 const MIXED: CommonDecision = { rating: undefined, colourLabel: undefined, flag: undefined, keepRaw: undefined, canKeepRaw: true }
 
@@ -14,7 +15,7 @@ describe('SelectionBar', () => {
 	// spec: GRID-003.16
 	it('keeps Move and Delete for a read-only selection while the decisions are greyed', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
-		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
+		const enabled = wrapper.findAll('button').filter((found) => found.attributes('aria-disabled') === undefined).map((found) => found.text())
 
 		expect(enabled).toEqual(['Download', 'Move…', 'Copy…', 'Delete…', 'Compare'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
@@ -22,14 +23,14 @@ describe('SelectionBar', () => {
 	// spec: MOVE-004.41
 	it('disables Move and Delete with the reason while a move runs', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: 'Moving is running', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
-		const blocked = wrapper.findAll('button').filter((found) => found.attributes('title') === 'Moving is running')
+		const blocked = wrapper.findAll('button').filter((found) => found.attributes('data-tip-reason') === 'Moving is running')
 
-		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Move…', true], ['Delete…', true], ['Remove RAWs…', true]])
+		expect(blocked.map((found) => [found.text(), found.attributes('aria-disabled') !== undefined])).toEqual([['Move…', true], ['Delete…', true], ['Remove RAWs…', true]])
 	})
 	// spec: MOVE-004.41
 	it('keeps Delete usable when only Move waits', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: null, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
-		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
+		const enabled = wrapper.findAll('button').filter((found) => found.attributes('aria-disabled') === undefined).map((found) => found.text())
 
 		expect(enabled).toContain('Delete…')
 		expect(enabled).not.toContain('Move…')
@@ -46,9 +47,28 @@ describe('SelectionBar', () => {
 
 		const busy = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, copyBlocked: 'A copy is running', seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
 		const copy = busy.findAll('button').find((found) => found.text() === 'Copy…')!
-		expect([copy.attributes('disabled') !== undefined, copy.attributes('title')]).toEqual([true, 'A copy is running'])
+		expect([copy.attributes('aria-disabled') !== undefined, copy.attributes('data-tip-reason')]).toEqual([true, 'A copy is running'])
 		const none = mount(SelectionBar, { props: { common: MIXED, selected: 0, readOnly: false, seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
-		expect(none.findAll('button').find((found) => found.text() === 'Copy…')!.attributes('disabled')).toBeDefined()
+		expect(none.findAll('button').find((found) => found.text() === 'Copy…')!.attributes('aria-disabled')).toBe('true')
+	})
+	// spec: EDIT-006.12, GRID-003.22
+	it('has Paste settings in More where the source offers Edit, dimmed with its reason, and passes it on', async () => {
+		const offer = { selected: [], touched: [], inSeries: [], loose: [] }
+		const bar = (props: Record<string, unknown>) => mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: offer, ...props }, global: { stubs: { SeriesMenu: true, SelectionMore: true } } })
+		expect(bar({}).findComponent(SelectionMore).props('overflow')).toEqual([])
+
+		const wrapper = bar({ pasteOffered: true, pasteBlocked: 'Copy settings first' })
+		expect(wrapper.findComponent(SelectionMore).props()).toMatchObject({ overflow: ['pasteSettings'], pasteBlocked: 'Copy settings first' })
+		wrapper.findComponent(SelectionMore).vm.$emit('pasteSettings')
+		expect(wrapper.emitted('pasteSettings')).toHaveLength(1)
+	})
+	// spec: EDIT-008.16
+	it('has Export in More where the source offers Edit, dimmed with its reason, and passes it on', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, exportOffered: true, exportBlocked: 'None', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true, SelectionMore: true } } })
+		expect(wrapper.findComponent(SelectionMore).props()).toMatchObject({ overflow: ['export'], exportBlocked: 'None' })
+		wrapper.findComponent(SelectionMore).vm.$emit('export')
+
+		expect(wrapper.emitted('export')).toHaveLength(1)
 	})
 	// spec: MOVE-006.26
 	it('keeps Copy… while originals are protected, as a copy leaves them as they are', () => {
@@ -74,7 +94,7 @@ describe('SelectionBar: Compare', () => {
 
 	// spec: SERIES-010.13, SERIES-010.22
 	it.each([0, 1, 3])('offers Compare only for exactly two selected, not for %i', (selected) => {
-		expect(compare(mountBar(selected)).attributes('disabled')).toBeDefined()
+		expect(compare(mountBar(selected)).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SERIES-010.13
@@ -100,8 +120,8 @@ describe('SelectionBar: Remove RAWs', () => {
 
 		await button(wrapper)!.trigger('click')
 		expect(wrapper.emitted('removeRaws')).toHaveLength(1)
-		expect(button(mountBar({ rawRemovable: 0 }))!.attributes('disabled')).toBeDefined()
-		expect(button(mountBar({ rawRemovable: 1, deleteBlocked: 'Moving is running' }))!.attributes('disabled')).toBeDefined()
+		expect(button(mountBar({ rawRemovable: 0 }))!.attributes('aria-disabled')).toBe('true')
+		expect(button(mountBar({ rawRemovable: 1, deleteBlocked: 'Moving is running' }))!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: DELETE-003.18
@@ -125,7 +145,7 @@ describe('SelectionBar: Download', () => {
 	it('is disabled with nothing selected', () => {
 		const download = mountBar({ selected: 0 }).findAll('button').find((found) => found.text() === 'Download')
 
-		expect(download?.attributes('disabled')).toBeDefined()
+		expect(download?.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: DOWNLOAD-001.12

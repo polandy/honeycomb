@@ -10,8 +10,10 @@ import type { FolderKind } from '../logic/folder-pairs.ts'
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import PathText from './PathText.vue'
+import SmallPicture from './SmallPicture.vue'
 import { copyRowName, pixelsText, verdictText } from '../duplicates/duplicates-text.ts'
 import { kindText } from '../duplicates/folder-pairs-text.ts'
+import { copyPhoto, useCachedThumbs } from '../edit/thumb-edits.ts'
 import { copyBytes } from '../logic/duplicates-choice.ts'
 import { leadFile } from '../logic/duplicates.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
@@ -39,6 +41,7 @@ const FILES_JOINER = ' + '
 const FLAG_WORDS: Readonly<Record<string, () => string>> = { picked: () => t('honeycomb', 'Picked'), rejected: () => t('honeycomb', 'Rejected') }
 const VERDICT_ICONS = { keep: 'check', remove: 'close', undecided: 'info', locked: 'lock' } as const
 const lead = computed(() => leadFile(props.copy))
+const thumbOf = useCachedThumbs(() => [copyPhoto(props.copy)].filter((photo) => photo !== null))
 const path = computed(() => {
 	const name = lead.value?.name ?? ''
 	return props.copy.folder === '' ? name : `${props.copy.folder}/${name}`
@@ -65,12 +68,13 @@ const facts = computed(() => {
 		:data-duplicate-copy="props.index"
 		:data-verdict="props.verdict"
 		:aria-label="copyRowName(props.index + 1, props.total, path, verdictText(props.verdict))">
-		<img
+		<SmallPicture
 			v-if="lead !== null"
 			class="duplicate-copy__pic"
+			loading="lazy"
 			:src="props.previewUrl(lead)"
-			alt=""
-			loading="lazy">
+			:thumb="thumbOf(lead.fileId)"
+			contain />
 		<h3 class="duplicate-copy__name">
 			<PathText :path="path" />
 		</h3>
