@@ -10,6 +10,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Extends: [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) and
   [0108](0108-delete-rejected-as-a-server-run.md) (lock, lease, two workers, cron job),
   [0104](0104-selection-folders-as-a-removable-module.md) (one more table of the module)
+- Extended by:
+  [0134](0134-selection-folder-tags-written-by-a-server-run.md)
+  (tagging as the second kind of run)
 
 ## Context
 

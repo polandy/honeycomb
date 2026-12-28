@@ -12,7 +12,8 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { moveEndText, moveFailedText, moveJobTitle, moveProgressText, moveReasonText, tryMoveAgainText } from './selection-folders-move-text.ts'
 import { brokenText } from './selection-folders-scan-text.ts'
 import { allStepsDoneText, nextMoveText, nextTrashText, noPhotosToTagText, nothingToTrashText, scanEndText } from './selection-folders-step-text.ts'
-import { keptReasonText, progressText, reloadFolderText, scanAgainText, scanJobTitle, step2LockedText, tagEndText, tagFailedText, tagFailureText, tagJobTitle, tagProgressText, tagsWrittenText, trashEndText, trashFailedText, trashJobTitle, trashProgressText, trashUnansweredText, tryFailedAgainText, untagFailedText, untagJobTitle } from './selection-folders-text.ts'
+import { tagBrokenText } from './selection-folders-tag-run-text.ts'
+import { keptReasonText, progressText, reloadFolderText, resumeText, scanAgainText, scanJobTitle, step2LockedText, tagEndText, tagFailedText, tagFailureText, tagJobTitle, tagProgressText, tagsWrittenText, trashEndText, trashFailedText, trashJobTitle, trashProgressText, trashUnansweredText, tryFailedAgainText, untagFailedText, untagJobTitle } from './selection-folders-text.ts'
 import { IDLE, STEP_RUN } from './tag-actions.ts'
 import { canRetry } from './tag-run.ts'
 
@@ -44,7 +45,7 @@ export interface FooterRun {
 	readonly stop: () => void
 	readonly left: readonly LeftPhoto[]
 	readonly actions: readonly RunAction[]
-	/** The one action offered in the footer itself, where there is no list to open. */
+	/** The one action offered in the footer itself, where there is no list to open; in a pause it takes the place of *Stop*. */
 	readonly direct: RunAction | null
 }
 
@@ -103,22 +104,29 @@ export function useFooterRun(module: SelectionFolders): ComputedRef<FooterRun | 
 
 	/** The tagging or tag removal as the footer shows it. */
 	function tagRun(): FooterRun | null {
-		const state = tagging.status.value
-		if (state === IDLE) {
+		const status = tagging.status.value
+		if (status === IDLE) {
 			return null
 		}
+		const pausing = status === JOB_STATUS.PAUSING || status === JOB_STATUS.PAUSED
+		const state = pausing ? JOB_STATUS.RUNNING : status
+		const broken = tagging.broken.value
 		const mode = tagging.mode.value
 		const { done, total } = tagging.place.value ?? { done: 0, total: 0 }
 		const failed = tagging.report.value?.failed ?? []
 		const end = goodEnd(state)
-		const text = end !== null
-			? tagEndText(mode, end, tagging.report.value?.done ?? 0, total, failed.length)
-			: state === JOB_STATUS.FAILED ? (mode === STEP_RUN.TAG ? tagFailedText() : untagFailedText()) : tagProgressText(mode, done, total)
+		const failedText = () => (broken !== null ? tagBrokenText(broken, mode, done, total) : mode === STEP_RUN.TAG ? tagFailedText() : untagFailedText())
+		const text = pausing
+			? jobStatusText(status)
+			: end !== null
+				? tagEndText(mode, end, tagging.report.value?.done ?? 0, total, failed.length)
+				: state === JOB_STATUS.FAILED ? failedText() : tagProgressText(mode, done, total)
+		const direct = status === JOB_STATUS.PAUSED || broken !== null ? { label: resumeText(), run: () => fireAndLog(tagging.resume(), ACTION_FAILED) } : null
 		const actions = [
 			...(tagging.retryable.value ? [{ label: tryFailedAgainText(), run: () => fireAndLog(module.retryTags(), ACTION_FAILED) }] : []),
 			...(failed.some((failure) => !canRetry(failure)) ? [scanAgain] : []),
 		]
-		return { kind: STEP_RUN.TAG, label: mode === STEP_RUN.TAG ? tagJobTitle() : untagJobTitle(), state, paused: false, done, total, text, stop: tagging.stop, left: failed.map(({ path, reason }) => ({ path, reason: tagFailureText(reason) })), actions, direct: null }
+		return { kind: STEP_RUN.TAG, label: mode === STEP_RUN.TAG ? tagJobTitle() : untagJobTitle(), state, paused: status === JOB_STATUS.PAUSED, done, total, text, stop: tagging.stop, left: failed.map(({ path, reason }) => ({ path, reason: tagFailureText(reason) })), actions, direct }
 	}
 
 	/** Step 2 as the footer shows it. */

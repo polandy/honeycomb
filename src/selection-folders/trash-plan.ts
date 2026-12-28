@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
-import type { TagRun, TrashFile, TrashRequestPair } from './selection-folders-api.ts'
+import type { TrashFile, TrashRequestPair } from './selection-folders-api.ts'
 import type { Step1Misses } from './tag-log.ts'
+import type { TagRun } from './tag-run-api.ts'
 
 import { logKey, NO_MISSES, nothingToTag, openTags, step1Ended } from './tag-log.ts'
 

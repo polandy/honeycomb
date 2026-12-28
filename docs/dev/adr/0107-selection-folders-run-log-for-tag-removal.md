@@ -9,6 +9,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Date: 2026-12-14
 - Extends: [0104](0104-selection-folders-as-a-removable-module.md) (the module's tables),
   [0032](0032-sidecar-is-the-source-of-truth.md) (tags live in sidecars)
+- Amended by:
+  [0134](0134-selection-folder-tags-written-by-a-server-run.md)
+  (the server writes the log and the sidecars)
 
 ## Context
 

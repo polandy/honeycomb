@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, runBackgroundJob } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
@@ -16,6 +16,13 @@ const SELECTION = 'Library/selektion-trip-a-2010'
 const EDITED = `${SELECTION}/019-IMG_3107.jpg`
 const PHONE = { width: 427, height: 952 }
 const TAG = 'Selektion/trip-a-2010'
+const PAGE = '/index.php/apps/honeycomb/selection-folders'
+/** A page of Nextcloud without honeycomb. */
+const OTHER_APP = '/index.php/settings/user'
+const TAG_JOB = 'TagSelectionFolders'
+const CHUNK = '**/selection-folders/tag-runs/*/run'
+/** The viewports the page must fit without a sideways scroll. */
+const FIT_SIZES = [{ width: 1194, height: 834 }, { width: 390, height: 844 }, { width: 360, height: 800 }]
 
 /** The library of the test's user: an original, a selection folder with an identical, an edited and a lone copy. */
 const FILES: readonly (readonly [string, Buffer])[] = [
@@ -71,10 +78,36 @@ async function textOf(page: Page, path: string): Promise<string | null> {
 }
 
 async function scanned(page: Page): Promise<void> {
-	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.goto(PAGE)
 	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+}
+
+/** Starts step 1 over the three photos. */
+async function pressTag(page: Page): Promise<void> {
+	await page.locator('[data-step-tag]').click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Tag 3 photos' }).click()
+}
+
+/** Starts step 1 and leaves the page before it wrote a photo: no chunk it asks for reaches the server. Answers the id of the run. */
+async function leaveDuringTagging(page: Page): Promise<string> {
+	await page.route(CHUNK, () => undefined)
+	const asked = page.waitForRequest(CHUNK)
+	await pressTag(page)
+	const runId = /tag-runs\/([^/]+)\/run/.exec((await asked).url())![1]!
+	await page.goto(OTHER_APP)
+	await page.unroute(CHUNK)
+	return runId
+}
+
+/** Expects the page not to scroll sideways and no button, line or text of it to end past the viewport. */
+async function expectNoSidewaysScroll(page: Page): Promise<void> {
+	expect(await page.evaluate(() => {
+		const width = document.documentElement.clientWidth
+		const past = [...document.querySelectorAll('.selection-folders-page button, .selection-folders-page p, .selection-folders-page footer')].filter((element) => element.getBoundingClientRect().right > width + 1)
+		return { sideways: document.scrollingElement!.scrollWidth > width, past: past.map((element) => element.textContent) }
+	})).toEqual({ sideways: false, past: [] })
 }
 
 async function tagAndRemove(page: Page, testInfo: TestInfo, size: string): Promise<void> {
@@ -136,28 +169,61 @@ test.describe('on a phone', () => {
 	})
 })
 
-// spec: SELFOLDERS-004.5, SELFOLDERS-004.9
-test('ends partial when a sidecar changed since it was read, lists the file and retries it', async ({ page }, testInfo) => {
+// spec: SELFOLDERS-004.5, SELFOLDERS-004.9, SELFOLDERS-004.16
+test('leaves a sidecar it cannot read safely as it is, names it and tags the photo on a retry', async ({ page }, testInfo) => {
+	const broken = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><broken'
+	await upload(page, `${ORIGINAL}.xmp`, Buffer.from(broken), user.username)
 	await scanned(page)
-	let refuse = true
-	await page.route('**/api/v1/sidecars', async (route) => {
-		if (route.request().method() !== 'PUT' || !refuse) {
-			await route.continue()
-			return
-		}
-		const sent = (route.request().postDataJSON() as { sidecars: unknown[] }).sidecars.length
-		await route.fulfill({ json: { sidecars: Array.from({ length: sent }, () => ({ result: 'changed' })) } })
-	})
 
-	await page.locator('[data-step-tag]').click()
-	await page.getByRole('dialog').getByRole('button', { name: 'Tag 3 photos' }).click()
-	await expect(page.locator('[data-tag-run]')).toContainText('failed')
+	await pressTag(page)
+	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 2 photos · 1 failed')
+	expect(await textOf(page, `${ORIGINAL}.xmp`)).toBe(broken)
 	await page.getByRole('button', { name: 'Details' }).click()
-	await expect(page.locator('[data-left-photos]')).toContainText('changed since it was read')
+	await expect(page.locator('[data-left-photos] li')).toHaveText([/IMG_3107\.jpg: its sidecar cannot be changed safely$/])
 	await screenshots(page, testInfo, 'partial')
 
-	refuse = false
+	expect((await page.request.delete(`/remote.php/dav/files/${user.username}/${ORIGINAL}.xmp`, { headers: await apiHeaders(page) })).status()).toBe(204)
 	await page.getByRole('button', { name: 'Try failed files again' }).click()
 	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 3 photos')
+	expect(await textOf(page, `${ORIGINAL}.xmp`)).toContain(TAG)
+})
+
+// spec: SELFOLDERS-004.17, SELFOLDERS-005.1
+test('writes the tags with the page closed, and opens step 2 once the user returns', async ({ page }, testInfo) => {
+	await scanned(page)
+	await leaveDuringTagging(page)
+	expect(await exists(page, `${ORIGINAL}.xmp`, user.username)).toBe(false)
+
+	runBackgroundJob(TAG_JOB)
+	expect(await textOf(page, `${ORIGINAL}.xmp`)).toContain(TAG)
+	expect(await textOf(page, `${EDITED}.xmp`)).toContain('Derivative')
+
+	await page.goto(PAGE)
+	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 3 photos')
+	await expect(page.locator('[data-step-trash]')).toBeEnabled()
+	await screenshots(page, testInfo, 'returned')
+})
+
+// spec: SELFOLDERS-004.14, SELFOLDERS-004.17, SELFOLDERS-004.18
+test('keeps a scan back while a tag run is paused, and goes on with Resume in the footer', async ({ page }, testInfo) => {
+	await scanned(page)
+	const runId = await leaveDuringTagging(page)
+	expect((await page.request.post(`/index.php/apps/honeycomb/api/v1/selection-folders/tag-runs/${runId}/pause`, { headers: await apiHeaders(page) })).status()).toBe(200)
+
+	await page.goto(PAGE)
+	const status = page.locator('[data-tag-run]')
+	await expect(status).toContainText('Paused')
+	for (const size of FIT_SIZES) {
+		await page.setViewportSize(size)
+		await expect(status.getByRole('button', { name: 'Resume' })).toBeInViewport({ ratio: 1 })
+		await expectNoSidewaysScroll(page)
+		await page.screenshot({ path: testInfo.outputPath(`selection-folders-tag-paused-${size.width}.png`), animations: 'disabled' })
+	}
+	await page.getByRole('button', { name: 'Scan again' }).click()
+	await expect(page.getByText('The tag run has not ended yet. Scan once it has.')).toBeVisible()
+	await expectNoSidewaysScroll(page)
+
+	await status.getByRole('button', { name: 'Resume' }).click()
+	await expect(status).toContainText('Tagged 3 photos')
 	expect(await textOf(page, `${ORIGINAL}.xmp`)).toContain(TAG)
 })

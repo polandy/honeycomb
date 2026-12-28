@@ -11,6 +11,7 @@ use OCA\Honeycomb\BackgroundJob\ReadSelectionFoldersAhead;
 use OCA\Honeycomb\BackgroundJob\RenderPhotoTiers;
 use OCA\Honeycomb\BackgroundJob\ScanSelectionFolders;
 use OCA\Honeycomb\BackgroundJob\SweepVanishedRows;
+use OCA\Honeycomb\BackgroundJob\TagSelectionFolders;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
@@ -20,7 +21,7 @@ use OCP\IDBConnection;
 final class AppRemovalMapper implements AppRemoval {
 	private const string APP = 'honeycomb';
 	private const array LEGACY_TABLES = ['honeycomb_flags', 'honeycomb_file_tags'];
-	private const array JOBS = [SweepVanishedRows::class, RenderPhotoTiers::class, ReadSelectionFoldersAhead::class, ScanSelectionFolders::class];
+	private const array JOBS = [SweepVanishedRows::class, RenderPhotoTiers::class, ReadSelectionFoldersAhead::class, ScanSelectionFolders::class, TagSelectionFolders::class];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(

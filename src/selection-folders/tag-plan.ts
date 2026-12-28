@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
-import type { LatestScan, TagLogEntry } from './selection-folders-api.ts'
 import type { FolderKind } from './trip-tag.ts'
 
 import { FOLDER_KINDS } from './trip-tag.ts'
@@ -79,31 +78,4 @@ export function tagPlan(folders: readonly FolderPreview[]): TagPlan {
 		}
 	}
 	return { targets, lines: { originals: counted.originals.size, edited: counted.edited.size, dngOnly: counted.dngOnly.size, noOriginal: counted.noOriginal.size }, kinds: FOLDER_KINDS.filter((kind) => kinds.has(kind)) }
-}
-
-/** The path of every photo file the scan knows, by file id. */
-export function memberPaths(latest: LatestScan): ReadonlyMap<number, string> {
-	const paths = new Map<number, string>()
-	for (const copy of latest.copies) {
-		for (const member of [...copy.members, ...copy.originals.flatMap((picture) => picture.members)]) {
-			paths.set(member.fileId, member.path)
-		}
-	}
-	return paths
-}
-
-/** What *Remove these tags* takes off: the tags of the open entries of the ticked folders, of any run, but none an unticked folder still holds; a file the scan no longer names has an empty path (SELFOLDERS-004.7). */
-export function removalTargets(entries: readonly TagLogEntry[], paths: ReadonlyMap<number, string>, ticked: ReadonlySet<number>): readonly TagTarget[] {
-	const byFile = new Map<number, { folderId: number, tags: Set<string> }>()
-	const kept = new Map<number, Set<string>>()
-	for (const entry of entries.filter((one) => one.action === 'tagged' && one.removedAt === null)) {
-		if (!ticked.has(entry.folderId)) {
-			kept.set(entry.fileId, new Set([...(kept.get(entry.fileId) ?? []), ...entry.tags]))
-			continue
-		}
-		const own = byFile.get(entry.fileId) ?? { folderId: entry.folderId, tags: new Set<string>() }
-		entry.tags.forEach((tag) => own.tags.add(tag))
-		byFile.set(entry.fileId, own)
-	}
-	return [...byFile].map(([fileId, { folderId, tags }]) => ({ folderId, fileId, path: paths.get(fileId) ?? '', tags: [...tags].filter((tag) => kept.get(fileId)?.has(tag) !== true) }))
 }

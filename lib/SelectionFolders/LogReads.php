@@ -36,19 +36,13 @@ trait LogReads {
 	}
 
 	#[\Override]
-	public function logEntries(string $userId, string $runId): array {
-		$entries = [];
-		foreach ($this->runRows($userId, $runId) as $row) {
-			if ($row['action'] !== self::RUN) {
-				$entries[] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), (string)$row['action'], (int)$row['recorded_at'], self::integer($row['removed_at']));
-			}
-		}
-		return $entries;
+	public function taggedEntries(string $userId, array $fileIds): array {
+		return array_values(array_filter($this->fileEntries($userId, $fileIds), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED));
 	}
 
 	#[\Override]
-	public function taggedEntries(string $userId, array $fileIds): array {
-		return array_values(array_filter($this->openEntries($userId, 'file_id', $fileIds), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED));
+	public function fileEntries(string $userId, array $fileIds): array {
+		return $this->openEntries($userId, 'file_id', $fileIds);
 	}
 
 	#[\Override]

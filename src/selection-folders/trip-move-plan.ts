@@ -3,7 +3,7 @@
 import type { MoveRequestFile } from '../logic/move-plan.ts'
 import type { CopyClass, CopyFacts, CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
-import type { TagRun } from './selection-folders-api.ts'
+import type { TagRun } from './tag-run-api.ts'
 
 import { joinPath } from '../logic/move-plan.ts'
 import { LEFT_CLASS } from './copy-class.ts'

@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BreakReason, ScanAsk } from './scan-break.ts'
+import type { BreakReason, RunAsk } from './scan-break.ts'
 
 import { formatNumber, t } from '../shared/l10n.ts'
-import { BREAK, SCAN_ASK } from './scan-break.ts'
+import { BREAK, RUN_ASK } from './scan-break.ts'
 
 /** That the scan does not need the page. */
 export const closeWindowText = () => t('honeycomb', 'The scan runs on the server. You can close this window.')
 
 /** That *Pause*, *Resume* or *Stop* did not reach the server. */
-export function askFailedText(kind: ScanAsk): string {
+export function askFailedText(kind: RunAsk): string {
 	return {
-		[SCAN_ASK.PAUSE]: t('honeycomb', 'Could not pause the scan. Try again.'),
-		[SCAN_ASK.RESUME]: t('honeycomb', 'Could not resume the scan. Try again.'),
-		[SCAN_ASK.STOP]: t('honeycomb', 'Could not stop the scan. Try again.'),
+		[RUN_ASK.PAUSE]: t('honeycomb', 'Could not pause the scan. Try again.'),
+		[RUN_ASK.RESUME]: t('honeycomb', 'Could not resume the scan. Try again.'),
+		[RUN_ASK.STOP]: t('honeycomb', 'Could not stop the scan. Try again.'),
 	}[kind]
 }
 

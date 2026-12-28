@@ -209,7 +209,7 @@ final class FakeScanStore implements ScanStore {
 		}
 	}
 
-	#[\Override]
+	/** @return list<LogEntry> the entries of a run in the order recorded, removed ones too */
 	public function logEntries(string $userId, string $runId): array {
 		return $this->log[$userId][$runId] ?? [];
 	}
@@ -243,10 +243,15 @@ final class FakeScanStore implements ScanStore {
 
 	#[\Override]
 	public function taggedEntries(string $userId, array $fileIds): array {
+		return array_values(array_filter($this->fileEntries($userId, $fileIds), static fn (LogEntry $e): bool => $e->action === LogEntry::TAGGED));
+	}
+
+	#[\Override]
+	public function fileEntries(string $userId, array $fileIds): array {
 		$found = [];
 		foreach ($this->log[$userId] ?? [] as $runId => $entries) {
 			foreach ($entries as $e) {
-				if ($e->action === LogEntry::TAGGED && $e->removedAt === null && in_array($e->fileId, $fileIds, true)) {
+				if ($e->removedAt === null && in_array($e->fileId, $fileIds, true)) {
 					$found[] = new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, null, $runId);
 				}
 			}

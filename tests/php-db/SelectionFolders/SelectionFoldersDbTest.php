@@ -28,12 +28,14 @@ use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\QueuedPhoto;
 use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\SelectionFolders\RunState;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCA\Honeycomb\SelectionFolders\ServerRun;
 use OCA\Honeycomb\SelectionFolders\ServerRunMapper;
+use OCA\Honeycomb\SelectionFolders\TagQueueMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -229,9 +231,22 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertEquals(new TagRunRow('run1', [100], 10), $mapper->run('anna', 'run1'));
 		$this->assertNull($mapper->run('bert', 'run1'));
 		$this->assertSame('run2', $mapper->latestRun('anna')?->runId);
-		$this->assertEquals([new LogEntry(100, 1, ['Selektion/a', 'Derivative'], LogEntry::TAGGED, 11, 30), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)], $mapper->logEntries('anna', 'run1'));
+		$this->assertEquals([new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null, 'run1')], $mapper->folderEntries('anna', [100]));
+		$this->assertSame([30], $this->removedAt('anna'));
 		$this->assertSame([1], $mapper->photoFileIds('anna', [1, 2]));
 		$this->assertSame([], $mapper->photoFileIds('bert', [1]));
+	}
+
+	/** @return list<int> when each removed entry of the user was removed */
+	private function removedAt(string $userId): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('removed_at')->from('honeycomb_selfolders_log')
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->isNotNull('removed_at'));
+		$result = $query->executeQuery();
+		$removed = array_map(intval(...), $result->fetchAll(\PDO::FETCH_COLUMN));
+		$result->closeCursor();
+		return $removed;
 	}
 
 	// spec: SELFOLDERS-005.8
@@ -248,6 +263,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 			new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null, 'run1'),
 			new LogEntry(200, 1, ['Selektion/b'], LogEntry::TAGGED, 21, null, 'run2'),
 		], $mapper->taggedEntries('anna', [1, 2, 3]));
+		$this->assertSame(['tagged', 'tagged', 'trashed'], array_map(static fn (LogEntry $e): string => $e->action, $mapper->fileEntries('anna', [1, 2, 3])));
 		$this->assertSame([], $mapper->taggedEntries('anna', []));
 	}
 
@@ -379,12 +395,14 @@ final class SelectionFoldersDbTest extends DbTestCase {
 			$mapper->savePair($userId, new PairRow(1, 100, 'scan1', null, [], null));
 			$this->db->insertIgnoreConflict('honeycomb_selfolders_log', ['user_id' => $userId, 'run_id' => 'r', 'folder_id' => 100, 'file_id' => 1, 'tags' => 'Selektion/a', 'action' => 'tagged', 'recorded_at' => 1]);
 			(new ServerRunMapper($this->db))->save($userId, new ServerRun('scan', 'scan1', RunState::Running));
+			(new TagQueueMapper($this->db))->fill($userId, 'run1', false, [new QueuedPhoto(100, 1, ['Selektion/a'])]);
 		}
 
 		$mapper->forgetUser('anna');
+		(new TagQueueMapper($this->db))->forgetUser('anna');
 		(new ServerRunMapper($this->db))->forgetUser('anna');
 
-		foreach (['honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log', 'honeycomb_selfolders_runs'] as $table) {
+		foreach (['honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log', 'honeycomb_selfolders_runs', 'honeycomb_selfolders_queue'] as $table) {
 			$query = $this->db->getQueryBuilder();
 			$query->select('user_id')->from($table);
 			$result = $query->executeQuery();

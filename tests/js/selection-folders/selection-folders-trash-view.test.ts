@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-folders/register.ts'
-import type { TagRun, TrashAnswer, TrashRequestPair } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TrashAnswer, TrashRequestPair } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun } from '../../../src/selection-folders/tag-run-api.ts'
 import type { ToastAction } from '../../../src/shared/toast.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latestWithEtags, noRunCalls } from './selection-folders-fixtures.ts'
+import { latestWithEtags, noRunCalls, noTagCalls } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 
@@ -37,11 +38,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
-		startTagRun: async () => Promise.reject(new Error('unused')),
-		logTagRun: async () => Promise.reject(new Error('unused')),
-		removedTagRun: async () => Promise.reject(new Error('unused')),
-		latestTagRun: async () => run,
-		places: async () => Promise.reject(new Error('unused')),
+		tags: noTagCalls(run),
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
@@ -51,10 +48,8 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		},
 	}
 	const seams: TaggingSeams = {
-		sidecars: { read: async () => Promise.reject(new Error('unused')), writeTags: async () => Promise.reject(new Error('unused')) },
 		list: async () => ({ entries: [], truncated: false }),
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
-		writable: () => true,
 		toast: {
 			show: (text, action = null) => toasts.push({ text, error: false, action, details: [] }),
 			showError: (text, action = null, details = []) => toasts.push({ text, error: true, action, details }),

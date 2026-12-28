@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyFacts, MemberFacts, PictureFacts } from './copy-class.ts'
-import type { SKIPPED } from './tag-actions.ts'
 import type { FolderKind } from './trip-tag.ts'
 
 import axios from '@nextcloud/axios'
@@ -9,11 +8,13 @@ import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from '../api/core.ts'
 import { FOLDER_KINDS } from './trip-tag.ts'
 
-const BASE = `${API}/selection-folders`
+/** The path every call of the module starts with. */
+export const BASE = `${API}/selection-folders`
 const PASSES = ['library', 'copies', 'match', 'done'] as const
 const PASS_VALUES: readonly unknown[] = PASSES
 const STATES = ['running', 'pausing', 'paused', 'stopping', 'stopped', 'done', 'failed'] as const
-const STATE_VALUES: readonly unknown[] = STATES
+/** The states of a server run. */
+export const STATE_VALUES: readonly unknown[] = STATES
 const RULES: readonly unknown[] = ['document-id', 'content-hash', 'exif']
 const PIXELS: readonly unknown[] = ['equal', 'differ', 'not-comparable']
 const KIND_VALUES: readonly unknown[] = FOLDER_KINDS
@@ -81,10 +82,10 @@ export interface LatestScan {
 	readonly copies: readonly CopyFacts[]
 }
 
-const isInt = (value: unknown): value is number => Number.isInteger(value)
-const isText = (value: unknown): value is string => typeof value === 'string'
+export const isInt = (value: unknown): value is number => Number.isInteger(value)
+export const isText = (value: unknown): value is string => typeof value === 'string'
 const isBool = (value: unknown): value is boolean => typeof value === 'boolean'
-const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
+export const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
 
 /**
  *
@@ -263,102 +264,6 @@ export interface FolderChanges {
 /** Sets a folder's tick, its trip or its kind (SELFOLDERS-003.3, 003.10, 003.13). */
 export async function saveFolder(folderId: number, changes: FolderChanges): Promise<void> {
 	await axios.put(generateUrl(`${BASE}/folders/${folderId}`), changes)
-}
-
-/** One line of the run log: the tags a run adds to one picture (ADR 0107). */
-export interface TagLogEntry {
-	readonly folderId: number
-	readonly fileId: number
-	readonly tags: readonly string[]
-	readonly action: string
-	readonly recordedAt: number
-	readonly removedAt: number | null
-}
-
-/** A tag run with its log. */
-export interface TagRun {
-	readonly runId: string
-	readonly folders: readonly number[]
-	readonly startedAt: number
-	readonly entries: readonly TagLogEntry[]
-}
-
-/** The tags to log for one picture before they are written; `skipped` for a picture step 1 leaves as it is. */
-export interface TagLogItem {
-	readonly folderId: number
-	readonly fileId: number
-	readonly tags: readonly string[]
-	readonly action?: typeof SKIPPED
-}
-
-/**
- *
- */
-function isEntry(value: unknown): value is TagLogEntry {
-	return isRecord(value) && isInt(value.folderId) && isInt(value.fileId) && Array.isArray(value.tags) && value.tags.every(isText)
-		&& isText(value.action) && isInt(value.recordedAt) && isNullable(value.removedAt, isInt)
-}
-
-/**
- *
- */
-function isRun(value: unknown): value is TagRun {
-	return isRecord(value) && isText(value.runId) && Array.isArray(value.folders) && value.folders.every(isInt) && isInt(value.startedAt)
-		&& Array.isArray(value.entries) && value.entries.every(isEntry)
-}
-
-/**
- *
- */
-function runOf(data: unknown): TagRun {
-	if (!isRun(data)) {
-		throw new ApiResponseError('The tag run came without its id, folders and log; check the server\'s version.')
-	}
-	return data
-}
-
-/** Whether the value names a photo and its path. */
-function isPlacedPhoto(value: unknown): value is { fileId: number, path: string } {
-	return isRecord(value) && isInt(value.fileId) && isText(value.path)
-}
-
-/** Starts a tag run over the folders (SELFOLDERS-004). */
-export async function startTagRun(folderIds: readonly number[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs`), { folders: folderIds })
-	return runOf(data)
-}
-
-/** Records the tags a group adds, before they are written; answers the run with the entries just recorded. */
-export async function logTagRun(runId: string, entries: readonly TagLogItem[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/log`), { entries })
-	return runOf(data)
-}
-
-/** Marks the open entries of the files for the folders removed, of any run, after their tags came off; answers those entries. */
-export async function removedTagRun(runId: string, fileIds: readonly number[], folderIds: readonly number[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/removed`), { fileIds, folders: folderIds })
-	return runOf(data)
-}
-
-/** The user's latest tag run with the open entries of every run for the folders of the last scan, null without one. */
-export async function latestTagRun(): Promise<TagRun | null> {
-	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/tag-runs/latest`))
-	if (!isRecord(data) || !(data.run === null || isRun(data.run))) {
-		throw new ApiResponseError('The latest tag run came without its log; check the server\'s version.')
-	}
-	return data.run
-}
-
-/** Where the photos lie now, by file id; a photo that is gone is left out (SELFOLDERS-004.13). */
-export async function photoPlaces(fileIds: readonly number[]): Promise<ReadonlyMap<number, string>> {
-	if (fileIds.length === 0) {
-		return new Map()
-	}
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/places`), { fileIds })
-	if (!isRecord(data) || !Array.isArray(data.places) || !data.places.every(isPlacedPhoto)) {
-		throw new ApiResponseError('The places of the photos came without a path each; check the server\'s version.')
-	}
-	return new Map(data.places.map((place) => [place.fileId, place.path]))
 }
 
 /** A file step 2 sends, at the etag the scan listed it. */

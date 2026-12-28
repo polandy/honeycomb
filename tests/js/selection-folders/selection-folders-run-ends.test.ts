@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-folders/register.ts'
-import type { LatestScan, TagRun } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { LatestScan } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun } from '../../../src/selection-folders/tag-run-api.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { copyFacts, latestWithEtags, member, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
+import { copyFacts, latestWithEtags, member, noRunCalls, noTagCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const SEL = '/Photos/selektion-trip-a-2010'
 const LONELY = '/Photos/Auswahl 2011'
@@ -55,11 +56,7 @@ async function page(scan: LatestScan, run: TagRun | null, calls: Partial<Selecti
 		...noRunCalls(),
 		savePair: unused,
 		saveFolder: unused,
-		startTagRun: unused,
-		logTagRun: unused,
-		removedTagRun: unused,
-		latestTagRun: async () => run,
-		places: unused,
+		tags: noTagCalls(run),
 		trash: unused,
 		move: unused,
 		trashFolder: unused,
@@ -67,10 +64,8 @@ async function page(scan: LatestScan, run: TagRun | null, calls: Partial<Selecti
 		...calls,
 	}
 	const seams: TaggingSeams = {
-		sidecars: { read: unused, writeTags: unused },
 		list: unused,
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
-		writable: () => true,
 		toast: { show: (text) => toasts.push(text), showError: (text) => toasts.push(text) },
 		originalsProtected: () => false,
 	}
@@ -269,11 +264,10 @@ describe('the ends of step 3 in the footer', () => {
 
 describe('a step 1 that failed as a whole', () => {
 	const tagSteps = ['1 · Tag 6 photos', 'Tag 6 photos'] as const
-	const started = async (): Promise<TagRun> => runOf()
 
 	// spec: SELFOLDERS-005.15
-	it('leaves every folder waiting and step 2 locked when the places cannot be read', async () => {
-		const { text, wrapper, footer } = await page(latestWithEtags(), null, { startTagRun: started, places: async () => Promise.reject(new Error('down')) })
+	it('leaves every folder waiting and step 2 locked when the server refuses the start', async () => {
+		const { text, wrapper, footer } = await page(latestWithEtags(), null, { tags: noTagCalls(null, { start: async () => Promise.reject(new Error('down')) }) })
 		await press(...tagSteps)
 
 		expect(text()).toBe('Could not tag the photos. Nothing was tagged. Try again.')

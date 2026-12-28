@@ -9,6 +9,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Date: 2026-12-26
 - Extends: [0107](0107-selection-folders-run-log-for-tag-removal.md) (the run log),
   [0029](0029-move-and-trash-requests-in-chunks.md) (chunks)
+- Amended by:
+  [0134](0134-selection-folder-tags-written-by-a-server-run.md)
+  (the server finds the photos and writes the log)
 
 ## Context
 

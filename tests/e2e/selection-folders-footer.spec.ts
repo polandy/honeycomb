@@ -13,7 +13,7 @@ const TAG = 'Selektion/trip-a-2010'
 /** Two requests of the tag run: 10 photos each, and enough for a page longer than the view. */
 const PHOTOS = 20
 const UPLOADS_AT_ONCE = 10
-const LOG = '**/selection-folders/tag-runs/*/log'
+const CHUNK = '**/selection-folders/tag-runs/*/run'
 /** The viewports the footer must hold still in, and those the page must fit without a sideways scroll. */
 const SIZES = [{ width: 1440, height: 900 }, { width: 744, height: 1133 }, { width: 412, height: 915 }]
 const FIT_SIZES = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
@@ -68,11 +68,11 @@ async function scanned(page: Page): Promise<void> {
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 }
 
-/** Keeps every request to the log until it is let go. */
-async function holdLog(page: Page) {
+/** Keeps every request for a chunk until it is let go. */
+async function holdChunks(page: Page) {
 	const waiting: Route[] = []
 	let arrived = () => {}
-	await page.route(LOG, (route) => {
+	await page.route(CHUNK, (route) => {
 		waiting.push(route)
 		arrived()
 	})
@@ -139,10 +139,10 @@ for (const size of SIZES) {
 		await scanned(page)
 		await longPageAtItsBottom(page, PHOTOS)
 		const before = await footerBox(page)
-		const log = await holdLog(page)
+		const chunks = await holdChunks(page)
 		await pressTag(page, PHOTOS)
 
-		const first = await log.next()
+		const first = await chunks.next()
 		const status = page.locator('[data-step-footer] [data-tag-run]')
 		await expect(status).toContainText('Tagging 0 of 20 photos…')
 		await expect(status.locator('[data-running]')).toBeInViewport({ ratio: 1 })
@@ -151,7 +151,7 @@ for (const size of SIZES) {
 		expect(await footerBox(page)).toEqual(before)
 
 		await first.continue()
-		const second = await log.next()
+		const second = await chunks.next()
 		await expect(status).toContainText('Tagging 10 of 20 photos…')
 		await screenshot(page, testInfo, `running-${size.width}`)
 		expect(await footerBox(page)).toEqual(before)
@@ -204,9 +204,9 @@ test('keeps the footer at the bottom of a short page and fits it without a sidew
 	await scanned(page)
 	const before = await footerBox(page)
 	expect(before.bottom).toBe(await page.locator('.selection-folders-page').evaluate((element) => Math.round(element.parentElement!.getBoundingClientRect().bottom)))
-	const log = await holdLog(page)
+	const chunks = await holdChunks(page)
 	await pressTag(page, 2)
-	const held = await log.next()
+	const held = await chunks.next()
 	expect(await footerBox(page)).toEqual(before)
 	for (const size of FIT_SIZES) {
 		await page.setViewportSize(size)

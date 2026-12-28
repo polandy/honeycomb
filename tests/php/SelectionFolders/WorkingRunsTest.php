@@ -11,13 +11,23 @@ use OCA\Honeycomb\Domain\Copy\CopyConflict;
 use OCA\Honeycomb\Domain\Copy\CopyJob;
 use OCA\Honeycomb\Domain\Copy\CopyJobState;
 use OCA\Honeycomb\Domain\Copy\CopyMode;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\RunState;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\ScanStart;
+use OCA\Honeycomb\SelectionFolders\ServerRun;
+use OCA\Honeycomb\SelectionFolders\ServerRuns;
+use OCA\Honeycomb\SelectionFolders\TagRuns;
 use OCA\Honeycomb\SelectionFolders\WorkingRuns;
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\Trash\FakeOrphanedTrashJobs;
 use OCA\Honeycomb\Tests\Service\Trash\FakeRejectsTrashRuns;
@@ -27,6 +37,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /** What the reading ahead gives way to (SELFOLDERS-002.31). */
 final class WorkingRunsTest extends TestCase {
@@ -35,12 +46,14 @@ final class WorkingRunsTest extends TestCase {
 	private FakeRejectsTrashRuns $rejects;
 	private FakeOrphanedTrashJobs $orphans;
 	private FakeLockingProvider $locks;
+	private FakeServerRunStore $runs;
 	private int $now = 1_000;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->scans = new FakeScanStore();
 		$this->copies = new FakeCopyJobStore();
+		$this->runs = new FakeServerRunStore();
 		$this->rejects = new FakeRejectsTrashRuns();
 		$this->orphans = new FakeOrphanedTrashJobs();
 		$this->locks = new FakeLockingProvider(-1);
@@ -49,7 +62,7 @@ final class WorkingRunsTest extends TestCase {
 	private function isWorking(string $userId = 'anna'): bool {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-		return (new WorkingRuns($this->scans, $this->copies, $this->rejects, $this->orphans, $this->locks, $time))->isWorking($userId);
+		return (new WorkingRuns($this->scans, $this->copies, $this->rejects, $this->orphans, $this->locks, $time, new ServerRuns($this->runs, new UserJobLock(new FakeLocks(), new LockWait(new FakeClock()), new FakeTransactions(), new NullLogger()), $time, $this->createStub(ISecureRandom::class), new NullLogger())))->isWorking($userId);
 	}
 
 	// spec: SELFOLDERS-002.31
@@ -138,6 +151,19 @@ final class WorkingRunsTest extends TestCase {
 		$this->orphans->save('anna', ['end' => null]);
 		$this->assertTrue($this->isWorking());
 		$this->orphans->save('anna', ['end' => 'stopped']);
+		$this->assertFalse($this->isWorking());
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testATagRunWorksWhileAWorkerHoldsIt(): void {
+		$this->runs->save('anna', new ServerRun(TagRuns::KIND, 'run1', RunState::Running));
+		$this->assertFalse($this->isWorking());
+
+		$this->runs->save('anna', new ServerRun(TagRuns::KIND, 'run1', RunState::Running, lease: WorkerLease::from('worker', $this->now)));
+		$this->assertTrue($this->isWorking());
+		$this->assertFalse($this->isWorking('bert'));
+
+		$this->now += 10_000;
 		$this->assertFalse($this->isWorking());
 	}
 

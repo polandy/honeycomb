@@ -11,4 +11,4 @@ since: 0.22.0
 
 ### en
 
-- **Scan goes on without you.** Start a scan of your selection folders, close the window and find it finished later. `Selection folders`
+- **Scan and tag without waiting.** Start a scan of your selection folders or tag their photos, close the window and find it done later. `Selection folders`

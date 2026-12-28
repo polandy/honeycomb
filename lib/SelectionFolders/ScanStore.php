@@ -129,9 +129,6 @@ interface ScanStore extends UserRowStore {
 	 */
 	public function markRemoved(string $userId, array $folderIds, array $fileIds, int $now): void;
 
-	/** @return list<LogEntry> the entries of a run in the order recorded */
-	public function logEntries(string $userId, string $runId): array;
-
 	/**
 	 * The entries of every run of the user for the folders that are not removed, in the order recorded.
 	 * @param list<int> $folderIds
@@ -151,6 +148,13 @@ interface ScanStore extends UserRowStore {
 	 * @return list<int>
 	 */
 	public function photoFileIds(string $userId, array $fileIds): array;
+
+	/**
+	 * The entries of any run of the user for the files that are not removed, each with its run id, in the order recorded.
+	 * @param list<int> $fileIds
+	 * @return list<LogEntry>
+	 */
+	public function fileEntries(string $userId, array $fileIds): array;
 
 	/**
 	 * The entries of any run of the user that tag one of the files and are not removed, each with its run id, in the order recorded.

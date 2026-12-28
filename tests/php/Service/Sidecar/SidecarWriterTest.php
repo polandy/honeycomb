@@ -108,7 +108,9 @@ final class SidecarWriterTest extends TestCase {
 	// spec: XMP-002.22
 	public function testANewSidecarWhoseNameAnotherRequestHoldsAnswersLocked(): void {
 		$writer = $this->writer();
-		$this->sidecarNames()->hold($this->createStub(Folder::class), 'img_0002.jpg.xmp');
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn(self::FOLDER_ID);
+		$this->sidecarNames()->hold($folder, 'img_0002.jpg.xmp');
 
 		$results = $writer->save($this->user(), [$this->created('mine')]);
 

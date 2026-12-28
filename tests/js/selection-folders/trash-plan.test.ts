@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { TagRun } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun } from '../../../src/selection-folders/tag-run-api.ts'
 
 import { describe, expect, it } from 'vitest'
 import { previewOf, withFolder, withPairFlags } from '../../../src/selection-folders/preview-model.ts'

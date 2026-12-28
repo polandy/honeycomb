@@ -71,7 +71,7 @@
   },
   "src/app/App.vue": {
     "literals/no-magic-string": {
-      "count": 11
+      "count": 10
     }
   },
   "src/app/app-delete-job.ts": {
@@ -1827,7 +1827,7 @@
   },
   "src/selection-folders/components/SelectionFoldersView.vue": {
     "literals/no-magic-string": {
-      "count": 19
+      "count": 13
     }
   },
   "src/selection-folders/components/TripMoveConfirm.vue": {
@@ -1857,12 +1857,12 @@
   },
   "src/selection-folders/register.ts": {
     "literals/no-magic-string": {
-      "count": 25
+      "count": 24
     }
   },
   "src/selection-folders/scan-run.ts": {
     "literals/no-magic-string": {
-      "count": 23
+      "count": 6
     }
   },
   "src/selection-folders/selection-folders-move-text.ts": {
@@ -1877,12 +1877,7 @@
   },
   "src/selection-folders/tag-plan.ts": {
     "literals/no-magic-string": {
-      "count": 7
-    }
-  },
-  "src/selection-folders/tag-run.ts": {
-    "literals/no-magic-string": {
-      "count": 32
+      "count": 6
     }
   },
   "src/selection-folders/trash-plan.ts": {

@@ -12,14 +12,13 @@ use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderNotTrashedException;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
-use OCA\Honeycomb\SelectionFolders\PhotoPlaces;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\ScanStartingException;
-use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
-use OCA\Honeycomb\SelectionFolders\TagRunService;
+use OCA\Honeycomb\SelectionFolders\TagRunOnException;
+use OCA\Honeycomb\SelectionFolders\TagRuns;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -31,13 +30,13 @@ use OCP\IRequest;
 use OCP\IUser;
 
 /**
- * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 006, ADR 0104, 0107).
+ * The endpoints of the temporary selection-folders tool: candidates, the scan, the user's choices and step 2 (SELFOLDERS-001 to 006, ADR 0104); the tag runs are in `SelectionFolderTagsController`.
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class SelectionFoldersController extends Controller {
 	private const string SCAN_NOT_FOUND = 'scan-not-found';
 	private const string SCAN_STARTING = 'scan-starting';
-	private const string RUN_NOT_FOUND = 'tag-run-not-found';
+	private const string TAG_RUN_ON = 'tag-run-on';
 	private const string NOT_EMPTY = 'notEmpty';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -48,11 +47,10 @@ final class SelectionFoldersController extends Controller {
 		private ScanService $scans,
 		private ScanRuns $runs,
 		private CandidateFolders $candidates,
-		private TagRunService $tagRuns,
+		private TagRuns $tagRuns,
 		private CopyTrashService $copies,
 		private FolderTrashService $folders,
 		private ReadAhead $ahead,
-		private PhotoPlaces $places,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -162,54 +160,11 @@ final class SelectionFoldersController extends Controller {
 	public function setFolder(int $folderId, mixed $included = null, mixed $trip = null, mixed $kind = null): Response {
 		$changes = array_filter(['included' => $included, 'trip' => $trip, 'kind' => $kind], static fn (mixed $value): bool => $value !== null);
 		return $this->api->forUser(function (IUser $user) use ($folderId, $changes): Response {
-			$this->scans->setFolder($user, $folderId, $changes);
-			return new JSONResponse([]);
+			return self::scanAnswer(function () use ($user, $folderId, $changes): array {
+				$this->tagRuns->setFolder($user, $this->scans, $folderId, $changes);
+				return [];
+			});
 		});
-	}
-
-	/** Starts a tag run over folders of the last scan (SELFOLDERS-004). */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs')]
-	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function startTagRun(mixed $folders = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->tagRuns->start($user, $folders)));
-	}
-
-	/** The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0130). */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/latest')]
-	public function latestTagRun(): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['run' => $this->tagRuns->latest($user)]));
-	}
-
-	/** A tag run with its log entries. */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/{runId}')]
-	public function tagRun(string $runId): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->get($user, $runId)));
-	}
-
-	/** Records the tags a chunk adds, before they are written (ADR 0107). */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/log')]
-	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function logTagRun(string $runId, mixed $entries = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->log($user, $runId, $entries)));
-	}
-
-	/** Marks the log entries of files removed, after their tags were taken off. */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/removed')]
-	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function removedTagRun(string $runId, mixed $fileIds = null, mixed $folders = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->removed($user, $runId, $fileIds, $folders)));
-	}
-
-	/** Where the photos lie now, by file id; a photo that is gone is left out (SELFOLDERS-004.13). */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/places')]
-	public function places(mixed $fileIds = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['places' => $this->places->of($user, $fileIds)]));
 	}
 
 	/** Step 2: re-checks each pair and moves the copies that pass to the trash bin (SELFOLDERS-005). */
@@ -244,15 +199,6 @@ final class SelectionFoldersController extends Controller {
 	}
 
 	/** @param \Closure(): array<string, mixed> $answer */
-	private static function runAnswer(\Closure $answer): Response {
-		try {
-			return new JSONResponse($answer());
-		} catch (TagRunNotFoundException) {
-			return new JSONResponse(['error' => self::RUN_NOT_FOUND], Http::STATUS_NOT_FOUND);
-		}
-	}
-
-	/** @param \Closure(): array<string, mixed> $answer */
 	private static function scanAnswer(\Closure $answer): Response {
 		try {
 			return new JSONResponse($answer());
@@ -260,6 +206,8 @@ final class SelectionFoldersController extends Controller {
 			return new JSONResponse(['error' => self::SCAN_NOT_FOUND], Http::STATUS_NOT_FOUND);
 		} catch (ScanStartingException) {
 			return new JSONResponse(['error' => self::SCAN_STARTING], Http::STATUS_CONFLICT);
+		} catch (TagRunOnException) {
+			return new JSONResponse(['error' => self::TAG_RUN_ON], Http::STATUS_CONFLICT);
 		}
 	}
 }

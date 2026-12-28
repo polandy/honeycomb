@@ -217,8 +217,8 @@ export const NO_REJECTS_RUN = {
 	saveFlags: async () => ({ skipped: [] }),
 }
 
-/** The *Selection folders* seam with no scan run on the server, so the app takes none up when it opens. */
-export const NO_SCAN_RUN = { ...SELECTION_FOLDERS_API, current: async () => null }
+/** The *Selection folders* seam with no scan and no tag run on the server, so the app takes none up when it opens. */
+export const NO_SCAN_RUN = { ...SELECTION_FOLDERS_API, current: async () => null, tags: { ...SELECTION_FOLDERS_API.tags, current: async () => null } }
 
 export const NO_ORPHANED_JOB = {
 	scan: async () => ({ sidecars: [], nextCursor: null }),

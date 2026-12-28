@@ -108,17 +108,20 @@ final class PictureGroups {
 	}
 
 	/**
-	 * Finds a sidecar's owner by member file name, darktable duplicate or shared base name.
+	 * Finds a sidecar's owner by member file name, the exact one before one ignoring case, darktable duplicate or shared base name.
 	 * @param list<array{members: list<int>, ambiguous: bool, folder: string, base: string}> $drafts
 	 * @param array<int, string> $paths
 	 * @return \Closure(string, string): ?int
 	 */
 	private static function owners(array $drafts, array $paths): \Closure {
+		$exact = [];
 		$byName = [];
 		$shared = [];
 		foreach ($drafts as $index => $draft) {
 			foreach ($draft['members'] as $member) {
-				$byName[$draft['folder'] . '/' . mb_strtolower(basename($paths[$member]))][] = $index;
+				$name = basename($paths[$member]);
+				$exact[$draft['folder'] . '/' . $name][] = $index;
+				$byName[$draft['folder'] . '/' . mb_strtolower($name)][] = $index;
 			}
 			if (!$draft['ambiguous']) {
 				$shared[$draft['folder'] . '/' . $draft['base']] = $index;
@@ -126,8 +129,9 @@ final class PictureGroups {
 		}
 		/** @param ?list<int> $owners */
 		$only = static fn (?array $owners): ?int => $owners !== null && count($owners) === 1 ? $owners[0] : null;
-		return static fn (string $folder, string $stem): ?int => $only($byName[$folder . '/' . mb_strtolower($stem)] ?? null)
-			?? $only($byName[$folder . '/' . mb_strtolower((string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))] ?? null)
+		$byMemberName = static fn (string $folder, string $name): ?int => $only($exact[$folder . '/' . $name] ?? null) ?? $only($byName[$folder . '/' . mb_strtolower($name)] ?? null);
+		return static fn (string $folder, string $stem): ?int => $byMemberName($folder, $stem)
+			?? $byMemberName($folder, (string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))
 			?? $shared[$folder . '/' . mb_strtolower($stem)] ?? null;
 	}
 }
