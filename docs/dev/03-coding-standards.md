@@ -36,6 +36,9 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   and the sidecar save against SQLite, MariaDB and PostgreSQL and real files
   (`scripts/php-db-tests.sh`, Docker).
   `scripts/php.sh` runs them with the local PHP, or in the pinned composer Docker image.
+- Private server classes (`OC\…`, `OCA\Files_Trashbin\…`) are named in `lib/` and `templates/`
+  only where `tests/php/Conventions/ServerClassUseTest.php` lists them; psalm does not catch the
+  ones `tests/psalm-stubs/` declares.
 - PHP line coverage (`scripts/php-coverage.sh`, `docs/dev/02-workflow.md` §2.3): the file-safety
   services in `lib/Service/Sidecar/`, `Trash/`, `Move/` and `Safety/` at least 95 % each, `lib/`
   at least its measured base minus 2 points. A new failure path in them comes with its test.

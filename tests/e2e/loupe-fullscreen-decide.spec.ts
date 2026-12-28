@@ -29,7 +29,6 @@ test.afterEach(async ({ page }) => {
 /** Culls a new folder, opens the loupe on the first photo by taps, enters fullscreen and lets the overlays idle. */
 async function idleInFullscreen(page: Page): Promise<{ folder: string, loupe: Locator }> {
 	await page.clock.install()
-	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const folder = `Fullscreen ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)

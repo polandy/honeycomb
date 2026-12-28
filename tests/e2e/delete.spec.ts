@@ -35,7 +35,6 @@ async function trashLocations(page: Page): Promise<string> {
 
 // spec: DELETE-002.1, DELETE-002.8, DELETE-002.13
 test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash bin, writing no sidecar', { tag: WEBKIT }, async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Delete ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
@@ -90,7 +89,6 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 
 // spec: DELETE-002.19
 test('deletes the rejects from the More menu while the flag filter hides them', { tag: IPAD_PORTRAIT }, async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Menu ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
@@ -123,7 +121,6 @@ test('deletes the rejects from the More menu while the flag filter hides them', 
 
 // spec: DELETE-002.16, DELETE-002.26
 test('skips a reject another user picked meanwhile and reports it, but deletes one whose sidecar another program picked', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Fresh ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	const fileIds: number[] = []
@@ -157,7 +154,6 @@ test('skips a reject another user picked meanwhile and reports it, but deletes o
 
 // spec: DELETE-002.27
 test('deletes nothing of a folder it could not list again, asks nothing and reports the rejects as skipped', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Unlisted ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	for (const name of ['IMG_0001', 'IMG_0002']) {
@@ -180,7 +176,6 @@ test('deletes nothing of a folder it could not list again, asks nothing and repo
 
 // spec: DELETE-002.11
 test('deletes nothing when the trash request fails, and the toast says so', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Failed ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
@@ -199,7 +194,6 @@ test('deletes nothing when the trash request fails, and the toast says so', asyn
 
 // spec: DELETE-001.15
 test('a picture restored from the trash bin keeps its file id but not its flag, whose row went with it', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const headers = await apiHeaders(page)
 	const id = randomUUID().slice(0, 8)
 	const folder = `Restore ${id}`
@@ -226,7 +220,6 @@ test('a picture restored from the trash bin keeps its file id but not its flag, 
 
 // spec: DELETE-001.13
 test('two photos of one name from two folders, trashed in one request, can both be restored', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const headers = await apiHeaders(page)
 	const id = randomUUID().slice(0, 8)
 	const files = []
@@ -251,7 +244,6 @@ test('two photos of one name from two folders, trashed in one request, can both 
 
 /** Culls a folder of `IMG_0001.jpg` with a sidecar and `IMG_0002.jpg` without, and rates both, which writes both sidecars at once. */
 async function rateBoth(page: Page): Promise<{ folder: string, saved: Promise<unknown> }> {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Own writes ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
