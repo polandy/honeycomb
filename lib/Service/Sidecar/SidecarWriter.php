@@ -88,7 +88,7 @@ final class SidecarWriter {
 	private function saveOne(string $userId, Folder $userFolder, SidecarImages $images, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
 		$target = $this->check($userFolder, $images, $sidecar);
 		if ($target instanceof SidecarResult) {
-			return ['result' => $target];
+			return $this->notSaved($userFolder, $sidecar, $target);
 		}
 		[$folder, $name, $existing] = $target;
 		if (!$this->fits($folder, $sidecar->bytes, $existing)) {
@@ -111,6 +111,23 @@ final class SidecarWriter {
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			$result = $this->resultOf($e, $existing?->getId());
 			$this->audit->record($action, $userId, $existing?->getId() ?? 0, $result->value);
+			return $this->notSaved($userFolder, $sidecar, $result);
+		}
+	}
+
+	/**
+	 * The answer for a sidecar not saved; `changed` for a new one names the file that holds its path, to read and merge (XMP-002.24).
+	 * @return array{result: SidecarResult, fileId?: int}
+	 */
+	private function notSaved(Folder $userFolder, ExistingSidecar|NewSidecar $sidecar, SidecarResult $result): array {
+		if (!$sidecar instanceof NewSidecar || $result !== SidecarResult::Changed) {
+			return ['result' => $result];
+		}
+		try {
+			$node = $userFolder->get($sidecar->path);
+			return $node instanceof File ? ['result' => $result, 'fileId' => $node->getId()] : ['result' => $result];
+		} catch (InvalidPathException|NotFoundException|NotPermittedException|StorageNotAvailableException|LockedException $e) {
+			$this->logger->warning('The file that holds a new sidecar\'s path cannot be named', ['exception' => $e]);
 			return ['result' => $result];
 		}
 	}

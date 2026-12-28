@@ -1542,7 +1542,7 @@
       "count": 3
     },
     "literals/no-magic-string": {
-      "count": 8
+      "count": 7
     }
   },
   "src/logic/similarity-folders.ts": {
@@ -2090,7 +2090,7 @@
   },
   "src/sidecars/sidecar-sync-run.ts": {
     "literals/no-magic-string": {
-      "count": 6
+      "count": 4
     }
   },
   "src/sidecars/sidecar-text.ts": {

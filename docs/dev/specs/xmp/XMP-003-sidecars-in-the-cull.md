@@ -181,6 +181,9 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the decision is written through
 - **Then** the sidecar is read again, merged again and saved once more (the *Undo* of a paste job
   does not merge, EDIT-006)
+- **And** a new sidecar is treated the same, read from the file the answer names as holding its
+  path (XMP-002.24); where it names none, it is reported as changed (XMP-003.13); the seed before
+  *Remove RAWs* does not merge, and the RAW stays (DELETE-003.9)
 
 ### XMP-003.9 – Writes run in order with the current decision
 
@@ -701,3 +704,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-26 | The save records the ETag itself (.45); a folder opens after a rating waiting for its read (.55); an undo leaves what another program changed (.61) |
 | 2026-12-26 | Data-safety review: replaced bytes are forgotten, only stated values are taken over, a failed take-over records no ETag (.60, .62, .63, .46 to .49 text) |
 | 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.64; .48 unchanged) |
+| 2026-12-28 | A new sidecar whose path is taken is read, merged and saved once more too (.8) |

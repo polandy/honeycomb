@@ -50,13 +50,16 @@ export type SidecarSaveItem
 	= | { readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly bytes: Uint8Array, readonly foreign?: boolean, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
 		| { readonly path: string, readonly bytes: Uint8Array, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
 
-/** The save endpoint's answer for one sidecar; `recorded` names the members whose flag row took the new ETag. */
+/** The save endpoint's answer for one sidecar; `recorded` names the members whose flag row took the new ETag, and `changed` for a new sidecar the file that holds its path. */
 export type SidecarSaveAnswer
 	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number, readonly recorded?: readonly PictureId[] }
-		| { readonly result: SidecarSaveFailure }
+		| { readonly result: SidecarSaveFailure, readonly fileId?: PictureId }
 
 /** The answer for a sidecar the server saved. */
-const SAVED = 'saved'
+export const SAVED = 'saved'
+
+/** The answer for a sidecar another program changed or created meanwhile. */
+export const CHANGED = 'changed'
 
 /** The reason of a sidecar whose request failed. */
 export const UNREACHABLE = 'unreachable'
@@ -203,24 +206,24 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	return { saves, failed }
 }
 
-/** What the save answers mean: the sidecars now known, the failed ones, and the existing ones that changed meanwhile; `null` answers a failed request. */
+/** What the save answers mean: the sidecars now known, the failed ones, and those whose file changed or appeared meanwhile; `null` answers a failed request. */
 export function applySaves(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[] | null, before: Known) {
 	const known = new Map(before)
 	const failed: SidecarFailure[] = []
 	const changed: PlannedSave[] = []
 	saves.forEach((save, index) => {
 		const answer = answers?.[index]
-		const fileId = 'fileId' in save.item ? save.item.fileId : null
+		const fileId = 'fileId' in save.item ? save.item.fileId : answer?.result === CHANGED ? answer.fileId : undefined
 		if (answer?.result === SAVED) {
 			rememberSidecar(known, save.picture, save.path, { fileId: answer.fileId, saved: { etag: answer.etag, size: answer.size, mtime: answer.mtime, bytes: save.item.bytes } })
 			return
 		}
-		if (fileId === null || answer?.result === 'notFound') {
+		if (fileId === undefined || answer?.result === 'notFound') {
 			known.delete(save.path)
 		} else {
 			rememberSidecar(known, save.picture, save.path, { fileId, saved: null })
 		}
-		if (answer?.result === 'changed' && fileId !== null) {
+		if (answer?.result === CHANGED && fileId !== undefined) {
 			changed.push(save)
 		} else {
 			failed.push({ path: save.path, picture: save.picture, reason: answer?.result ?? 'unreachable' })
