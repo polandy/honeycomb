@@ -26,7 +26,7 @@ final class StrandedMovesTest extends TestCase {
 	private function stranded(): StrandedMoves {
 		$mimeTypes = $this->createStub(IMimeTypeDetector::class);
 		$mimeTypes->method('getAllMappings')->willReturn(['_comment' => ['x', null], 'raf' => ['image/x-fuji-raf', null], 'jpg' => ['image/jpeg', null], 'jpeg' => ['image/jpeg', null], 7 => ['application/x-seven', null]]);
-		return new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit());
+		return new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit(), $this->nameLock());
 	}
 
 	/** @return list<int> */
@@ -167,10 +167,64 @@ final class StrandedMovesTest extends TestCase {
 		}
 	}
 
+	// spec: MOVE-002.20
+	public function testANameAnotherRequestHoldsIsLeftAloneAndTheFileKeepsItsTemporaryName(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->nameLock()->hold($this->treeFile(4)->getParent(), 'B.JPG');
+
+		try {
+			$this->restore(4);
+			$this->fail('A restore onto a held name must fail');
+		} catch (LockedException) {
+			$this->assertSame('/Out/.honeycomb-4-B.JPG', $this->files[4]);
+			$this->assertSame([], $this->log);
+			$this->assertSame([['action' => 'move', 'user' => 'alice', 'fileId' => 4, 'result' => 'locked']], $this->recorder()->lines());
+		}
+	}
+
+	// spec: MOVE-002.20
+	public function testTheRenameHoldsTheNameAndFreesItAfterwards(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$folder = $this->treeFile(4)->getParent();
+		$held = null;
+		$this->afterMove[4] = function () use ($folder, &$held): void {
+			$held = $this->nameLock()->isHeld($folder, 'B.JPG');
+		};
+
+		$this->restore(4);
+
+		$this->assertTrue($held);
+		$this->assertFalse($this->nameLock()->isHeld($folder, 'B.JPG'));
+	}
+
+	// spec: MOVE-002.20
+	public function testTheRecoveredNameIsHeldForItsRenameToo(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG', 7 => '/Out/B.JPG']);
+		$this->nameLock()->hold($this->treeFile(4)->getParent(), 'B (recovered 4).JPG');
+
+		$this->expectException(LockedException::class);
+		try {
+			$this->restore(4);
+		} finally {
+			$this->assertSame(['/Out/.honeycomb-4-B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[7]]);
+			$this->assertSame([], $this->log);
+		}
+	}
+
+	// spec: MOVE-002.19
+	public function testABrieflyLockedFileIsWaitedForAndRestored(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->heldLocks[4] = 1;
+
+		$this->assertSame('B.JPG', $this->restore(4));
+
+		$this->assertSame('/Out/B.JPG', $this->files[4]);
+	}
+
 	// spec: MOVE-002.19
 	public function testALockedFileKeepsItsTemporaryName(): void {
 		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
-		$this->heldLocks[4] = 1;
+		$this->heldLocks[4] = PHP_INT_MAX;
 
 		$this->expectException(LockedException::class);
 		try {

@@ -227,8 +227,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** each such file is listed with its file id, its folder's file id and its path, and,
   without `--dry-run`, renamed in its folder to the name it had, the older form to
   `recovered-<file id>` plus the extension Nextcloud knows for its MIME type; its file id stays.
-  A file named otherwise, as `.honeycomb-notes`, is not touched. A file that cannot be renamed
-  (locked, not permitted, both names taken) is reported with that reason, keeps its temporary
+  A file named otherwise, as `.honeycomb-notes`, is not touched. The command waits up to 10 s for
+  a file another request holds. A file that cannot be renamed
+  (still locked, not permitted, both names taken) is reported with that reason, keeps its temporary
   name, the others go on, and the command exits non-zero. It renames only, never deletes, and
   also runs while the originals are protected (ADR 0079). The daily sweep counts these files of
   every user who opened honeycomb and logs one warning with the count when there are any; it
@@ -240,7 +241,11 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   name in one folder
 - **When** the admin command restores them
 - **Then** a file whose name is taken gets `<base> (recovered <file id>).<extension>` instead, so
-  every file keeps a name of its own and no file is overwritten
+  every file keeps a name of its own and no file is overwritten. The command looks and renames
+  while no other honeycomb request can take the name (MOVE-002.22); a name another request holds
+  for the whole wait of 10 s leaves the file under its temporary name, reported `locked`, also
+  when the recovered name would be free. A program that does not take honeycomb's lock keeps a
+  window of milliseconds between the look and the rename (ADR 0018)
 
 ### MOVE-002.21 – An admin switch forbids a permanent replace
 
@@ -295,3 +300,4 @@ over.
 | 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |
 | 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
 | 2026-12-28 | A folder a failed move created stays when it holds what the user cannot see or cannot be read (MOVE-002.23) |
+| 2026-12-28 | `occ honeycomb:move:recover` renames only while it holds the name (MOVE-002.20) |
