@@ -177,6 +177,17 @@ final class MoveServiceTest extends TestCase {
 	}
 
 	// spec: MOVE-002.4
+	public function testAFailedMoveReportsAFileAlreadyInPlaceAsMoved(): void {
+		$this->addFiles([1 => '/Out/X.RAF', 2 => '/In/A.JPG', 3 => '/In/A.xmp', 4 => '/In/A.RAF.xmp']);
+		$this->moveFailures[4] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/X.RAF'), self::to(2, '/Out/X.JPG'), self::to(3, '/Out/X.xmp'), self::to(4, '/Out/X.RAF.xmp')]]);
+
+		$this->assertSame([[self::moved(1, '/Out/X.RAF'), self::failedFile(2, 'movedBack'), self::failedFile(3, 'movedBack'), self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame(['move 2 /Out/X.JPG', 'move 3 /Out/X.xmp', 'move 3 /In/A.xmp', 'move 2 /In/A.JPG'], $this->log);
+	}
+
+	// spec: MOVE-002.4
 	public function testAnUnexpectedFailureIsReportedAsFailedAfterTheMovedFilesGoBack(): void {
 		$this->pair();
 		$this->moveFailures[2] = new \LogicException('bug');
