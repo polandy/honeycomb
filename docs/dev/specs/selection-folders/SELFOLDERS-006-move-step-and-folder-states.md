@@ -79,7 +79,8 @@ default. A selection folder that ends up empty stays until the user removes it.
   /apps/honeycomb/api/v1/selection-folders/folders/{id}/trash` checks right before that the folder
   is the user's, was scanned, holds nothing (hidden files included), and that the trash bin keeps it
   (ADR 0030); then moves it to the trash bin. What a Team folder's advanced permissions deny the user
-  counts too: the check also asks the file cache, so nothing goes that the user cannot see. A folder
+  counts too, as does a file Nextcloud has not scanned yet: the check also asks the file cache and
+  the storage, so nothing goes that the user cannot see. A folder
   that is not empty answers `409 notEmpty`;
   `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
   trash" with *Open trash bin*.
@@ -231,3 +232,4 @@ default. A selection folder that ends up empty stays until the user removes it.
 | 2026-12-26 | What advanced permissions deny the user counts when a folder is checked for being empty (.7, .8) |
 | 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states, the trip folder and the release on *Duplicates* come from all runs; a scan stopped before a move moves nothing (SELFOLDERS-006.11) |
 | 2026-12-26 | Owner decision: *Edited* and *DNG only* copies move too, each with a tick (SELFOLDERS-006.12 to 006.15); a taken sidecar name is reported as *name taken* |
+| 2026-12-28 | A file Nextcloud has not scanned yet keeps a folder too (*Remove empty folder…*) |

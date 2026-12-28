@@ -183,7 +183,8 @@ bin after 30 days by default, so a cleanup older than that is no longer listed.
 When a cleanup left a source folder with nothing in it, hidden files included, the card offers
 **Remove empty folder Camera…**. It asks first ("Move the empty folder … to the trash bin?", with
 **Cancel** in focus) and moves only that folder to the trash bin. A folder is never removed
-automatically, and one that received a file in the meantime stays.
+automatically, and one that received a file in the meantime stays. A folder that still holds something
+you cannot see, such as files a Team folder's permissions hide from you, is not empty and stays too.
 
 **digiKam:** let digiKam rescan the folders afterwards. It sees the removed copies as gone and reads
 the merged tags and rating from the kept photo's sidecar. A copy restored from the trash bin

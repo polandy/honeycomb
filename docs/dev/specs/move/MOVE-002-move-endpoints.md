@@ -193,7 +193,7 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   of MOVE-002.18 in the target folder, the file to replace goes to the trash bin, then the
   file takes its name; a file that cannot be placed leaves the other in place, a file to replace
   that cannot be trashed sends the file back; at the first failure the folders the move created,
-  deepest first, are removed when they are empty;
+  deepest first, are removed when they are empty (MOVE-002.23);
   a file that cannot go back keeps its temporary name (MOVE-002.18),
   logged with both ids, and
   its rows follow it to the id it has when it is back
@@ -262,6 +262,14 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   each. A program that does not take honeycomb's lock keeps a window of
   milliseconds between the look and the rename (ADR 0018)
 
+### MOVE-002.23 – A created folder goes only when it is really empty
+
+- **Given** a failed move that created folders, one of which now holds something the user may not see
+  or a file Nextcloud has not scanned yet, or whose content cannot be read
+- **When** the move removes the folders it created
+- **Then** that folder and those above it stay with their content, and a folder that cannot be read
+  is logged as a warning; the files are reported as without it
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the
@@ -286,3 +294,4 @@ over.
 | 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |
 | 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |
 | 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
+| 2026-12-28 | A folder a failed move created stays when it holds what the user cannot see or cannot be read (MOVE-002.23) |

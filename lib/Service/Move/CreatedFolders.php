@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Move;
 
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\DB\Exception as DbException;
 use OCP\Files\AlreadyExistsException;
@@ -28,6 +29,7 @@ final class CreatedFolders {
 		private readonly string $userId,
 		private readonly TrashNameSpacing $spacing,
 		private readonly LoggerInterface $logger,
+		private readonly FolderContents $contents,
 	) {
 	}
 
@@ -40,11 +42,11 @@ final class CreatedFolders {
 		return $folder;
 	}
 
-	/** Removes the created folders, deepest first; one that still holds a file stays. */
+	/** Removes the created folders, deepest first; one that holds anything, or cannot be read, stays (MOVE-002.23). */
 	public function removeEmpty(): void {
 		foreach (array_reverse($this->created) as $folder) {
 			try {
-				if ($folder->getDirectoryListing() === []) {
+				if ($this->contents->isEmpty($folder) === true) {
 					$this->spacing->trash($this->userId, $folder, $folder->delete(...));
 				}
 			} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException|DbException $e) {

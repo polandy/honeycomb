@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\CreatedFolders;
 use OCA\Honeycomb\Service\Move\NameLock;
@@ -53,6 +54,7 @@ final class ImmichCopy {
 		private LoggerInterface $logger,
 		private NameLock $names,
 		private ISecureRandom $random,
+		private FolderContents $contents,
 	) {
 	}
 
@@ -113,7 +115,7 @@ final class ImmichCopy {
 			$this->record($connection, $picture, self::memberFiles($at, $picture, $suffix), $motionIds);
 			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
 		}
-		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger);
+		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger, $this->contents);
 		$parts = null;
 		$done = false;
 		try {
