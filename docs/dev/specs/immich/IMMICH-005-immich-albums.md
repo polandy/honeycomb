@@ -73,7 +73,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 ### IMMICH-005.3 – Malformed album request
 
-- **Given** a `size` outside 1 to 100, or a cursor of another connection
+- **Given** a `size` outside 1 to 100, or a cursor of another connection or one the
+  server did not sign
 - **When** the album list is asked
 - **Then** the answer is `400` `request`, and nothing is asked of Immich
 

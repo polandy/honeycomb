@@ -28,7 +28,7 @@ final class ServerClassUseTest extends TestCase {
 	];
 
 	/** `OC\…`, `OC::`, the legacy `OC_…` classes and the files_trashbin app, with single or escaped backslashes. */
-	private const REFERENCE = '/(?<!\w)(?:OC(?:_\w+|(?=::)|(?:\\\\+\w+)+|(?=\\\\+\{))|OCA\\\\+Files_Trashbin(?:\\\\+\w+)*)/i';
+	private const REFERENCE = '/(?<!\w)(?:OC(?:_\w+|(?=::)|(?:\\\\+\w+)+|(?=\\\\+\{))|OCA\\\\+(?:\{[^}]*?)?Files_Trashbin(?:\\\\+\w+)*)/i';
 
 	public function testOnlyTheNamedFilesUseTheirServerClasses(): void {
 		$uses = [];
@@ -53,6 +53,7 @@ final class ServerClassUseTest extends TestCase {
 			'a legacy class' => ['\\OC_Util::setupFS();', ['OC_Util']],
 			'a grouped import' => ['use OC\\{Server, Image};', ['OC']],
 			'the trash bin app' => ['use OCA\\Files_Trashbin\\Trashbin;', ['OCA\\Files_Trashbin\\Trashbin']],
+			'a grouped import of the trash bin app' => ['use OCA\\{Files_Trashbin\\Trashbin};', ['OCA\\{Files_Trashbin\\Trashbin']],
 			'the public API and this app' => ['use OCP\\Files\\File; use OCA\\Honeycomb\\Domain\\Flag; OCP\\Util::addScript(); $a = OC.Files;', []],
 		];
 	}
