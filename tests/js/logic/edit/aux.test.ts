@@ -16,7 +16,6 @@ function picture(width: number, height: number, level: (x: number, y: number) =>
 	return { source: { kind: 'rendered' }, width, height, data }
 }
 
-// The large pictures are wide or high strips: the long edge alone sets the reduction and the blur, and the mutation run is slow per pixel.
 const MAPS = ['blurSmall', 'blurLarge', 'darkChannel'] as const
 
 /** A picture of the given size that shows the same scene at any size: a shaded hard step. */
@@ -26,6 +25,7 @@ function scene(width: number, height: number): PixelGrid {
 
 afterEach(() => void vi.unstubAllGlobals())
 
+// The large pictures are wide or high strips: the long edge alone sets the reduction and the blur, and the mutation run is slow per pixel.
 describe('buildAux', () => {
 	it.each([[1000, 60], [97, 61], [1, 1], [3, 500]])('gives a uniform map for a uniform grid of %i x %i', (width, height) => {
 		const maps = buildAux(picture(width, height, () => 0.6))
