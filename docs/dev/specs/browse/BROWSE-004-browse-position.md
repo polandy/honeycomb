@@ -26,11 +26,11 @@ without filling *Recent* with every folder they glanced at.
   photo; when the folder is gone it opens the first folder of the tree and the toast reads "The
   last folder is no longer there". Without a Browse position it opens the first folder of the
   tree; without a library root it shows the library setup (FOLDERS-007).
-- **While a scan runs.** A folder is gone only once no scan can still add it. While one runs, also
-  the quiet one of a re-read (the page shows again, the folder picker, a delete), a folder the
-  tree does not hold yet is waited for: it opens as soon as the scan adds it, and only when the
-  scan has ended without it does the fallback above apply. A folder the tree already holds opens
-  as usual. A folder chosen during the wait stays, and the wait opens nothing.
+- **While a scan runs.** A folder is gone only once no scan can still add it. A scan that *Folders*
+  shows is waited for as a whole. During the quiet one of a re-read (the page shows again, the
+  folder picker, a delete) a folder the tree already holds opens as usual, and one it does not hold
+  yet opens as soon as the scan adds it. Only when the scan has ended without it does the fallback
+  above apply. A folder chosen during either wait stays, and the wait opens nothing.
 - **Leading slash.** The path of a Browse position always starts with one `/` and has no empty
   segment: `Photos//2025` and `Photos/2025` both read `/Photos/2025`. The rule holds where a path
   enters: the paths of a `#cull=` address, the server when it stores `browse_position`, and the
@@ -103,10 +103,10 @@ without filling *Recent* with every folder they glanced at.
 
 ### BROWSE-004.10 – A folder a running scan has not reached is not gone
 
-- **Given** a Browse position on `Photos/2026/B`, and a quiet re-read whose scan has not reached `B`
+- **Given** a Browse position on `Photos/2026/B`, and a scan that has not reached `B`
 - **When** the user presses *Browse*
-- **Then** no other folder opens and no toast shows until the scan adds `B`, which then opens, or
-  ends without it, which falls back as in BROWSE-004.4
+- **Then** no other folder opens and no toast shows while the scan can still add `B`; `B` opens
+  once it is there, and a scan that ends without it falls back as in BROWSE-004.4
 
 ## Out of scope
 

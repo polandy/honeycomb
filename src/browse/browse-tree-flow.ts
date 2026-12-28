@@ -97,7 +97,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** The folder set the tree opens and what follows once it shows. */
 	let pending: { key: string, view: PageView, text: string, photo: PendingPhoto | null } | null = null
 	/** How many folders and addresses were asked for, so a wait for the scan sees a later choice. */
-	let asked = 0
+	const asked = ref(0)
 
 	/** The open set's one folder, when the tree holds it. */
 	const selected = computed(() => {
@@ -118,7 +118,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (node === null) {
 			return false
 		}
-		asked++
+		asked.value++
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos), photo }
 		return isSectioned(node, subfolders, options.folderMode()) ? options.openSections(node) : options.openSet(set)
@@ -221,14 +221,19 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** Which folder was last chosen, here or elsewhere in the page. */
 	function choice(): string {
 		const set = options.folderSet()
-		return `${asked} ${set === null ? '' : folderSetKey(set)}`
+		return `${asked.value} ${set === null ? '' : folderSetKey(set)}`
+	}
+
+	/** Resolves once `holds` answers true, or another folder was chosen than at `before`; false in that case. */
+	async function unchosen(before: string, holds: () => boolean): Promise<boolean> {
+		await until(() => choice() !== before || holds())
+		return choice() === before
 	}
 
 	/** Whether the tree lacks `path` once a running scan can no longer add it (BROWSE-004.4); null when another folder was chosen meanwhile. */
-	async function lacks(path: string): Promise<boolean | null> {
-		const before = choice()
-		await until(() => findLevel(tree.value, path) !== null || !options.scanning())
-		return choice() === before ? findLevel(tree.value, path) === null : null
+	async function lacks(path: string, before: string): Promise<boolean | null> {
+		const waited = await unchosen(before, () => findLevel(tree.value, path) !== null || !options.scanning())
+		return waited ? findLevel(tree.value, path) === null : null
 	}
 
 	/** Opens the tree's first folder in the Browse view, with the toast when one is given, else *Folders* (BROWSE-004.5). */
@@ -245,12 +250,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
-	async function openPosition(): Promise<FolderSet | null> {
+	async function openPosition(before: string): Promise<FolderSet | null> {
 		const position = await options.stored()
+		if (choice() !== before) {
+			return null
+		}
 		if (position === null) {
 			return openFirst(null)
 		}
-		const gone = await lacks(position.path)
+		const gone = await lacks(position.path, before)
 		if (gone !== false) {
 			return gone === null ? null : openFirst(lastFolderGoneText())
 		}
@@ -259,13 +267,16 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 
 	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves with the folder set asked for once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
 	async function openAddress(address: BrowseAddress | null): Promise<FolderSet | null> {
-		asked++
+		asked.value++
+		const before = choice()
 		options.closeLoupe()
-		await until(options.ready)
-		if (address === null) {
-			return openPosition()
+		if (!(await unchosen(before, options.ready))) {
+			return null
 		}
-		const gone = await lacks(address.path)
+		if (address === null) {
+			return openPosition(before)
+		}
+		const gone = await lacks(address.path, before)
 		if (gone !== false) {
 			return gone === null ? null : openFirst(folderGoneText())
 		}
