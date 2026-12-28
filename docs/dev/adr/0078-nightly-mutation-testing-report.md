@@ -31,6 +31,10 @@ and a gate decision after two to four weeks.
   in the job summary. A shard took 29 min locally on 4 workers (3 min 14 s initial run). The merged
   report has no HTML; each shard artifact `mutation-ts-<i>` has one. The file-safety floor
   (`stryker-safety.config.json`, ADR 0088) is untouched.
+- **Red is reported (2026-12-28).** The shards had failed their initial test run unseen. The
+  report still blocks nothing, but a job of it that does not succeed opens an issue
+  (`docs/dev/02-workflow.md` §2.6). The initial run of the whole suite in one worker had also outgrown
+  StrykerJS's limit of 5 minutes, so `dryRunTimeoutMinutes` is 15; no test's own timeout changed.
 - **Pinned, outside the lock files.** The script installs the exact versions it names
   (`composer global require`, `npm install --no-save`), so `composer.lock` and `package-lock.json`
   and the dependency set of the build stay unchanged. Dependabot does not see them; the versions in
