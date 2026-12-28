@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PlannedPicture } from '../logic/move-plan.ts'
-import type { MoveFailure } from '../logic/move-report.ts'
+import type { MovedFile, MoveFailure } from '../logic/move-report.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { MoveFlowContext } from './move-flow-context.ts'
 
-import { filesOf } from '../logic/delete-summary.ts'
 import { UNLISTED } from '../logic/fresh-check.ts'
 import { MOVE_STOPS, NOT_LISTED } from '../logic/move-report.ts'
 import { memberIds } from '../logic/pairing.ts'
@@ -57,12 +56,10 @@ export async function freshFindings(pictures: readonly Picture<ListingEntry>[], 
 	return { added, held: new Map(held) }
 }
 
-/** The planned pictures a second send leaves: those the listing cannot confirm or gives a sidecar the plan has no name for; a half-moved picture is not checked. */
-export async function heldAgain(planned: readonly PlannedPicture[], check: MoveFlowContext['check'], unanswered: ReadonlySet<PictureId>): Promise<HeldPictures> {
-	const whole = planned.flatMap(({ files }) => {
-		const picture = files[0]!.file.picture
-		return files.length === filesOf(picture).length ? [picture] : []
-	})
-	const { added, held } = await freshFindings(whole, check, unanswered)
+/** The planned pictures a second send leaves: those the listing cannot confirm or gives a sidecar the plan has no name for; a picture of which a file left its path is not checked. */
+export async function heldAgain(planned: readonly PlannedPicture[], moved: readonly MovedFile[], check: MoveFlowContext['check'], unanswered: ReadonlySet<PictureId>): Promise<HeldPictures> {
+	const halfMoved = new Set(moved.filter(({ from, path }) => path !== from).map(({ file }) => file.picture))
+	const unmoved = planned.map(({ files }) => files[0]!.file.picture).filter((picture) => !halfMoved.has(picture))
+	const { added, held } = await freshFindings(unmoved, check, unanswered)
 	return new Map([...held, ...[...added.keys()].map((picture) => [picture, CHANGED] as const)])
 }

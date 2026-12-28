@@ -163,6 +163,20 @@ describe('useMoveFlow: the listing right before the move', () => {
 	})
 
 	// spec: MOVE-004.43
+	it('checks a picture again on Retry when the only file that moved was already in place', async () => {
+		let held = LISTED
+		const flow = await opened(() => held, {}, async (request) => (await allMoved()(request)).map((files) => files.map((file) => (file.fileId === 2 ? { ...file, path: JPEG.path } : file.fileId === 1 ? { fileId: 1, result: 'locked', replaced: false } : file))))
+		await flow.moving.confirm()
+
+		held = [...LISTED, ADDED]
+		await flow.moving.retry()
+
+		expect(idsOf(flow.sent.flat())).toEqual([[2, 1], [4]])
+		flow.moving.job.open?.()
+		expect(failedOf(flow)).toEqual([['/Trip/IMG_1.CR3', 'changed']])
+	})
+
+	// spec: MOVE-004.43
 	it('checks again before it replaces for good', async () => {
 		let held = LISTED
 		const flow = await opened(() => held, { held: ['IMG_2.JPG'] }, async (request) => (await allMoved()(request)).map((files) => files.map((file) => (file.fileId === 4 ? { fileId: 4, result: 'tooLarge', replaced: false } : file))))

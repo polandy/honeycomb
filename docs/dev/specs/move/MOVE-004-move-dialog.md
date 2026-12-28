@@ -117,8 +117,9 @@ storage" or "Not moved: the file it would replace is larger than the trash bin a
 
 **Undo.** *Undo* in the toast sends the undo request (MOVE-003). The files that came back return to
 the listing at their old paths, with their decisions, unless another folder set was opened since;
-then they only move back. A file back under a new file id has its decision read again. `Ctrl+Z`
-does not undo a move; the undo history holds only decisions.
+then they only move back. A file back under a new file id has its decision read again. When no
+file left its path, the undo request is empty and *Undo* is not offered. `Ctrl+Z` does not undo a
+move; the undo history holds only decisions.
 
 **Failures.** A probe or move request that fails changes nothing and says so in a toast; a move the
 trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin is off.
@@ -205,7 +206,8 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **When** the user taps *Undo* in its toast
 - **Then** the undo request sends the moved files back, they reappear in the grid with their
   decisions, and a toast says so; `Ctrl+Z` after a move undoes the latest decision of a photo
-  still in the grid and skips those of the moved ones
+  still in the grid and skips those of the moved ones; a move in which no file left its path offers
+  no *Undo*
 
 ### MOVE-004.12 – Failed files are reported
 
@@ -473,7 +475,8 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   files: "File changed since the folder was listed; reload the folder, then move again", or "Not
   sent: its folder could not be listed again" where the folder could not be listed. *Retry* and *Replace
   permanently* list again; a picture that got a sidecar only then stays too, as the names were
-  already checked without it. A picture of which only some files moved is retried without this check
+  already checked without it. A picture of which only some files left their path is retried without
+  this check; a file that was already in place does not count
 
 ### MOVE-004.44 – *Retry* confirms a photo the server moved without an answer
 
@@ -514,3 +517,5 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-12-07 | Three guided steps with an inline folder tree, the last target chosen on opening, folder and file patterns split from the template, Remember in *Confirm*, a sending view and keys on the dialog only (.3–.5, .8, .24–.26, .28, .30 rewritten, .34–.37, honeycomb-226) |
 | 2026-12-07 | Feedback concept: progress from the first frame, Stop, background job, four ends with *Retry*, the grid dims photos in flight (.37–.41, honeycomb-233, ADR 0086) |
 | 2026-12-26 | The folders are listed again before a move: an added sidecar goes along, a picture that cannot be confirmed stays, *Retry* confirms one moved without an answer (.42–.44) |
+| 2026-12-28 | No *Undo* when no file left its path (.11) |
+| 2026-12-28 | A file already in place does not spare its picture the listing check on *Retry* (.43) |

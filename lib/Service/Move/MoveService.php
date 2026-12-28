@@ -213,7 +213,7 @@ final class MoveService {
 	 */
 	private function moveBack(string $userId, Folder $userFolder, Node $node, CheckedMove $move, ?int $rowsAt = null): bool {
 		if ($move->stays) {
-			return true;
+			return false;
 		}
 		$fileId = $node->getId();
 		try {

@@ -270,7 +270,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		busy.value = true
 		run.begin(new Set(again.flatMap((picture) => picture.files.map(({ file }) => file.picture))), again.length, to, true)
 		try {
-			finish(mergeMoveReports(done, await sendPlan(again, await heldAgain(again, context.check, sending.unanswered))), to, listing)
+			finish(mergeMoveReports(done, await sendPlan(again, await heldAgain(again, done.moved, context.check, sending.unanswered))), to, listing)
 		} catch (error) {
 			logger.error('Could not move the failed files again', { error })
 			finish(done, to, listing)
@@ -292,7 +292,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		const again = permanentPlan(planned, unkept)
 		run.begin(new Set(), again.length, to)
 		try {
-			const resent = await sendPlan(again, await heldAgain(again, context.check, sending.unanswered), new Set(unkept.map(({ file }) => file.entry.fileId)))
+			const resent = await sendPlan(again, await heldAgain(again, done.moved, context.check, sending.unanswered), new Set(unkept.map(({ file }) => file.entry.fileId)))
 			finish(mergeMoveReports(done, resent), to, listing)
 		} catch (error) {
 			logger.error('Could not replace the files permanently', { error })
@@ -319,7 +319,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		if (done.moved.length > 0) {
 			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to), ...job.remembered(), ...template.remembered() })
 		}
-		const undoing = done.moved.length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null
+		const undoing = undoRequest(done).length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null
 		const ended = endOf(done)
 		if (ended === 'done') {
 			report.value = null
