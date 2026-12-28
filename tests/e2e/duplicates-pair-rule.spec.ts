@@ -63,6 +63,7 @@ test.describe('with a mocked pair', () => {
 				await expect(fieldset(page).getByRole('radio', { name: 'Keep the copies in Camera' })).toBeChecked()
 				await expect(preview(page)).toContainText('398 follow the rule · 10 decide · 4 check')
 				await expect(preview(page)).toContainText('The merge writes into the keepers: 37 ratings, 12 tag sets, 5 flags.')
+				await expect(preview(page)).toContainText('These counts can be incomplete or wrong: they hold only what honeycomb has read so far.')
 				await expect(preview(page)).toHaveAttribute('aria-live', 'polite')
 				expect(JSON.parse(saved[0]!)).toEqual({ a: TRIP, b: PAIR.b.path, keep: PAIR.b.path })
 
