@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -54,11 +55,12 @@ trait ScanRunsFixture {
 	}
 
 	private function scans(?LoggerInterface $logger = null): ScanRuns {
+		$logger ??= $this->createStub(LoggerInterface::class);
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'id-' . ++$this->ids);
 		$time = $this->runTime();
 		$service = new ScanService($this->store, $this->listing, $this->reader, $time, $random, new FakeVisualHashStore(), 2);
-		return new ScanRuns($service, new ScanStart($service, new FakeLockingProvider()), new ServerRuns($this->runStore, new UserJobLock($this->locks, new LockWait($this->clock)), $time, $random, $logger ?? $this->createStub(LoggerInterface::class)));
+		return new ScanRuns($service, new ScanStart($service, new FakeLockingProvider()), new ServerRuns($this->runStore, new UserJobLock($this->locks, new LockWait($this->clock), new FakeTransactions(), $logger), $time, $random, $logger));
 	}
 
 	private function user(string $uid = 'anna'): IUser {

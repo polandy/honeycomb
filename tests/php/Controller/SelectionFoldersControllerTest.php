@@ -40,6 +40,7 @@ use OCA\Honeycomb\Tests\SelectionFolders\FakeUserWork;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
@@ -115,7 +116,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random, new FakeVisualHashStore());
-		$runs = new ScanRuns($scans, new ScanStart($scans, $this->locks), new ServerRuns($this->runs, new UserJobLock(new FakeLocks(), new LockWait(new FakeClock())), $time, $random, $this->createStub(LoggerInterface::class)));
+		$runs = new ScanRuns($scans, new ScanStart($scans, $this->locks), new ServerRuns($this->runs, new UserJobLock(new FakeLocks(), new LockWait(new FakeClock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $time, $random, $this->createStub(LoggerInterface::class)));
 		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $runs, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time), new PhotoPlaces($this->reader));
 	}
 
