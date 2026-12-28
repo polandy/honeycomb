@@ -30,6 +30,11 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 
 - Folder listing into pairs and singles (`IMG_0001` RAW+JPG pair, `IMG_0002, JPG only`)
 - Thumbnails through the preview tiers
+- *Choose folders* (navigation *Folder*, the toolbar's "⟨set⟩. Change folders: …" button, *Change
+  folders* on an empty cull; LISTING-003): the ticked open set, *Include subfolders*, the count line,
+  *Cancel* and *Cull n photos*. Its height while the folders load (`tests/e2e/modal-panel.spec.ts`)
+  and *I only use Immich* (IMMICH-001.21, `tests/e2e/immich-only.spec.ts`) are covered there; the
+  dialog is not part of the journey
 - *No preview* fallback tile for a photo whose preview failed to load (dimmed, file type, label
   *Preview failed to load*, a tap loads it again; GRID-001.23): not part of the journey, as the
   stand-in photos always render, covered by `tests/e2e/failed-preview.spec.ts`
@@ -167,6 +172,8 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
    photos decided" (`03-grid-two-tiles.png`).
    Resting the mouse on a tile's RAW/JPG badge for 400 ms shows its bubble (title, sentence and
    legend); a tap on it on a phone or tablet only opens the bubble, not the photo.
+   By hand, not part of the journey: *Folder* in the navigation opens the `dialog` "Choose folders"
+   with "2 photos in 1 folder" and *Cull 2 photos*; *Cancel* keeps the grid.
 3. Click *Select*, the tile `IMG_0002, JPG only`, *Reject*; *Got it* in the `dialog` "digiKam needs
    two settings"; *Done*; observable: the toast "Rejected IMG_0002. Rejected photos are hidden; …",
    "1 of 2 photos decided", the tile still there, dimmed; after a reload 1 tile.
