@@ -35,6 +35,8 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 	const read = ref<FolderTreeRead>(FOLDER_TREE_READ.READ)
 	const scanning = ref(false)
 	const toast = vi.fn()
+	const opening = ref(false)
+	const position = vi.fn(() => Promise.resolve(stored))
 	const focusOf = vi.fn((_path: string): number | null => null)
 	const reveal = vi.fn((_index: number) => Promise.resolve())
 	const openLoupeAt = vi.fn()
@@ -56,7 +58,8 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		showFolders,
 		ready: () => ready.value,
 		toast,
-		stored: () => Promise.resolve(stored),
+		stored: position,
+		opening: () => opening.value,
 		focusOf,
 		pictures: () => PICTURES,
 		reveal,
@@ -69,7 +72,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 			return Promise.resolve(true)
 		},
 	})
-	return { tree, held, read, scanning, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
+	return { tree, held, read, scanning, folderSet, pageView, opened, announce, showFolders, ready, toast, opening, position, focusOf, reveal, openLoupeAt, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -333,6 +336,50 @@ describe('useBrowseTree', () => {
 
 		expect(await opening).toBeNull()
 		expect(early.opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.16
+	it('leaves a folder chosen while the Browse position is read, also without a stored one', async () => {
+		const early = flow()
+		let answer = (_position: BrowsePosition | null) => {}
+		early.position.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+
+		const opening = early.tree.openAddress(null)
+		await flushPromises()
+		early.tree.select('/Photos/2026/A')
+		answer(null)
+
+		expect(await opening).toBeNull()
+		expect(early.opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+	})
+
+	// spec: BROWSE-004.10
+	it('gives up the wait for the scan once a folder from elsewhere in the page is on its way', async () => {
+		const { tree, opened, toast, scanning, opening } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		scanning.value = true
+
+		const waiting = tree.openAddress(null)
+		await flushPromises()
+		opening.value = true
+
+		expect(await waiting).toBeNull()
+		expect(opened).toEqual([])
+		expect(toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.10
+	it('waits on when a folder was already on its way as Browse was asked for', async () => {
+		const { tree, opened, scanning, opening } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		scanning.value = true
+		opening.value = true
+
+		const waiting = tree.openAddress(null)
+		await flushPromises()
+		opening.value = false
+		scanning.value = false
+		await waiting
+
+		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
 	})
 
 	// spec: BROWSE-006.8
