@@ -41,6 +41,17 @@ describe('withOwnSaves', () => {
 	})
 
 	// spec: DELETE-002.17
+	it('adds a sidecar honeycomb merged into where it would have created one', () => {
+		const path = '/P/IMG_0001.JPG.xmp'
+		const merged = recordSaves(NO_OWN_SAVES, [{ ...created, item: { fileId: 30, etag: 'theirs', size: 9, bytes: BYTES } }], [saved(30, 'merged')])
+
+		expect(withOwnSaves(PAIR, merged).sidecars.map(({ fileId, path, etag }) => ({ fileId, path, etag }))).toEqual([
+			{ fileId: 11, path: NEF_XMP.path, etag: 'listed' },
+			{ fileId: 30, path, etag: 'merged' },
+		])
+	})
+
+	// spec: DELETE-002.17
 	it('adds the one shared sidecar honeycomb created for a pair, with the state of its last save', () => {
 		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
 		const path = '/P/IMG_0001.xmp'

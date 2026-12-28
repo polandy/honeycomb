@@ -22,15 +22,15 @@ import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { foreignFields } from '../logic/foreign-fields.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
-import { rememberSidecar, withoutOutdated } from '../logic/known-sidecars.ts'
+import { rememberSidecar, withoutOutdated, withoutVanished } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
 import { withMembers } from '../logic/sidecar-etags.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
-import { applySaves, isEditAlone, isPair, planSaves, savedSidecars, sidecarTraces, writeLookups } from '../logic/sidecar-sync.ts'
+import { applySaves, CHANGED, isEditAlone, isPair, planSaves, savedSidecars, sidecarTraces, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
-import { editlessSources, embeddedRow, pictureState, sidecarRow, staleSources, XMP_CACHE_KINDS, xmpCacheSources } from '../logic/xmp-cache.ts'
+import { editlessSources, embeddedRow, pictureState, savedRows, sidecarRow, staleSources, XMP_CACHE_KINDS, xmpCacheSources } from '../logic/xmp-cache.ts'
 import { decisionOfValues, sidecarDecision } from '../logic/xmp/decision.ts'
 import { readableXmp } from '../logic/xmp/parse.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -311,7 +311,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const editAgain = (picture: Picture<ListingEntry>) => (merges(picture) ? merging.editOf(picture) : editOf(picture))
 		const second = await round([...again.keys()], editAgain, (picture, spared) => (first.counted.has(picture) ? {} : countsOf(picture, spared)), again)
 		steps.forEach(({ onTraces }) => [first, second].forEach(({ traces }) => onTraces?.(traces)))
-		const changed = (saves: readonly PlannedSave[]) => saves.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))
+		const changed = (saves: readonly PlannedSave[]): SidecarFailure[] => saves.map(({ path, picture }) => ({ path, picture, reason: CHANGED }))
 		const refused = changed(first.changed.filter(({ picture }) => asRead.has(picture)))
 		const unmerged = changed(second.changed)
 		const failed = [...first.failed.filter(({ picture, path }) => again.get(picture)?.has(path) !== true), ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
@@ -334,6 +334,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			return ids.length > 0
 		}
 		await lookUpNew()
+		// Before the embedded XMP, which counts again once a JPEG sidecar is forgotten.
+		known.value = withoutVanished(known.value, pictures, answers)
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
 		// A visit may have forgotten bytes meanwhile (XMP-003.60).
@@ -391,11 +393,17 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		if (seeded === null) {
 			return true
 		}
-		const reason = 'reason' in seeded ? seeded.reason : (await save([{ picture, path, before: null, item: { path, bytes: seeded.bytes } }])).failed[0]?.reason
+		const reason = 'reason' in seeded ? seeded.reason : await unsavedReason({ picture, path, before: null, item: { path, bytes: seeded.bytes } })
 		if (reason !== undefined) {
 			logger.warn('Could not seed the JPEG sidecar; the RAW stays', { fileId: source.fileId, reason })
 		}
 		return reason === undefined
+	}
+
+	/** Why the sidecar was not saved; a seed is never merged, so one that answers `changed` stays unsaved. */
+	async function unsavedReason(planned: PlannedSave): Promise<SidecarFailureReason | undefined> {
+		const { failed, changed } = await save([planned])
+		return changed.length > 0 ? CHANGED : failed[0]?.reason
 	}
 
 	/** Whether a write to the picture's sidecars needs no lookup first: honeycomb holds the current bytes of each (XMP-008.21). */
@@ -424,18 +432,6 @@ async function answersById<T>(fileIds: readonly number[], request: (fileIds: rea
 	}
 	const answers = await request(fileIds)
 	return new Map(fileIds.map((fileId, index) => [fileId, answers[index]!]))
-}
-
-/** The cache row of each sidecar saved, once per file: what honeycomb wrote there (XMP-006.10). */
-function savedRows(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[]): XmpCacheRow[] {
-	const rows = new Map<number, XmpCacheRow>()
-	saves.forEach(({ item }, index) => {
-		const answer = answers[index]
-		if (answer?.result === 'saved') {
-			rows.set(answer.fileId, sidecarRow(answer.fileId, answer.etag, item.bytes))
-		}
-	})
-	return [...rows.values()]
 }
 
 /** The listed size of each sidecar of the pictures, by file id, which the lookup packs its requests by. */

@@ -63,8 +63,11 @@ scan of the folder.
 - **While honeycomb writes.** honeycomb checks that a sidecar is still the one it read just before
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
-  with *The sidecar changed again while honeycomb wrote it*. A sidecar honeycomb is about to
-  create is not written over one that another honeycomb tab or device created in the meantime.
+  with *The sidecar changed again while honeycomb wrote it*. The same holds for a sidecar
+  honeycomb is about to create: if another program, tab or device created it in the meantime,
+  honeycomb reads that one, merges your change into it and saves once more. This is how culling
+  writes. The Duplicates cleanup does not merge: it skips the group and keeps its copies. Nor does
+  *Remove RAWs* merge the sidecar it starts for the JPEG; the RAW then stays.
 - **Before you undo.** *Undo* takes back only what honeycomb wrote. If another program gave the photo
   another rating, label or flag since, its sidecar keeps that value and the message says *Another
   program changed the photo since; undo keeps its value*.

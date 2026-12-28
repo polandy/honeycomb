@@ -25,7 +25,8 @@ saved by the checked save: the target is checked, then written at once, an exist
 place with `File::putContent()` and a new one with `Folder::newFile()`, so a sidecar keeps its
 file id and the replaced bytes become a version; no file is written beside it. The answer is
 `{"sidecars": [{"result": "saved", "fileId": 9, "etag": "…", "size": 830, "mtime": …}, …]}` in
-the order sent.
+the order sent. A new sidecar that answers `changed` also names the file that holds its path, as
+`"fileId"`, so the client can read and merge it (XMP-003.8).
 
 An item may name `"members": [1, 2]`, the photos whose sidecar it is, at most two. Once it is saved,
 the server records its new ETag on their rows in `honeycomb_decisions` (ADR 0056) and answers the
@@ -255,6 +256,13 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   shared sidecar needs the right on every image of its base name, and an existing sidecar without an
   image is saved
 
+### XMP-002.24 – A new sidecar's `changed` names the file there
+
+- **Given** a new sidecar whose path a file holds: in the file cache, only on the storage, or
+  created by another request after the check
+- **When** the client saves it
+- **Then** it answers `changed` with that file's id; where a folder holds the path, without an id
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -279,3 +287,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-26 | A save records the new ETag on the rows of the photos it names (.21) |
 | 2026-12-26 | A new sidecar is created under the lock on names, so one created after the check is not replaced (.22, ADR 0018) |
 | 2026-12-26 | No sidecar is written for an image the user may not update (.23, XMP-008.29); an entry named exactly like the base name refuses a new shared sidecar (.4) |
+| 2026-12-28 | A new sidecar's `changed` names the file that holds its path (.24) |

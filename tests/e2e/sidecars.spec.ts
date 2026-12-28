@@ -48,6 +48,24 @@ test('saves new bytes to a sidecar under the same file id and keeps the old ones
 	expect(await versionContents(page, fileId)).toContain('<x:xmpmeta/>')
 })
 
+// spec: XMP-002.24
+test('names the file that holds a new sidecar\'s path when it answers changed', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const folder = `Sidecars ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	await upload(page, `${folder}/IMG_0001.JPG`, Buffer.from('jpeg'))
+	const fileId = await upload(page, `${folder}/IMG_0001.JPG.xmp`, Buffer.from('<x:xmpmeta/>'))
+
+	const response = await page.request.put(api, {
+		data: { sidecars: [{ path: `/${folder}/IMG_0001.JPG.xmp`, content: Buffer.from(SAVED).toString('base64') }] },
+		headers: await apiHeaders(page),
+	})
+
+	expect(response.status(), await response.text()).toBe(200)
+	expect((await response.json()).sidecars).toEqual([{ result: 'changed', fileId }])
+	expect(await lookup(page, fileId)).toMatchObject({ result: 'read', content: Buffer.from('<x:xmpmeta/>').toString('base64') })
+})
+
 // spec: XMP-002.14
 test('refuses content that is no XMP packet and keeps the sidecar and its ETag', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')

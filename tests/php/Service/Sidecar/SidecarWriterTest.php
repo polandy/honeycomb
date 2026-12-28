@@ -91,7 +91,36 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
-	// spec: XMP-002.22
+	// spec: XMP-002.24
+	public function testAChangedAnswerOfANewSidecarNamesTheFileThatHoldsItsPath(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.NEF.xmp'), $this->existing('new', size: 4)]);
+
+		$this->assertSame([['result' => SidecarResult::Changed, 'fileId' => 9], ['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.24
+	public function testAChangedAnswerNamesNoFileWhereAFolderHoldsThePath(): void {
+		$this->subfolders = ['IMG_0002.JPG.xmp'];
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
+
+		$this->assertSame([['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.24
+	public function testAFileThatCannotBeNamedAnswersChangedWithoutAnIdAndIsLogged(): void {
+		$this->failures['get'] = new NotPermittedException('no');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->anything(), $this->callback(
+			static fn (array $context): bool => $context['exception'] instanceof NotPermittedException,
+		));
+
+		$results = $this->writer($logger)->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.NEF.xmp')]);
+
+		$this->assertSame([['result' => SidecarResult::Changed]], $results);
+	}
+
+	// spec: XMP-002.22, XMP-002.24
 	public function testANewSidecarNeverReplacesOneCreatedAfterTheCheck(): void {
 		$this->afterCheck = function (): void {
 			$this->disk['IMG_0002.JPG.xmp'] = 'theirs';
@@ -100,6 +129,7 @@ final class SidecarWriterTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->created('mine'), $this->existing('new')]);
 
 		$this->assertSame([SidecarResult::Changed, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(self::NEW_ID, $results[0]['fileId'] ?? null);
 		$this->assertSame('theirs', $this->disk['IMG_0002.JPG.xmp']);
 		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
 		$this->assertSame([], $this->locks?->held);
@@ -369,13 +399,13 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
-	// spec: XMP-002.17
+	// spec: XMP-002.17, XMP-002.24
 	public function testANewSidecarNeverReplacesAFileOnlyTheStorageKnows(): void {
 		$this->behindCache['IMG_0002.JPG.xmp'] = 'dk1';
 
 		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
 
-		$this->assertSame([SidecarResult::Changed], $this->resultsOf($results));
+		$this->assertSame([['result' => SidecarResult::Changed, 'fileId' => self::NEW_ID]], $results);
 		$this->assertSame([], $this->events);
 		$this->assertSame(['files/Photos/IMG_0002.JPG.xmp'], $this->scans);
 		$this->assertSame('dk1', $this->disk['IMG_0002.JPG.xmp']);

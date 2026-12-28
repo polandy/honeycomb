@@ -126,6 +126,53 @@ describe('useSidecarSync: write', () => {
 		expect(textOf(readXmp(saves[1]![0]!.bytes), 'xmp:Rating')).toBe('2')
 	})
 
+	// spec: XMP-003.8
+	it('reads a sidecar that appeared where it would create one, merges and saves it once more', async () => {
+		const theirs = serializeXmp(packetOf({ 'photoshop:City': 'Wien' }), CANONICAL_TIME)
+		const { sidecars, lookups, saves, lookupAnswer } = sync((item, call) => (call === 1 && 'path' in item ? { result: 'changed', fileId: 30 } : saved('fileId' in item ? item.fileId : 40)))
+		lookupAnswer.current = (fileId) => (fileId === 30
+			? { result: 'read', bytes: theirs, etag: 'theirs', size: theirs.length, mtime: 200 }
+			: { result: 'read', bytes: BYTES, etag: 'etag-11', size: BYTES.length, mtime: 100 })
+
+		const result = await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 2 }))
+
+		expect(result.failed).toEqual([])
+		expect(lookups).toEqual([[11], [30]])
+		expect(saves.map((items) => items.length)).toEqual([2, 1])
+		expect(saves[1]![0]).toMatchObject({ fileId: 30, etag: 'theirs', size: theirs.length })
+		const merged = readXmp(saves[1]![0]!.bytes)
+		expect(textOf(merged, 'xmp:Rating')).toBe('2')
+		expect(textOf(merged, 'photoshop:City')).toBe('Wien')
+	})
+
+	// spec: XMP-003.8
+	it('reports a new sidecar whose taken path names no file, without another round', async () => {
+		const { sidecars, lookups, saves } = sync((item) => ('path' in item ? { result: 'changed' } : saved(11)))
+
+		const { failed } = await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 2 }))
+
+		expect(failed.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_0001.JPG.xmp', 'changed']])
+		expect(lookups).toEqual([[11]])
+		expect(saves).toHaveLength(1)
+	})
+
+	// spec: XMP-003.8
+	it('creates the sidecar at a path whose named file is gone at the next write', async () => {
+		const { sidecars, saves, lookupAnswer } = sync((item, call) => {
+			if (call === 1 && 'path' in item) {
+				return { result: 'changed', fileId: 30 }
+			}
+			return call === 2 ? { result: 'changed' } : saved('fileId' in item ? item.fileId : 40)
+		})
+		await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 2 }))
+		lookupAnswer.current = (fileId) => (fileId === 30 ? { result: 'notFound' } : { result: 'read', bytes: BYTES, etag: 'etag-11', size: BYTES.length, mtime: 100 })
+
+		const { failed } = await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 4 }))
+
+		expect(failed).toEqual([])
+		expect(saves.at(-1)!.map((item) => ('path' in item ? item.path : item.fileId))).toEqual([11, '/P/IMG_0001.JPG.xmp'])
+	})
+
 	// spec: XMP-003.56
 	it('reads a sidecar again after a timed-out save before it writes it once more, over the bytes that landed', async () => {
 		const landed = serializeXmp(packetOf({ 'xmp:Rating': '4', 'xmp:Label': 'Red' }), CANONICAL_TIME)

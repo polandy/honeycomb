@@ -5,13 +5,14 @@ import type { EmbeddedXmpAnswer } from './embedded-xmp.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
+import type { PlannedSave, SidecarSaveAnswer } from './sidecar-sync.ts'
 import type { Tag } from './tag.ts'
 import type { SidecarValues } from './xmp/decision.ts'
 
 import { sameDecision, UNDECIDED } from './decision.ts'
 import { cachedEdit } from './edit/cached-edit.ts'
 import { embeddedXmpSource, newerJpeg } from './embedded-xmp.ts'
-import { isPair, isRawSidecar } from './sidecar-sync.ts'
+import { isPair, isRawSidecar, SAVED } from './sidecar-sync.ts'
 import { sortedTags, storableTags } from './tag.ts'
 import { decisionOfValues, isNewer, isRatingOnlyReject, sidecarValues } from './xmp/decision.ts'
 import { XmpError } from './xmp/model.ts'
@@ -177,4 +178,16 @@ function rowOf(fileId: PictureId, kind: XmpCacheKind, etag: string, bytes: Uint8
 /** A read row that states nothing. */
 function emptyRow(fileId: PictureId, kind: XmpCacheKind, etag: string): XmpCacheRow {
 	return { fileId, kind, etag, reader: XMP_READER, state: 'read', reason: null, ...NOTHING_STATED, edit: null, tags: null }
+}
+
+/** The cache row of each sidecar saved, once per file: what honeycomb wrote there (XMP-006.10). */
+export function savedRows(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[]): XmpCacheRow[] {
+	const rows = new Map<number, XmpCacheRow>()
+	saves.forEach(({ item }, index) => {
+		const answer = answers[index]
+		if (answer?.result === SAVED) {
+			rows.set(answer.fileId, sidecarRow(answer.fileId, answer.etag, item.bytes))
+		}
+	})
+	return [...rows.values()]
 }

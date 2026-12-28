@@ -246,6 +246,15 @@ describe('applySaves', () => {
 		expect(failed).toEqual([{ path: '/P/IMG_0001.JPG.xmp', picture: pair, reason: 'changed' }])
 	})
 
+	// spec: XMP-003.8
+	it('returns a new sidecar whose path is taken for another round, over the file the answer names', () => {
+		const { known, failed, changed } = applySaves(plan, [{ result: 'saved', fileId: 11, etag: 'n', size: 9, mtime: 1 }, { result: 'changed', fileId: 30 }], new Map())
+
+		expect(changed).toEqual([plan[1]])
+		expect(known.get('/P/IMG_0001.JPG.xmp')).toEqual({ members: [2], fileId: 30, saved: null })
+		expect(failed).toEqual([])
+	})
+
 	// spec: XMP-003.13
 	it('reports each failed save, and every save of a failed request', () => {
 		const before = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { members: [2], fileId: 30, saved: null }]])
