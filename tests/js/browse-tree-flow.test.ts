@@ -312,12 +312,27 @@ describe('useBrowseTree', () => {
 		const opening = early.tree.openAddress(null)
 		await flushPromises()
 		choose(early)
-		await flushPromises()
-		early.scanning.value = false
 
+		// The scan still runs: the choice itself ends the wait.
 		expect(await opening).toBeNull()
 		expect(early.folderSet.value).toEqual({ paths: ['/Photos/2026/A'], subfolders: false })
 		expect(early.toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.16
+	it.each([
+		['the Browse position', null],
+		['an address', { path: '/Photos/2026/B', subfolders: false, view: 'browse' as const, fileId: null }],
+	])('leaves a folder chosen while %s waits for the tree to be ready', async (_case, address) => {
+		const early = flow(ROWS, ['/Photos'], { path: '/Photos/2026/B', subfolders: false, fileId: null })
+		early.ready.value = false
+
+		const opening = early.tree.openAddress(address)
+		await flushPromises()
+		early.tree.select('/Photos/2026/A')
+
+		expect(await opening).toBeNull()
+		expect(early.opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
 	})
 
 	// spec: BROWSE-006.8
