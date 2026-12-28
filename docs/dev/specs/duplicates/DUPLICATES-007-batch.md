@@ -52,7 +52,9 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   groups that do not follow by their reason (DUPLICATES-002), and `other-folder` for a clear group
   whose keeper lies in a third folder. `merge` counts the follow groups whose keeper the merge of
   DUPLICATES-006.1 changes: a higher rating, added tags (one tag set per keeper), a merged flag,
-  a colour label, *Keep RAW*.
+  a colour label, *Keep RAW*. It reads no file: ratings, labels, tags and what a sidecar says of a
+  flag or *Keep RAW* are those the server has read so far (DUPLICATES-006, *What the copies hold*),
+  so `merge` can miss a change or count one the merge will not make.
 - **Errors** of both routes (APP-004): a path outside the library roots, empty or malformed, `400
   bad-path`; the same folder twice, or a `keep` that is neither folder (or missing in the preview),
   `400 bad-value`; a path that is no folder `404 folder-not-found`; a pair with a folder of kind
@@ -77,7 +79,9 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   or nothing tells the copies apart.", "Check: the other copy is larger or has a RAW, has no
   capture time, or the keeper lies in another folder.") and "The merge writes into the keepers: 37
   ratings, 12 tag sets, 5 flags." (or "nothing"); without one, "Pick a rule to see what it would
-  do. Nothing changes until you review." A failed preview says "Could not load the preview." with
+  do. Nothing changes until you review." While a group follows the rule, a line below the merge
+  says "These counts can be incomplete or wrong: they hold only what honeycomb has read so far.
+  Before anything moves, the confirmation reads the files." A failed preview says "Could not load the preview." with
   *Try again*.
 - **Review and move… on a pair.** While an opened pair has a stored rule (*Keep the copies in A* or
   *in B*) and a group of the pair **follows** it (clear, its suggested keeper in the kept folder, a
@@ -210,6 +214,14 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   merge keeps its group with *Try again*, and protected originals end the run with nothing more
   moved (DUPLICATES-006.3, .7, .9)
 
+### DUPLICATES-007.17 – The preview says its merge counts can be incomplete
+
+- **Given** a pair with a rule whose preview has a following group
+- **Then** the line below the merge says the counts can be incomplete or wrong and that the
+  confirmation reads the files, also when the merge names nothing
+- **Given** a preview with no following group
+- **Then** there is no such line
+
 ## Out of scope
 
 - A batch that removes a group the rules could not decide, or one with a copy to check.
@@ -222,3 +234,4 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 | 2026-12-13 | Written with the batch, *Select all suggested* and the folder priority (slice X6) |
 | 2026-12-18 | The folder priority becomes the pair rule with its preview; the list migrates into rules (overhaul step D5, ADR 0121) |
 | 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule and how a pair run ends (overhaul step D8) |
+| 2026-12-28 | The preview says its merge counts can be incomplete (.17) |

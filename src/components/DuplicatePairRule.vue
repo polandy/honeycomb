@@ -9,7 +9,7 @@ import type { FolderPair, PairSide } from '../logic/folder-pairs.ts'
 import { computed, onMounted } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { PREVIEW_FAILED, SAVE_FAILED, usePairRule } from '../duplicates/pair-rule-run.ts'
-import { checkCauseText, decideCauseText, keepText, mergeTotalsText, previewFiguresText } from '../duplicates/pair-rule-text.ts'
+import { checkCauseText, decideCauseText, incompleteCountsText, keepText, mergeTotalsText, previewFiguresText } from '../duplicates/pair-rule-text.ts'
 import { suggestedSide } from '../logic/pair-rule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -90,6 +90,9 @@ onMounted(() => fireAndLog(rule.loadPreview(), PREVIEW_FAILED))
 				</p>
 				<p class="pair-rule__note">
 					{{ mergeTotalsText(rule.preview.value.merge) }}
+				</p>
+				<p v-if="rule.preview.value.follow > 0" class="pair-rule__note" data-pair-rule-incomplete>
+					{{ incompleteCountsText() }}
 				</p>
 			</template>
 		</div>
