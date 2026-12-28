@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\RunState;
 use OCA\Honeycomb\SelectionFolders\ScanOnException;
@@ -16,6 +17,8 @@ use OCA\Honeycomb\SelectionFolders\ServerRun;
 use OCA\Honeycomb\SelectionFolders\TagFailure;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
 use OCA\Honeycomb\SelectionFolders\TagRunOnException;
+use OCA\Honeycomb\SelectionFolders\TagRuns;
+use OCA\Honeycomb\SelectionFolders\TagRunStartingException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -374,6 +377,23 @@ final class TagRunsTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-004.18
+	public function testAFailedTagRunDoesNotResumeDuringAScan(): void {
+		$runId = $this->started(1);
+		$this->runStore->save('anna', new ServerRun(TagRuns::KIND, $runId, RunState::Failed));
+		$scanId = $this->scans()->start($this->user(), [100])['scanId'];
+		try {
+			$this->tagRuns()->resume($this->user(), $runId);
+			$this->fail('a tag run went on during a scan');
+		} catch (ScanOnException) {
+			$this->assertSame('failed', $this->tagState());
+			$this->assertSame([], $this->sidecars->writes);
+		}
+
+		$this->scans()->stop($this->user(), $scanId);
+		$this->assertSame('running', $this->tagRuns()->resume($this->user(), $runId)['state']);
+	}
+
+	// spec: SELFOLDERS-004.18
 	public function testATagChangeIsRefusedDuringARunAndForgetsAnEndedOneButATickDoesNeither(): void {
 		$runId = $this->started(1);
 		foreach ([['trip' => 'Asia 2009'], ['kind' => 'slideshow'], ['included' => false, 'trip' => 'Asia 2009']] as $changes) {
@@ -392,6 +412,21 @@ final class TagRunsTest extends TestCase {
 		$this->assertSame('stopped', $this->tagState());
 		$this->tagRuns()->setFolder($this->user(), $this->scanService(), 100, ['trip' => 'Asia 2009']);
 		$this->assertNull($this->tagState());
+	}
+
+	// spec: SELFOLDERS-004.11
+	public function testAStartStillPreparingRefusesASecondOneUntilItsLeaseLapsed(): void {
+		$this->runStore->save('anna', new ServerRun(TagRuns::KIND, '', RunState::Running, lease: WorkerLease::from('preparing', $this->clock->now)));
+		try {
+			$this->started(1);
+			$this->fail('started a second tag run');
+		} catch (TagRunStartingException) {
+			$this->assertNull($this->tagState());
+		}
+		$this->clock->now += WorkerLease::SECONDS;
+		$this->started(1);
+
+		$this->assertSame('running', $this->tagState());
 	}
 
 	// spec: SELFOLDERS-004.17

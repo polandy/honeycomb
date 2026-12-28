@@ -55,6 +55,16 @@ final class PictureGroupsTest extends TestCase {
 		$this->assertSame([['/P/IMG_1.xmp'], ['/P/IMG_2_01.NEF.xmp']], array_column($groups, 'sidecars'));
 	}
 
+	// spec: SELFOLDERS-004.15
+	public function testASidecarOfNamesThatDifferOnlyInCaseBelongsToTheExactOne(): void {
+		$groups = $this->groupsOf(['/P/IMG_1.JPG', '/P/img_1.jpg', '/P/img_1.jpg.xmp', '/P/IMG_1_01.JPG.xmp', '/P/Img_1.jpg.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/IMG_1.JPG'], 'sidecars' => ['/P/IMG_1_01.JPG.xmp']],
+			['members' => ['/P/img_1.jpg'], 'sidecars' => ['/P/img_1.jpg.xmp']],
+		], $groups);
+	}
+
 	// spec: LISTING-001.6
 	public function testSeparateSubfoldersPairAcrossTheirParent(): void {
 		$groups = $this->groupsOf(['/P/RAW/IMG_1.NEF', '/P/JPG/IMG_1.JPG', '/P/RAW/IMG_1.NEF.xmp'], ['RAW', 'JPG']);

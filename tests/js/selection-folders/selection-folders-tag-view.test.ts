@@ -321,6 +321,29 @@ describe('a tag run the server went on with', () => {
 	})
 
 	// spec: SELFOLDERS-004.14, SELFOLDERS-004.17
+	it('keeps the end of a run in the footer that the page found going', async () => {
+		const failed = [{ fileId: 10, path: '/a.jpg', reason: 'changed' as const }]
+		const fixture = setup(null, { on: tagStatus({ state: 'running', total: 6, done: 2 }), tags: { run: async () => tagStatus({ total: 6, done: 5, failedCount: 1, failed }) } })
+		const { wrapper } = await mountView(fixture)
+
+		expect(fixture.toasts).toEqual(['error: Tagged 5 photos · 1 failed'])
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 5 photos · 1 failed')
+		expect(wrapper.find('[data-run-details]').exists()).toBe(true)
+	})
+
+	// spec: SELFOLDERS-004.17
+	it('says that the tag run may go on when the server does not answer', async () => {
+		let asked = 0
+		const fail = async () => Promise.reject(new Error('offline'))
+		const fixture = setup(null, { tags: { run: fail, wait: async () => undefined, current: async () => (asked++ === 0 ? tagStatus({ state: 'running', done: 0 }) : fail()) } })
+		const { wrapper } = await mountView(fixture)
+
+		const lost = 'The server does not answer. The tag run may still go on there.'
+		expect(fixture.toasts).toEqual([`error: ${lost}`])
+		expect(wrapper.find('[data-tag-run]').text()).toContain(lost)
+	})
+
+	// spec: SELFOLDERS-004.14, SELFOLDERS-004.17
 	it('offers Resume in the footer for a paused run and keeps the steps blocked', async () => {
 		const { wrapper } = await mountView(setup(null, { on: tagStatus({ state: 'paused', total: 6, done: 2 }) }))
 
@@ -426,8 +449,12 @@ describe('a scan and a tag run at once', () => {
 	})
 
 	// spec: SELFOLDERS-004.18
-	it('takes a changed trip back during a tag run and says why', async () => {
-		const { wrapper } = await mountView(setup(null, { calls: { saveFolder: refusal('tag-run-on') } }))
+	it('takes a changed trip back during a tag run another device started, says why and shows that run', async () => {
+		let tagging = false
+		const fixture = setup(null, { calls: { saveFolder: refusal('tag-run-on') }, tags: { current: async () => (tagging ? tagStatus({ state: 'paused' }) : null) } })
+		const { wrapper } = await mountView(fixture)
+		expect(wrapper.find('[data-tag-run]').exists()).toBe(false)
+		tagging = true
 		wrapper.findComponent({ name: 'FolderList' }).vm.$emit('open', 100)
 		await flushPromises()
 		wrapper.findComponent(FolderDetail).vm.$emit('trip', 'Asia 2009')
@@ -435,5 +462,8 @@ describe('a scan and a tag run at once', () => {
 
 		expect(wrapper.text()).toContain('The tag run has not ended yet. Change the tag once it has.')
 		expect(wrapper.findComponent(FolderDetail).text()).not.toContain('Asia 2009')
+		expect(wrapper.find('[data-tag-run]').exists()).toBe(true)
+		expect(buttonIn(wrapper.element as Element, 'Resume')).toBeDefined()
+		expect(fixture.toasts).toEqual([])
 	})
 })

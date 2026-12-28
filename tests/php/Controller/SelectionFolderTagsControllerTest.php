@@ -9,8 +9,12 @@ namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\SelectionFolderTagsController;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
+use OCA\Honeycomb\SelectionFolders\RunState;
+use OCA\Honeycomb\SelectionFolders\ServerRun;
 use OCA\Honeycomb\SelectionFolders\TagFailure;
+use OCA\Honeycomb\SelectionFolders\TagRuns;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCA\Honeycomb\Tests\SelectionFolders\TagRunsFixture;
 use OCP\AppFramework\Http;
@@ -119,6 +123,15 @@ final class SelectionFolderTagsControllerTest extends TestCase {
 		$response = $this->controller()->start([100], self::targets('Selektion/a', 1));
 
 		$this->assertSame([Http::STATUS_CONFLICT, ['error' => 'scan-on']], [$response->getStatus(), self::body($response)]);
+	}
+
+	// spec: SELFOLDERS-004.11
+	public function testAStartWhileAnotherOnePreparesIsAConflict(): void {
+		$this->runStore->save('anna', new ServerRun(TagRuns::KIND, '', RunState::Running, lease: WorkerLease::from('preparing', $this->clock->now)));
+
+		$response = $this->controller()->start([100], self::targets('Selektion/a', 1));
+
+		$this->assertSame([Http::STATUS_CONFLICT, ['error' => 'tag-run-starting']], [$response->getStatus(), self::body($response)]);
 	}
 
 	// spec: SELFOLDERS-004.11
