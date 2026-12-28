@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: browse
 - Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (end card, Alt+Up/Down);
-  owner approval 2026-12-08; the end card summary: `docs/dev/plans/end-card-summary-concept.md`
-  and `docs/dev/mockup/end-card-summary.html`, owner approval 2026-12-13
+  owner approval 2026-12-08; the end card summary: mockup
+  `docs/dev/mockup/end-card-summary.html`, owner approval 2026-12-13
 - Depends on: BROWSE-001, LOUPE-001, GRID-001, KEYS-001, XMP-008, FOLDERS-008
 
 ## Purpose
@@ -38,7 +38,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
   - the attention line, always reserved: the most urgent of "Last change not saved" (red), "Saving
     ⟨n⟩ changes…" and "⟨n⟩ photos not shown yet" with *Show*, in this order, "+⟨n⟩" for the others,
     which opens *Details*; with nothing open "✓ All ⟨n⟩ photos shown · all saved"
-    (BROWSE-003.22, .23).
+    (BROWSE-003.22, .23). The other two warnings are amber. A warning highlights and never blocks,
+    and many unflagged photos are no warning.
 
   *Details* lists every warning, the photos with their kinds ("⟨n⟩ · ⟨p⟩ RAW+JPEG · ⟨r⟩ RAW only ·
   ⟨j⟩ JPEG only") and the capture range (BROWSE-003.26). The figures come from the photos the
@@ -379,6 +380,8 @@ and .24 (FOLDERS-008.35).
 
 - A "previous folder" card at the top of a folder: later.
 - What a folder switch writes: XMP-008.
+- A series warning on the attention line, a *Series* row in *Details* and *Try again* on "Last
+  change not saved": not built (`TODO.md`).
 
 ## History
 
@@ -398,3 +401,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-25 | On a phone the grid keeps room past the end row for a job strip (BROWSE-003.28, honeycomb-718). |
 | 2026-12-26 | The end card shows at once while the folder tree is read, and ends without a next folder when the read fails (BROWSE-003.29, .30, honeycomb-774). |
 | 2026-12-26 | While the scan runs or after it failed, an end without a next folder does not claim the library's end (BROWSE-003.31, honeycomb-802). |
+| 2026-12-28 | The concept document is folded in: amber warnings, no warning for many unflagged photos, what is not built (.22). |

@@ -1,7 +1,7 @@
-# Disclosure, filter sheet and time jump (proposal)
+# Disclosure, filter sheet and time jump
 
-Status: binding, approved by the owner on 2026-12-12 (IMMICH-007). Origin: the
-Immich filters concept ([`../plans/immich-filters-concept.md`](../plans/immich-filters-concept.md)),
+Status: binding, approved by the owner on 2026-12-12 (IMMICH-007). Spec:
+[IMMICH-007](../specs/immich/IMMICH-007-time-jump-and-filter-panel.md),
 mockup [`../mockup/immich-filters.html`](../mockup/immich-filters.html).
 
 ## 1. Disclosure: a panel that opens and closes in place

@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 - Status: **approved by the owner on 2026-12-21** together with [`raw-develop.md`](raw-develop.md)
   and ADR 0126. The orchestrator queues from this list; it replaces the steps E1 to E30 of the edit
-  concept, and `TODO.md` holds one item per task.
+  concept, and `TODO.md` holds one item per open task.
 - Date: 2026-12-21.
 - One design, two documents: [`minimal-edit.md`](minimal-edit.md) describes everything the JPEG edit
   and the RAW develop share; [`raw-develop.md`](raw-develop.md) only what a RAW adds. This file is

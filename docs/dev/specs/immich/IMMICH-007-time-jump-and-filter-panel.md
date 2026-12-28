@@ -2,8 +2,8 @@
 
 - Status: accepted
 - Area: immich
-- Origin: owner report 2026-12-12 (task 361), concept `docs/dev/plans/immich-filters-concept.md`,
-  mockup `docs/dev/mockup/immich-filters.html` (A + B1 + P1), approved by the owner on 2026-12-12
+- Origin: owner report 2026-12-12 (task 361), mockup `docs/dev/mockup/immich-filters.html`
+  (A + B1 + P1), approved by the owner on 2026-12-12
 - Depends on: IMMICH-002, APP-006
 
 ## Purpose
@@ -25,8 +25,8 @@ jump, and leaves a phone's screen to the photos.
   chosen or current. The current month stays the default.
 - **Order:** time, rating, kind, device; *Clear filters* is always shown and disabled on the
   defaults.
-- **From 900 px:** *Filters* opens and closes the panel in place with the disclosure motion of
-  `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and the grid keeps its
+- **From 900 px:** the panel starts open; *Filters* opens and closes the panel in place with the
+  disclosure motion of   `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and the grid keeps its
   first photo.
 - **Below 900 px:** *Filters* opens a bottom sheet and a summary row sits over the grid
   (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed; *Done*, `Esc`, a swipe
@@ -82,7 +82,7 @@ jump, and leaves a phone's screen to the photos.
 ## Out of scope
 
 - The time rail (mockup option C): it needs a listing that starts at a date; a later step if the
-  owner wants it.
+  owner wants it (`TODO.md`).
 - The folder grid's filter panel: it may take the disclosure pattern in its own task.
 
 ## History
@@ -91,3 +91,4 @@ jump, and leaves a phone's screen to the photos.
 |---|---|
 | 2026-12-12 | Draft from the owner report on the Immich filters (task 361) |
 | 2026-12-12 | Accepted with A + B1 + P1 (owner); a tap on the grid does not close the sheet |
+| 2026-12-28 | The concept document is folded in: from 900 px the panel starts open. |
