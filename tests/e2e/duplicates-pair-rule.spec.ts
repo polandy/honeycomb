@@ -15,7 +15,7 @@ const PAGE = '/index.php/apps/honeycomb/duplicates'
 const PAIRS = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\?/
 const RULE = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\/rule/
 const PREVIEW = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\/preview\?/
-const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 } }
+const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-1194x834': { width: 1194, height: 834 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 }, 'phone-360x800': { width: 360, height: 800 } }
 const TRIP = 'Photos/2020/2020-08 Gardasee'
 const BACKUP = 'Photos/Backup'
 
@@ -72,6 +72,7 @@ test.describe('with a mocked pair', () => {
 				await expect(fieldset(page).getByRole('radio', { name: /^Keep the copies in 2020-08 Gardasee/ })).toBeChecked()
 				expect(JSON.parse((await second).postData() ?? '{}')).toEqual({ a: TRIP, b: PAIR.b.path, keep: TRIP })
 				expect(await noSidewaysScroll(page)).toBe(true)
+				expect(await fieldset(page).evaluate((rule) => [rule, ...rule.querySelectorAll('*')].filter((element) => element.getBoundingClientRect().right > window.innerWidth).length)).toBe(0)
 				await expectTouchTargets(fieldset(page), device)
 				await fieldset(page).scrollIntoViewIfNeeded()
 				await page.screenshot({ path: testInfo.outputPath(`duplicates-pair-rule-${device}.png`), animations: 'disabled' })
