@@ -328,7 +328,8 @@ sidecar another program added since you opened the folder. A photo whose files c
 or whose folder cannot be read again, stays and is listed. If another file takes a name while the
 move runs, that file stays, and the photo goes back and is listed as failed. A file that was
 already in place is never listed as moved back. The message after the
-move offers **Undo** when a file left its place, which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays
+move offers **Undo** when a file left its place,
+which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays
 where it is when the move would take it out of its share or storage. *Replace* sends the old file to
 the Nextcloud trash bin; when the trash bin would not keep it (its storage has none, or it is larger
 than the trash bin allows), a warning names it first: *Replace permanently* deletes it for good and

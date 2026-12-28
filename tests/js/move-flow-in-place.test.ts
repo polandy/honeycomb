@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { Answer } from './move-fixtures.ts'
+
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { type Answer, moveFlow } from './move-fixtures.ts'
+import { moveFlow } from './move-fixtures.ts'
 
 /** The first file was already at its path and answers so; the other fails. */
 const inPlaceAndFailed: Answer = async (request) => request.map((files) => files.map(({ fileId }, index) => (index === 0
