@@ -8,7 +8,7 @@ import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, seedPhotos } fr
 import { openFolderPicker, putSettings, resetViewState, seriesRead } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 /** Enough photos that the grid scrolls on every tested screen, and at least 20, so a copy shows the strip. */
@@ -19,6 +19,7 @@ const OTHER_SIZES = [{ width: 360, height: 800 }, { width: 1194, height: 834 }]
 const SETUP_TIMEOUT_MS = 90_000
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 

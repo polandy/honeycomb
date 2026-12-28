@@ -9,7 +9,7 @@ import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { dialogOf, exportEnded, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
-import { deleteUser, occ } from './server.ts'
+import { deleteUser, occ, withoutSampleFiles } from './server.ts'
 import { SHARE, shareWithoutDownload } from './share-without-download.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
@@ -28,6 +28,7 @@ const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
 const LONG_RAW = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'
 
 test.use({ launchOptions: SOFTWARE_WEBGL })
+withoutSampleFiles()
 
 /** Sets the last export folder, which every test of the admin shares; null forgets it. */
 async function rememberFolder(page: Page, path: string | null) {

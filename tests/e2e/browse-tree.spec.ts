@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { switchView } from './view-switch.ts'
 
 /** A library root without photos of its own: a year with a trip of two days, and a folder beside the year. */
@@ -17,6 +17,7 @@ const PAUSE_AHEAD_MS = 1000
 const DEVICES = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'ipad-mini-landscape', width: 1133, height: 744 }]
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

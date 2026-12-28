@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** A nested library like the owner's test set: a trip below a year, a chain and a folder without photos. */
 const PHOTO_FOLDERS = ['2024/Iceland/Day 1', '2024/Iceland/Day 2', '2024/Jura', 'Archive/Analog/Scans 1998']
@@ -15,6 +15,7 @@ const ROOT = 'Library'
 const VIEWPORTS = [{ name: 'a desktop', width: 1440, height: 900 }, { name: 'a phone', width: 390, height: 844 }]
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -27,6 +27,7 @@ const DEVICES = [
 const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 /** The file id of each uploaded photo by its path. */
@@ -38,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 	await logIn(page, user)
 	await page.goto(APP)
 	await resetViewState(page)
-	for (const folder of [TRIP, BACKUP]) {
+	for (const folder of ['Photos', TRIP, BACKUP]) {
 		await createFolder(page, folder, user.username)
 	}
 	ids = {}

@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { openFolderPicker } from './cull.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
@@ -11,6 +11,8 @@ const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
 const ANNA_LABEL = 'Anna\'s phone'
 /** What the Immich source shows once Family phones, whose key the stub takes, lists its uploads. */
 const FAMILY_SHOWN = '3,660 of 3,660 photos'
+
+withoutSampleFiles()
 
 test.describe('as a user who only uses Immich', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

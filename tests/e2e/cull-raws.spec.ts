@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { deleteUser, logIn, occ, requestsAnswered } from './server.ts'
+import { deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Library'
@@ -18,6 +18,7 @@ const VIEWPORTS = [{ name: 'phone', width: 390, height: 844 }, { name: 'tablet',
 const SCHEMES = ['light', 'dark'] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

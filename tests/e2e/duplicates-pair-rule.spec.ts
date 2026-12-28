@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -43,6 +43,8 @@ async function openMockedPair(page: Page, ruleStatus = 200): Promise<string[]> {
 	await expect(fieldset(page)).toBeVisible()
 	return saved
 }
+
+withoutSampleFiles()
 
 test.describe('with a mocked pair', () => {
 	test.afterEach(async ({ page }) => {
@@ -114,7 +116,7 @@ test.describe('against the server', () => {
 		await logIn(page, user)
 		await page.goto(APP)
 		await resetViewState(page)
-		for (const folder of ['Photos/2020', TRIP, BACKUP]) {
+		for (const folder of ['Photos', 'Photos/2020', TRIP, BACKUP]) {
 			await createFolder(page, folder, user.username)
 		}
 		for (const [name, time] of [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:11:11 10:00:00']] as const) {

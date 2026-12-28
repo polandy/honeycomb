@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
@@ -19,6 +19,7 @@ interface DuplicateRun { done: number, total: number, failed: number, failedPath
 interface ServerRun { path: string, status: string, found: number, hashed: number, failed: number, failedPaths: string[] }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

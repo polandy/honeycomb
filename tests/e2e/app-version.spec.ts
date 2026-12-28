@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { focusTaken } from './cull.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const VIEWPORTS = [
 	{ name: 'desktop', width: 1440, height: 900 },
@@ -17,6 +17,7 @@ const NO_YEAR_REVIEW = new Date(2026, 5, 15, 12)
 const INSTALLED = /<version>([^<]+)<\/version>/.exec(readFileSync(new URL('../../appinfo/info.xml', import.meta.url), 'utf8'))![1]!
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

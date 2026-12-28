@@ -8,7 +8,7 @@ import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 import { switchView } from './view-switch.ts'
 
@@ -22,6 +22,7 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 const fileIds: Record<string, number[]> = {}

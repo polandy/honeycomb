@@ -5,7 +5,9 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { occ, PORT } from './server.ts'
+import { occ, PORT, withoutSampleFiles } from './server.ts'
+
+withoutSampleFiles()
 
 // These describe honeycomb with the flags kept out of the sidecars (ADR 0040).
 test.beforeEach(async ({ page }) => {

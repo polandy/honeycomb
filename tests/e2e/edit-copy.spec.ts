@@ -9,7 +9,7 @@ import { ADMIN } from './admin.ts'
 import { appSettled, cullFolder, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, RAW, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { deleteUser, occ, PORT } from './server.ts'
+import { deleteUser, occ, PORT, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -28,6 +28,7 @@ const EDITED = 'crs:Exposure2012="+1.00" crs:Contrast2012="+20" crs:Saturation="
 const OWN_LOOK = 'crs:Saturation="-30" crs:HasCrop="True" crs:CropLeft="0.166667" crs:CropRight="0.833333" crs:CropTop="0" crs:CropBottom="1" crs:CropAngle="0"'
 
 test.use({ launchOptions: SOFTWARE_WEBGL })
+withoutSampleFiles()
 
 const sidecar = (properties: string) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" ${properties}/></rdf:RDF></x:xmpmeta>`)
 

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, positionSaved, putSettings, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** A library root with a trip of three days. */
 const PHOTOS: Record<string, number> = { 'Iceland/Day 1': 3, 'Iceland/Day 2': 1, 'Iceland/Day 3': 2 }
@@ -22,6 +22,7 @@ const DEVICES = [
 const DESKTOP = { name: 'desktop', width: 1440, height: 900, narrow: false }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

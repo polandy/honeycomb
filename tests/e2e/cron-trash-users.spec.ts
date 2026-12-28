@@ -5,7 +5,7 @@ import type { Browser, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, trashLocations, upload } from './files.ts'
-import { deleteUser, logIn, occ, runBackgroundJob } from './server.ts'
+import { deleteUser, logIn, occ, runBackgroundJob, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const FOLDER = 'Shoot'
@@ -13,6 +13,7 @@ const FOLDER = 'Shoot'
 const SETUP_TIMEOUT_MS = 90_000
 
 test.describe.configure({ timeout: SETUP_TIMEOUT_MS })
+withoutSampleFiles()
 
 type Account = { username: string, password: string, page: Page }
 

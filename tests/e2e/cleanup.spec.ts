@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { apiHeaders, createFolder, JPEG, trashEntry, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const TRASHBIN = `/remote.php/dav/trashbin/${ADMIN.username}`
@@ -53,6 +53,8 @@ async function restore(page: Page, path: string): Promise<void> {
 	const restored = await page.request.fetch(await trashEntry(page, path), { method: 'MOVE', headers: await apiHeaders(page, { Destination: `${TRASHBIN}/restore/${randomUUID()}` }) })
 	expect(restored.status(), await restored.text()).toBe(201)
 }
+
+withoutSampleFiles()
 
 // spec: DECISIONS-001.11, DECISIONS-001.31
 test('the clean-up job removes the flags of a file deleted for good', async ({ page }) => {
