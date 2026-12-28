@@ -326,7 +326,8 @@ asks first. A big move lists 200 photos at a time, *Show 200 more* lists the nex
 *All conflicts:* cover every photo. Every file of a photo moves together, with its decision, also a
 sidecar another program added since you opened the folder. A photo whose files changed since then,
 or whose folder cannot be read again, stays and is listed. If another file takes a name while the
-move runs, that file stays, and the photo goes back and is listed as failed. The message after the
+move runs, that file stays, and the photo goes back and is listed as failed. A file that was
+already in place never moved and counts as moved. The message after the
 move offers **Undo**, which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays
 where it is when the move would take it out of its share or storage. *Replace* sends the old file to
 the Nextcloud trash bin; when the trash bin would not keep it (its storage has none, or it is larger
