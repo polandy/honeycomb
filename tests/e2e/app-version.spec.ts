@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expectAccessible, SCHEMES } from './a11y.ts'
+import { focusTaken } from './cull.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 
 const VIEWPORTS = [
@@ -49,9 +50,10 @@ for (const viewport of VIEWPORTS) {
 
 			await line.click()
 			const dialog = page.getByRole('dialog', { name: 'Settings' })
+			await focusTaken(dialog)
 			await expect(dialog.getByRole('heading', { name: 'About' })).toBeInViewport()
 			await expect(dialog.getByText(INSTALLED, { exact: true })).toBeVisible()
-			await expect(dialog.getByRole('link', { name: `What's new in ${INSTALLED}` })).toBeVisible()
+			await expect(dialog.getByRole('link', { name: 'Every change on GitHub' })).toBeVisible()
 			await expectAccessible(page, `About, ${viewport.name}, ${scheme}`)
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 		})

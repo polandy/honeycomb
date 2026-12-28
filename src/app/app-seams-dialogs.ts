@@ -3,9 +3,12 @@
 import type { SettingsList, StoredSettings } from '../logic/settings.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { DecidedIn } from '../statistics/year-review-hint.ts'
+import type { ReleaseText } from '../whatsnew/whats-new-flow.ts'
 
+import whatsNewText from '../../whatsnew.md?raw'
 import { loadSettings as apiLoadSettings, saveSettings as apiSaveSettings, cleanUpOrphanedData, loadStatistics, loadViewState, saveSettingsList, saveViewState } from '../api/index.ts'
 import { decidedIn } from '../logic/year-review.ts'
+import { readAppVersion } from '../shared/app-version.ts'
 import { clearCache } from '../sidecars/xmp-cache-api.ts'
 
 /** The element the server renders the app into, which carries its data attributes. */
@@ -27,6 +30,8 @@ export interface DialogSeams {
 	/** Whether an admin allows deleting for good; missing means allowed (DELETE-001.24). */
 	permanentDelete?: () => boolean
 	cleanUp?: () => Promise<number>
+	/** The release text and the installed version (APP-007). */
+	whatsNew?: ReleaseText
 }
 
 /** The dialogs seams the app uses in production. */
@@ -41,4 +46,5 @@ export const DIALOG_SEAMS = {
 	originalsProtected: () => document.getElementById(APP_ELEMENT)?.dataset.protectOriginals === 'true',
 	permanentDelete: () => document.getElementById(APP_ELEMENT)?.dataset.permanentDelete !== 'false',
 	cleanUp: cleanUpOrphanedData,
+	whatsNew: () => ({ source: whatsNewText, running: readAppVersion()?.honeycomb ?? null }),
 }

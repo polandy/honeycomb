@@ -6,6 +6,7 @@
 import type { Folder } from '../api/index.ts'
 import type { FolderMode } from '../logic/pairing.ts'
 import type { ExtensionList, Settings } from '../logic/settings.ts'
+import type { NewsSection } from '../whatsnew/news.ts'
 
 import { reactive, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
@@ -44,6 +45,8 @@ const props = defineProps<{
 	cleanUp: () => Promise<void>
 	/** Copies the versions for a bug report and tells how it went (SETTINGS-001.43). */
 	copyVersion: () => Promise<void>
+	/** What is new per release, which *About* lists (SETTINGS-001.46). */
+	releases?: readonly NewsSection[]
 	/** The section to scroll to when the dialog opens; null for the top (SETTINGS-001.45). */
 	section?: string | null
 }>()
@@ -57,24 +60,27 @@ const emit = defineEmits<{
 	/** The user confirmed that their statistics go. */
 }>()
 
-/** Scrolls to the asked section once the dialog shows. */
+/** The frames a dialog may take to show and take the focus. */
 const SCROLL_FRAMES = 120
 
 /** The next animation frame. */
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-/** Scrolls to the section once it is laid out and the dialog's fade has ended, which is when its focus trap moves the focus and the scroll. */
+/** Whether the dialog around the element holds the focus, which its focus trap moves there after the fade, scrolling to the top. */
+const dialogHasFocus = (element: HTMLElement) => element.closest('.modal-mask')?.contains(document.activeElement) === true
+
+/** Scrolls to the section once it is laid out and the dialog has taken the focus, or after `SCROLL_FRAMES` without it. */
 async function scrollToSection(id: string) {
+	const section = () => document.getElementById(`settings-section_${id}`)
 	for (let frames = 0; frames < SCROLL_FRAMES; frames++) {
-		const element = document.getElementById(`settings-section_${id}`)
-		if (element !== null && element.getBoundingClientRect().height > 0) {
-			await Promise.allSettled(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)).map((animation) => animation.finished))
-			await nextFrame()
-			element.scrollIntoView()
-			return
+		const element = section()
+		if (element !== null && element.getBoundingClientRect().height > 0 && dialogHasFocus(element)) {
+			break
 		}
 		await nextFrame()
 	}
+	await nextFrame()
+	section()?.scrollIntoView()
 }
 
 watch(() => [props.open, props.section] as const, ([open, section]) => {
@@ -277,7 +283,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 			<CacheSettings :admin="admin" :clearCache="props.clearCache" :cleanUp="props.cleanUp" />
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="about" :name="t('honeycomb', 'About')">
-			<AboutSettings :copyVersion="props.copyVersion" />
+			<AboutSettings :copyVersion="props.copyVersion" :releases="props.releases ?? []" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

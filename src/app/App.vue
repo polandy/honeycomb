@@ -39,6 +39,7 @@ import SimilarityView from '../components/SimilarityView.vue'
 import TagEntry from '../components/TagEntry.vue'
 import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
+import WhatsNewCard from '../whatsnew/WhatsNewCard.vue'
 import { useBrowsePosition } from '../browse/browse-position-flow.ts'
 import { FOLDER_TREE_READ, useBrowseTree } from '../browse/browse-tree-flow.ts'
 import { useFolderStep } from '../browse/folder-step.ts'
@@ -112,6 +113,7 @@ import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
 import { useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
+import { useAppWhatsNew } from './app-whats-new.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
 const toast = useToast(props.schedule)
@@ -253,6 +255,7 @@ function openFolderSetAnew(set: FolderSet) {
 function switchFolderSet(set: FolderSet) {
 	return leavePrompt.switchFolder(() => openFolderSetAnew(set))
 }
+const whatsNew = useAppWhatsNew({ release: props.whatsNew, viewState: viewStateApi, dialogs, home, folderSet: () => folderSet.value, strips: [deleteJob, copy.job, ...edit.strips], cleanup, covered: () => !immichOnly.started.value || immichShown.value || pageShown.value || pickerOpen.value || leavePrompt.asking.value || toast.detailed.value !== null || moveRecord.notice.value !== null || moveRecord.report.value !== null })
 useHotkeys(() => {
 	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null) {
 		return null
@@ -261,7 +264,7 @@ useHotkeys(() => {
 		return { undo: immichCull.undo, redo: immichCull.redo, shortcuts: toggleShortcuts, ...immichScreen.value?.hotkeys() }
 	}
 	if (shortcutsOpen.value || folderSet.value === null || immichShown.value || home.shown.value) {
-		return { shortcuts: toggleShortcuts, ...(home.shown.value && !shortcutsOpen.value && !immichShown.value && { search: browseTree.searchFromFolders }) }
+		return { shortcuts: toggleShortcuts, ...(home.shown.value && !shortcutsOpen.value && !immichShown.value && { search: browseTree.searchFromFolders, close: whatsNew.escape }) }
 	}
 	if (seriesCompare.open.value) {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
@@ -298,6 +301,7 @@ useHotkeys(() => {
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openSettings="openSettings($event)">
+		<WhatsNewCard v-bind="whatsNew.notice.value" />
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<JobStrip :job="deleteJob" />
 		<CopyStrip :job="copy.job" />
@@ -406,13 +410,9 @@ useHotkeys(() => {
 			:section="settingsSection"
 			:settings="settings"
 			:gestureGuideSeen="viewState.gestureGuideSeen.value"
-			:admin="isAdmin"
 			:originalsProtected="originalsProtected"
 			:listFolders="listCountedFolders"
-			:check="home.check"
-			:clearCache="dialogs.settingsActions.clearCache"
-			:cleanUp="dialogs.settingsActions.cleanUp"
-			:copyVersion="dialogs.settingsActions.copyVersion"
+			v-bind="{ ...dialogs.settingsActions, admin: isAdmin, check: home.check, releases: whatsNew.releases }"
 			@update="updateSettings"
 			@showGestureGuide="viewState.showGestureGuide" />
 		<ImmichConnectionDialog

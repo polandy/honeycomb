@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { newsAfterUpdate, readWhatsNew } from '../../../src/whatsnew/news.ts'
+import { everyRelease, headingOf, newsAfterUpdate, placeOf, readWhatsNew } from '../../../src/whatsnew/news.ts'
 import { parseWhatsNew } from '../../../src/whatsnew/whatsnew.ts'
 
 const file = (...sections: string[]) => `# What's new\nlanguages: en\nsince: 0.22.0\n\n${sections.join('\n\n')}\n`
@@ -87,5 +87,37 @@ describe('readWhatsNew', () => {
 	it('answers null for a file it cannot read', () => {
 		expect(readWhatsNew('<html>')).toBeNull()
 		expect(readWhatsNew(file(released('0.22.0')))?.sections).toHaveLength(1)
+	})
+})
+
+describe('everyRelease', () => {
+	// spec: APP-007.14
+	it('lists the releases with points up to the running one, newest first and with every point', () => {
+		expect(everyRelease(whatsNew, '0.25.0').map(({ version, points }) => [version, points.length])).toEqual([['0.25.0', 5], ['0.24.0', 1], ['0.22.0', 1]])
+	})
+
+	// spec: APP-007.14
+	it('orders by number whatever the order of the file', () => {
+		const mixed = parseWhatsNew(file(released('0.9.0'), released('0.10.0')))
+		expect(everyRelease(mixed, '0.10.0').map(({ version }) => version)).toEqual(['0.10.0', '0.9.0'])
+	})
+
+	// spec: APP-007.9
+	it('lists nothing without a readable file or a known version, or before the first section', () => {
+		expect([everyRelease(null, '0.25.0'), everyRelease(whatsNew, ''), everyRelease(whatsNew, '0.21.0')]).toEqual([[], [], []])
+	})
+})
+
+describe('a point on the screen', () => {
+	// spec: APP-007.5
+	it('drops the full stop of its heading only', () => {
+		expect(headingOf({ title: 'Crop to 16.9.', text: 'x', place: 'Edit' })).toBe('Crop to 16.9')
+		expect(headingOf({ title: 'Is it live?', text: 'x', place: 'Edit' })).toBe('Is it live?')
+	})
+
+	// spec: APP-007.5
+	it('writes its place as the app writes a way, and none for everywhere', () => {
+		expect(placeOf({ title: 'x', text: 'x', place: 'Loupe > Edit > Crop' })).toBe('Loupe › Edit › Crop')
+		expect(placeOf({ title: 'x', text: 'x', place: 'everywhere' })).toBeNull()
 	})
 })

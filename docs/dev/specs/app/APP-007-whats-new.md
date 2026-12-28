@@ -1,14 +1,14 @@
-# APP-007 – What's new: the release text
+# APP-007 – What's new after an update
 
 - Status: implemented
 - Area: app
 - Origin: ADR 0132
-- Depends on: –
+- Depends on: LOUPE-003, SETTINGS-001
 
 ## Purpose
 
 After an update each person sees once what is new, in the words of the people who use the app. This
-spec holds the text file, its rules and what the app makes of it. No screen shows it yet.
+spec holds the text file, its rules, the notice that shows it once and the full list.
 
 ## Behaviour
 
@@ -71,14 +71,19 @@ section released meanwhile. That point is never shown as new.
 
 **The app.**
 
-The screen is not built yet. It builds on these rules:
+The text is built into the app; nothing is fetched. The notice is a quiet card at the bottom left of
+*Folders*, over the page, so nothing moves. It is no dialog: the page behind it stays usable
+([mockup](../../mockup/whats-new/index.html), `state=skipped`).
 
-- The seen version is kept per user, in the view state. It is stored when the person closes the
-  notice, opens the full list or opens a folder, not when the notice is drawn. With nothing to show
-  it is stored at once.
-- Nothing opens by itself as a window, and the notice waits for a calm screen.
-- The notice shows at most three versions and three points of each. All points, and earlier
-  versions, are in the view reached from the version number.
+- It says "What's new", "honeycomb <version>", then per release the points: heading, sentence, place
+  (`Edit > Export` reads "Edit › Export", `everywhere` shows none). Releases older than the newest
+  shown, and every release below 520 px, show headings only. A release has its version as a heading
+  when several show or the one shown is not the running one. The file has no dates, so none show.
+- The seen version is kept per user, in the view state (LOUPE-003.15). It is stored when the person
+  leaves the notice (.10) or opens the full list (.11), not when the notice is drawn. With nothing to
+  show it is stored at once.
+- The notice shows at most three versions and three points of each. All points of every release are
+  in Settings, *About* (SETTINGS-001.46), reached from the version in the navigation (APP-001.41).
 
 ## Acceptance criteria
 
@@ -139,12 +144,54 @@ The screen is not built yet. It builds on these rules:
 - **Then** nothing shows, the page works and a stored seen version stays; on first use with a known
   running version that version is stored
 
+### APP-007.10 – The notice shows until the person leaves it
+
+- **Given** news to show
+- **When** *Folders* shows
+- **Then** the notice shows as the region "What's new", takes no focus and moves nothing; a screen
+  reader hears "What's new in honeycomb <version>: <headings of the newest release>" once; *Got it*,
+  Escape, or opening a folder after it showed closes it for good and stores the running version once.
+  A failed write leaves it closed for this visit, and it shows again on the next. When the view
+  state cannot be read, nothing shows and nothing is stored
+
+### APP-007.11 – Opening the full list counts as seen
+
+- **Given** news to show
+- **When** the person presses *More in About*, or opens Settings at *About* another way
+- **Then** the notice is gone and the running version is stored; Settings opened at the top does not
+  count, and the notice is there again when it closes
+
+### APP-007.12 – It waits for a calm screen
+
+- **Given** news to show
+- **When** *Folders* is still loading, failed or without a library root, another page shows, a dialog
+  or the shortcuts are open, a job shows its strip, or a message or an interrupted move waits
+- **Then** the notice does not show and nothing is stored; it shows once that is over. A folder's ⋯ menu
+  does not hide it: the menu stands over it and takes Escape first
+
+### APP-007.13 – Escape, focus and small screens
+
+- **Given** the notice shows
+- **When** the person presses Escape anywhere on *Folders*
+- **Then** it closes, unless the focus is in the navigation, whose drawer takes the key; an open
+  tooltip, menu, field or dialog takes it first. When the focus was inside, it goes back to where it
+  came from, else to the folder list. The notice comes before the folder list for the keyboard, its
+  text scrolls by keyboard, it fades only without reduced motion, and nothing scrolls sideways at
+  320 px
+
+### APP-007.14 – The full list
+
+- **Given** the file and the running version
+- **When** *About* asks for the releases
+- **Then** it gets every release with points up to the running one, newest first, with all points
+
 ## Out of scope
 
-The notice and the full list (the screen's own task).
+Dates of releases, and a count of the skipped ones.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-27 | File, reader, check and skill |
+| 2026-12-28 | The notice on *Folders* and the full list in *About* (.10–.14) |

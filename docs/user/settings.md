@@ -112,5 +112,12 @@ Changing a list pairs the open folders again at once; your decisions stay.
 
 Shows which honeycomb version is installed and which Nextcloud it runs on. The same version stands
 as a small line under *Settings* in the navigation; press it to open this section. *Copy version*
-copies "honeycomb 0.15.0, Nextcloud 32.0.3" for a bug report, *What's new* opens the release notes
-and *Report a problem* the issue tracker. If it says the version is unknown, reload the page.
+copies "honeycomb 0.15.0, Nextcloud 32.0.3" for a bug report; *Report a problem* opens the
+issue tracker. If it says the version is unknown, reload the page.
+
+*What's new* lists what each release brought, newest first; press a version to open or close it.
+*Every change on GitHub* opens the full release notes.
+
+After an update a small card on *Folders* shows once what is new, at most three releases. *Got it*,
+`Esc` or opening a folder closes it for good; *More in About* opens the list here. On your first
+visit there is no card.

@@ -7,6 +7,7 @@ import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.
 import { SERIES_HINT_OPEN } from '../../src/series/series-hint.ts'
 import { apiClient, backendTarget, routeContext } from '../smoke/backend.ts'
 import { smokeTarget } from '../smoke/environment.ts'
+import { withoutWhatsNew } from '../smoke/without-whats-new.ts'
 import { acceptanceFolder, largeFolder } from './environment.ts'
 import { SETTINGS_SECTIONS } from './settings-sections.ts'
 import { isUnlistedWrite } from './write-guard.ts'
@@ -48,6 +49,7 @@ const test = base.extend<{ writes: string[], browsePosition: void }>({
 		const escaped: string[] = []
 		const unsettled: string[] = []
 		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted, escaped, unsettled })
+		await withoutWhatsNew(context)
 		await use(attempted)
 		await unroute()
 		expect(unsettled, 'every write the test started must settle').toEqual([])
