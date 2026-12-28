@@ -164,7 +164,7 @@ test('lists a file the server left where it was, with its reason, and offers Try
 })
 
 // spec: LOUPE-005.22
-test('refuses a copy whose folder became a selection folder with 400 locked, and shows the admin\'s note while originals are protected', async ({ page }) => {
+test('refuses a copy whose folder became a selection folder with 400 locked', async ({ page }) => {
 	const { group } = await openGroup(page, TRIP)
 	const kind = await page.request.put(`${API}/duplicates/folder-kinds`, { data: { path: BACKUP, kind: 'selection' }, headers: await apiHeaders(page) })
 	expect(kind.status(), await kind.text()).toBe(200)
@@ -176,13 +176,14 @@ test('refuses a copy whose folder became a selection folder with 400 locked, and
 	expect((await refused).status()).toBe(400)
 	await expect(group.locator('[data-duplicates-cleanup]')).toContainText('A copy lies in a selection folder now, so nothing was moved.')
 	expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
+})
 
-	const reset = await page.request.put(`${API}/duplicates/folder-kinds`, { data: { path: BACKUP, kind: null }, headers: await apiHeaders(page) })
-	expect(reset.status(), await reset.text()).toBe(200)
+// spec: LOUPE-005.22
+test('shows the admin\'s note instead of the removal while originals are protected', async ({ page }) => {
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
-	const again = await openGroup(page, TRIP, false)
-	await expect(again.group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
-	await expect(again.group.locator('[data-lookalike-remove]')).toHaveCount(0)
+	const { group } = await openGroup(page, TRIP)
+	await expect(group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
+	await expect(group.locator('[data-lookalike-remove]')).toHaveCount(0)
 })
 
 // spec: LOUPE-005.24, LOUPE-005.23
