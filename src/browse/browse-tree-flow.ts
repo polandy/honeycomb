@@ -78,6 +78,8 @@ export interface BrowseTreeOptions {
 	folderMode(): FolderMode
 	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
 	openSections(node: FolderNode): Promise<boolean>
+	/** Whether a folder set chosen elsewhere in the page is on its way to open. */
+	opening?(): boolean
 	/** How the found files pair into pictures, the open cull's. */
 	pairing?(): PairingSettings
 }
@@ -224,15 +226,23 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		return `${asked.value} ${set === null ? '' : folderSetKey(set)}`
 	}
 
-	/** Resolves once `holds` answers true, or another folder was chosen than at `before`; false in that case. */
-	async function unchosen(before: string, holds: () => boolean): Promise<boolean> {
-		await until(() => choice() !== before || holds())
-		return choice() === before
+	/** A check for a folder chosen from now on, whether already open or still on its way. */
+	function watchChoice(): () => boolean {
+		const opening = () => options.opening?.() ?? false
+		const before = choice()
+		const wasOpening = opening()
+		return () => choice() !== before || (!wasOpening && opening())
+	}
+
+	/** Resolves once `holds` answers true or a folder is chosen; false in that case. */
+	async function unchosen(chosen: () => boolean, holds: () => boolean): Promise<boolean> {
+		await until(() => chosen() || holds())
+		return !chosen()
 	}
 
 	/** Whether the tree lacks `path` once a running scan can no longer add it (BROWSE-004.4); null when another folder was chosen meanwhile. */
-	async function lacks(path: string, before: string): Promise<boolean | null> {
-		const waited = await unchosen(before, () => findLevel(tree.value, path) !== null || !options.scanning())
+	async function lacks(path: string, chosen: () => boolean): Promise<boolean | null> {
+		const waited = await unchosen(chosen, () => findLevel(tree.value, path) !== null || !options.scanning())
 		return waited ? findLevel(tree.value, path) === null : null
 	}
 
@@ -250,15 +260,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
-	async function openPosition(before: string): Promise<FolderSet | null> {
+	async function openPosition(chosen: () => boolean): Promise<FolderSet | null> {
 		const position = await options.stored()
-		if (choice() !== before) {
+		if (chosen()) {
 			return null
 		}
 		if (position === null) {
 			return openFirst(null)
 		}
-		const gone = await lacks(position.path, before)
+		const gone = await lacks(position.path, chosen)
 		if (gone !== false) {
 			return gone === null ? null : openFirst(lastFolderGoneText())
 		}
@@ -268,15 +278,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves with the folder set asked for once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
 	async function openAddress(address: BrowseAddress | null): Promise<FolderSet | null> {
 		asked.value++
-		const before = choice()
+		const chosen = watchChoice()
 		options.closeLoupe()
-		if (!(await unchosen(before, options.ready))) {
+		if (!(await unchosen(chosen, options.ready))) {
 			return null
 		}
 		if (address === null) {
-			return openPosition(before)
+			return openPosition(chosen)
 		}
-		const gone = await lacks(address.path, before)
+		const gone = await lacks(address.path, chosen)
 		if (gone !== false) {
 			return gone === null ? null : openFirst(folderGoneText())
 		}
