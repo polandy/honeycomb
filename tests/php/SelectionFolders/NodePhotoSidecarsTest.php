@@ -83,7 +83,7 @@ final class NodePhotoSidecarsTest extends TestCase {
 		return PacketTags::of([XmpReader::read($this->disk[$name])]);
 	}
 
-	// spec: SELFOLDERS-004.3
+	// spec: SELFOLDERS-004.2, SELFOLDERS-004.3
 	public function testAddsTheTagToTheSidecarAndCreatesAMissingOneAndLeavesThePhotosAlone(): void {
 		$this->tag();
 		$this->tag(self::JPEG_ID);
@@ -93,7 +93,7 @@ final class NodePhotoSidecarsTest extends TestCase {
 		$this->assertSame(['raw', 'jpeg'], [$this->disk['IMG_0001.NEF'], $this->disk['IMG_0002.JPG']]);
 	}
 
-	// spec: SELFOLDERS-004.3
+	// spec: SELFOLDERS-004.15
 	public function testAJpegsEmbeddedTagsGoIntoItsNewSidecar(): void {
 		$packet = "http://ns.adobe.com/xap/1.0/\x00" . self::tagged('In/jpeg');
 		$jpeg = "\xFF\xD8\xFF\xE1" . pack('n', strlen($packet) + 2) . $packet . "\xFF\xD9";
@@ -211,7 +211,7 @@ final class NodePhotoSidecarsTest extends TestCase {
 		$this->assertLeftAlone(TagFailure::Unlisted, self::RAW_ID, $this->sidecars(['/Elsewhere']));
 	}
 
-	// spec: SELFOLDERS-004.3
+	// spec: SELFOLDERS-004.13
 	public function testAFolderIsListedOnceForAllItsPhotosAlsoAfterASidecarWasCreated(): void {
 		$sidecars = $this->sidecars();
 		$files = new FolderFiles();

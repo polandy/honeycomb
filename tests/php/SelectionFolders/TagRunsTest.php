@@ -127,7 +127,7 @@ final class TagRunsTest extends TestCase {
 		$this->assertSame([], $this->sidecars->writes);
 	}
 
-	// spec: SELFOLDERS-004.12
+	// spec: SELFOLDERS-004.6
 	public function testAPhotoThatHoldsTheTagIsLoggedAsSkippedOnce(): void {
 		$this->sidecars->put(1, self::TAG);
 		$first = $this->started(1);
@@ -187,7 +187,7 @@ final class TagRunsTest extends TestCase {
 		$this->assertSame([['tagged', 1], ['tagged', 2]], $this->logged($runId));
 	}
 
-	// spec: SELFOLDERS-004.8
+	// spec: SELFOLDERS-004.17
 	public function testAPauseHoldsTheRunUntilItIsResumed(): void {
 		$runId = $this->started(1);
 
@@ -199,7 +199,7 @@ final class TagRunsTest extends TestCase {
 		$this->assertSame('done', $this->worked()['state']);
 	}
 
-	// spec: SELFOLDERS-004.8
+	// spec: SELFOLDERS-004.5
 	public function testAStopEndsTheRunWithWhatIsWritten(): void {
 		$runId = $this->started(...range(1, 5));
 		$this->sidecars->beforeSave = function () use ($runId): void {
