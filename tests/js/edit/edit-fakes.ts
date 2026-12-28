@@ -24,13 +24,13 @@ import { useExportJob } from '../../../src/edit/export-job.ts'
 import { usePasteJob } from '../../../src/edit/paste-job.ts'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { createThumbService } from '../../../src/edit/thumb-service.ts'
-import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { imageStats } from '../../../src/logic/edit/stats.ts'
 import { imageMember } from '../../../src/logic/image-tiers.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { useInfoOverlay } from '../../../src/loupe/use-info-overlay.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
+import { greyAux } from './fake-aux.ts'
 
 export const SIZE: Size = { width: 600, height: 400 }
 
@@ -63,7 +63,7 @@ export function deferred<T>() {
 /** A source whose pixels are a bitmap that records its close under the name. */
 export function sourceNamed(name: string, closed: string[] = [], size: Size = SIZE): EditSource {
 	const pixels: ImageBitmap = { width: 6, height: 4, close: () => void closed.push(name) }
-	return { kind: 'rendered', ...size, pixels, aux: buildAux({ source: { kind: 'rendered' }, width: 1, height: 1, data: Float32Array.from([0.5, 0.5, 0.5]) }) }
+	return { kind: 'rendered', ...size, pixels, aux: greyAux }
 }
 
 /** The statistics of a dark picture with some tonal range, for which Auto moves sliders. */

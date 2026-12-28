@@ -25,8 +25,9 @@ function scene(width: number, height: number): PixelGrid {
 
 afterEach(() => void vi.unstubAllGlobals())
 
+// The large pictures are wide or high strips: the long edge alone sets the reduction and the blur, and the mutation run is slow per pixel.
 describe('buildAux', () => {
-	it.each([[1000, 600], [97, 61], [1, 1], [3, 500]])('gives a uniform map for a uniform grid of %i x %i', (width, height) => {
+	it.each([[1000, 60], [97, 61], [1, 1], [3, 500]])('gives a uniform map for a uniform grid of %i x %i', (width, height) => {
 		const maps = buildAux(picture(width, height, () => 0.6))
 
 		for (const [x, y] of [[0, 0], [width - 1, height - 1], [Math.floor(width / 2), Math.floor(height / 2)]] as const) {
@@ -64,7 +65,7 @@ describe('buildAux', () => {
 
 	it('takes the airlight from the haziest pixels, not from the brightest colour', () => {
 		// One tenth pale haze, the rest a saturated yellow with a black blue channel.
-		const [width, height] = [480, 120]
+		const [width, height] = [480, 24]
 		const data = Float32Array.from({ length: width * height * 3 }, (_, index) => {
 			const isHaze = Math.floor(index / 3) % width < width / 10
 			return isHaze ? 0.85 : [1, 1, 0][index % 3] ?? 0
@@ -73,17 +74,17 @@ describe('buildAux', () => {
 		const [haze] = toLinear([0.85, 0.85, 0.85])
 
 		;(maps.at(0, 0).airlight as Rgb).forEach((channel) => expect(channel).toBeCloseTo(haze, 6))
-		expect(maps.at(5, 60).darkChannel).toBeCloseTo(1, 2)
-		expect(maps.at(300, 60).darkChannel).toBe(0)
-		expect(maps.at(300, 60).airlight).toEqual(maps.at(0, 0).airlight)
+		expect(maps.at(5, 12).darkChannel).toBeCloseTo(1, 2)
+		expect(maps.at(300, 12).darkChannel).toBe(0)
+		expect(maps.at(300, 12).airlight).toEqual(maps.at(0, 0).airlight)
 	})
 
 	it('spreads a dark spot in the dark channel over its surroundings', () => {
-		const maps = buildAux(picture(480, 120, (x, y) => Math.hypot(x - 240, y - 60) < 8 ? 0 : 0.9))
+		const maps = buildAux(picture(480, 40, (x, y) => Math.hypot(x - 240, y - 20) < 8 ? 0 : 0.9))
 
-		expect(maps.at(240, 60).darkChannel).toBeLessThan(0.5)
-		expect(maps.at(254, 60).darkChannel).toBeLessThan(0.95)
-		expect(maps.at(400, 60).darkChannel).toBeCloseTo(1, 6)
+		expect(maps.at(240, 20).darkChannel).toBeLessThan(0.5)
+		expect(maps.at(254, 20).darkChannel).toBeLessThan(0.95)
+		expect(maps.at(400, 20).darkChannel).toBeCloseTo(1, 6)
 	})
 
 	it('blurs a step less in the small map than in the large one', () => {
@@ -109,11 +110,11 @@ describe('buildAux', () => {
 	})
 
 	it.each([
-		[256, 171, ['blurSmall', 'blurLarge'], 0.02],
+		[256, 64, ['blurSmall', 'blurLarge'], 0.02],
 		// Beside a hard edge the coarse grid of a small picture places the darkest value less exactly.
-		[256, 171, ['darkChannel'], 0.1],
-		[480, 120, MAPS, 0.02],
-		[600, 100, MAPS, 0.02],
+		[256, 64, ['darkChannel'], 0.1],
+		[480, 24, MAPS, 0.02],
+		[600, 24, MAPS, 0.02],
 	] as const)('agrees for a picture of %i x %i and the same at double size, %j within %d', (width, height, names, limit) => {
 		const single = buildAux(scene(width, height))
 		const double = buildAux(scene(2 * width, 2 * height))
@@ -137,12 +138,12 @@ describe('buildAux', () => {
 		[97, 61, 0, 0, [0.29468929043223835, 0.22612949245424746, 0.07193956958768835, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
 		[97, 61, 32, 30, [0.5297633270433778, 0.39927770097078613, 0.23693861705237493, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
 		[97, 61, 96, 60, [0.744163686348781, 0.7750937024462887, 0.9822236751179506, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
-		[601, 401, 0, 0, [0.20253626666713961, 0.2111225095706444, 0.056510970287240794, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
-		[601, 401, 200, 200, [0.4027206379411311, 0.39995661388959763, 0.20905662759825605, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
-		[601, 401, 600, 400, [0.7859773654870098, 0.7857736500758556, 0.944580260302069, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
-		[300, 500, 0, 0, [0.21662073893438677, 0.22194321654049015, 0.05975821240431336, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
-		[300, 500, 100, 250, [0.39618745112836923, 0.4005857747391205, 0.20538948473935292, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
-		[300, 500, 299, 499, [0.7844470036910809, 0.7743340463604397, 0.9044857836340665, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
+		[601, 61, 0, 0, [0.20263819826777127, 0.21113394771467195, 0.05675605919924729, 0.6083642524734973, 0.6076413531399716, 0.60618556085656]],
+		[601, 61, 200, 30, [0.4046304462289819, 0.400357908219818, 0.21028764314290171, 0.6083642524734973, 0.6076413531399716, 0.60618556085656]],
+		[601, 61, 600, 60, [0.805906066081594, 0.7858963359837183, 0.9376716117292249, 0.6083642524734973, 0.6076413531399716, 0.60618556085656]],
+		[60, 500, 0, 0, [0.2421459843577384, 0.31314780114400353, 0.07947488700860454, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
+		[60, 500, 20, 250, [0.40157090341127116, 0.4177266060513763, 0.17573486654011153, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
+		[60, 500, 59, 499, [0.8178684796281998, 0.6906154901831733, 0.6883723350605531, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
 	])('gives a coloured picture of %i x %i the same values as ever at %i, %i', (width, height, x, y, values) => {
 		const data = Float32Array.from({ length: width * height * 3 }, (_, index) => ((index * 7919) % 256) / 255 * 0.4 + 0.6 * ((index % (width * 3)) / (width * 3)))
 		const { blurSmall, blurLarge, darkChannel, airlight } = buildAux({ source: { kind: 'rendered' }, width, height, data }).at(x, y)

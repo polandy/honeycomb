@@ -38,6 +38,12 @@ again.
 
 Every other job is quick and stays on every push.
 
+**Time limits.** In a job that downloads its setup and then runs tests, the limit that catches a hang
+sits on the test step; the job limit is a wider backstop, so a slow checkout or download does not cut
+off green tests. `TypeScript tests` keeps its 10-minute job limit, so only 5 minutes are sure for its
+setup. The step limits come from measured times; `scripts/test-ci-typescript.sh` lists these jobs (a
+new one is added there) and checks both limits.
+
 ### Which run starts what
 
 | Run | unset | `release` | `true` |

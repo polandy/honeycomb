@@ -4,6 +4,7 @@
 	"mutate": ["src/logic/**/*.ts"],
 	"coverageAnalysis": "perTest",
 	"ignoreStatic": true,
+	"dryRunTimeoutMinutes": 15,
 	"reporters": ["clear-text", "json", "html"],
 	"jsonReporter": { "fileName": "reports/mutation/stryker.json" },
 	"htmlReporter": { "fileName": "reports/mutation/stryker.html" },

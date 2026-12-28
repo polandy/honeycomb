@@ -291,10 +291,11 @@ during a task becomes an issue as above.
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
-  The limit and the shard count change only from this measured runtime, never to cover a red
-  test. On main (both Nextcloud versions) eight shards ran 16 to 18 min; shard 6 of the newest
-  one hit the 20 min limit on 2026-12-21, so the e2e ran on ten shards (about 680 s of specs each),
-  and since 2026-12-22 on 16 (about 430 s each), two per runner.
+  The limit, since 2026-12-28 on the test step ([`ci.md`](ci.md)), and the shard count change only
+  from this measured runtime, never to cover a red test. On main (both Nextcloud versions) eight
+  shards ran 16 to 18 min; shard 6 of the newest one hit the 20 min limit on 2026-12-21, so the e2e
+  ran on ten shards (about 680 s of specs each), and since 2026-12-22 on 16 (about 430 s each), two
+  per runner.
 - No container leaves a root-owned file in a worktree, which no one but root could delete. A
   `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
   `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only
@@ -388,11 +389,15 @@ commit body, word for word. So:
   `fanin/full` that touches no app path, and in a pull request run that leaves the costly jobs to
   the merge turn ([`ci.md`](ci.md)).
 - **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
-  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` or `full set` did not
-  succeed it opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open
-  one, with the run link, the commit and the failed jobs; the next green nightly run comments and
-  closes it. A `gh` error turns the job red. The nightly run has its own concurrency group, so a
-  push to `main` cannot cancel it while it waits.
+  job in `ci.yml` with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` or `full
+  set` did not succeed it opens the issue *Nightly CI run failed* (label `nightly-red`), or comments
+  on the open one, with the run link, the commit and the failed jobs; the next green nightly run
+  comments and closes it. A `gh` error turns the job red. The nightly run has its own concurrency
+  group, so a push to `main` cannot cancel it while it waits.
+- **A red mutation report opens an issue too.** Its jobs in `nightly.yml` may fail without failing the
+  run, so the job `nightly mutation report issue` there (scheduled runs only) reads them from the run:
+  while a `Mutation report` job did not succeed, the same script opens or comments on the issue
+  *Nightly mutation report failed*, and closes it once all succeeded.
 - **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
   attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
   full set runs by `gh run rerun <run id>` of that run when a release is wanted

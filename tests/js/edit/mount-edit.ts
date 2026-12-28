@@ -12,8 +12,8 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { defineComponent, h, ref, shallowReactive } from 'vue'
 import { provideEditEntry } from '../../../src/edit/edit-button.ts'
 import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
-import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { ActionsStub, DialogStub } from '../components/stubs.ts'
+import { greyAux } from './fake-aux.ts'
 import { fakeWebGl } from './fake-webgl.ts'
 
 const mounted: { unmount: () => void }[] = []
@@ -52,7 +52,7 @@ export function useWebGl(faults: Faults | null = {}) {
 /** A grey source of the size, as the loads give it. */
 export function greySource(size: Size): EditSource {
 	const pixels: ImageBitmap = { ...size, close: () => undefined }
-	return { kind: 'rendered', ...size, pixels, aux: buildAux({ source: { kind: 'rendered' }, width: 1, height: 1, data: Float32Array.from([0.5, 0.5, 0.5]) }) }
+	return { kind: 'rendered', ...size, pixels, aux: greyAux }
 }
 
 /** Mounts the component below a parent with the edit context and the loupe's way into Edit, with props a test may change. */
