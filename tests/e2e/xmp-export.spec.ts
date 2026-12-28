@@ -22,7 +22,6 @@ const READ_ONLY_SHARE = { shareType: 0, permissions: 1 }
 
 // spec: XMP-003.39, XMP-003.40, XMP-003.41, GRID-001.21
 test('writes the picks to XMP files with their count and then has nothing left to write', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Export ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	const picked = await upload(page, `${folder}/A.JPG`, JPEG)
