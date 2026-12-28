@@ -30,7 +30,11 @@ final class LibraryRawsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The pairs of the done folders of `$folder`, the root by default, and with `$subfolders=1` of every library folder below it, whose RAWs are still to decide (DELETE-006.4; ADR 0115). */
+	/**
+	 * The pairs of the done folders of `$folder`, the root by default, and with `$subfolders=1` of every library folder below it, whose RAWs are still to decide (DELETE-006.4; ADR 0115).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/library/raws')]

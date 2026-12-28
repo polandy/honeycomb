@@ -42,7 +42,11 @@ final class LookalikesController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The copies of the photo `$fileId` from every library root and its similar photos in `$scope`, changing nothing; one look-up of the user at a time, `$page` naming the page that asks (DUPLICATES-009). */
+	/**
+	 * The copies of the photo `$fileId` from every library root and its similar photos in `$scope`, changing nothing; one look-up of the user at a time, `$page` naming the page that asks (DUPLICATES-009).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/photos/{fileId}/lookalikes', requirements: ['fileId' => '\d+'])]

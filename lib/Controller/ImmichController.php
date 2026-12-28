@@ -49,7 +49,11 @@ final class ImmichController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's Immich connections, without key or key file, and none when not configured (IMMICH-001.1, IMMICH-001.2). */
+	/**
+	 * The user's Immich connections, without key or key file, and none when not configured (IMMICH-001.1, IMMICH-001.2).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/connections')]
 	public function connections(): Response {
@@ -60,7 +64,11 @@ final class ImmichController extends Controller {
 		]));
 	}
 
-	/** The connection's state, account, version and number of uploads (IMMICH-001.8). */
+	/**
+	 * The connection's state, account, version and number of uploads (IMMICH-001.8).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/status')]
 	public function status(string $connectionId): Response {
@@ -69,7 +77,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34), within an album on `albumId` (IMMICH-005.22). */
+	/**
+	 * One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34), within an album on `albumId` (IMMICH-005.22).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/assets')]
@@ -79,7 +91,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Saves the whole decision of each asset under the connection, without asking Immich (IMMICH-003.1). */
+	/**
+	 * Saves the whole decision of each asset under the connection, without asking Immich (IMMICH-003.1).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/immich/{connectionId}/decisions')]
@@ -89,7 +105,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13), within an album on `albumId` (IMMICH-005.23). */
+	/**
+	 * The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13), within an album on `albumId` (IMMICH-005.23).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/counts')]
@@ -99,7 +119,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Immich's state of the assets a write affects, reloaded for its conflicts (IMMICH-004.18). */
+	/**
+	 * Immich's state of the assets a write affects, reloaded for its conflicts (IMMICH-004.18).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/write/check')]
@@ -109,7 +133,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** One page of the connection's albums, the most recently modified first (IMMICH-005.1). */
+	/**
+	 * One page of the connection's albums, the most recently modified first (IMMICH-005.1).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums')]
@@ -119,7 +147,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** An album's assets, picked, rejected and undecided ones, its newest capture time and the user's Done status (IMMICH-005.8, IMMICH-005.15). */
+	/**
+	 * An album's assets, picked, rejected and undecided ones, its newest capture time and the user's Done status (IMMICH-005.8, IMMICH-005.15).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/{albumId}/summary')]
@@ -129,7 +161,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Marks the album done for the user, with the assets it holds now or the `assets` they saw; Immich is not written (IMMICH-005.12). */
+	/**
+	 * Marks the album done for the user, with the assets it holds now or the `assets` they saw; Immich is not written (IMMICH-005.12).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/immich/{connectionId}/albums/{albumId}/done')]
@@ -139,7 +175,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Reopens the album: removes the user's Done status (IMMICH-005.14). */
+	/**
+	 * Reopens the album: removes the user's Done status (IMMICH-005.14).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/immich/{connectionId}/albums/{albumId}/done')]
@@ -150,7 +190,11 @@ final class ImmichController extends Controller {
 		});
 	}
 
-	/** How many albums the connection holds and how many the user marked done (IMMICH-005.19). */
+	/**
+	 * How many albums the connection holds and how many the user marked done (IMMICH-005.19).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/done')]
@@ -160,7 +204,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** One page of the user's decisions on the connection with what was last written, from honeycomb's tables (IMMICH-004.22). */
+	/**
+	 * One page of the user's decisions on the connection with what was last written, from honeycomb's tables (IMMICH-004.22).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/write/candidates')]
 	public function writeCandidates(string $connectionId, mixed $cursor = null): Response {
@@ -169,7 +217,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Sends one block of the write plan's changes to Immich and answers each asset's result (IMMICH-004.19). */
+	/**
+	 * Sends one block of the write plan's changes to Immich and answers each asset's result (IMMICH-004.19).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/write')]
@@ -179,7 +231,11 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Immich's thumbnail or preview of the asset, immutable for a year only when asked with its version `v` (IMMICH-002.16, IMMICH-002.42). */
+	/**
+	 * Immich's thumbnail or preview of the asset, immutable for a year only when asked with its version `v` (IMMICH-002.16, IMMICH-002.42).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[UserRateLimit(limit: ReadRateLimit::IMAGE_LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]

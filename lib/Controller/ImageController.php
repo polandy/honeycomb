@@ -36,7 +36,11 @@ final class ImageController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010, 0084). */
+	/**
+	 * The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010, 0084).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/image')]
@@ -44,7 +48,11 @@ final class ImageController extends Controller {
 		return $this->serve($fileId, $size, $v);
 	}
 
-	/** The path form of `image`, kept for one release so open pages and cached URLs keep working (ADR 0084). */
+	/**
+	 * The path form of `image`, kept for one release so open pages and cached URLs keep working (ADR 0084).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/images/{fileId}', requirements: ['fileId' => '\d+'])]
@@ -52,6 +60,7 @@ final class ImageController extends Controller {
 		return $this->serve($fileId, $size, $v);
 	}
 
+	/** @return Response<*, *> */
 	private function serve(int $fileId, int $size, int $v): Response {
 		return $this->api->forUser(function (IUser $user) use ($fileId, $size, $v): Response {
 			if ($size !== ImageService::FULL && !in_array($size, ImageService::TIERS, true)) {
@@ -71,7 +80,11 @@ final class ImageController extends Controller {
 		});
 	}
 
-	/** Renders the preview tiers of the files, in the given order, before it answers. */
+	/**
+	 * Renders the preview tiers of the files, in the given order, before it answers.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/previews')]
 	#[UserRateLimit(limit: WriteRateLimit::WARM_LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

@@ -30,14 +30,22 @@ final class SidecarController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Answers the bytes of each listed sidecar (ADR 0017). */
+	/**
+	 * Answers the bytes of each listed sidecar (ADR 0017).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/sidecars/lookup')]
 	public function lookup(array $fileIds = []): Response {
 		return $this->answer(fn (IUser $user): array => $this->reader->lookup($user, $fileIds));
 	}
 
-	/** Saves each sidecar by the checked save (ADR 0017). */
+	/**
+	 * Saves each sidecar by the checked save (ADR 0017).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/sidecars')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -45,7 +53,10 @@ final class SidecarController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->writer->save($user, $sidecars));
 	}
 
-	/** @param \Closure(IUser): list<array<string, mixed>> $handle */
+	/**
+	 * @param \Closure(IUser): list<array<string, mixed>> $handle
+	 * @return Response<*, *>
+	 */
 	private function answer(\Closure $handle): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['sidecars' => $handle($user)]));
 	}

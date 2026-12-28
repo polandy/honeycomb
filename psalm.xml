@@ -82,11 +82,6 @@
 				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Db/TTransactional.php"/>
 			</errorLevel>
 		</UndefinedFunction>
-		<InvalidThrow>
-			<errorLevel type="suppress">
-				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Db/TTransactional.php"/>
-			</errorLevel>
-		</InvalidThrow>
 		<MixedMethodCall>
 			<errorLevel type="suppress">
 				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Db/TTransactional.php"/>
@@ -117,5 +112,6 @@
 	<!-- files_trashbin is not part of OCP; one adapter uses it (ADR 0091). -->
 	<stubs>
 		<file name="tests/psalm-stubs/files_trashbin.phpstub"/>
+		<file name="tests/psalm-stubs/server_wrappers.phpstub"/>
 	</stubs>
 </psalm>

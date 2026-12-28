@@ -27,7 +27,11 @@ final class SearchController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** One page of the photos whose base name matches `q` below the library roots, `root` or `path`, from `cursor` on (SEARCH-004). */
+	/**
+	 * One page of the photos whose base name matches `q` below the library roots, `root` or `path`, from `cursor` on (SEARCH-004).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/search')]
 	public function index(string $q = '', string $root = '', string $path = '', string $cursor = ''): Response {

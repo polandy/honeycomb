@@ -36,7 +36,11 @@ final class FolderTrashController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** What the folder holds, for the confirm, counted with the `rawExtensions[]` and `renderedExtensions[]` sent. */
+	/**
+	 * What the folder holds, for the confirm, counted with the `rawExtensions[]` and `renderedExtensions[]` sent.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/folders/{id}/contents-count')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -47,7 +51,11 @@ final class FolderTrashController extends Controller {
 		});
 	}
 
-	/** Moves the folder to the trash bin after checking it again; answers `trashed`, `partial` or why it stays. */
+	/**
+	 * Moves the folder to the trash bin after checking it again; answers `trashed`, `partial` or why it stays.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/folders/{id}/trash')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -58,7 +66,11 @@ final class FolderTrashController extends Controller {
 		});
 	}
 
-	/** Brings the trashed folder back to its place; answers `restored` or why not. */
+	/**
+	 * Brings the trashed folder back to its place; answers `restored` or why not.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/folders/{id}/restore')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

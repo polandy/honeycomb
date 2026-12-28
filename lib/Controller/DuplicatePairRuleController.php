@@ -30,7 +30,11 @@ final class DuplicatePairRuleController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Stores the rule of the pair of folders `$a` and `$b`: keep `$keep`, or none (DUPLICATES-007.9). */
+	/**
+	 * Stores the rule of the pair of folders `$a` and `$b`: keep `$keep`, or none (DUPLICATES-007.9).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/duplicates/folders/rule')]
@@ -38,7 +42,11 @@ final class DuplicatePairRuleController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->rules->put($user, $a, $b, $keep)));
 	}
 
-	/** What keeping `$keep` between the folders `$a` and `$b` would do, changing nothing (DUPLICATES-007.10). */
+	/**
+	 * What keeping `$keep` between the folders `$a` and `$b` would do, changing nothing (DUPLICATES-007.10).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates/folders/preview')]

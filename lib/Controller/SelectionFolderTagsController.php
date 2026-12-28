@@ -43,7 +43,11 @@ final class SelectionFolderTagsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Starts step 1 over the targets, or answers the run that is on. */
+	/**
+	 * Starts step 1 over the targets, or answers the run that is on.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -51,7 +55,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->start($user, $folders, $targets));
 	}
 
-	/** Starts *Remove these tags* over the folders, or answers the run that is on (SELFOLDERS-004.7). */
+	/**
+	 * Starts *Remove these tags* over the folders, or answers the run that is on (SELFOLDERS-004.7).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/removal')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -59,7 +67,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->remove($user, $folders));
 	}
 
-	/** Works on the run for one chunk, unless another worker does. */
+	/**
+	 * Works on the run for one chunk, unless another worker does.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -67,7 +79,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->run($user, $runId));
 	}
 
-	/** Pauses the run after the chunk in flight. */
+	/**
+	 * Pauses the run after the chunk in flight.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/pause')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -75,7 +91,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->ask($user, $runId, RunState::Paused));
 	}
 
-	/** Lets a paused or failed run go on. */
+	/**
+	 * Lets a paused or failed run go on.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/resume')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -83,7 +103,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->resume($user, $runId));
 	}
 
-	/** Stops the run after the chunk in flight. */
+	/**
+	 * Stops the run after the chunk in flight.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -91,7 +115,11 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->ask($user, $runId, RunState::Stopped));
 	}
 
-	/** Tries the failed photos of an ended run again. */
+	/**
+	 * Tries the failed photos of an ended run again.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/retry')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -99,14 +127,22 @@ final class SelectionFolderTagsController extends Controller {
 		return $this->answer(fn (IUser $user): array => $this->runs->retry($user, $runId));
 	}
 
-	/** The user's tag run, on or not dismissed yet, `{run: null}` without one. */
+	/**
+	 * The user's tag run, on or not dismissed yet, `{run: null}` without one.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/run')]
 	public function current(): Response {
 		return $this->answer(fn (IUser $user): array => ['run' => $this->runs->current($user)]);
 	}
 
-	/** Forgets the ended tag run on every device. */
+	/**
+	 * Forgets the ended tag run on every device.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/selection-folders/tag-runs/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -117,14 +153,21 @@ final class SelectionFolderTagsController extends Controller {
 		});
 	}
 
-	/** The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0130). */
+	/**
+	 * The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0130).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/latest')]
 	public function latest(): Response {
 		return $this->answer(fn (IUser $user): array => ['run' => $this->log->latest($user)]);
 	}
 
-	/** @param \Closure(IUser): array<string, mixed> $answer */
+	/**
+	 * @param \Closure(IUser): array<string, mixed> $answer
+	 * @return Response<*, *>
+	 */
 	private function answer(\Closure $answer): Response {
 		return $this->api->forUser(static function (IUser $user) use ($answer): Response {
 			try {

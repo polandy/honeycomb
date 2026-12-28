@@ -32,7 +32,11 @@ final class ExportController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Stores the uploaded JPEG `file` as a new file in `folder`, under `name` or its next free counter, and answers it (ADR 0124). */
+	/**
+	 * Stores the uploaded JPEG `file` as a new file in `folder`, under `name` or its next free counter, and answers it (ADR 0124).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/exports')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

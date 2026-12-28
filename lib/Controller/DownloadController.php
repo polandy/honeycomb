@@ -48,7 +48,11 @@ final class DownloadController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Counts what a download of `$pictures` would send and leave out, without opening a file, and hands out its ticket (DOWNLOAD-001.5, .18). */
+	/**
+	 * Counts what a download of `$pictures` would send and leave out, without opening a file, and hands out its ticket (DOWNLOAD-001.5, .18).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UseSession]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/download/check')]
@@ -61,7 +65,11 @@ final class DownloadController extends Controller {
 		});
 	}
 
-	/** Sends the ticket's one readable file as itself, or several as one streamed ZIP; anything else answers 204, so the page stays (ADR 0094, ADR 0109). */
+	/**
+	 * Sends the ticket's one readable file as itself, or several as one streamed ZIP; anything else answers 204, so the page stays (ADR 0094, ADR 0109).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[UseSession]
@@ -72,7 +80,11 @@ final class DownloadController extends Controller {
 		return $response->getStatus() === Http::STATUS_OK ? $response : new Response(Http::STATUS_NO_CONTENT);
 	}
 
-	/** Where the ticket's download stands, so the page says "started" only once the server sends it (DOWNLOAD-001.18). */
+	/**
+	 * Where the ticket's download stands, so the page says "started" only once the server sends it (DOWNLOAD-001.18).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/download/{ticket}/state', requirements: ['ticket' => self::TICKET_PATTERN])]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -80,7 +92,11 @@ final class DownloadController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['state' => $this->tickets->state($user->getUID(), $ticket)->value]));
 	}
 
-	/** The download of a fresh ticket, its outcome recorded; a used or stale ticket gets nothing. */
+	/**
+	 * The download of a fresh ticket, its outcome recorded; a used or stale ticket gets nothing.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function ticketed(IUser $user, string $ticket): Response {
 		$uid = $user->getUID();
 		$pictures = $this->tickets->take($uid, $ticket);
@@ -100,7 +116,11 @@ final class DownloadController extends Controller {
 		return $response;
 	}
 
-	/** The one readable file of `$pictures` as itself, or several as one streamed ZIP. */
+	/**
+	 * The one readable file of `$pictures` as itself, or several as one streamed ZIP.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function send(IUser $user, mixed $pictures): Response {
 		$plan = $this->planner->plan($user, $pictures);
 		$files = $plan->files();
@@ -118,7 +138,11 @@ final class DownloadController extends Controller {
 		return "attachment; filename=\"$fallback\"; filename*=UTF-8''" . rawurlencode($name);
 	}
 
-	/** The file opened now, so a failure is still an error answer, and streamed in chunks. */
+	/**
+	 * The file opened now, so a failure is still an error answer, and streamed in chunks.
+	 *
+	 * @return Response<*, *>
+	 */
 	private static function single(File $file): Response {
 		$handle = $file->fopen('rb');
 		if (!is_resource($handle)) {
@@ -136,6 +160,10 @@ final class DownloadController extends Controller {
 		return $response;
 	}
 
+	/**
+	 * @param Response<*, *> $response
+	 * @return Response<*, *>
+	 */
 	private static function attachment(Response $response, string $name, string $type): Response {
 		$response->addHeader('Content-Disposition', self::disposition($name));
 		$response->addHeader('Content-Type', $type);

@@ -28,14 +28,22 @@ final class SeriesController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's stored series and kept-out files among the file ids (ADR 0027). */
+	/**
+	 * The user's stored series and kept-out files among the file ids (ADR 0027).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/series/lookup')]
 	public function lookup(array $fileIds = []): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->service->lookup($user, $fileIds)));
 	}
 
-	/** Writes the whole states of the series, kept-out and released files given (ADR 0027). */
+	/**
+	 * Writes the whole states of the series, kept-out and released files given (ADR 0027).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/series')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

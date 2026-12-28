@@ -35,7 +35,11 @@ final class DuplicatesController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** One page of the duplicate groups of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-002). */
+	/**
+	 * One page of the duplicate groups of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-002).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates')]
@@ -49,7 +53,11 @@ final class DuplicatesController extends Controller {
 		});
 	}
 
-	/** Marks the group `$id` *Not duplicates*: it stays out of the listing until one of its files changes (DUPLICATES-005.7). */
+	/**
+	 * Marks the group `$id` *Not duplicates*: it stays out of the listing until one of its files changes (DUPLICATES-005.7).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/dismissals')]
@@ -60,7 +68,11 @@ final class DuplicatesController extends Controller {
 		});
 	}
 
-	/** Moves each group's removed copies into the trash bin once its keeper is checked again, reports every file and logs them under the run's key (DUPLICATES-006). */
+	/**
+	 * Moves each group's removed copies into the trash bin once its keeper is checked again, reports every file and logs them under the run's key (DUPLICATES-006).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/trash')]

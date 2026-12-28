@@ -32,7 +32,11 @@ final class FlagController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Writes the whole states given of the files the user may flag, in the page's save order when given (ADR 0040, 0116). */
+	/**
+	 * Writes the whole states given of the files the user may flag, in the page's save order when given (ADR 0040, 0116).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/flags')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -40,14 +44,22 @@ final class FlagController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->source->decide($user, $flags, $order)));
 	}
 
-	/** Answers the flags of the photos given the user reaches (DECISIONS-001.45). */
+	/**
+	 * Answers the flags of the photos given the user reaches (DECISIONS-001.45).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/flags/lookup')]
 	public function lookup(array $fileIds = []): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['flags' => $this->lookup->lookup($user, $fileIds)]));
 	}
 
-	/** Inserts the flags given of the files the user reaches that have none yet (ADR 0040). */
+	/**
+	 * Inserts the flags given of the files the user reaches that have none yet (ADR 0040).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/flags/take-over')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -55,7 +67,11 @@ final class FlagController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->flags->takeOver($user, $flags)));
 	}
 
-	/** Records the sidecar ETags given on the rows of the files the user may flag (ADR 0056). */
+	/**
+	 * Records the sidecar ETags given on the rows of the files the user may flag (ADR 0056).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/flags/sidecar-etags')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

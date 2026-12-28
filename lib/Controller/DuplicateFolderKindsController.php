@@ -28,7 +28,11 @@ final class DuplicateFolderKindsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's folder-kind overrides with their detected kind (DUPLICATES-008.7). */
+	/**
+	 * The user's folder-kind overrides with their detected kind (DUPLICATES-008.7).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates/folder-kinds')]
@@ -36,7 +40,11 @@ final class DuplicateFolderKindsController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['overrides' => $this->kinds->overrides($user)]));
 	}
 
-	/** Sets the kind of the folder at `$path`, or removes its override for a null kind (DUPLICATES-008.7). */
+	/**
+	 * Sets the kind of the folder at `$path`, or removes its override for a null kind (DUPLICATES-008.7).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/duplicates/folder-kinds')]

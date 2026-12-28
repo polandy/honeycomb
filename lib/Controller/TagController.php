@@ -27,7 +27,11 @@ final class TagController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Every tag the user has had, for autocomplete and the filter (ADR 0022). */
+	/**
+	 * Every tag the user has had, for autocomplete and the filter (ADR 0022).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/tags/list')]
 	public function tagList(): Response {

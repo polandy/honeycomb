@@ -28,7 +28,11 @@ use OCP\IUser;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** Saves sidecars by the checked save: check, then write in place (ADR 0017); counts the saves (ADR 0039). */
+/**
+ * Saves sidecars by the checked save: check, then write in place (ADR 0017); counts the saves (ADR 0039).
+ * @psalm-type Saved = array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}
+ * @psalm-type Recorded = array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}
+ */
 final class SidecarWriter {
 	public function __construct(
 		private UserPhotos $photos,
@@ -44,7 +48,7 @@ final class SidecarWriter {
 	/**
 	 * Saves each sidecar, records its ETag for its members, counts the saves and reports each, in the order sent.
 	 * @param array<array-key, mixed> $sidecars
-	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
+	 * @return list<Recorded>
 	 * @throws InvalidRequestException for a malformed request; nothing is written
 	 */
 	public function save(IUser $user, array $sidecars): array {
@@ -53,7 +57,7 @@ final class SidecarWriter {
 		$images = new SidecarImages();
 		$written = [];
 		$counts = [];
-		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, $images, &$written, &$counts): array {
+		$results = array_map(/** @return Saved */ function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, $images, &$written, &$counts): array {
 			return $this->saveOne($user->getUID(), $userFolder, $images, $sidecar, $written, $counts);
 		}, $sidecars);
 		$results = $this->recorded($user, $sidecars, $results);
@@ -64,8 +68,8 @@ final class SidecarWriter {
 	/**
 	 * The results after recording the new ETags; a saved sidecar with members names those recorded (XMP-002.21).
 	 * @param list<ExistingSidecar|NewSidecar> $sidecars
-	 * @param list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}> $results
-	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
+	 * @param list<Saved> $results
+	 * @return list<Recorded>
 	 */
 	private function recorded(IUser $user, array $sidecars, array $results): array {
 		$etags = [];
@@ -83,7 +87,7 @@ final class SidecarWriter {
 	/**
 	 * @param list<array{mtime: ?int, foreign: bool}> $written gains the modification time a saved sidecar had before, null for a created one, and whether it is foreign
 	 * @param list<StatsCount> $counts gains the counts a saved item carried
-	 * @return array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}
+	 * @return Saved
 	 */
 	private function saveOne(string $userId, Folder $userFolder, SidecarImages $images, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
 		$target = $this->check($userFolder, $images, $sidecar);

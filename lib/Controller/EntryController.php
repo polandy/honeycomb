@@ -33,7 +33,11 @@ final class EntryController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The entries of `path`, with `subfolders=1` of every folder below but the `excluded[]` ones; the extension lists and subfolder names pair its files into the pictures that are capped (ADR 0082). */
+	/**
+	 * The entries of `path`, with `subfolders=1` of every folder below but the `excluded[]` ones; the extension lists and subfolder names pair its files into the pictures that are capped (ADR 0082).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/entries')]
 	public function index(string $path = '', bool $subfolders = false): Response {

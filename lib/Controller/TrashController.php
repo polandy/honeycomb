@@ -30,7 +30,11 @@ final class TrashController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Moves each picture's files into the trash bin while its rows say `$expect`, a RAW only while the JPEG `$keep` names lies beside it, and reports every file (ADR 0013, ADR 0040). */
+	/**
+	 * Moves each picture's files into the trash bin while its rows say `$expect`, a RAW only while the JPEG `$keep` names lies beside it, and reports every file (ADR 0013, ADR 0040).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/trash')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

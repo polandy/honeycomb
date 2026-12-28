@@ -32,7 +32,11 @@ final class FolderController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The child folders of the folder at `path`, for the folder picker, counted with the `rawExtensions[]` and `renderedExtensions[]` sent. */
+	/**
+	 * The child folders of the folder at `path`, for the folder picker, counted with the `rawExtensions[]` and `renderedExtensions[]` sent.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/folders')]
 	public function index(string $path = ''): Response {
@@ -42,7 +46,11 @@ final class FolderController extends Controller {
 		});
 	}
 
-	/** Creates the folder `name` below the folder at `parent` and answers its name and path (ADR 0065). */
+	/**
+	 * Creates the folder `name` below the folder at `parent` and answers its name and path (ADR 0065).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/folders')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

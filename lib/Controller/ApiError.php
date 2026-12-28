@@ -10,7 +10,10 @@ namespace OCA\Honeycomb\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 
-/** Why a route failed; the values are the wire form of the error code (APP-004). */
+/**
+ * Why a route failed; the values are the wire form of the error code (APP-004).
+ * @psalm-type ErrorStatus = 400|401|403|404|409|413|500|507
+ */
 enum ApiError: string {
 	case Unauthorized = 'unauthorized';
 	case Request = 'request';
@@ -35,7 +38,7 @@ enum ApiError: string {
 
 	/**
 	 * The HTTP status the route answers with.
-	 * @return 400|401|403|404|409|413|500|507
+	 * @return ErrorStatus
 	 */
 	public function status(): int {
 		return match ($this) {
@@ -53,6 +56,7 @@ enum ApiError: string {
 	/**
 	 * The answer: the status and the body `{"error": code}` plus the route's own fields.
 	 * @param array<string, string|int> $fields
+	 * @return JSONResponse<ErrorStatus, array<string, string|int>, array<string, mixed>>
 	 */
 	public function response(array $fields = []): JSONResponse {
 		return new JSONResponse(['error' => $this->value, ...$fields], $this->status());

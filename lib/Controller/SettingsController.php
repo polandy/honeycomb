@@ -28,14 +28,22 @@ final class SettingsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's stored settings object (ADR 0014). */
+	/**
+	 * The user's stored settings object (ADR 0014).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/settings')]
 	public function index(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['settings' => $this->settings->get($user)]));
 	}
 
-	/** Stores the user's whole settings object (ADR 0014). */
+	/**
+	 * Stores the user's whole settings object (ADR 0014).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/settings')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -43,7 +51,11 @@ final class SettingsController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['settings' => $this->settings->save($user, $settings)]));
 	}
 
-	/** Stores one of the user's settings lists whole under its own key (ADR 0051). */
+	/**
+	 * Stores one of the user's settings lists whole under its own key (ADR 0051).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/settings/lists/{name}')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
