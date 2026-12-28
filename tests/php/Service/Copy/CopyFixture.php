@@ -31,6 +31,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Config\IUserConfig;
+use OCP\Files\ISetupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\NullLogger;
@@ -51,6 +52,8 @@ trait CopyFixture {
 	private bool $trashBinOn = true;
 	/** Whether alice's account is deleted before the job runner runs. */
 	private bool $aliceGone = false;
+	/** What the job runner tears down before a copy job; a stub where a test watches none. */
+	private ?ISetupManager $fileSystem = null;
 	/** @var list<string> alice's library roots; none means her whole home */
 	private array $libraryRoots = [];
 
@@ -132,7 +135,7 @@ trait CopyFixture {
 			self::assertSame(CopyPhotos::class, $entry[0]);
 			/** @var mixed $argument */
 			$argument = $entry[1];
-			$job = new CopyPhotos($this->clock(), $this->runner(), $this->jobList(), new NullLogger());
+			$job = new CopyPhotos($this->clock(), $this->runner(), $this->jobList(), $this->fileSystem ?? $this->createStub(ISetupManager::class), new NullLogger());
 			(new \ReflectionMethod($job, 'run'))->invoke($job, $argument);
 		}
 	}

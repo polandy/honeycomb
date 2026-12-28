@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCP\Files\GenericFileException;
+use OCP\Files\ISetupManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +34,23 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame('done', $job['state']);
 		$this->assertSame(['pending' => 0, 'copied' => 2, 'skipped' => 0, 'failed' => 0, 'undone' => 0], $job['counts']);
 		$this->assertSame([], $this->queue);
+	}
+
+	// spec: MOVE-006.44
+	public function testTheFileSystemIsTornDownBeforeEachCopyJobTouchesAFile(): void {
+		$this->pair();
+		$this->start([self::pairPicture()]);
+		$this->start([self::picture([[4, 'rendered']])]);
+		$copiedBefore = [];
+		$setup = $this->createStub(ISetupManager::class);
+		$setup->method('tearDown')->willReturnCallback(function () use (&$copiedBefore): void {
+			$copiedBefore[] = count($this->filesIn('/Out'));
+		});
+		$this->fileSystem = $setup;
+
+		$this->runQueued();
+
+		$this->assertSame([0, 3], $copiedBefore);
 	}
 
 	/** @return array<string, array{string, list<string>}> */

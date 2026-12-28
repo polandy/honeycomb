@@ -507,6 +507,13 @@ the failed ones in a new job.
   given; when the decision saves do not answer in time, nothing is copied and an error says *Your
   flags are still saving, so nothing was copied. Try again in a moment.*
 
+### MOVE-006.44 – One cron process keeps every user's files in their own trash bin
+
+- **Given** copy jobs of two users that one cron process runs one after the other
+- **When** each job replaces a taken file, or undoes its copies
+- **Then** each user's replaced or undone files lie in that user's own trash bin, as the job runner
+  tears the file system down before each job
+
 ## UI decisions
 
 - **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
@@ -537,3 +544,4 @@ the failed ones in a new job.
 | 2026-12-26 | The job runner's copies and undos are attributed to the job's user in Nextcloud's activity (MOVE-006.38) |
 | 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.39–.42) |
 | 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.43) |
+| 2026-12-28 | The job runner tears the file system down before each copy job, so a second user's replaced or undone files are no longer deleted for good (MOVE-006.44) |
