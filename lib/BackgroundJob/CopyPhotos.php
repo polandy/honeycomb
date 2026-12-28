@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Copy\CopyRunner;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
+use OCP\Files\ISetupManager;
 use Psr\Log\LoggerInterface;
 
 /** Runs one copy job for a time budget; queues itself again first, so a runner that dies leaves it queued (MOVE-006.5, .18, ADR 0112). */
@@ -23,6 +24,7 @@ final class CopyPhotos extends QueuedJob {
 		ITimeFactory $time,
 		private CopyRunner $runner,
 		private IJobList $jobs,
+		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct($time);
@@ -45,6 +47,8 @@ final class CopyPhotos extends QueuedJob {
 			return;
 		}
 		$this->jobs->add(self::class, self::argument($id));
+		// Else an earlier user's root stays and Nextcloud deletes this user's files for good (ADR 0108).
+		$this->fileSystem->tearDown();
 		$this->runner->run($id, self::BUDGET_SECONDS);
 		if (!$this->runner->isOpen($id)) {
 			$this->jobs->remove(self::class, self::argument($id));
