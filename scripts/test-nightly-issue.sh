@@ -107,6 +107,46 @@ logged green-after-red "issue close 41"
 run schedule success
 check green-without-issue 0 ""
 
+# The mutation report of the Nightly workflow: its jobs may fail without failing the run, so each is read from the run.
+report() {
+  local event=$1
+  shift
+  : >"$GH_LOG"
+  status=0
+  env GH_REPO=polandy/honeycomb RUN_ID=7 RUN_URL=https://example.test/runs/7 COMMIT_SHA=abc123 "$@" \
+    ./nightly-issue.sh "$event" --mutation-report >/dev/null 2>&1 || status=$?
+}
+# A run with the PHP report, one TypeScript shard and another red job, the two reports with the given conclusions.
+reports() { echo "{\"jobs\":[$(job 'Mutation report, PHP (Infection)' "\"$1\""),$(job 'Mutation report, TypeScript (StrykerJS, shard 2/4)' "\"$2\""),$(job 'Immich contract' '"failure"')]}"; }
+mutation_open='[{"number":41,"title":"Nightly CI run failed"},{"number":52,"title":"Nightly mutation report failed"}]'
+
+report schedule FAKE_JOBS="$(reports success failure)" FAKE_OPEN="$open"
+check red-shard 0 "label create,issue create"
+logged red-shard "issue create --title Nightly mutation report failed --label nightly-red"
+logged red-shard "- Mutation report, TypeScript (StrykerJS, shard 2/4)"
+logged red-shard "https://example.test/runs/7"
+logged red-shard "abc123"
+! grep -qE -- "- (Immich|Mutation report, PHP)" "$GH_LOG" || fail red-shard "a job that is green or no report is listed"
+
+report schedule FAKE_JOBS="$(reports timed_out success)" FAKE_OPEN="$mutation_open"
+check second-red-report 0 "issue comment"
+logged second-red-report "issue comment 52"
+
+report schedule FAKE_JOBS="$(reports success success)" FAKE_OPEN="$mutation_open"
+check report-green-again 0 "issue comment,issue close"
+logged report-green-again "issue close 52"
+
+report schedule FAKE_JOBS="$(reports success success)" FAKE_OPEN="$open"
+check report-leaves-the-ci-issue 0 ""
+
+# A run without any report job proves nothing green.
+report schedule FAKE_JOBS='{"jobs":[]}'
+check no-report-job 0 "label create,issue create"
+
+report workflow_dispatch FAKE_JOBS="$(reports failure failure)"
+check dispatched-report 0 ""
+[ ! -s "$GH_LOG" ] || fail dispatched-report "gh was called"
+
 for event in push pull_request workflow_dispatch; do
   run "$event" failure FAKE_OPEN="$open"
   check "$event-red" 0 ""
