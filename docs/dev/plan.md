@@ -180,17 +180,17 @@ behaviour is in the specs IMMICH-001 to IMMICH-004.
 read-only keys.
 
 **Roadmap (accepted 2026-12-05, ADR 0077).** The owner decided on
-2026-12-02 that Immich is a growing source. Order: the open Immich UI work (`TODO.md`), then
+2026-12-02 that Immich is a growing source. Order: the open Immich UI work, then
 Phase 2 write (IMMICH-004), then Immich albums (scope, list and *Folders* rows, a per-user
 done status in a new table), then the kinds *Screenshots* and *Messenger images* by a server-side
 classification job.
 
 **Immich growth plan (2026-12-05).** The sequence, with what each step waits for:
 
-1. **PR 10c UI** (`TODO.md`) and **the Phase 1 hand test** (passed 2026-12-07, owner): first;
+1. **PR 10c UI** and **the Phase 1 hand test** (passed 2026-12-07, owner): first;
    nothing below changes their screens.
 2. **Phase 2 write** (IMMICH-004, PR 13): second; it works per asset, so albums come after it.
-3. **Growth 1 to 4** (`TODO.md`): `albumId` through the code, the album list and picker, album
+3. **Growth 1 to 4**: `albumId` through the code, the album list and picker, album
    rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
    One pull request each, in this order.
 
