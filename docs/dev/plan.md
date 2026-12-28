@@ -188,12 +188,14 @@ classification job.
 **Immich growth plan (2026-12-05).** The sequence, with what each step waits for:
 
 1. **PR 10c UI** (`TODO.md`) and **the Phase 1 hand test** (passed 2026-12-07, owner): first;
-   nothing below changes their screens. Of this plan only the
-   classification job and the two kinds (growth 4) are still open (`TODO.md`).
+   nothing below changes their screens.
 2. **Phase 2 write** (IMMICH-004, PR 13): second; it works per asset, so albums come after it.
 3. **Growth 1 to 4** (`TODO.md`): `albumId` through the code, the album list and picker, album
    rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
    One pull request each, in this order.
+
+Still open of this plan (`TODO.md`): growth 4, and *Mark done* / *Reopen* with the albums-done
+count in the Immich source list.
 
 The owner signed off the list below on 2026-12-07: ADR 0077, IMMICH-005 (albums), IMMICH-006
 (kinds), the mockup `docs/dev/mockup/immich/index.html` and the amendment of ADR 0044. The growth
