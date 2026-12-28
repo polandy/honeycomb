@@ -26,8 +26,8 @@ jump, and leaves a phone's screen to the photos.
 - **Order:** time, rating, kind, device; *Clear filters* is always shown and disabled on the
   defaults.
 - **From 900 px:** the panel starts open; *Filters* opens and closes the panel in place with the
-  disclosure motion of   `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and the grid keeps its
-  first photo.
+  disclosure motion of `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and
+  the grid keeps its first photo.
 - **Below 900 px:** *Filters* opens a bottom sheet and a summary row sits over the grid
   (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed; *Done*, `Esc`, a swipe
   down on its handle or scrolling the grid by 24 px closes it. A tap on the grid does not close
