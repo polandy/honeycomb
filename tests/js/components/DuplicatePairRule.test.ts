@@ -10,6 +10,8 @@ import { pair } from '../folder-pairs-fixtures.ts'
 
 const PREVIEW = { groups: 412, follow: 398, decide: 10, check: 4, reasons: { 'flags-disagree': 10, 'other-larger': 4 }, merge: { ratings: 37, tagSets: 12, flags: 5, labels: 0, keepRaw: 0 } }
 
+const CAVEAT = 'These counts can be incomplete or wrong: they hold only what honeycomb has read so far. Before anything moves, the confirmation reads the files.'
+
 async function mountRule(over: Partial<FolderPair> = {}) {
 	const api = { save: vi.fn(async () => {}), preview: vi.fn(async () => PREVIEW) }
 	const wrapper = mount(DuplicatePairRule, { props: { pair: pair('1', over), api } })
@@ -46,6 +48,26 @@ describe('DuplicatePairRule', () => {
 		expect(preview.text()).toContain('Check: the other copy is larger')
 		expect(preview.text()).toContain('The merge writes into the keepers: 37 ratings, 12 tag sets, 5 flags.')
 		expect(wrapper.emitted('ruleStored')).toHaveLength(1)
+	})
+
+	// spec: DUPLICATES-007.17
+	it('says the merge counts can be incomplete while a group follows the rule, also when it names nothing', async () => {
+		const api = { save: vi.fn(async () => {}), preview: vi.fn(async () => ({ ...PREVIEW, merge: { ratings: 0, tagSets: 0, flags: 0, labels: 0, keepRaw: 0 } })) }
+		const wrapper = mount(DuplicatePairRule, { props: { pair: pair('1', { state: 'rule', keep: 'a' }), api } })
+		await flushPromises()
+
+		expect(wrapper.find('[data-pair-rule-preview]').text()).toContain('The merge writes into the keepers: nothing.')
+		expect(wrapper.find('[data-pair-rule-incomplete]').text()).toBe(CAVEAT)
+	})
+
+	// spec: DUPLICATES-007.17
+	it('says nothing about incomplete counts while no group follows the rule', async () => {
+		const api = { save: vi.fn(async () => {}), preview: vi.fn(async () => ({ ...PREVIEW, follow: 0, merge: { ratings: 0, tagSets: 0, flags: 0, labels: 0, keepRaw: 0 } })) }
+		const wrapper = mount(DuplicatePairRule, { props: { pair: pair('1', { state: 'rule', keep: 'a' }), api } })
+		await flushPromises()
+
+		expect(wrapper.find('[data-pair-rule-preview]').text()).toContain('The merge writes into the keepers: nothing.')
+		expect(wrapper.find('[data-pair-rule-incomplete]').exists()).toBe(false)
 	})
 
 	// spec: DUPLICATES-007.12
