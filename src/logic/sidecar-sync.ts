@@ -19,7 +19,7 @@ import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
 import { embeddedSidecarPath, embeddedSourceOf, embeddedXmpSource } from './embedded-xmp.ts'
 import { parseFileName } from './file-name.ts'
 import { foreignFields } from './foreign-fields.ts'
-import { knownSidecar, rememberSidecar } from './known-sidecars.ts'
+import { knownSidecar, NOT_FOUND, rememberSidecar } from './known-sidecars.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
 import { withoutFields } from './undo-guard.ts'
@@ -218,7 +218,7 @@ export function applySaves(saves: readonly PlannedSave[], answers: readonly Side
 			rememberSidecar(known, save.picture, save.path, { fileId: answer.fileId, saved: { etag: answer.etag, size: answer.size, mtime: answer.mtime, bytes: save.item.bytes } })
 			return
 		}
-		if (fileId === undefined || answer?.result === 'notFound') {
+		if (fileId === undefined || answer?.result === NOT_FOUND) {
 			known.delete(save.path)
 		} else {
 			rememberSidecar(known, save.picture, save.path, { fileId, saved: null })

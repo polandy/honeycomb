@@ -9,6 +9,9 @@ import { parseFileName } from './file-name.ts'
 import { pictureMembers } from './pairing.ts'
 import { isMemberSidecar } from './sidecars.ts'
 
+/** The answer for a sidecar whose file is gone. */
+export const NOT_FOUND = 'notFound'
+
 /** The file ids of the members a known sidecar belongs to. */
 export interface Owned {
 	readonly members: readonly PictureId[]
@@ -48,7 +51,7 @@ export function withoutOutdated(known: ReadonlyMap<string, KnownSidecar>, pictur
 /** What is known without the unlisted sidecars whose lookup found no file, so the next write creates them again; the same map when there is none. */
 export function withoutVanished(known: ReadonlyMap<string, KnownSidecar>, pictures: readonly Picture<ListingEntry>[], answers: ReadonlyMap<number, SidecarLookupAnswer>): ReadonlyMap<string, KnownSidecar> {
 	const listed = new Set(pictures.flatMap((picture) => picture.sidecars.map(({ path }) => path)))
-	const kept = [...known].filter(([path, { fileId, saved }]) => listed.has(path) || saved !== null || answers.get(fileId)?.result !== 'notFound')
+	const kept = [...known].filter(([path, { fileId, saved }]) => listed.has(path) || saved !== null || answers.get(fileId)?.result !== NOT_FOUND)
 	return kept.length === known.size ? known : new Map(kept)
 }
 
