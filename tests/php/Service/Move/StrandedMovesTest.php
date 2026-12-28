@@ -212,6 +212,16 @@ final class StrandedMovesTest extends TestCase {
 	}
 
 	// spec: MOVE-002.19
+	public function testABrieflyLockedFileIsWaitedForAndRestored(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->heldLocks[4] = 1;
+
+		$this->assertSame('B.JPG', $this->restore(4));
+
+		$this->assertSame('/Out/B.JPG', $this->files[4]);
+	}
+
+	// spec: MOVE-002.19
 	public function testALockedFileKeepsItsTemporaryName(): void {
 		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
 		$this->heldLocks[4] = PHP_INT_MAX;
