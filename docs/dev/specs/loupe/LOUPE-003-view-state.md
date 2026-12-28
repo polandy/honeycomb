@@ -26,7 +26,8 @@ photo, `null` for none); a write replaces it whole, and a write of `null` clears
 `edit_copy_selection` keeps which settings *Copy settings* checks (EDIT-006.1), a boolean per
 setting id, replaced whole and cleared by `null`. `info_overlay` keeps what the info overlay shows
 (EDIT-009): `off`, `histogram` or `details`. `export_folder` keeps the folder of the last export
-(EDIT-008.15), a path of at most 4096 bytes, cleared by `null`. The info
+(EDIT-008.15), a path of at most 4096 bytes, cleared by `null`. `whats_new_seen` keeps the version
+whose news the user saw last (APP-007). The info
 panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
 depend on the device's screen.
 
@@ -126,6 +127,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-12-24 | `edit_copy_selection` for the settings to copy (LOUPE-003.12, EDIT-006, task T16) |
 | 2026-12-25 | `info_overlay` for the state of the info overlay (LOUPE-003.13, EDIT-009, task T30) |
 | 2026-12-25 | `export_folder` for the folder of the last export (LOUPE-003.14, EDIT-008.15, task T26) |
+| 2026-12-28 | `whats_new_seen` for the version whose news was seen (LOUPE-003.15, APP-007) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 
 ### LOUPE-003.10 – Immich filters per connection
@@ -171,3 +173,11 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 - **Then** the path is stored or cleared, the other keys keep their values, and a read answers it;
   anything but a text of 1 to 4096 bytes or `null` is refused with `400` `request` and nothing is
   stored; the client reads anything but an absolute path as none
+
+### LOUPE-003.15 – The version whose news was seen
+
+- **Given** a user
+- **When** the client writes `{"whats_new_seen": "0.23.0"}`
+- **Then** it is stored, the other keys keep their values, and a read answers it, `null` while never
+  stored; anything but three numbers of at most six digits without leading zeros, `null` included, is
+  refused with `400` `request` and nothing is stored

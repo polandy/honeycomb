@@ -391,7 +391,7 @@ and the list route are gone.
 - **Then** it shows the version as the figure and, when the page names it, "Nextcloud <version>";
   *Copy version* puts "honeycomb <version>, Nextcloud <version>" (without the server part when
   unknown) on the clipboard and toasts "Copied the version", and a refused clipboard toasts the
-  error "Could not copy the version."; *What's new in <version>* opens the release notes of the tag
+  error "Could not copy the version."; *Every change on GitHub* opens the release notes of the tag
   `v<version>` and *Report a problem* the issues of the project, each in a new tab
 
 ### SETTINGS-001.44 – About without a version
@@ -406,7 +406,16 @@ and the list route are gone.
 - **Given** a caller that names a section id, such as the version line of the navigation (`about`)
 - **When** the settings dialog opens
 - **Then** it is scrolled to that section; without an id it opens at the top; a page of its own
-  asks the same through the address `#open=settings-about`
+  asks the same through the address `#open=settings-about`. It scrolls after the dialog has taken
+  the focus, which itself scrolls to the top
+
+### SETTINGS-001.46 – About lists what is new per release
+
+- **Given** releases with points up to the installed one (APP-007.14)
+- **When** the user opens *About*
+- **Then** below the version "What's new" lists them newest first, one disclosure each, named "What's
+  new in <version>" and showing the version; the newest is open, and each opens and closes on its
+  own; its points show heading, sentence and place. Without a release the heading is not there
 
 ## History
 
@@ -445,3 +454,4 @@ and the list route are gone.
 | 2026-12-13 | .42 the folder priority of the duplicates, the list `duplicateFolders` (DUPLICATES-007) |
 | 2026-12-18 | .42 removed: the folder priority migrates into the pair rules of *Duplicates* (DUPLICATES-007.8, ADR 0121) |
 | 2026-12-17 | .43–.45 the *About* section with *Copy version*, and opening the dialog at a section |
+| 2026-12-28 | .46 *About* lists what is new per release; .43 the link to the release notes reads *Every change on GitHub*; .45 scrolls after the dialog took the focus |

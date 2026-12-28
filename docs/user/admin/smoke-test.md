@@ -7,7 +7,8 @@ and fails the test that sent it. Only the bookkeeping the app writes on its own 
 shows photos goes through (positions, caches, previews, the library scan), as do the two Immich
 queries that only read (`POST immich/<connection>/counts` and `.../assets`, POST only for the request
 body); decisions, view state,
-settings, moves and the trash stay blocked. It is not part of the normal CI run.
+settings, moves and the trash stay blocked. The suite hides the installed version from the page, so
+the account keeps its note of what is new. It is not part of the normal CI run.
 
 ## What it checks
 

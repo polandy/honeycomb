@@ -48,7 +48,7 @@ database:
 - per user: what honeycomb read from your photos' sidecars and embedded XMP — ratings, colour
   labels, tags, the flag and *Keep RAW* — your tag list, the position where you stopped a cull,
   your series, settings and view state, which holds the path of the folder you last browsed and of
-  the one you last exported to.
+  the one you last exported to, and the honeycomb version whose news you saw last.
 
 For every user who reaches a photo in a Nextcloud folder it stores the photo's visual hash and, for
 a photo in a series, its sharpness; deleting a user leaves them while the photo exists.

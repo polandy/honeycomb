@@ -1,0 +1,331 @@
+<!doctype html>
+<!--
+  SPDX-FileCopyrightText: 2026 honeycomb contributors
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  Mockup: what's new after a release. Self-contained, no build. States: ?state=first|skipped|found|about|sheet|compare, &theme=dark, &bare=1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>honeycomb – what’s new after a release (mockup)</title>
+<style>
+/* Host tokens: Nextcloud 35 defaults, approximated as in docs/dev/design-concept/index.html. */
+body{
+  --color-main-background:#fff; --color-background-hover:#f5f5f5; --color-background-dark:#ededed; --color-background-darker:#dbdbdb;
+  --color-main-text:#222; --color-text-maxcontrast:#6b6b6b; --color-border:#ededed; --color-border-dark:#dbdbdb; --color-border-maxcontrast:#7d7d7d;
+  --color-primary-element:#00679e; --color-primary-element-hover:#005a8a; --color-primary-element-text:#fff;
+  --color-primary-element-light:#e5eff5; --color-primary-element-light-hover:#d6e6ef; --color-primary-element-light-text:#00293f;
+  --color-success-text:#286c39; --color-error-text:#b3261e; --color-box-shadow:rgba(77,77,77,.5);
+  --default-grid-baseline:4px; --default-clickable-area:34px; --default-font-size:15px; --font-size-small:13px; --font-size-large:20px;
+  --border-radius-small:4px; --border-radius-element:8px; --border-radius-container:12px; --border-radius-container-large:16px; --border-radius-pill:100px;
+  --font-face:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --honeycomb-pick-fill:#1f7a46; --honeycomb-reject-fill:#b3302c; --honeycomb-unflag-fill:#54585e; --honeycomb-scrim:rgb(0 0 0 / 50%);
+  --honeycomb-page-width:1040px; --header:#00679e;
+  --raised:0 2px 8px var(--color-box-shadow); --overlay:0 4px 16px var(--color-box-shadow);
+  --quick:150ms; --g:var(--default-grid-baseline); --hit:var(--default-clickable-area);
+  color-scheme:light;
+}
+body[data-theme="dark"]{
+  --color-main-background:#171717; --color-background-hover:#212121; --color-background-dark:#2b2b2b; --color-background-darker:#3d3d3d;
+  --color-main-text:#ebebeb; --color-text-maxcontrast:#a3a3a3; --color-border:#2e2e2e; --color-border-dark:#3d3d3d; --color-border-maxcontrast:#8c8c8c;
+  --color-primary-element:#0091f2; --color-primary-element-hover:#33a7f5; --color-primary-element-text:#00121f;
+  --color-primary-element-light:#11293a; --color-primary-element-light-hover:#173549; --color-primary-element-light-text:#d6ecfb;
+  --color-success-text:#6fd08c; --color-error-text:#ff8c8c; --color-box-shadow:rgba(0,0,0,.7); --header:#0b3a55;
+  color-scheme:dark;
+}
+@media (pointer:coarse){body{--default-clickable-area:44px}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:var(--color-main-background);color:var(--color-main-text);font:var(--default-font-size)/1.45 var(--font-face)}
+h1,h2,h3,h4,p,ul{margin:0} ul{padding:0;list-style:none}
+button{font:inherit;color:inherit}
+a{color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:16px;height:16px}
+.muted{color:var(--color-text-maxcontrast)} .small{font-size:var(--font-size-small)} .num{font-variant-numeric:tabular-nums}
+:focus-visible,.is-focus{outline:2px solid var(--color-primary-element);outline-offset:2px}
+
+/* Mockup chrome, not part of the app */
+.mockbar{display:flex;flex-wrap:wrap;gap:var(--g) calc(var(--g)*2);align-items:center;padding:var(--g) calc(var(--g)*3);background:var(--color-background-dark);border-bottom:1px dashed var(--color-border-maxcontrast);font-size:var(--font-size-small)}
+.mockbar a{display:inline-flex;align-items:center;min-height:28px;padding:0 calc(var(--g)*2);border-radius:var(--border-radius-element);text-decoration:none}
+.mockbar a[aria-current]{background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);font-weight:bold}
+body[data-bare] .mockbar{display:none}
+.note{position:absolute;z-index:3000;max-width:240px;padding:calc(var(--g)*2) calc(var(--g)*3);border:1px dashed var(--color-border-maxcontrast);border-radius:var(--border-radius-element);background:var(--color-background-dark);font-size:var(--font-size-small)}
+
+/* Buttons, chips, cards (design concept §4.2 to §4.4) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--g)*2);min-height:var(--hit);min-width:var(--hit);padding:0 calc(var(--g)*4);border:0;border-radius:var(--border-radius-element);background:var(--color-background-dark);cursor:pointer;white-space:nowrap;font-weight:bold;transition:background-color var(--quick)}
+.btn:hover{background:var(--color-background-darker)}
+.btn.primary{background:var(--color-primary-element);color:var(--color-primary-element-text)} .btn.primary:hover{background:var(--color-primary-element-hover)}
+.btn.tonal{background:var(--color-primary-element-light);color:var(--color-primary-element-light-text)} .btn.tonal:hover{background:var(--color-primary-element-light-hover)}
+.btn.tertiary{background:transparent;font-weight:normal} .btn.tertiary:hover{background:var(--color-background-hover)}
+.btn.icon{padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:calc(var(--g)*2)}
+.chip{display:inline-flex;align-items:center;gap:var(--g);min-height:var(--hit);padding:0 calc(var(--g)*3);border:1px solid var(--color-border-maxcontrast);border-radius:var(--border-radius-pill);background:var(--color-main-background);cursor:pointer}
+.chip .num{color:var(--color-text-maxcontrast)}
+.chip[aria-pressed="true"]{background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);border-color:var(--color-primary-element);box-shadow:inset 0 0 0 1px var(--color-primary-element)}
+.chip[aria-pressed="true"] .num{color:inherit}
+.card{border:1px solid var(--color-border-dark);border-radius:var(--border-radius-container);padding:calc(var(--g)*4);background:var(--color-main-background)}
+.stack{display:flex;flex-direction:column;gap:calc(var(--g)*4)} .stack.tight{gap:var(--g);min-width:0}
+.bar3{display:flex;height:8px;border-radius:var(--border-radius-pill);overflow:hidden;background:var(--color-background-darker)}
+.bar3 .p{background:var(--honeycomb-pick-fill)} .bar3 .u{background:var(--honeycomb-unflag-fill)} .bar3 .r{background:var(--honeycomb-reject-fill)}
+
+/* Shell (§2.1) */
+.app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.host{flex:none;height:50px;display:flex;align-items:center;gap:calc(var(--g)*3);padding:0 calc(var(--g)*4);background:var(--header);color:#fff;font-weight:bold}
+.host .dot{width:28px;height:28px;border-radius:50%;background:rgb(255 255 255 / 25%);margin-inline-start:auto}
+.shell{flex:1;min-height:0;display:flex;position:relative}
+.nav{flex:none;width:300px;display:flex;flex-direction:column;border-inline-end:1px solid var(--color-border-dark);background:var(--color-main-background);padding:calc(var(--g)*2)}
+.nav ul{display:flex;flex-direction:column;gap:2px}
+.nav .item{display:flex;align-items:center;gap:calc(var(--g)*3);width:100%;min-height:var(--hit);padding:0 calc(var(--g)*3);border:0;background:none;border-radius:var(--border-radius-element);text-align:start;cursor:pointer}
+.nav .item:hover{background:var(--color-background-hover)}
+.nav .item[aria-current]{background:var(--color-primary-element);color:var(--color-primary-element-text);font-weight:bold}
+.nav .cap{padding:calc(var(--g)*4) calc(var(--g)*3) var(--g);font-size:var(--font-size-small);color:var(--color-text-maxcontrast)}
+.nav .foot{margin-block-start:auto;position:relative}
+.nav .version{display:flex;align-items:center;width:100%;min-height:var(--hit);padding:0 calc(var(--g)*3);border:0;background:none;border-radius:var(--border-radius-element);font-size:var(--font-size-small);color:var(--color-text-maxcontrast);cursor:pointer;text-align:start}
+.nav .version:hover{background:var(--color-background-hover)}
+.content{flex:1;min-width:0;position:relative;display:flex}
+.page{flex:1;min-width:0;overflow:auto;padding:calc(var(--g)*4)}
+.page>.in{max-width:var(--honeycomb-page-width);margin:0 auto}
+.titlerow{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--g)*2) calc(var(--g)*3);min-height:44px}
+.titlerow h1{font-size:var(--font-size-large)} .titlerow .sp{flex:1}
+.navtoggle{display:none}
+.frow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:calc(var(--g)*3);align-items:center}
+.frow h4{font-size:var(--default-font-size);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover{width:64px;height:64px;border-radius:var(--border-radius-element);background:linear-gradient(135deg,hsl(var(--h) 35% 62%),hsl(calc(var(--h) + 40) 30% 38%))}
+.acts{display:flex;align-items:center;gap:var(--g)} .donemark{display:inline-flex;gap:var(--g);align-items:center;padding-inline-end:calc(var(--g)*2)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--g) calc(var(--g)*4);font-size:var(--font-size-small)} .legend span{display:inline-flex;gap:var(--g);align-items:center}
+.scrim{position:absolute;inset:0;z-index:1900;background:var(--honeycomb-scrim);display:none}
+
+/* Form A, recommended: the quiet card. Non-modal, floats over the content, so nothing moves when it comes or goes.
+   On a phone it shows the headings only; the sentence under each is in About. */
+.wn{position:absolute;z-index:2000;inset-inline-start:calc(var(--g)*4);inset-block-end:calc(var(--g)*4);width:380px;max-width:calc(100% - var(--g)*8);max-height:min(100% - var(--g)*8,620px);display:none;flex-direction:column;border:1px solid var(--color-border-dark);border-radius:var(--border-radius-container);background:var(--color-main-background);box-shadow:var(--raised);transition:opacity var(--quick)}
+.wn.leaving{opacity:0}
+.wn-body{overflow:auto;padding:calc(var(--g)*4) calc(var(--g)*4) calc(var(--g)*2)}
+.wn h2,.sheet h2{font-size:calc(var(--default-font-size)*1.2)}
+.wn .ver,.about .ver{font-size:var(--default-font-size);margin-block-start:calc(var(--g)*4)} .ver .muted{font-weight:normal}
+.pts{display:flex;flex-direction:column;gap:calc(var(--g)*3);margin-block-start:calc(var(--g)*3)}
+.pts li{display:flex;flex-direction:column;gap:2px;padding-inline-start:calc(var(--g)*3);border-inline-start:2px solid var(--color-border-maxcontrast)}
+.pts.brief span{display:none} .pts.brief{gap:calc(var(--g)*2)}
+.wn-foot{flex:none;display:flex;justify-content:flex-end;gap:calc(var(--g)*2);padding:calc(var(--g)*2) calc(var(--g)*4) calc(var(--g)*4)}
+body[data-state="first"] #wn-first,body[data-state="skipped"] #wn-skipped{display:flex}
+
+/* Form B, not recommended as the first notice: the modal sheet (ModalPanel). */
+.modal{position:absolute;inset:0;z-index:2100;display:none;align-items:center;justify-content:center;background:var(--honeycomb-scrim);padding:calc(var(--g)*4)}
+.sheet,.settings{background:var(--color-main-background);border-radius:var(--border-radius-container-large);box-shadow:var(--overlay);display:flex;flex-direction:column;max-height:100%}
+.sheet{width:520px;max-width:100%}
+.sheet header,.settings header{display:flex;align-items:center;gap:calc(var(--g)*2);padding:calc(var(--g)*4) calc(var(--g)*4) 0 calc(var(--g)*6)}
+.sheet header h2,.settings header h2{flex:1;font-size:var(--font-size-large)}
+.sheet .body{overflow:auto;padding:var(--g) calc(var(--g)*6) calc(var(--g)*4)}
+.sheet footer{display:flex;justify-content:flex-end;gap:calc(var(--g)*2);padding:0 calc(var(--g)*6) calc(var(--g)*6)}
+body[data-state="sheet"] #m-sheet,body[data-state="about"] #m-settings{display:flex}
+
+/* Where it is found again: Settings › About (SettingsDialog) */
+.settings{width:900px;max-width:100%;height:min(100%,680px)}
+.settings .cols{flex:1;min-height:0;display:flex}
+.settings .secs{flex:none;width:220px;padding:calc(var(--g)*4) calc(var(--g)*2) calc(var(--g)*4) calc(var(--g)*4);display:flex;flex-direction:column;gap:2px;overflow:auto}
+.settings .secs span{display:flex;align-items:center;min-height:var(--hit);padding:0 calc(var(--g)*3);border-radius:var(--border-radius-element)}
+.settings .secs span[aria-current]{background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);font-weight:bold}
+.about{flex:1;min-width:0;overflow:auto;padding:calc(var(--g)*4) calc(var(--g)*6) calc(var(--g)*6)}
+.about h3{font-size:calc(var(--default-font-size)*1.2)}
+.about .big{font-size:28px;font-weight:bold;line-height:1.2;margin-block-start:calc(var(--g)*2)}
+.about .actions{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--g)*3);margin-block:calc(var(--g)*2) calc(var(--g)*6)}
+.about .actions a,.about .older{display:inline-flex;align-items:center;min-height:var(--hit)}
+.about .prose{max-width:640px}
+details{border-block-start:1px solid var(--color-border-dark)} details:last-of-type{border-block-end:1px solid var(--color-border-dark)}
+summary{display:flex;align-items:center;gap:calc(var(--g)*2);min-height:max(var(--hit),44px);cursor:pointer;list-style:none;font-weight:bold;border-radius:var(--border-radius-element)}
+summary::-webkit-details-marker{display:none}
+summary .muted{font-weight:normal} summary svg{margin-inline-start:auto;transition:transform var(--quick)} details[open] summary svg{transform:rotate(180deg)}
+details .pts{margin-block:0 calc(var(--g)*4)}
+.rels{margin-block-start:calc(var(--g)*3)}
+
+/* Comparison page */
+.compare{display:none;flex:1;overflow:auto;padding:calc(var(--g)*6) calc(var(--g)*4);background:var(--color-background-dark)}
+body[data-state="compare"] .compare{display:block} body[data-state="compare"] .app{display:none}
+.compare .in{max-width:var(--honeycomb-page-width);margin:0 auto;display:flex;flex-direction:column;gap:calc(var(--g)*4)}
+.compare h1{font-size:var(--font-size-large)}
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:calc(var(--g)*4)}
+.forms .card{display:flex;flex-direction:column;gap:calc(var(--g)*3)}
+.badge{display:inline-flex;align-items:center;gap:var(--g);padding:2px calc(var(--g)*2);border-radius:var(--border-radius-small);font-size:var(--font-size-small);font-weight:bold;background:var(--honeycomb-pick-fill);color:#fff}
+.badge.no{background:var(--honeycomb-unflag-fill)}
+.demo{position:relative;border-radius:var(--border-radius-element);background:var(--color-background-dark);padding:calc(var(--g)*3)}
+.demo .wn{position:static;display:flex;width:auto;max-width:none;max-height:none}
+.demo.dim{background:rgb(0 0 0 / 50%)} .demo .sheet{width:auto}
+.compare ul.why{list-style:disc;padding-inline-start:calc(var(--g)*5);display:flex;flex-direction:column;gap:var(--g)}
+
+/* mobile: the navigation overlays the content (§2.2) */
+@media (max-width:1023px){
+  .nav{position:absolute;z-index:2000;inset-block:0;inset-inline-start:0;max-width:calc(100% - 44px);box-shadow:var(--overlay);display:none}
+  body[data-state="found"] .nav{display:flex} body[data-state="found"] .scrim{display:block}
+  .navtoggle{display:inline-flex}
+}
+/* narrow: the settings dialog fills the screen with one column */
+@media (max-width:899px){
+  #m-settings{padding:0} .settings{width:100%;height:100%;border-radius:0} .settings .secs{display:none}
+  .about{padding-inline:calc(var(--g)*4)} .settings header{padding-inline-start:calc(var(--g)*4)}
+}
+/* phone: cards and dialogs become bottom sheets, at most 60 % high (§4.4) */
+@media (max-width:519px){
+  .page{padding:calc(var(--g)*3)} .card{padding:calc(var(--g)*3)}
+  .frow{grid-template-columns:56px minmax(0,1fr)} .cover{width:56px;height:56px} .acts{grid-column:1/-1;justify-content:flex-end}
+  .wn .pts span{display:none} .wn .pts{gap:calc(var(--g)*2);margin-block-start:calc(var(--g)*2)} .wn .ver{margin-block-start:calc(var(--g)*3)}
+  .wn{inset-inline:calc(var(--g)*3);inset-block-end:calc(var(--g)*3 + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:60%}
+  #m-sheet{align-items:flex-end;padding:0}
+  .sheet{width:100%;max-height:60%;border-radius:var(--border-radius-container-large) var(--border-radius-container-large) 0 0}
+  .sheet header{padding-inline-start:calc(var(--g)*4)} .sheet .body{padding-inline:calc(var(--g)*4)} .sheet footer{padding:0 calc(var(--g)*4) calc(var(--g)*4 + env(safe-area-inset-bottom))}
+  .totals{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-state="first">
+<svg hidden><defs>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-series" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></symbol>
+<symbol id="i-copies" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</defs></svg>
+
+<div class="mockbar" id="mockbar">
+  <strong>What’s new · mockup</strong>
+  <a data-s="first" href="?state=first">A · Quiet card (recommended)</a>
+  <a data-s="skipped" href="?state=skipped">Skipped releases</a>
+  <a data-s="found" href="?state=found">Found again: version line</a>
+  <a data-s="about" href="?state=about">Found again: About</a>
+  <a data-s="sheet" href="?state=sheet">B · Sheet</a>
+  <a data-s="compare" href="?state=compare">Compare</a>
+  <a id="themelink" href="#">Dark</a>
+</div>
+
+<div class="app">
+  <div class="host">Nextcloud · honeycomb<span class="dot"></span></div>
+  <div class="shell">
+    <nav class="nav" aria-label="honeycomb navigation">
+      <ul>
+        <li><button class="item" aria-current="page"><svg class="i " aria-hidden="true"><use href="#i-folder"/></svg>Folders</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-grid"/></svg>Browse</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-flag"/></svg>Cull</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-series"/></svg>Similarity</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-copies"/></svg>Duplicates</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-chart"/></svg>Statistics</button></li>
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-file"/></svg>Orphaned sidecars</button></li>
+      </ul>
+      <div class="cap">Recent</div>
+      <ul>
+        <li><button class="item">2026-11 Lisbon</button></li>
+        <li><button class="item">2026-12 Studio</button></li>
+      </ul>
+      <ul class="foot">
+        <li><button class="item"><svg class="i " aria-hidden="true"><use href="#i-settings"/></svg>Settings</button></li>
+        <li><button class="version num" id="version" data-go="about" aria-label="About honeycomb 0.21.0">honeycomb 0.21.0</button></li>
+        <li class="note" id="note-found" hidden style="inset-inline-start:calc(var(--g)*3);inset-block-end:calc(var(--hit)*2 + var(--g)*3)">Mockup note: the version line opens <em>Settings › About</em>, where What’s new stays readable.</li>
+      </ul>
+    </nav>
+    <div class="scrim" data-go="dismissed"></div>
+    <div class="content">
+      <main class="page"><div class="in stack">
+        <div class="titlerow">
+          <button class="btn tertiary icon navtoggle" aria-label="Open navigation" data-go="found"><svg class="i " aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <h1>Folders</h1><span class="muted small num totals">3 folders · 4.2 GB</span><span class="sp"></span>
+          <button class="btn primary">Cull this folder</button>
+        </div>
+        <div class="card stack">
+          <h4 style="font-size:calc(var(--default-font-size)*1.2)" class="num">212 of 340 photos open, 1 of 3 folders done</h4>
+          <div class="bar3" role="img" aria-label="96 picked, 212 undecided, 32 rejected"><i class="p" style="width:28%"></i><i class="u" style="width:62%"></i><i class="r" style="width:10%"></i></div>
+          <div class="legend"><span>96 picked</span><span>212 undecided</span><span>32 rejected</span></div>
+        </div>
+        <div class="chips" role="group" aria-label="Filter">
+          <button class="chip" aria-pressed="true">All <span class="num">3</span></button><button class="chip" aria-pressed="false">Suggested <span class="num">2</span></button><button class="chip" aria-pressed="false">New photos <span class="num">1</span></button><button class="chip" aria-pressed="false">Hide done</button>
+        </div>
+        <div class="card frow"><div class="cover" style="--h:20"></div><div class="stack tight"><h4>2026-11 Lisbon</h4><span class="small muted num">180 photos · 150 undecided · 2.3 GB</span><div class="bar3"><i class="p" style="width:12%"></i><i class="u" style="width:83%"></i><i class="r" style="width:5%"></i></div></div><div class="acts"><button class="btn tertiary">Mark done</button><button class="btn tonal">Cull</button><button class="btn tertiary icon" aria-label="More"><svg class="i " aria-hidden="true"><use href="#i-more"/></svg></button></div></div>
+        <div class="card frow"><div class="cover" style="--h:200"></div><div class="stack tight"><h4>2026-12 Studio</h4><span class="small muted num">96 photos · 62 undecided · 1.4 GB</span><div class="bar3"><i class="p" style="width:25%"></i><i class="u" style="width:65%"></i><i class="r" style="width:10%"></i></div></div><div class="acts"><button class="btn tertiary">Mark done</button><button class="btn tonal">Cull</button><button class="btn tertiary icon" aria-label="More"><svg class="i " aria-hidden="true"><use href="#i-more"/></svg></button></div></div>
+        <div class="card frow"><div class="cover" style="--h:120"></div><div class="stack tight"><h4>Wedding Anna and Jonas</h4><span class="small muted num">64 photos · done · 0.5 GB</span><div class="bar3"><i class="p" style="width:70%"></i><i class="r" style="width:30%"></i></div></div><div class="acts"><span class="small muted donemark"><svg class="i s" aria-hidden="true"><use href="#i-check"/></svg>Done</span><button class="btn tertiary">Reopen</button><button class="btn tertiary icon" aria-label="More"><svg class="i " aria-hidden="true"><use href="#i-more"/></svg></button></div></div>
+        <div class="card frow"><div class="cover" style="--h:280"></div><div class="stack tight"><h4>2026-10 Autumn walk</h4><span class="small muted num">212 photos · 212 undecided · 2.9 GB</span><div class="bar3"><i class="u" style="width:100%"></i></div></div><div class="acts"><button class="btn tertiary">Mark done</button><button class="btn tonal">Cull</button><button class="btn tertiary icon" aria-label="More"><svg class="i " aria-hidden="true"><use href="#i-more"/></svg></button></div></div>
+        <div class="card frow"><div class="cover" style="--h:330"></div><div class="stack tight"><h4>2026-09 Harbour</h4><span class="small muted num">148 photos · 40 undecided · 1.8 GB</span><div class="bar3"><i class="p" style="width:48%"></i><i class="u" style="width:27%"></i><i class="r" style="width:25%"></i></div></div><div class="acts"><button class="btn tertiary">Mark done</button><button class="btn tonal">Cull</button><button class="btn tertiary icon" aria-label="More"><svg class="i " aria-hidden="true"><use href="#i-more"/></svg></button></div></div>
+      </div></main>
+
+      <section class="wn" id="wn-first" role="region" aria-labelledby="wn-h1"><div class="wn-body"><h2 id="wn-h1">What’s new</h2><p class="small muted num">honeycomb 0.21.0 · 26 December 2026</p><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li><li><strong>Copy an edit to other photos</strong><span class="small muted">In Edit, press Copy settings…, then paste on one photo or on the selection.</span></li></ul></div><div class="wn-foot"><button class="btn tertiary" data-go="about">More in About</button><button class="btn tonal" data-go="dismissed">Got it</button></div></section>
+      <section class="wn" id="wn-skipped" role="region" aria-labelledby="wn-h2"><div class="wn-body" tabindex="0"><h2 id="wn-h2">What’s new</h2><p class="small muted num">honeycomb 0.21.0 · 3 releases since your last visit</p>
+<h3 class="ver num">0.21.0 <span class="muted">· 26 December 2026</span></h3><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li><li><strong>Copy an edit to other photos</strong><span class="small muted">In Edit, press Copy settings…, then paste on one photo or on the selection.</span></li></ul>
+<h3 class="ver num">0.20.0 <span class="muted">· 23 December 2026</span></h3><ul class="pts brief"><li><strong>Videos in the grid and the loupe</strong><span class="small muted">The videos of a folder stand next to its photos.</span></li><li><strong>Copies and similar photos of a photo</strong><span class="small muted">A chip in the loupe’s title row opens them as a group; flag them or move copies to the trash bin there.</span></li></ul>
+<h3 class="ver num">0.19.0 <span class="muted">· 20 December 2026</span></h3><ul class="pts brief"><li><strong>Duplicates knows trips and card dumps</strong><span class="small muted">Dated trips under month folders and camera card dumps are told apart as folder kinds.</span></li></ul></div><div class="wn-foot"><button class="btn tertiary" data-go="about">More in About</button><button class="btn tonal" data-go="dismissed">Got it</button></div></section>
+    </div>
+
+    <div class="modal" id="m-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-h">
+      <header><h2 id="sh-h">What’s new in honeycomb 0.21.0</h2><button class="btn tertiary icon" aria-label="Close" data-go="dismissed"><svg class="i " aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="body"><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li><li><strong>Copy an edit to other photos</strong><span class="small muted">In Edit, press Copy settings…, then paste on one photo or on the selection.</span></li></ul></div>
+      <footer><button class="btn tertiary" data-go="about">More in About</button><button class="btn primary" data-go="dismissed">Got it</button></footer>
+    </div></div>
+
+    <div class="modal" id="m-settings"><div class="settings" role="dialog" aria-modal="true" aria-labelledby="st-h">
+      <header><h2 id="st-h">Settings</h2><button class="btn tertiary icon" aria-label="Close" data-go="dismissed"><svg class="i " aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div class="cols">
+        <div class="secs" aria-label="Sections"><span>File types</span><span>Folder layout</span><span>Library</span><span>Loupe gestures</span><span>Keyboard</span><span>Moving photos</span><span>XMP sidecars</span><span>Statistics</span><span>Cache</span><span aria-current="true">About</span></div>
+        <div class="about">
+          <h3>About</h3>
+          <p class="big num">0.21.0</p>
+          <p class="muted num">Nextcloud 35.0.2</p>
+          <div class="actions"><button class="btn">Copy version</button><a href="#">Report a problem</a></div>
+          <h3 id="wn-about">What’s new</h3>
+          <div class="rels prose">
+            <details open><summary><span class="num">0.21.0 <span class="muted">· 26 December 2026</span></span><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li><li><strong>Copy an edit to other photos</strong><span class="small muted">In Edit, press Copy settings…, then paste on one photo or on the selection.</span></li><li><strong>A tooltip on every control</strong><span class="small muted">Hover, focus or long-press a control to read its name and its key.</span></li></ul></details>
+            <details><summary><span class="num">0.20.0 <span class="muted">· 23 December 2026</span></span><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="pts"><li><strong>Videos in the grid and the loupe</strong><span class="small muted">The videos of a folder stand next to its photos.</span></li><li><strong>Copies and similar photos of a photo</strong><span class="small muted">A chip in the loupe’s title row opens them as a group; flag them or move copies to the trash bin there.</span></li><li><strong>Browse and Cull in the navigation</strong><span class="small muted">Switch between viewing and culling from the app navigation.</span></li></ul></details>
+            <details><summary><span class="num">0.19.0 <span class="muted">· 20 December 2026</span></span><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="pts"><li><strong>Duplicates knows trips and card dumps</strong><span class="small muted">Dated trips under month folders and camera card dumps are told apart as folder kinds.</span></li></ul></details>
+          </div>
+          <a class="older small" href="#">Every change on GitHub</a>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="compare"><div class="in">
+  <h1>Two forms for the notice</h1>
+  <p style="max-width:640px">Both show the same text, once per person and version. They differ in what they do to the person who came to cull.</p>
+  <div class="forms">
+    <div class="card"><div><span class="badge"><svg class="i s" aria-hidden="true"><use href="#i-check"/></svg>Recommended</span></div><h3>A · Quiet card</h3>
+      <div class="demo"><div class="wn"><div class="wn-body"><h2 id="wn-h1">What’s new</h2><p class="small muted num">honeycomb 0.21.0 · 26 December 2026</p><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li><li><strong>Copy an edit to other photos</strong><span class="small muted">In Edit, press Copy settings…, then paste on one photo or on the selection.</span></li></ul></div><div class="wn-foot"><span class="btn tertiary">More in About</span><span class="btn tonal">Got it</span></div></div></div>
+      <ul class="why"><li>Not modal: no scrim, no focus trap. Every folder and <em>Cull this folder</em> stay usable under it.</li><li>Floats over the content like the job strip, so nothing moves when it comes or goes.</li><li>One tap on <em>Got it</em>, or just start culling: it closes and does not return.</li><li>Limit: room for three points per release; the rest is in <em>About</em>.</li></ul></div>
+    <div class="card"><div><span class="badge no">Not as the first notice</span></div><h3>B · Sheet</h3>
+      <div class="demo dim"><div class="sheet"><header><h2>What’s new in honeycomb 0.21.0</h2><span class="btn tertiary icon"><svg class="i " aria-hidden="true"><use href="#i-close"/></svg></span></header><div class="body"><ul class="pts"><li><strong>Edit photos in the loupe</strong><span class="small muted">Light, colour, detail, crop and straighten, with Auto and a Before view. Open a photo and press Edit.</span></li><li><strong>Export an edited photo as a JPEG</strong><span class="small muted">As a download or into a Nextcloud folder; several photos at once from the selection in the grid.</span></li></ul></div><footer><span class="btn primary">Got it</span></footer></div></div>
+      <ul class="why"><li>Modal: it stands between the person and the photos, and asks for a press before anything else works.</li><li>Takes the focus on arrival, so the first key of a keyboard user goes to the notice.</li><li>More room for text, which invites longer notes than people read.</li><li>Its content lives on in <em>Settings › About</em>, opened on purpose.</li></ul></div>
+  </div>
+  <div class="card"><h3 style="margin-block-end:calc(var(--g)*2)">When the card does not appear</h3>
+    <ul class="why"><li>On the first ever visit, and for a release without a note.</li><li>On the stage (loupe, compare, Edit), in selection mode, while a dialog, a sheet or a job strip is shown: it waits for <em>Folders</em>.</li><li>After <em>Got it</em>, <em>More in About</em>, <kbd>Esc</kbd>, or once the person opened a folder.</li></ul></div>
+</div></div>
+
+<script>
+const q = new URLSearchParams(location.search)
+const body = document.body
+const go = (state) => {
+  body.dataset.state = state
+  document.querySelectorAll('.mockbar a[data-s]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.s === state))
+  document.getElementById('note-found').hidden = state !== 'found'
+  document.getElementById('version').classList.toggle('is-focus', state === 'found')
+}
+if (q.get('theme') === 'dark') { body.dataset.theme = 'dark' }
+if (q.has('bare')) { body.dataset.bare = '' }
+const theme = document.getElementById('themelink')
+theme.textContent = body.dataset.theme === 'dark' ? 'Light' : 'Dark'
+theme.addEventListener('click', (event) => {
+  event.preventDefault()
+  if (body.dataset.theme === 'dark') { delete body.dataset.theme } else { body.dataset.theme = 'dark' }
+  theme.textContent = body.dataset.theme === 'dark' ? 'Light' : 'Dark'
+})
+document.querySelectorAll('.mockbar a[data-s]').forEach((a) => a.addEventListener('click', (event) => { event.preventDefault(); go(a.dataset.s) }))
+document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', () => go(el.dataset.go)))
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { go('dismissed') } })
+go(q.get('state') ?? 'first')
+</script>
+</body>
+</html>

@@ -231,7 +231,7 @@ content", in two strengths:
 | Level | Shadow | Use |
 |---|---|---|
 | Flat | none, 1 px border | Cards, rows, toolbars |
-| Raised | `0 2px 8px var(--color-box-shadow)` | Toast, job strip, popover, tooltip, a sticky band |
+| Raised | `0 2px 8px var(--color-box-shadow)` | Toast, job strip, what's new card, popover, tooltip, a sticky band |
 | Overlay | `0 4px 16px var(--color-box-shadow)` | Drawer, sheet, dialog |
 
 Layers, lowest first; a new `z-index` takes one of these names, never a new number:
@@ -240,7 +240,7 @@ Layers, lowest first; a new `z-index` takes one of these names, never a new numb
 |---|---|---|
 | content | 1–10 | Marks on tiles, sticky headers inside a list |
 | sticky | 1000 | The done band, a pinned bar |
-| job | 1500 | Job strip and its panel |
+| job | 1500 | Job strip and its panel, the what's new card |
 | drawer | 2000 | Drawers and non-modal sheets |
 | stage | 10000 | Loupe, series viewer, compare |
 | toast | 10001 | The toast |
@@ -356,6 +356,7 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `NcNoteCard` | A standing note inside a page: info, warning, error | Not for the result of an action (that is the toast) |
 | `AppTooltip` | On every control, one with a visible label too: its name and key, "Pick `P`", or why it cannot run | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press, then stays 1.5 s after the lift. A control whose own gesture is a hold or a drag and a decision control show it on hover and focus only (APP-002.10, APP-002.13). |
 | Coach marks (`GestureGuide`, `SeriesHint`) | One-time help at the first use, closed with *Got it*, shown again from Settings | Follows the pointer type: keys with a fine pointer, gestures with touch |
+| `WhatsNewCard` | Once after an update: what is new, bottom left on *Folders* (APP-007) | Never by itself a window; waits for a calm screen; takes no focus; *Got it*, `Esc` or opening a folder ends it |
 | Skeleton (`GridSkeleton`, `StatisticsSkeleton`) | The shape of what loads | Same size as the content it stands for |
 
 ### 4.7 Empty, loading and error of a whole view

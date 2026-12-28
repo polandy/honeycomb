@@ -7,8 +7,10 @@ import { compareVersions, isVersion, parseWhatsNew, WhatsNewError } from './what
 
 const NOTICE_VERSIONS = 3
 const NOTICE_POINTS = 3
+/** The place of a point that has no single one. */
+const EVERYWHERE = 'everywhere'
 
-/** The notice of one version. */
+/** One version and its points. */
 export interface NewsSection {
 	version: string
 	points: WhatsNewPoint[]
@@ -44,11 +46,31 @@ export function newsAfterUpdate(whatsNew: WhatsNew | null, running: string, seen
 	if (whatsNew === null || compareVersions(running, stored) <= 0) {
 		return { sections: [], seen: stored }
 	}
-	const [language = ''] = whatsNew.languages
-	const sections = whatsNew.sections
-		.filter(({ version }) => compareVersions(version, stored) > 0 && compareVersions(version, running) <= 0)
-		.toSorted((first, second) => compareVersions(second.version, first.version))
-		.map(({ version, points }) => ({ version, points: (points[language] ?? []).slice(0, NOTICE_POINTS) }))
-		.filter(({ points }) => points.length > 0)
+	const sections = everyRelease(whatsNew, running)
+		.filter(({ version }) => compareVersions(version, stored) > 0)
+		.map(({ version, points }) => ({ version, points: points.slice(0, NOTICE_POINTS) }))
 	return { sections: sections.slice(0, NOTICE_VERSIONS), seen: running }
+}
+
+/** Every release with points up to the running one, newest first, with all its points. */
+export function everyRelease(whatsNew: WhatsNew | null, running: string): NewsSection[] {
+	if (whatsNew === null || !isVersion(running)) {
+		return []
+	}
+	const [language = ''] = whatsNew.languages
+	return whatsNew.sections
+		.filter(({ version }) => compareVersions(version, running) <= 0)
+		.toSorted((first, second) => compareVersions(second.version, first.version))
+		.map(({ version, points }) => ({ version, points: points[language] ?? [] }))
+		.filter(({ points }) => points.length > 0)
+}
+
+/** The heading of a point: its title without the full stop. */
+export function headingOf(point: WhatsNewPoint): string {
+	return point.title.replace(/\.$/, '')
+}
+
+/** The way to a point as the app writes one, null for a thing without a single place. */
+export function placeOf(point: WhatsNewPoint): string | null {
+	return point.place === EVERYWHERE ? null : point.place.replaceAll(' > ', ' › ')
 }
