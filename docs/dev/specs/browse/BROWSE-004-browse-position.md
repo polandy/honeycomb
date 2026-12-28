@@ -26,6 +26,11 @@ without filling *Recent* with every folder they glanced at.
   photo; when the folder is gone it opens the first folder of the tree and the toast reads "The
   last folder is no longer there". Without a Browse position it opens the first folder of the
   tree; without a library root it shows the library setup (FOLDERS-007).
+- **While a scan runs.** A folder is gone only once no scan can still add it. While one runs, also
+  the quiet one of a re-read (the page shows again, the folder picker, a delete), a folder the
+  tree does not hold yet is waited for: it opens as soon as the scan adds it, and only when the
+  scan has ended without it does the fallback above apply. A folder the tree already holds opens
+  as usual. A folder chosen during the wait stays, and the wait opens nothing.
 - **Leading slash.** The path of a Browse position always starts with one `/` and has no empty
   segment: `Photos//2025` and `Photos/2025` both read `/Photos/2025`. The rule holds where a path
   enters: the paths of a `#cull=` address, the server when it stores `browse_position`, and the
@@ -96,6 +101,13 @@ without filling *Recent* with every folder they glanced at.
 - **When** the page reloads and the user presses *Browse*
 - **Then** *Browse* opens `/Photos/2025`, and the server stores the path as `/Photos/2025`
 
+### BROWSE-004.10 – A folder a running scan has not reached is not gone
+
+- **Given** a Browse position on `Photos/2026/B`, and a quiet re-read whose scan has not reached `B`
+- **When** the user presses *Browse*
+- **Then** no other folder opens and no toast shows until the scan adds `B`, which then opens, or
+  ends without it, which falls back as in BROWSE-004.4
+
 ## Out of scope
 
 - The resume position of a folder set: DECISIONS-002.
@@ -110,3 +122,4 @@ without filling *Recent* with every folder they glanced at.
 | 2026-12-09 | The path is normalised to one leading slash (BROWSE-004.9). |
 | 2026-12-21 | Implemented; real-render e2e on phone and desktop for the reopened folder and photo and both fallbacks. |
 | 2026-12-22 | In an open folder the entry *Browse* switches the view in place instead (BROWSE-002, honeycomb-603). |
+| 2026-12-28 | A folder a running scan, also a quiet one, has not reached is not reported gone (.10, honeycomb-829). |
