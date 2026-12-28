@@ -163,9 +163,13 @@ done status writes, the ranking and the screen follow in their own specs.
 
 ### FOLDERS-005.12 – Hidden folders and other storages are left out
 
-- **Given** a root with a hidden folder, a folder below a hidden one, and a share mounted below it
+- **Given** a root, whose name may hold `_` or `%`, with a hidden folder, a folder below a
+  hidden one, and a share mounted below it
 - **When** the user scans and lists the root
-- **Then** none of them is scanned, listed or counted in `scanning`
+- **Then** none of them is scanned, listed or counted in `scanning`; where the root's storage has a
+  Team folder's advanced permissions, a folder they deny the user is left out too, with everything
+  below it, and the others carry the user's own rights. The duplicates, rejects and RAWs across
+  folders read the same folders
 
 ### FOLDERS-005.13 – A root outside the home storage
 
@@ -336,3 +340,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
 | 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |
 | 2026-12-25 | Previews name their sidecars and the row carries `scannedAt`; summaries from before are scanned again (FOLDERS-005.35, ADR 0128). |
+| 2026-12-26 | Hidden folders stay out below a root named with `_` or `%` on SQLite too, and folders advanced permissions deny (.12) |

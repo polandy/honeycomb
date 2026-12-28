@@ -75,8 +75,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   this page on that folder: the folder's detail when the latest scan lists it as scanned and
   ticked, else the scope screen with only that folder ticked, as *Check as selection folder…* does
   (SELFOLDERS-001.13). A folder step 2 moved a copy out of releases the lock once no matched copy in
-  it waits (SELFOLDERS-001.14): the module answers the core interface `ReleasedFolders` through one
-  service alias, so *Duplicates* never reads the module's tables.
+  it waits and none is in doubt (SELFOLDERS-001.14): the module answers the core interface
+  `ReleasedFolders` through one service alias, so *Duplicates* never reads the module's tables.
 - **Intro.** The page starts with one sentence: "Finds copies of photos you once collected in
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
@@ -95,7 +95,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   the folder tree (LISTING-003) below the list and adds any folder of the user's files, ticked, of
   the kind its name gives (*selection* when its name gives none); `GET
   …/selection-folders/candidates` answers the candidates and `GET …/selection-folders/folder?path=`
-  the added folder.
+  the added folder. Below a Team folder with advanced permissions, a folder the user may not read is
+  neither scanned nor counted, with everything below it (.15).
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
   reads as its parent path from the user root, a slash, and its name: "2019/2019-07 Sardinien /
@@ -274,7 +275,7 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   that arrives after the candidates were read, like in SELFOLDERS-001.13; the loupe's group view
   hands a locked copy over the same way (LOUPE-005.25)
 - **Given** a tag run, the latest or an earlier one, that logged a `trashed` copy for a folder of the
-  last scan, and no copy in it that waits
+  last scan, and no photo in it that waits or is in doubt (DUPLICATES-006.14)
 - **Then** `ReleasedFolders` answers that folder's id, and no other
 - **Given** a copy in it that waits: the scan lists it, matched it to an original of any class or
   has not matched it yet, and it is neither excluded nor marked *Not a copy*
@@ -283,6 +284,17 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   original it handled before, or skipped the original
 - **Given** a folder the last scan left out, so its copies are not known
 - **Then** it is not answered until a scan covers it again
+- **Given** a photo in it that the scan does not list, or a copy in it without an original the user
+  can be shown (DUPLICATES-006.14)
+- **Then** it is not answered
+
+### SELFOLDERS-001.15 – A folder advanced permissions deny stays unknown
+
+- **Given** a Team folder the user may read, with a subfolder its advanced permissions deny them,
+  also one with a folder below it that they allow again
+- **When** the user adds the Team folder and scans it
+- **Then** neither the photo count nor the scan holds a photo or sidecar of the denied subfolder or
+  of any folder below it; the other subfolders are counted and scanned
 
 ## Build plan
 
@@ -354,4 +366,5 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |
 | 2026-12-26 | The scan goes on with the page closed, and the page opened during one shows it (SELFOLDERS-001.6, ADR 0133); the Removal table lists the background job, the eighth alias and the table `honeycomb_selfolders_runs` |
 | 2026-12-26 | The scope screen says how far the reading ahead is (SELFOLDERS-002.34); the Removal table lists its job, table, text file and user value |
+| 2026-12-26 | A folder a Team folder's advanced permissions deny is neither scanned nor counted (.15) |
 | 2026-12-26 | Step 3 also moves the ticked *Edited* and *DNG only* copies (SELFOLDERS-006.12) |

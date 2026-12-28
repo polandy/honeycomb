@@ -65,7 +65,8 @@ scan failed at … photos." and **Resume** goes on from there.
 
 A copy is matched to its original by the document id Lightroom or digiKam wrote, by the same bytes,
 or by the capture time, camera serial and image number. Only photos outside the ticked folders,
-below your library roots and not in hidden or shared folders, count as originals.
+below your library roots and not in hidden or shared folders, count as originals. In a Team folder
+with advanced permissions, the scan leaves out every subfolder you may not open.
 
 ## The preview
 
@@ -217,7 +218,8 @@ A folder row reads "Resolved 2026-12-14 · 3 left in folder" once step 2 moved c
 **Scan again** covers it again. A folder that had nothing to trash reads "No copies to trash in this
 folder · 3 left in folder". A folder with either line that holds nothing, hidden files included,
 offers **Remove empty folder…**. A folder with a hidden file such as `.nomedia` is not empty and
-does not offer it.
+does not offer it, nor does one that still holds something a Team folder's advanced permissions hide
+from you.
 
 The confirm "Move the empty folder selektion-trip-a-2010 to trash?" has **Cancel** in focus and the
 red **Move folder to trash**. The server checks again right before: if anything was added since the
@@ -233,7 +235,19 @@ otherwise the folder list with only that folder ticked and **Scan 1 folder** rea
 moved copies out of a folder and none waits in it any more, the copies still in it are no longer
 locked on *Duplicates*. A copy waits as long as the scan found an original for it and it is still in
 the folder, also an edited one; **Exclude** or **Not a copy** settles it. A folder that had nothing
-to trash, or that your last scan left out, stays locked there.
+to trash, or that your last scan left out, stays locked there. These photos keep a folder locked too,
+each with its own way out:
+
+- **A photo your last scan does not list although a scan can,** such as one added since: scan the
+  folder again and settle the photo.
+- **A hidden photo** (its name, or the name of a folder above it, starts with a dot) **or a photo in
+  a subfolder you may not open.** Every scan leaves these out, so scanning again changes nothing
+  while the photo stays hidden or closed to you. Move the photo out of the folder or delete it; in a
+  subfolder you may not open, someone with access has to do that. Or make the photo visible, or get
+  access to the subfolder, then scan the folder again and settle the photo.
+- **A copy without an original you can open,** also an excluded one: move it out of the folder, for
+  example into its trip folder. If its original is only hidden or closed to you, you can also make
+  the original visible or get access to it, then scan again and settle the copy.
 
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.

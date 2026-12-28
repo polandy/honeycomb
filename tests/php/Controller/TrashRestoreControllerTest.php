@@ -11,6 +11,7 @@ use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\TrashRestoreController;
 use OCA\Honeycomb\Domain\TrashedFile;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Trash\RestoreService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -44,7 +45,7 @@ final class TrashRestoreControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->user() : null);
 		$resolver = new UserFolderResolver($this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 10)]));
-		$service = new RestoreService($this->trash, $resolver, new FakeFlagStore(), $this->originalsGuard(), $this->createStub(ITimeFactory::class), new NullLogger());
+		$service = new RestoreService($this->trash, new UserPhotos($resolver), new FakeFlagStore(), $this->originalsGuard(), $this->createStub(ITimeFactory::class), new NullLogger());
 		return new TrashRestoreController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service);
 	}
 

@@ -87,7 +87,7 @@ ticked parent with subfolders and a ticked child both hold it.
 
 ### LISTING-001.5 – Hidden folders and files are skipped
 
-- **Given** hidden folders and files below the picked folder
+- **Given** hidden folders and files below the picked folder, whose name may hold `_` or `%`
 - **When** the folder is listed with `subfolders=1`
 - **Then** they are left out and a hidden folder is never opened; a hidden folder picked on purpose
   is listed
@@ -278,3 +278,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-12-06 | A cut keeps every file of one base name together; a group without a capture time sorts last (.24; .6 amended, arch review H10b) |
 | 2026-12-06 | A set up to 120,000 files is cut without holding all its files in memory (.25) |
 | 2026-12-21 | Files of `video/*` are listed and counted as pictures (.26, ADR 0125) |
+| 2026-12-26 | Hidden folders and files stay out below a folder named with `_` or `%` on SQLite too (.5) |

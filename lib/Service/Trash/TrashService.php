@@ -141,7 +141,7 @@ final class TrashService {
 	/**
 	 * The picture's results, added to `$tally`, or null when a file to trash shares a name with one trashed in this second.
 	 * @param non-empty-list<array{fileId: int, etag: string, permanent: bool}> $picture
-	 * @param list<int> $partners
+	 * @param list<int> $partners one the user does not reach fails any expectation, whatever its row says (DELETE-006.15)
 	 * @param ?array{string, string} $subfolders
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 * @throws \OCP\DB\Exception when the rows cannot be read again
@@ -155,7 +155,7 @@ final class TrashService {
 			$results = array_map(static fn (array|TrashResult $node): TrashResult => is_array($node) ? TrashResult::Skipped : $node, $checked);
 		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)])) {
 			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
-		} elseif ($expectation === TrashExpectation::RawRemovable && ($refusal = $this->partnerRefusal($userFolder, $files, $partners, $subfolders)) !== null) {
+		} elseif ($expectation !== null && ($partners !== [] || $expectation === TrashExpectation::RawRemovable) && ($refusal = $this->partnerRefusal($userFolder, $files, $partners, $subfolders)) !== null) {
 			$results = array_fill(0, count($picture), $refusal);
 		} elseif ($this->spacing->clear(self::namesToTrash($files))) {
 			$sizes = array_map($this->size(...), array_column($files, 0));

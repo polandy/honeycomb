@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
+use OCA\Honeycomb\Domain\Store\ExistingFiles;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
@@ -30,6 +31,7 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 		private IAppManager $apps,
 		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
+		private ExistingFiles $files,
 	) {
 	}
 
@@ -37,7 +39,8 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 	public function isEmpty(IUser $user, int $folderId): ?bool {
 		try {
 			$folder = $this->folder($user, $folderId);
-			return $folder === null ? null : $folder->getDirectoryListing() === [];
+			// The listing leaves out what advanced permissions deny the user; the file cache does not.
+			return $folder === null ? null : $folder->getDirectoryListing() === [] && !$this->files->holdsAny($folderId);
 		} catch (\Throwable $failure) {
 			$this->logger->warning('A selection folder could not be read.', ['folderId' => $folderId, 'exception' => $failure]);
 			return null;

@@ -98,6 +98,16 @@ final class SidecarWriterMembersTest extends TestCase {
 		$this->assertSame('e1', $this->etags()[self::RAW_ID]);
 	}
 
+	// spec: XMP-008.29
+	public function testAMemberSharedAloneAndReadOnlyIsNotRecorded(): void {
+		$this->readOnly = ['IMG_0002.JPG'];
+
+		$results = $this->writer()->save($this->user(), [['members' => [self::RAW_ID, self::JPEG_ID]] + $this->existing('new')]);
+
+		$this->assertSame([self::RAW_ID], $results[0]['recorded'] ?? null);
+		$this->assertSame([self::RAW_ID => hash('xxh3', self::packet('new')), self::JPEG_ID => 'e1'], $this->etags());
+	}
+
 	// spec: XMP-002.21
 	public function testAFailedRecordLeavesTheSaveAndLogsIt(): void {
 		$this->flags->failures = 1;

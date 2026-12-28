@@ -7,31 +7,58 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\DbTests\SelectionFolders;
 
+use OCA\Honeycomb\Db\FileCacheLibrary;
+use OCA\Honeycomb\Db\FileCacheLookup;
+use OCA\Honeycomb\DbTests\AclFolder;
 use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
+use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\Candidates;
+use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
+use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\SelectionFolders\RunState;
+use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCA\Honeycomb\SelectionFolders\ServerRun;
 use OCA\Honeycomb\SelectionFolders\ServerRunMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCA\Honeycomb\Tests\Fixture;
+use OCP\App\IAppManager;
 use OCP\Constants;
+use OCP\Files\Folder;
+use OCP\Files\IMimeTypeLoader;
+use OCP\Files\IRootFolder;
+use OCP\Files\ISetupManager;
+use OCP\Files\Node;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Server;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
 
 /** The module's tables and its listing against a real Nextcloud: the rows, the user's deletion and where originals are looked for (SELFOLDERS-001, 002). */
 final class SelectionFoldersDbTest extends DbTestCase {
+	use AclFolder;
 	use UserFiles;
 
 	private const string USER = 'honeycomb-selfolders';
@@ -382,6 +409,278 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['/Photos/trip/IMG_1.dng', '/Photos/trip/IMG_1.jpg', '/Photos/trip/IMG_1.xmp'], self::paths($library));
 		$roles = array_column(array_map(static fn (FileRow $row): array => [$row->path, $row->role . ':' . ($row->pictureId === $home->get('Photos/trip/IMG_1.jpg')->getId() ? 'jpg' : 'other')], $library), 1, 0);
 		$this->assertSame(['/Photos/trip/IMG_1.dng' => 'raw:jpg', '/Photos/trip/IMG_1.jpg' => 'rendered:jpg', '/Photos/trip/IMG_1.xmp' => 'sidecar:jpg'], $roles);
+	}
+
+	/** @return array<string, array{string, string, MatchRule}> the fixtures of the original and its copy, and the rule that matches them */
+	public static function hiddenOriginals(): array {
+		return [
+			'the same DocumentID' => ['lightroom-original.jpg', 'lightroom-original.jpg', MatchRule::DocumentId],
+			'the same EXIF key' => ['camera.jpg', 'camera-zero-serial.jpg', MatchRule::Exif],
+		];
+	}
+
+	// spec: SELFOLDERS-002.13
+	#[DataProvider('hiddenOriginals')]
+	public function testAHiddenOriginalDoesNotMakeThePairAmbiguousForStepTwo(string $originalFixture, string $copyFixture, MatchRule $rule): void {
+		Server::get(ISetupManager::class)->tearDown();
+		Server::get(ISetupManager::class)->setupForUser($this->user());
+		$bytes = static fn (string $name): string => Fixture::read(__DIR__ . '/../../fixtures/selection-folders/' . $name);
+		$home = $this->home($this->uid);
+		$original = $this->folderAt($home, 'Photos')->newFile('a.jpg', $bytes($originalFixture));
+		// A trailing byte gives the second original its own content hash; its ids and EXIF stay.
+		$second = $this->folderAt($home, 'Photos/second')->newFile('b.jpg', $bytes($originalFixture) . 'x');
+		$folder = $this->folderAt($home, 'selektion_a');
+		$copy = $folder->newFile('c.jpg', $bytes($copyFixture));
+		$pair = [['copy' => [['fileId' => $copy->getId(), 'etag' => $copy->getEtag()]], 'original' => ['fileId' => $original->getId(), 'etag' => $original->getEtag()]]];
+		$this->mapper()->startRun($this->uid, 'run', [$folder->getId()], 20);
+		$this->mapper()->logTags($this->uid, 'run', [new LogEntry($folder->getId(), $original->getId(), [], LogEntry::TAGGED, 21, null)]);
+
+		$this->assertSame([$rule, [$original->getId(), $second->getId()]], $this->matchOf($folder), 'both visible');
+		$this->assertSame('notInScan', Server::get(CopyTrashService::class)->trash($this->user(), $pair)['pairs'][0][0]['result'], 'ambiguous while both are visible');
+		$this->assertTrue($home->nodeExists('selektion_a/c.jpg'));
+
+		$this->folderAt($home, 'Photos/second')->move($home->getPath() . '/Photos/.second');
+		$this->assertSame([$rule, [$original->getId()]], $this->matchOf($folder), 'the second is hidden');
+		$this->assertSame('trashed', Server::get(CopyTrashService::class)->trash($this->user(), $pair)['pairs'][0][0]['result']);
+		$this->assertFalse($home->nodeExists('selektion_a/c.jpg'));
+		$this->assertTrue($home->nodeExists('Photos/a.jpg'));
+	}
+
+	/** @return array{?MatchRule, list<int>} the rule and originals a new scan finds for the folder's one copy */
+	private function matchOf(Folder $folder): array {
+		$this->scanToEnd($folder);
+		$pairs = $this->mapper()->pairs($this->uid);
+		$this->assertCount(1, $pairs);
+		return [$pairs[0]->rule, $pairs[0]->originals];
+	}
+
+	// spec: SELFOLDERS-001.15
+	public function testAScanAndACountLeaveOutWhatAdvancedPermissionsDeny(): void {
+		$home = $this->files($this->uid, ['/Team/a.jpg', '/Team/open/b.jpg', '/Team/secret/c.jpg', '/Team/secret/c.xmp', '/Team/secret/inner/d.jpg']);
+		$team = $home->get('Team');
+		assert($team instanceof Folder);
+		$userFolder = $this->createStub(Folder::class);
+		$userFolder->method('get')->willReturn($this->behindAcl($team, ['secret' => 0]));
+		$userFolder->method('getRelativePath')->willReturn('/Team');
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($userFolder);
+		$parts = [new UserFolderResolver($root), Server::get(LibraryRoot::class), new FileCacheLibrary($this->db, Server::get(IMimeTypeLoader::class)), Server::get(SettingsService::class), new NullLogger()];
+
+		$copies = (new LibraryListing(...$parts))->copies($this->user(), [$team->getId() => '/Team']);
+
+		$this->assertSame(['/Team/a.jpg', '/Team/open/b.jpg'], self::paths($copies->rows));
+		$this->assertSame([$team->getId(), $home->get('Team/open')->getId()], $copies->folderIds);
+		$this->assertSame(2, (new Candidates(...$parts))->folder($this->user(), 'Team')['photos']);
+	}
+
+	// spec: SELFOLDERS-006.8
+	public function testAFolderHoldingWhatAdvancedPermissionsDenyIsNotEmptyAndStays(): void {
+		$home = $this->files($this->uid, ['/Team/secret/c.jpg']);
+		$team = $home->get('Team');
+		assert($team instanceof Folder);
+		// The user's listing of the folder is empty: its only subfolder is denied.
+		$behind = $this->behindAcl($team, ['secret' => 0]);
+		$this->assertSame([], $behind->getDirectoryListing());
+		$trasher = $this->trasherOver($behind);
+		$this->mapper()->startScan($this->uid, 'scan1', [$team->getId() => '/Team'], 10);
+		$this->mapper()->setPass($this->uid, 'scan1', FolderRow::DONE, 20, 20);
+		$service = new FolderTrashService($this->mapper(), $trasher, Server::get(OriginalsGuard::class));
+
+		$this->assertSame([], $service->empty($this->user()));
+		try {
+			$service->trash($this->user(), $team->getId());
+			$this->fail('A folder that holds what the user may not see must stay.');
+		} catch (FolderNotEmptyException) {
+			$this->assertTrue($home->nodeExists('Team/secret/c.jpg'));
+			$this->assertCount(1, $this->mapper()->folders($this->uid));
+		}
+	}
+
+	// spec: SELFOLDERS-006.7
+	public function testAFolderTheFileCacheHoldsNothingInIsEmpty(): void {
+		$folder = $this->folderAt($this->home($this->uid), 'Team');
+
+		$this->assertTrue($this->trasherOver($this->behindAcl($folder, []))->isEmpty($this->user(), $folder->getId()));
+	}
+
+	/**
+	 * Stores a scan of the folder that matched every copy it lists to `$originalId`, after step 2 moved copy 90 out of it.
+	 * @param list<int> $excluded the copies the user excluded
+	 */
+	private function scanned(LibraryListing $listing, int $folderId, string $path, array $excluded, int $originalId): void {
+		$mapper = $this->mapper();
+		$copies = $listing->copies($this->user(), [$folderId => $path])->rows;
+		$mapper->replaceFiles($this->uid, $copies);
+		$mapper->keepPairs($this->uid, array_map(static fn (FileRow $row): int => $row->pictureId, $copies));
+		$mapper->startScan($this->uid, 'scan', [$folderId => $path], 10);
+		foreach ($copies as $copy) {
+			$mapper->savePair($this->uid, new PairRow($copy->fileId, $folderId, 'scan', MatchRule::ContentHash, [$originalId], null));
+		}
+		foreach ($excluded as $copyId) {
+			$mapper->setPairFlags($this->uid, $copyId, true, null);
+		}
+		$mapper->startRun($this->uid, 'run', [$folderId], 20);
+		$mapper->logTags($this->uid, 'run', [new LogEntry($folderId, 90, [], LogEntry::TRASHED, 21, null)]);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function hiddenPhotos(): array {
+		return [
+			'in a hidden subfolder' => ['/selektion_a/.sub/x.jpg'],
+			'below a hidden subfolder' => ['/selektion_a/.sub/in/x.jpg'],
+			'a hidden file' => ['/selektion_a/.x.jpg'],
+		];
+	}
+
+	// spec: DUPLICATES-006.14
+	#[DataProvider('hiddenPhotos')]
+	public function testAHiddenPhotoKeepsTheFolderLockedAndTheCopyInIt(string $hidden): void {
+		Server::get(ISetupManager::class)->tearDown();
+		Server::get(ISetupManager::class)->setupForUser($this->user());
+		$home = $this->files($this->uid, ['/Photos/b.jpg', '/Photos/x.jpg', '/selektion_a/b.jpg', $hidden]);
+		$copy = $home->get('selektion_a/b.jpg');
+		$keeper = $home->get('Photos/b.jpg');
+		$this->scanned(Server::get(LibraryListing::class), $home->get('selektion_a')->getId(), '/selektion_a', [$copy->getId()], $keeper->getId());
+		$request = [['tier' => 'same', 'keeper' => [['fileId' => $keeper->getId(), 'etag' => $keeper->getEtag()]], 'copies' => [[['fileId' => $copy->getId(), 'etag' => $copy->getEtag()]]]]];
+
+		try {
+			Server::get(DuplicateTrash::class)->trash($this->user(), $request);
+			$this->fail('A copy left a folder whose hidden photo may still wait.');
+		} catch (InvalidRequestException $refused) {
+			$this->assertSame('locked', $refused->reason->value);
+		}
+		$this->assertTrue($home->nodeExists('selektion_a/b.jpg'));
+
+		$home->get(ltrim($hidden, '/'))->delete();
+		$answer = Server::get(DuplicateTrash::class)->trash($this->user(), $request);
+		$this->assertSame('trashed', $answer[0][0][0]['result']->value);
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testAPhotoInASubfolderDeniedAtTheScanKeepsTheFolderLockedAlsoOnceItIsOpen(): void {
+		$home = $this->files($this->uid, ['/Photos/b.jpg', '/selektion_team/b.jpg', '/selektion_team/secret/x.jpg']);
+		$team = $home->get('selektion_team');
+		assert($team instanceof Folder);
+		$excluded = [$home->get('selektion_team/b.jpg')->getId(), $home->get('selektion_team/secret/x.jpg')->getId()];
+		$original = $home->get('Photos/b.jpg')->getId();
+		$open = $this->behindAcl($team, []);
+		$this->scannedBehind($open, $excluded, $original);
+		$this->assertSame([$team->getId()], $this->released($open), 'readable: every copy is settled');
+
+		$denied = $this->behindAcl($team, ['secret' => 0]);
+		$this->scannedBehind($denied, $excluded, $original);
+
+		$this->assertSame([], $this->released($denied));
+		$this->assertSame([], $this->released($open), 'opened to the user since the scan');
+	}
+
+	private function scanToEnd(Folder $folder): void {
+		$scans = Server::get(ScanService::class);
+		$status = $scans->start($this->user(), [$folder->getId()]);
+		for ($chunk = 0; $chunk < 20 && !$status['done']; $chunk++) {
+			$status = $scans->run($this->user(), $status['scanId']);
+		}
+		$this->assertTrue($status['done']);
+	}
+
+	/**
+	 * Scans the folder as the page does, lets the user exclude every copy and logs that step 2 moved a copy out of it.
+	 * @return array<int, ?MatchRule> what the scan found per copy
+	 */
+	private function scanAndExclude(Folder $folder): array {
+		$scans = Server::get(ScanService::class);
+		$this->scanToEnd($folder);
+		$rules = [];
+		foreach ($this->mapper()->pairs($this->uid) as $pair) {
+			$rules[$pair->copyId] = $pair->rule;
+			$scans->setPair($this->user(), $pair->copyId, ['excluded' => true]);
+		}
+		$this->mapper()->startRun($this->uid, 'run', [$folder->getId()], 20);
+		$this->mapper()->logTags($this->uid, 'run', [new LogEntry($folder->getId(), 90, [], LogEntry::TRASHED, 21, null)]);
+		return $rules;
+	}
+
+	/** @return list<int> the folders the app releases for the user */
+	private function releasedNow(): array {
+		return Server::get(ResolvedFolders::class)->released($this->uid);
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testAnOrdinaryFolderScannedInFullIsReleasedUntilAPhotoIsAdded(): void {
+		// A hidden file that is no photo and hidden photos of sibling folders do not count.
+		$home = $this->files($this->uid, ['/Photos/b.jpg', '/selektion_a/b.jpg', '/selektion_a/sub/c.jpg', '/selektion_a/.nomedia', '/selektion_a/.sub/note.txt', '/selektion_ab/.sub/y.jpg', '/selektionXa/.sub/z.jpg']);
+		$folder = $this->folderAt($home, 'selektion_a');
+		$this->assertSame([MatchRule::ContentHash, MatchRule::ContentHash], array_values($this->scanAndExclude($folder)));
+
+		$this->assertSame([$folder->getId()], $this->releasedNow());
+
+		$this->files($this->uid, ['/selektion_a/later.jpg']);
+		$this->assertSame([], $this->releasedNow(), 'the scan does not know the new photo');
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testAPhotoHiddenAtTheScanAndVisibleNowKeepsTheFolderLockedUntilTheNextScan(): void {
+		$home = $this->files($this->uid, ['/Photos/b.jpg', '/selektion_a/b.jpg', '/selektion_a/.sub/x.jpg']);
+		$folder = $this->folderAt($home, 'selektion_a');
+		$this->scanAndExclude($folder);
+
+		$this->folderAt($home, 'selektion_a/.sub')->move($folder->getPath() . '/sub');
+
+		$this->assertTrue($home->nodeExists('selektion_a/sub/x.jpg'));
+		$this->assertSame([], $this->releasedNow());
+		$this->scanAndExclude($folder);
+		$this->assertSame([$folder->getId()], $this->releasedNow(), 'scanned and settled');
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testACopyWhoseOnlyOriginalIsHiddenKeepsTheFolderLocked(): void {
+		$home = $this->files($this->uid, ['/Photos/.private/b.jpg', '/selektion_a/b.jpg']);
+		$folder = $this->folderAt($home, 'selektion_a');
+		$this->assertSame([null], array_values($this->scanAndExclude($folder)), 'the scan finds no original');
+		$this->assertSame([], $this->releasedNow());
+
+		$this->folderAt($home, 'Photos/.private')->move($this->folderAt($home, 'Photos')->getPath() . '/open');
+		$this->assertSame([MatchRule::ContentHash], array_values($this->scanAndExclude($folder)));
+		$this->assertSame([$folder->getId()], $this->releasedNow(), 'the original is visible');
+
+		$this->folderAt($home, 'Photos/open')->move($this->folderAt($home, 'Photos')->getPath() . '/.again');
+		$this->assertSame([], $this->releasedNow(), 'the original was hidden after the scan');
+	}
+
+	/** @param list<int> $excluded */
+	private function scannedBehind(Folder $folder, array $excluded, int $originalId): void {
+		$listing = new LibraryListing(new UserFolderResolver($this->rootOver($folder)), Server::get(LibraryRoot::class), $this->library(), Server::get(SettingsService::class), new NullLogger());
+		$this->scanned($listing, $folder->getId(), '/selektion_team', $excluded, $originalId);
+	}
+
+	/** @return list<int> */
+	private function released(Folder $folder): array {
+		return (new ResolvedFolders($this->mapper(), $this->rootOver($folder), $this->library(), new NullLogger()))->released($this->uid);
+	}
+
+	private function library(): FileCacheLibrary {
+		return new FileCacheLibrary($this->db, Server::get(IMimeTypeLoader::class));
+	}
+
+	/** The user's files with `$folder` in place of the folder of its id. */
+	private function rootOver(Folder $folder): IRootFolder {
+		$userFolder = $this->createStub(Folder::class);
+		$userFolder->method('get')->willReturn($folder);
+		$userFolder->method('getFirstNodeById')->willReturnCallback(fn (int $id): ?Node => $id === $folder->getId() ? $folder : $this->home($this->uid)->getFirstNodeById($id));
+		$userFolder->method('getRelativePath')->willReturn('/selektion_team');
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($userFolder);
+		return $root;
+	}
+
+	/** The trasher of a user whose files hold `$folder`. */
+	private function trasherOver(Folder $folder): NodeFolderTrasher {
+		$userFolder = $this->createStub(Folder::class);
+		$userFolder->method('getFirstNodeById')->willReturn($folder);
+		$userFolder->method('getRelativePath')->willReturn('/Team');
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($userFolder);
+		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), Server::get(TrashNameSpacing::class), new NullLogger(), Server::get(FileCacheLookup::class));
 	}
 
 	// spec: SELFOLDERS-002.20

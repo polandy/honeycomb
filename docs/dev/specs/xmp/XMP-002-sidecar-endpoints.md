@@ -51,7 +51,7 @@ the write is not detected.
 | `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
 | `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
-| `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
+| `notPermitted` | The user may not read it | The user may not update it or an image it belongs to (.23); for a new one, create files in its folder |
 | `locked` | Locked by another process | Locked by another process; for a new one, another request still holds its name after 10 s |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning | Any other storage error (`OCP\Files`), logged as a warning |
@@ -92,7 +92,8 @@ the write is not detected.
 - **When** the client saves bytes to the path `/Photos/IMG_0001.NEF.xmp`
 - **Then** the sidecar is created with the bytes, no other file is written, and the answer is
   `saved` with its new file id; the path `/Photos/IMG_0001.xmp` creates a shared sidecar beside
-  the image sharing that base name, and `notFound` where none does
+  the image sharing that base name, and `notFound` where none does or where a file or folder that is
+  no image has the exact name `IMG_0001`
 
 ### XMP-002.5 – A sidecar changed since it was read is not overwritten
 
@@ -244,6 +245,16 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   saved
 - A name another request still holds after 10 s answers `locked` and nothing is created
 
+### XMP-002.23 – An image the user may not update gets no sidecar
+
+- **Given** a photo the user may not update in a folder that allows updating and creating files, as
+  one shared alone and read only lies in, without a sidecar or with one the user may update; the
+  sidecar is named after the photo or shared with the images of its base name
+- **When** the client saves its sidecar
+- **Then** it answers `notPermitted`, no sidecar is created and an existing one keeps its bytes; a
+  shared sidecar needs the right on every image of its base name, and an existing sidecar without an
+  image is saved
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -267,3 +278,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
 | 2026-12-26 | A save records the new ETag on the rows of the photos it names (.21) |
 | 2026-12-26 | A new sidecar is created under the lock on names, so one created after the check is not replaced (.22, ADR 0018) |
+| 2026-12-26 | No sidecar is written for an image the user may not update (.23, XMP-008.29); an entry named exactly like the base name refuses a new shared sidecar (.4) |

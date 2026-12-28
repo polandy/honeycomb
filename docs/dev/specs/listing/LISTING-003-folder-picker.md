@@ -264,8 +264,9 @@ that folder set and *Cancel* returns to it.
 
 ### LISTING-003.20 – Pictures below a collapsed folder
 
-- **Given** a collapsed folder with subfolders, some hidden, a pair in one of them, a RAW and a
-  JPEG of one name in two different folders, and a storage mounted below it
+- **Given** a collapsed folder, whose name may hold `_` or `%`, with subfolders, some hidden,
+  a pair in one of them, a RAW and a JPEG of one name in two different folders, and a storage
+  mounted below it
 - **When** the tree shows it, in the picker or in the move dialog
 - **Then** its count adds the pictures of all folders below it and of the mounted storage,
   pairs counted once and only within one folder, hidden folders and files left out, read out as
@@ -408,3 +409,4 @@ that folder set and *Cancel* returns to it.
 | 2026-12-07 | .29 opening can be stopped, .30 opening shows its step (arch review H38) |
 | 2026-12-18 | Each child folder carries its `fileId`, so *Delete folder…* finds the id of a level without photos (ADR 0118) |
 | 2026-12-26 | .31 the dialog keeps its place when the folder list arrives, *Recent* shows after it (#1082) |
+| 2026-12-26 | Hidden folders and files are not counted below a folder named with `_` or `%` on SQLite either (.20) |

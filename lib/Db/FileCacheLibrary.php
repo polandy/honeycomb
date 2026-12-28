@@ -12,10 +12,12 @@ use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\UntypedRaw;
+use OCP\Constants;
 use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
+use OCP\Files\Storage\IStorage;
 use OCP\IDBConnection;
 
 /** Reads the library folders, their photo files and the decisions on them from the file cache, one query each; storages mounted below a root stay out (ADR 0049). */
@@ -34,23 +36,17 @@ final class FileCacheLibrary implements LibraryFiles {
 
 	#[\Override]
 	public function folders(Folder $root): array {
-		$query = $this->db->getQueryBuilder();
-		$query->select('storage', 'path')
-			->from('filecache')
-			->where($query->expr()->eq('fileid', $query->createNamedParameter($root->getId(), IQueryBuilder::PARAM_INT)));
-		$result = $query->executeQuery();
-		$location = $result->fetch();
-		$result->closeCursor();
-		if ($location === false) {
+		$location = $this->location($root);
+		if ($location === null) {
 			return [];
 		}
-		$rootPath = (string)$location['path'];
+		$rootPath = $location['path'];
 		$prefix = $this->db->escapeLikeParameter($rootPath) . '/';
 		$query = $this->db->getQueryBuilder();
 		$expr = $query->expr();
 		$query->select('fileid', 'path', 'etag', 'permissions')
 			->from('filecache')
-			->where($expr->eq('storage', $query->createNamedParameter((int)$location['storage'], IQueryBuilder::PARAM_INT)))
+			->where($expr->eq('storage', $query->createNamedParameter($location['storage'], IQueryBuilder::PARAM_INT)))
 			->andWhere($expr->eq('mimetype', $query->createNamedParameter($this->mimeTypes->getId(self::FOLDER_MIMETYPE), IQueryBuilder::PARAM_INT)))
 			->andWhere($expr->orX(
 				$expr->eq('fileid', $query->createNamedParameter($root->getId(), IQueryBuilder::PARAM_INT)),
@@ -63,11 +59,46 @@ final class FileCacheLibrary implements LibraryFiles {
 		$folders = [];
 		$result = $query->executeQuery();
 		while (($row = $result->fetch()) !== false) {
-			$folders[] = new LibraryFolder((int)$row['fileid'], substr((string)$row['path'], strlen($rootPath)), (string)$row['etag'], (int)$row['permissions']);
+			if (!HiddenPath::below($rootPath, (string)$row['path'])) {
+				$folders[] = new LibraryFolder((int)$row['fileid'], substr((string)$row['path'], strlen($rootPath)), (string)$row['etag'], (int)$row['permissions']);
+			}
 		}
 		$result->closeCursor();
 		usort($folders, static fn (LibraryFolder $a, LibraryFolder $b): int => strcmp($a->path, $b->path));
-		return $folders;
+		$acl = FileCacheTree::aclOf($root->getStorage());
+		return $acl === null ? $folders : self::readable($folders, $acl, $root->getInternalPath());
+	}
+
+	/** @return array{storage: int, path: string}|null where the folder lies in the file cache, null without a row */
+	private function location(Folder $folder): ?array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('storage', 'path')
+			->from('filecache')
+			->where($query->expr()->eq('fileid', $query->createNamedParameter($folder->getId(), IQueryBuilder::PARAM_INT)));
+		$result = $query->executeQuery();
+		$row = $result->fetch();
+		$result->closeCursor();
+		return $row === false ? null : ['storage' => (int)$row['storage'], 'path' => (string)$row['path']];
+	}
+
+	/**
+	 * The folders advanced permissions let the user read, with the user's rights; one below a folder left out is left out too.
+	 * @param list<LibraryFolder> $folders in path order, so a folder comes after the one it lies in
+	 * @param string $internal the root's path inside `$acl`
+	 * @return list<LibraryFolder>
+	 */
+	private static function readable(array $folders, IStorage $acl, string $internal): array {
+		$readable = [];
+		foreach ($folders as $folder) {
+			if ($folder->path !== '' && !isset($readable[substr($folder->path, 0, (int)strrpos($folder->path, '/'))])) {
+				continue;
+			}
+			$permissions = $acl->getPermissions(ltrim($internal . $folder->path, '/'));
+			if (($permissions & Constants::PERMISSION_READ) !== 0) {
+				$readable[$folder->path] = new LibraryFolder($folder->fileId, $folder->path, $folder->etag, $permissions);
+			}
+		}
+		return array_values($readable);
 	}
 
 	#[\Override]
@@ -89,6 +120,31 @@ final class FileCacheLibrary implements LibraryFiles {
 	}
 
 	#[\Override]
+	public function everyPhotoBelow(Folder $root): array {
+		$location = $this->location($root);
+		if ($location === null) {
+			return [];
+		}
+		$prefix = $location['path'] . '/';
+		$query = $this->db->getQueryBuilder();
+		$query->select('fileid', 'path')
+			->from('filecache')
+			->where($query->expr()->eq('storage', $query->createNamedParameter($location['storage'], IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->like('path', $query->createNamedParameter($this->db->escapeLikeParameter($prefix) . '%')))
+			->andWhere($this->isMedia($query, ['image']));
+		$fileIds = [];
+		$result = $query->executeQuery();
+		while (($row = $result->fetch()) !== false) {
+			// SQLite's `LIKE` ignores the case, so it also finds a sibling folder of the same letters.
+			if (str_starts_with((string)$row['path'], $prefix)) {
+				$fileIds[] = (int)$row['fileid'];
+			}
+		}
+		$result->closeCursor();
+		return $fileIds;
+	}
+
+	#[\Override]
 	public function sidecarFiles(array $folderIds): array {
 		$files = [];
 		$sidecars = static fn (IQueryBuilder $query): string => $query->expr()->iLike('name', $query->createNamedParameter('%' . self::SIDECAR_SUFFIX));
@@ -105,15 +161,21 @@ final class FileCacheLibrary implements LibraryFiles {
 	 * @return \Generator<array<string, mixed>>
 	 */
 	private function mediaRows(array $folderIds, string $column, array $mimeParts): \Generator {
-		return $this->fileRows($folderIds, $column, function (IQueryBuilder $query) use ($mimeParts): ICompositeExpression {
-			$expr = $query->expr();
-			$typed = array_map(fn (string $part): string => $expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId($part), IQueryBuilder::PARAM_INT)), $mimeParts);
-			$untypedRaws = array_map(static fn (string $extension): string => $expr->iLike('name', $query->createNamedParameter('%.' . $extension)), UntypedRaw::EXTENSIONS);
-			return $expr->orX(
-				...$typed,
-				...$untypedRaws,
-			);
-		});
+		return $this->fileRows($folderIds, $column, fn (IQueryBuilder $query): ICompositeExpression => $this->isMedia($query, $mimeParts));
+	}
+
+	/**
+	 * The condition for a file of the mime parts or an untyped RAW.
+	 * @param list<string> $mimeParts
+	 */
+	private function isMedia(IQueryBuilder $query, array $mimeParts): ICompositeExpression {
+		$expr = $query->expr();
+		$typed = array_map(fn (string $part): string => $expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId($part), IQueryBuilder::PARAM_INT)), $mimeParts);
+		$untypedRaws = array_map(static fn (string $extension): string => $expr->iLike('name', $query->createNamedParameter('%.' . $extension)), UntypedRaw::EXTENSIONS);
+		return $expr->orX(
+			...$typed,
+			...$untypedRaws,
+		);
 	}
 
 	/**

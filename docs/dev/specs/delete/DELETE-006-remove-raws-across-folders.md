@@ -166,6 +166,15 @@ and the listing answers 403 `protected`. Immich is not part of it.
   the RAW as `failed`, so *Try again* takes it up. A JPEG whose content changed but that still lies
   there does not stop the run: the run holds its file id, not its ETag
 
+### DELETE-006.15 – A `keep` file the user does not reach keeps the RAW and tells nothing
+
+- **Given** a `keep` that names a file id the user does not reach, or a JPEG that is gone, with any
+  row or none
+- **When** a RAW removal or a restore is sent with it
+- **Then** the run answers `decisionChanged` for the picture and moves none of its files, whatever
+  the row says, so *Keep RAW* holds and nothing about another user's flag shows; the restored RAW
+  takes no flag from it, as from a file without a row
+
 ## Out of scope
 
 - The RAW step in the *Cull finished* card (part 2 of the concept).
@@ -177,3 +186,4 @@ and the listing answers 403 `protected`. Immich is not part of it.
 |---|---|
 | 2026-12-17 | Created with *RAWs to decide* and *Remove RAWs…* across folders (ADR 0114, ADR 0115). |
 | 2026-12-26 | A RAW whose JPEG is gone stays, at every step of the run (.14; data-safety review, finding 2) |
+| 2026-12-26 | A `keep` file the user does not reach or that is gone keeps the RAW whatever its row says; a restore takes no flag from it (.15) |

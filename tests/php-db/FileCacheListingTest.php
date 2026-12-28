@@ -121,6 +121,21 @@ final class FileCacheListingTest extends DbTestCase {
 	}
 
 	// spec: LISTING-001.5
+	public function testLeavesOutHiddenFoldersBelowAFolderNamedWithAWildcard(): void {
+		$this->files($this->uid, ['My_Photos/a.jpg', 'My_Photos/.c.jpg', 'My_Photos/2024/.d.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg']);
+
+		$this->assertSame(['/My_Photos/2024/b.jpg', '/My_Photos/a.jpg'], $this->paths('My_Photos'));
+		$this->assertSame(['/100%/c.jpg'], $this->paths('100%'));
+	}
+
+	// spec: LISTING-001.5
+	public function testListsAHiddenFolderNamedWithAWildcardPickedOnPurpose(): void {
+		$this->files($this->uid, ['.my_private/a.jpg', '.my_private/.thumbs/x.jpg', '.my_private/Day/b.jpg']);
+
+		$this->assertSame(['/.my_private/Day/b.jpg', '/.my_private/a.jpg'], $this->paths('.my_private'));
+	}
+
+	// spec: LISTING-001.5
 	public function testListsAHiddenFolderPickedOnPurpose(): void {
 		$this->files($this->uid, ['.private/a.jpg', '.private/Day/b.jpg']);
 

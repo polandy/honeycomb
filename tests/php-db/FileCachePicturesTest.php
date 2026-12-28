@@ -136,6 +136,14 @@ final class FileCachePicturesTest extends DbTestCase {
 	}
 
 	// spec: LISTING-003.20
+	public function testCountsNoHiddenFolderBelowAFolderNamedWithAWildcard(): void {
+		$home = $this->files(self::USER, ['My_Photos/a.jpg', 'My_Photos/.c.jpg', 'My_Photos/2024/.d.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg', '100%/.dtrash/o.xmp']);
+
+		$this->assertSame(2, $this->counter()->count($this->folderAt($home, 'My_Photos'), PairingExtensions::defaults())?->pictures);
+		$this->assertSame([1, 0], [$this->counter()->count($this->folderAt($home, '100%'), PairingExtensions::defaults())?->pictures, $this->counter()->count($this->folderAt($home, '100%'), PairingExtensions::defaults())?->orphans]);
+	}
+
+	// spec: LISTING-003.20
 	public function testCountsEachChildFromOneReadAsCountDoes(): void {
 		$home = $this->files(self::USER, [
 			'Photos/a.jpg', 'Photos/2024/b.jpg', 'Photos/2024/Trip/c.jpg', 'Photos/2024/Trip/c.cr3', 'Photos/2024/d.xmp',

@@ -19,7 +19,8 @@ program changes in it; to unflag a photo there, set digiKam's pick label to none
 
 honeycomb writes the sidecars of every photo you may change, without a setting and without asking
 first, shared folders and folders without file versions included. In a folder you may only read
-nothing can be rated ([shared folders and permissions](shared-folders.md)).
+nothing can be rated, and a single photo shared with you without the *Edit* right gets no sidecar
+([shared folders and permissions](shared-folders.md)).
 
 ## What honeycomb writes
 

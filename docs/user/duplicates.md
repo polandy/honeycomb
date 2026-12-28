@@ -97,11 +97,23 @@ selection folder**; the other copies can still go, so a backup copy beside a tri
 slideshow copy is removed while the slideshow copy stays. The space a group frees never counts a
 locked copy, and the server refuses to move one.
 
-Once *Selection folders* moved copies out of the folder and no copy with an original waits in it any
-more, the copies left in it are not locked and are treated like any other copy. A new copy the scan
-finds an original for locks the folder again until it is moved to the trash bin, excluded or marked
-*Not a copy*. Without the *Selection folders* page in your installation the lock stays, and the pair
-reads "Selection folder: keep or remove it in Files."
+Once *Selection folders* moved copies out of the folder and you settled every copy left in it with
+**Exclude** or *Not a copy*, those copies are not locked any more and are treated like any other
+copy. When in doubt, the folder stays locked. These photos keep it locked, each with its own way out:
+
+- **A photo your last scan does not list although a scan can,** such as one added since: scan the
+  folder again in *Selection folders* and settle the photo there.
+- **A hidden photo** (its name, or the name of a folder above it, starts with a dot) **or a photo in
+  a subfolder you may not open.** Every scan leaves these out, so scanning again changes nothing
+  while the photo stays hidden or closed to you. Move the photo out of the folder or delete it; in a
+  subfolder you may not open, someone with access has to do that. Or make the photo visible, or get
+  access to the subfolder, then scan the folder again and settle the photo.
+- **A copy without an original you can open,** also an excluded one: move it out of the folder, for
+  example into its trip folder. If its original is only hidden or closed to you, you can also make
+  the original visible or get access to it, then scan again and settle the copy.
+
+Without the *Selection folders* page in your installation the lock stays, and the pair reads
+"Selection folder: keep or remove it in Files."
 
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins
 over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or

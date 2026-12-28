@@ -95,9 +95,15 @@ just before, the last copy is never removed and everything can be restored.
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
   while the last scan matched it to an original and it is neither in the trash bin, nor excluded,
   nor marked *Not a copy*, whatever the run log says about tags (SELFOLDERS-001.14). While one copy
-  waits, the whole folder stays locked. An *Empty* folder is a resolved one with nothing left, so it
-  holds no copy to lock. A folder that is *done* in the cull and receives photos stays done
-  (FOLDERS-006); nothing here reopens it.
+  waits, the whole folder stays locked. It also stays locked while it is in doubt: for any photo
+  file in it, seen by the user or not, that the last scan does not list, or whose original the
+  user cannot be shown. That is a copy for which the scan found no original, also an excluded one,
+  as the original may lie where the scan does not look, and a copy whose original is by now gone,
+  hidden or denied. A folder that cannot be read is in doubt too. The page never says which photo
+  keeps the lock, nor that hidden ones exist: it shows the same lock as for any selection folder. An
+  *Empty* folder is a resolved one with
+  nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
+  photos stays done (FOLDERS-006); nothing here reopens it.
 - **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its
   rule, the note "Locked: selection folder. Copies in {folder} belong to Selection folders. It tags
   the trip first and only then moves the verified copy to the trash bin. This page never moves
@@ -247,12 +253,22 @@ just before, the last copy is never removed and everything can be restored.
 ### DUPLICATES-006.14 – A resolved selection folder releases the lock
 
 - **Given** a selection folder for which any tag run of *Selection folders* logged a `trashed` copy,
-  with one copy left in it that does not wait: it has no original, is excluded or is marked *Not a
-  copy*
+  scanned in full, with one copy left in it that is excluded or marked *Not a copy* and whose
+  original the user can open
 - **Then** the listing marks that copy `locked: false`, and the trash endpoint moves it to the trash
   bin; without the module (ADR 0104) no folder is released
 - **Given** a matched copy in it that is not trashed yet
 - **Then** every copy of the folder stays `locked: true`, whether or not step 1 ran for it
+- **Given** a photo below it that the last scan does not list: hidden (its name or a folder above it
+  starts with a dot) or in a subfolder denied to the user, at the scan or now, also one that is
+  visible by now, or one added since
+- **Then** every copy of the folder stays `locked: true` and the trash endpoint answers `400
+  locked`, until the photo is gone or a scan lists it and the user settles it; a hidden file that is
+  no photo does not lock
+- **Given** a copy in it, excluded or not, for which the scan found no original, as when the only one
+  lies in a hidden library folder, or whose original is by now gone, hidden or denied
+- **Then** the folder stays locked the same way, until that copy left the folder or a scan finds an
+  original the user can open
 
 ### DUPLICATES-006.15 – *Open in Selection folders*
 
@@ -358,4 +374,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
 | 2026-12-26 | The merge and its confirmation are computed from the sidecars and embedded XMP read just before (.23, .24); an exact group's removed RAWs need an equal in the keeper (.25) |
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
-| 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
+| 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |

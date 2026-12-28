@@ -209,6 +209,9 @@ final class FileCachePictures implements PicturesBelow {
 		$rows = [];
 		$result = $query->executeQuery();
 		while (($row = $result->fetch()) !== false) {
+			if (HiddenPath::below($path, (string)$row['path'])) {
+				continue;
+			}
 			$name = (string)$row['name'];
 			$kind = str_ends_with(strtolower($name), '.xmp') ? 'sidecars' : ((int)$row['mimepart'] === $video ? 'videos' : 'photos');
 			$rows[] = ['parent' => (int)$row['parent'], 'name' => $name, 'kind' => $kind, 'path' => (string)$row['path']];

@@ -13,7 +13,7 @@ use OCP\Files\Folder;
 /** The folders of a library root, their photo files and the decisions on them, read from the file cache (FOLDERS-005). */
 interface LibraryFiles {
 	/**
-	 * The root and every folder below it on its own storage, hidden ones left out, in path order.
+	 * The root and every folder below it on its own storage, hidden ones and those a Team folder's advanced permissions deny the user left out, in path order.
 	 * @return list<LibraryFolder>
 	 */
 	public function folders(Folder $root): array;
@@ -31,6 +31,12 @@ interface LibraryFiles {
 	 * @return list<array{fileId: int, parent: int, name: string, size: int, etag: string}>
 	 */
 	public function hashFiles(array $folderIds): array;
+
+	/**
+	 * The id of every photo file, no videos, below the root on its own storage, also of hidden ones and those the user may not see, which a scan leaves out.
+	 * @return list<int>
+	 */
+	public function everyPhotoBelow(Folder $root): array;
 
 	/**
 	 * The XMP sidecars, hidden ones left out, directly in the folders `$folderIds`, with their size and etag (DUPLICATES-002).
