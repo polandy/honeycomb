@@ -57,7 +57,7 @@ onMounted(() => fireAndLog(rule.loadPreview(), PREVIEW_FAILED))
 				type="radio"
 				:name="groupName"
 				:value="choice.side ?? DECIDE"
-				v-bind="tip(groupName)">
+				v-bind="tip(choice.label)">
 			{{ choice.label }}
 			<span v-if="choice.side !== null && choice.side === suggested" class="pair-rule__suggested">{{ t('honeycomb', 'Suggested') }}</span>
 		</label>
