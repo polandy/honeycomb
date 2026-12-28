@@ -31,8 +31,8 @@ without filling *Recent* with every folder they glanced at.
   folder picker, a delete) a folder the tree already holds opens as usual, and one it does not hold
   yet opens as soon as the scan adds it. Only when the scan has ended without it does the fallback
   above apply. A folder chosen during either wait, also one from *Folders* or *Recent*
-  that is still opening, stays, and the wait opens nothing. Resuming the folder set that is already open,
-  from *Folders* or *Recent*, does not end the wait. Leaving for *Folders* or another page
+  that is still opening, stays, and the wait opens nothing. Resuming the folder set that is
+  already open, from *Folders* or *Recent*, does not end the wait. Leaving for *Folders* or another page
   without choosing a folder does not end the wait.
 - **Leading slash.** The path of a Browse position always starts with one `/` and has no empty
   segment: `Photos//2025` and `Photos/2025` both read `/Photos/2025`. The rule holds where a path
