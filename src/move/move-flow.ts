@@ -319,7 +319,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		if (done.moved.length > 0) {
 			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to), ...job.remembered(), ...template.remembered() })
 		}
-		const undoing = done.moved.length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null
+		const undoing = undoRequest(done).length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null
 		const ended = endOf(done)
 		if (ended === 'done') {
 			report.value = null

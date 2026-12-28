@@ -43,8 +43,9 @@ For each picture:
    no other honeycomb request passes (MOVE-002.22, ADR 0018).
 3. If a move fails, the picture's files already moved go back to their old paths, last first, and
    its remaining files are `skipped`. A file whose old path was taken meanwhile stays at its new
-   path and is reported there. A file that was already at its path never moved, so it stays
-   `moved`. One picture's failure does not stop the others.
+   path and is reported there. A file that was already at its path never moved back: it is
+   `moved`, or `skipped` when the move did not reach it. One picture's failure does not stop the
+   others.
 4. A file that gets a new file id anyway takes its flag row (DECISIONS-001) and every other row of
    the file along to the new id, every user's, also when it moves back: in a shared folder the file
    id is the same for all its users. The rows move in one transaction: when one cannot be carried
@@ -100,9 +101,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **When** the client posts it
 - **Then** that file is reported as `notPermitted`, `locked`, `notFound`, `exists` or `failed`, the
   first file is moved back and reported `movedBack`, the rest are `skipped`; a file that cannot be
-  moved back stays `moved` at its new path, as does a file that was already at its path, and each
-  file that failed is logged as a warning with its file id and result; an unexpected error fails its
-  file the same way instead of the request
+  moved back stays `moved` at its new path, as does a file already at its path that the move had
+  reached, and each file that failed is logged as a warning with its file id and result; an
+  unexpected error fails its file the same way instead of the request
 
 ### MOVE-002.5 – Replace sends the target to the trash bin
 
@@ -303,4 +304,4 @@ over.
 | 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
 | 2026-12-28 | A folder a failed move created stays when it holds what the user cannot see or cannot be read (MOVE-002.23) |
 | 2026-12-28 | `occ honeycomb:move:recover` renames only while it holds the name (MOVE-002.20) |
-| 2026-12-28 | A file already at its path stays `moved` when another file of its picture fails, not `movedBack` (MOVE-002.4) |
+| 2026-12-28 | A file already at its path that the move had reached stays `moved` when a later file of its picture fails, not `movedBack` (MOVE-002.4) |
