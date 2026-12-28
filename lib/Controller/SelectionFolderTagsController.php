@@ -12,6 +12,7 @@ use OCA\Honeycomb\SelectionFolders\ScanOnException;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
 use OCA\Honeycomb\SelectionFolders\TagRuns;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
+use OCA\Honeycomb\SelectionFolders\TagRunStartingException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -28,6 +29,7 @@ use OCP\IUser;
  */
 final class SelectionFolderTagsController extends Controller {
 	private const string RUN_NOT_FOUND = 'tag-run-not-found';
+	private const string RUN_STARTING = 'tag-run-starting';
 	private const string SCAN_ON = 'scan-on';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -129,6 +131,8 @@ final class SelectionFolderTagsController extends Controller {
 				return new JSONResponse($answer($user));
 			} catch (TagRunNotFoundException) {
 				return new JSONResponse(['error' => self::RUN_NOT_FOUND], Http::STATUS_NOT_FOUND);
+			} catch (TagRunStartingException) {
+				return new JSONResponse(['error' => self::RUN_STARTING], Http::STATUS_CONFLICT);
 			} catch (ScanOnException) {
 				return new JSONResponse(['error' => self::SCAN_ON], Http::STATUS_CONFLICT);
 			}

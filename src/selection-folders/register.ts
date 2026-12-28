@@ -110,9 +110,13 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			return false
 		}
 		tagSeams.toast.showError(code === SCAN_ON ? tagDuringScanText() : scanDuringTagRunText())
-		lastRun.value = code === SCAN_ON ? STEP_RUN.SCAN : STEP_RUN.TAG
-		look()
+		showOther(code === SCAN_ON ? STEP_RUN.SCAN : STEP_RUN.TAG)
 		return true
+	}
+	/** Shows the run that keeps the user's action back, whichever device started it (SELFOLDERS-004.18). */
+	function showOther(kind: StepRun): void {
+		lastRun.value = kind
+		look()
 	}
 	/** Tells that an ask did not get through, or why the server refused it. */
 	const unsent = (text: (ask: RunAsk) => string) => (ask: RunAsk, error: unknown) => {
@@ -155,6 +159,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 
 	/** Tells the user how a tag run ended: a toast, an error one that stays unless it went well. */
 	function announce() {
+		// A run the page found going was not started here, and its end must stay in the footer too.
+		lastRun.value = STEP_RUN.TAG
 		const report = tagging.report.value
 		const mode = tagging.mode.value
 		if (tagging.broken.value !== null) {
@@ -367,6 +373,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			lastRun.value = STEP_RUN.TAG
 			await tagging.start(targets, folderIds)
 		},
+		/** Shows the tag run that kept a changed trip or kind back. */
+		showTagRun: () => showOther(STEP_RUN.TAG),
 		/** Tries the files of the last run that failed again. */
 		retryTags: tagging.retryFailed,
 		/** *Remove these tags*: takes the logged tags of every run off for the ticked folders (SELFOLDERS-004.7). */

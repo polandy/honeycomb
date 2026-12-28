@@ -40,7 +40,7 @@ final readonly class TagRuns implements UserRuns {
 	/**
 	 * Starts the tagging of the targets; while a run is on it answers that one and starts nothing.
 	 * @return TagStatus
-	 * @throws InvalidRequestException|ScanOnException|TagRunNotFoundException
+	 * @throws InvalidRequestException|ScanOnException|TagRunStartingException
 	 */
 	public function start(IUser $user, mixed $folders, mixed $targets): array {
 		return $this->started($user, fn (): string => $this->service->tagging($user, $folders, $targets));
@@ -49,7 +49,7 @@ final readonly class TagRuns implements UserRuns {
 	/**
 	 * Starts the removal of every tag the log holds for the folders.
 	 * @return TagStatus
-	 * @throws InvalidRequestException|ScanOnException|TagRunNotFoundException
+	 * @throws InvalidRequestException|ScanOnException|TagRunStartingException
 	 */
 	public function remove(IUser $user, mixed $folders): array {
 		return $this->started($user, fn (): string => $this->service->removal($user, $folders));
@@ -58,7 +58,7 @@ final readonly class TagRuns implements UserRuns {
 	/**
 	 * Tries the photos that failed again, but none that is gone.
 	 * @return TagStatus
-	 * @throws ScanOnException|TagRunNotFoundException
+	 * @throws ScanOnException|TagRunNotFoundException|TagRunStartingException
 	 */
 	public function retry(IUser $user, string $runId): array {
 		$this->known($user, $runId);
@@ -168,13 +168,14 @@ final readonly class TagRuns implements UserRuns {
 	/**
 	 * @param \Closure(): string $prepare
 	 * @return TagStatus
+	 * @throws TagRunStartingException while another start still prepares its photos
 	 */
 	private function started(IUser $user, \Closure $prepare): array {
 		$this->runs->start($user->getUID(), self::KIND, function () use ($user, $prepare): string {
 			$this->guard->ensureNoScan($user->getUID());
 			return $prepare();
 		});
-		return $this->current($user) ?? throw new TagRunNotFoundException('');
+		return $this->current($user) ?? throw new TagRunStartingException('Another start still prepares its photos');
 	}
 
 	/**

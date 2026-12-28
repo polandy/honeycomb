@@ -86,8 +86,8 @@ offers that log's way back.
   an error toast says why: "The tag run has not ended yet. Scan once it has." or "The scan has not
   ended yet. Tag the photos or remove the tags once it has."; the footer then shows the run that is
   on. A changed trip or kind is taken back with "The tag run has not ended yet. Change the tag once
-  it has.". Changing one after a run forgets that run, so no retry writes the old tag; a tick does
-  not.
+  it has.", and the footer shows the run that keeps it back. Changing one after a run forgets that
+  run, so no retry writes the old tag; a tick does not.
 - **Ends** (feedback concept rule 11): done: toast "Tagged 2,010 photos" and the line "Tagged 2,010
   photos" in the footer; partial: an error toast that stays, "Tagged 1,990 photos · 20 failed", in
   the footer with *Details* (each file and why: *changed since it was read*, *read only*, *could not
@@ -126,7 +126,8 @@ offers that log's way back.
   header is a log row of the action `run` (folder ids as its tags); the photos are rows of
   `honeycomb_selfolders_queue`. A run that is not the user's answers `404`, a folder that is none of
   the user's last scan, a file that is no photo of it or a malformed body `400`, a start or *Resume*
-  during a scan `409 scan-on`.
+  during a scan `409 scan-on`, a start while another one still fixes its photos `409
+  tag-run-starting`.
 
 ## Acceptance criteria
 
@@ -205,6 +206,8 @@ offers that log's way back.
 - **Given** a tag run of another user, or a start without folders or targets, with a folder that is
   not of the last scan, a file id that is no photo of the scan, or an empty tag list
 - **Then** the answer is `404` or `400` and nothing is stored
+- **Given** a start that still fixes its photos
+- **Then** a second one answers `409 tag-run-starting` until the first one's lease ran out
 
 ### SELFOLDERS-004.12 – A slideshow folder is tagged `Diashow/<trip>`
 
@@ -230,6 +233,8 @@ offers that log's way back.
 - **Then** the indicator, the count and *Stop* are inside the viewport, the count rises at least
   every 10 photos, the end names the result and the next step with *Details* for failed photos, and
   the footer's box does not change; a scan, a tag removal, step 2 and step 3 show the same way
+- **Given** a run that was already on when the page opened
+- **Then** its end stays in the footer like that of a run started there
 - **Given** a paused tag run at 1194x834, 390x844 or 360x800
 - **Then** *Resume* stands in the footer inside the viewport, and the page does not scroll sideways
 
@@ -240,7 +245,8 @@ offers that log's way back.
 - **When** each writer adds a nested tag with special characters, adds it again, removes it, and
   removes it where it is not there
 - **Then** both write the same bytes or refuse the same sidecars, and adding or removing a second
-  time writes nothing
+  time writes nothing; of two photos whose names differ only in case, each has the sidecar spelled
+  like it
 
 ### SELFOLDERS-004.16 – A sidecar that cannot be read safely stays as it is
 

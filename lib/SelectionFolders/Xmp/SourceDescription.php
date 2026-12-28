@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\SelectionFolders\Xmp;
 /** A top-level `rdf:Description` in the text, with the namespaces in scope on it. */
 final readonly class SourceDescription {
 	private const string FALLBACK_UNIT = ' ';
+	/** What JavaScript's `trimEnd` takes, so both writers cut at the same byte (SELFOLDERS-004.15). */
+	private const string TRAILING_SPACE = '/[\t\n\v\f\r\p{Z}\x{FEFF}]+$/Du';
 
 	/**
 	 * @param array<string, string> $scope the namespace of each prefix
@@ -62,7 +64,7 @@ final readonly class SourceDescription {
 	/** Where the white space before a child starts, right after the content before it. */
 	public function spaceStart(SourceElement $child): int {
 		$start = $this->element->contentStart;
-		return $start + strlen(rtrim(substr($this->source, $start, $child->start - $start)));
+		return $start + strlen((string)preg_replace(self::TRAILING_SPACE, '', substr($this->source, $start, $child->start - $start)));
 	}
 
 	/** The white space between the last line break before the offset and the offset, '' when other text stands there. */

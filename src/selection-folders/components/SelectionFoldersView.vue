@@ -174,7 +174,11 @@ async function saved(apply: () => void, undo: () => void, save: () => Promise<vo
 	} catch (error) {
 		logSaveError(error)
 		undo()
-		notSaved.value = errorCodeOf(error) === TAG_RUN_ON ? tagDuringTagRunText() : notSavedText()
+		const keptBack = errorCodeOf(error) === TAG_RUN_ON
+		notSaved.value = keptBack ? tagDuringTagRunText() : notSavedText()
+		if (keptBack) {
+			props.module.showTagRun()
+		}
 	}
 }
 
