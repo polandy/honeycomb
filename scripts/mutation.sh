@@ -42,7 +42,7 @@ shard_files() {
 
 # stryker <title> [config]: installs StrykerJS and runs it, with the default configuration when none is given.
 stryker() {
-  npm install --no-save --no-package-lock "@stryker-mutator/core@$STRYKER_VERSION" "@stryker-mutator/vitest-runner@$STRYKER_VERSION" || return 1
+  npm install --no-save "@stryker-mutator/core@$STRYKER_VERSION" "@stryker-mutator/vitest-runner@$STRYKER_VERSION" || return 1
   local log=$OUT/${2:-stryker}
   npx stryker run ${2:+"$2"} "${MUTATION_STRYKER_ARGS[@]}" | tee "${log%%.*}.txt"
   local status=${PIPESTATUS[0]}
