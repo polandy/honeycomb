@@ -11,10 +11,12 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCA\Honeycomb\Service\Support\UserRuns;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -25,14 +27,14 @@ use Psr\Log\LoggerInterface;
  * Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.30, ADR 0099).
  * @psalm-import-type View from OrphanedTrashJob
  */
-final class OrphanedSidecarJob {
+final class OrphanedSidecarJob implements UserRuns {
 	private const string LOCK_PREFIX = 'honeycomb/orphaned-trash-job/';
 	/** Sidecars one trash call carries; the job is saved after each. */
 	public const int CHUNK = 20;
 	/** The most sidecars one job holds. */
 	public const int MOST = 50_000;
 	/** How long a worker holds the job after its last saved chunk or renewal; a worker that died lets it go after this (XMP-009.27). */
-	public const int LEASE_SECONDS = 300;
+	public const int LEASE_SECONDS = WorkerLease::SECONDS;
 	/** How old a lease gets before a worker in the middle of a chunk renews it. */
 	private const int RENEW_AFTER_SECONDS = 60;
 
@@ -107,6 +109,7 @@ final class OrphanedSidecarJob {
 	 * Moves the job's next sidecars for at most `$seconds`, a chunk at a time, saving after each; another worker's job is left alone (XMP-009.26).
 	 * @return array{job: ?View}
 	 */
+	#[\Override]
 	public function step(IUser $user, int $seconds): array {
 		$userId = $user->getUID();
 		$token = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -151,6 +154,7 @@ final class OrphanedSidecarJob {
 	}
 
 	/** Forgets the job of a user that no longer exists. */
+	#[\Override]
 	public function forget(string $userId): void {
 		$this->store->delete($userId);
 	}
@@ -159,6 +163,7 @@ final class OrphanedSidecarJob {
 	 * The users whose job may still move sidecars, for the cron job.
 	 * @return list<string>
 	 */
+	#[\Override]
 	public function users(): array {
 		return $this->store->users();
 	}
@@ -171,7 +176,7 @@ final class OrphanedSidecarJob {
 			if ($job === null || $job->ended() || $job->heldByOther($token, $now)) {
 				return null;
 			}
-			$job = $job->stop ? $job->ending(OrphanedTrashJob::STOPPED) : $job->leased(['token' => $token, 'until' => $now + self::LEASE_SECONDS]);
+			$job = $job->stop ? $job->ending(OrphanedTrashJob::STOPPED) : $job->leased(WorkerLease::from($token, $now));
 			$this->store->save($userId, $job->toArray());
 			return $job;
 		});
@@ -208,7 +213,7 @@ final class OrphanedSidecarJob {
 			}
 			$job = $reason !== null ? $job->ending(OrphanedTrashJob::FAILED, $reason) : $job->answered($answers);
 			if (!$job->ended()) {
-				$job = $job->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS]);
+				$job = $job->leased(WorkerLease::from($token, $this->time->getTime()));
 			}
 			$this->store->save($userId, $job->toArray());
 			return $job;
@@ -221,7 +226,7 @@ final class OrphanedSidecarJob {
 			$this->locked($userId, function (string $userId) use ($token): void {
 				$job = $this->load($userId);
 				if ($job !== null && $job->heldBy($token)) {
-					$this->store->save($userId, $job->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS])->toArray());
+					$this->store->save($userId, $job->leased(WorkerLease::from($token, $this->time->getTime()))->toArray());
 				}
 			});
 		} catch (\Throwable $e) {

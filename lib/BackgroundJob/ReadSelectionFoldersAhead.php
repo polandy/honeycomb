@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\BackgroundJob;
 
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
+use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use OCP\IUser;
@@ -51,7 +52,7 @@ final class ReadSelectionFoldersAhead extends TimedJob {
 				return;
 			}
 			try {
-				$this->ahead->run($user, TrashRejectedPictures::sliceSeconds($left, count($due) - $index));
+				$this->ahead->run($user, UserRunRound::sliceSeconds($left, count($due) - $index));
 			} catch (\Throwable $e) {
 				// One user's library must not hold up the others'; the next run tries again.
 				$this->logger->error('The reading ahead for the selection folders could not go on', ['user' => $user->getUID(), 'exception' => $e]);

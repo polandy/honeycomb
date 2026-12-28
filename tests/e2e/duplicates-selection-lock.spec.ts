@@ -18,7 +18,7 @@ const PAIRS_ANSWER = {
 	pairs: [{ id: '503-504', groups: 86, copies: 172, bytes: 1_280_000_000, savedBytes: 640_000_000, tiers: { exact: 86, same: 0 }, decide: 0, check: 0, moreFolders: 0, state: 'selection', keep: null, a: side(503, 'Photos/2015/2015-04 Rom', 'trip'), b: side(504, SLIDESHOW, 'slideshow') }],
 	total: 1,
 }
-const SCAN = { scanId: 'scan1', pass: 'done', startedAt: 1_765_700_000, scannedAt: 1_765_700_100, stopped: false, done: true, copies: 0, level: 1, passes: { library: { done: 1, total: 1 }, copies: { done: 0, total: 0 }, match: { done: 0, total: 0 } }, counts: { documentId: 0, contentHash: 0, exif: 0, left: 0 }, finished: [504] }
+const SCAN = { state: 'done', scanId: 'scan1', pass: 'done', startedAt: 1_765_700_000, scannedAt: 1_765_700_100, stopped: false, done: true, copies: 0, level: 1, passes: { library: { done: 1, total: 1 }, copies: { done: 0, total: 0 }, match: { done: 0, total: 0 } }, counts: { documentId: 0, contentHash: 0, exif: 0, left: 0 }, finished: [504] }
 const LATEST = { scan: SCAN, folders: [{ folderId: 504, path: `/${SLIDESHOW}`, name: 'Diashow Rom 2015', included: true, trip: 'Rom 2015', kind: 'slideshow', scanned: true }], copies: [] }
 
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })

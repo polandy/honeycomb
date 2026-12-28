@@ -285,10 +285,11 @@ without changing anything, and moves them to the trash bin only after the user c
 
 - **Given** a stored job and no page open, or a worker that died while it held the job
 - **When** the background job runs
-- **Then** it moves the job to its end within its time; a job another worker holds is left alone
-  until that worker's hold runs out, then taken over; a worker that is alive but slow renews its
-  hold after a sidecar once it is 60 s old, so its job is not taken over; a stored job that cannot
-  be read is logged and forgotten, as is the job of a user that no longer exists
+- **Then** it moves the job to its end within its time, which the users with a job share equally
+  (`UserRunRound`, DELETE-005.49); a job another worker holds is left alone until that worker's
+  hold runs out, then taken over; a worker that is alive but slow renews its hold after a sidecar
+  once it is 60 s old, so its job is not taken over; a stored job that cannot be read is logged and
+  forgotten, as is the job of a user that no longer exists
 
 ### XMP-009.28 – Stop ends the job after the chunk in flight
 
@@ -380,6 +381,7 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
+| 2026-12-26 | The cron run shares its time equally among the users, as the delete-rejected run does (XMP-009.27, ADR 0133) |
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
 | 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
 | 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.33) |

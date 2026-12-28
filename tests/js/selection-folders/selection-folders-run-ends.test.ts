@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { copyFacts, latestWithEtags, member, scanStatus } from './selection-folders-fixtures.ts'
+import { copyFacts, latestWithEtags, member, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const SEL = '/Photos/selektion-trip-a-2010'
 const LONELY = '/Photos/Auswahl 2011'
@@ -52,6 +52,7 @@ async function page(scan: LatestScan, run: TagRun | null, calls: Partial<Selecti
 		start: unused,
 		run: unused,
 		stop: unused,
+		...noRunCalls(),
 		savePair: unused,
 		saveFolder: unused,
 		startTagRun: unused,
@@ -239,13 +240,18 @@ describe('the ends of step 3 in the footer', () => {
 	// spec: SELFOLDERS-006.11
 	it('moves nothing when the scan before it is stopped, and shows the stopped scan', async () => {
 		let stop = () => {}
+		let stopped = false
 		const sent: unknown[] = []
 		const { module, footer, text, toasts } = await page(manyLonely(), TAGGED_LONELY, {
 			start: async () => {
 				stop()
 				return scanStatus({ done: false, pass: 'copies', finished: [] })
 			},
-			stop: async () => scanStatus({ stopped: true, finished: [] }),
+			run: async () => scanStatus({ stopped, finished: [] }),
+			stop: async () => {
+				stopped = true
+				return scanStatus({ stopped, finished: [] })
+			},
 			move: async (pictures) => {
 				sent.push(pictures)
 				return moved(pictures)

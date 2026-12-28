@@ -6,3 +6,9 @@
 
 languages: en
 since: 0.22.0
+
+## 0.22.0
+
+### en
+
+- **Scan goes on without you.** Start a scan of your selection folders, close the window and find it finished later. `Selection folders`

@@ -11,6 +11,7 @@ use OC\DB\Connection;
 use OC\DB\MigrationService;
 use OCA\Honeycomb\BackgroundJob\ReadSelectionFoldersAhead;
 use OCA\Honeycomb\BackgroundJob\RenderPhotoTiers;
+use OCA\Honeycomb\BackgroundJob\ScanSelectionFolders;
 use OCA\Honeycomb\BackgroundJob\SweepVanishedRows;
 use OCA\Honeycomb\Db\AppDataMapper;
 use OCA\Honeycomb\Db\AppRemovalMapper;
@@ -80,6 +81,7 @@ final class AppRemovalMapperTest extends TestCase {
 		$this->preference(self::OTHER_APP);
 		$this->jobs->add(RenderPhotoTiers::class, ['fileId' => 7]);
 		$this->jobs->add(ReadSelectionFoldersAhead::class);
+		$this->jobs->add(ScanSelectionFolders::class);
 		$this->config->setValueString(self::APP, 'connections_file', '/srv/immich.json');
 	}
 
@@ -115,6 +117,7 @@ final class AppRemovalMapperTest extends TestCase {
 		$this->assertFalse($this->jobs->has(SweepVanishedRows::class, null));
 		$this->assertSame(0, $this->rows('jobs', 'class', RenderPhotoTiers::class));
 		$this->assertSame(0, $this->rows('jobs', 'class', ReadSelectionFoldersAhead::class));
+		$this->assertSame(0, $this->rows('jobs', 'class', ScanSelectionFolders::class));
 		$this->assertSame([], $this->config->getKeys(self::APP));
 		$this->assertSame([], $removal->remove());
 	}

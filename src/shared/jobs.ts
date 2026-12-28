@@ -27,6 +27,8 @@ export interface JobRow {
 	readonly detail: string
 	/** False when the job cannot pause, so its row offers no Pause. */
 	readonly pausable?: boolean
+	/** True when the job ended with an error and can go on from there, so its row offers Resume. */
+	readonly resumable?: boolean
 }
 
 /** A background job: its row, null before it starts, and the actions the navigation hands it. */
