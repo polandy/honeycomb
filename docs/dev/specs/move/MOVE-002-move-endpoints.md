@@ -227,8 +227,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** each such file is listed with its file id, its folder's file id and its path, and,
   without `--dry-run`, renamed in its folder to the name it had, the older form to
   `recovered-<file id>` plus the extension Nextcloud knows for its MIME type; its file id stays.
-  A file named otherwise, as `.honeycomb-notes`, is not touched. A file that cannot be renamed
-  (locked, not permitted, both names taken) is reported with that reason, keeps its temporary
+  A file named otherwise, as `.honeycomb-notes`, is not touched. The command waits up to 10 s for
+  a file another request holds. A file that cannot be renamed
+  (still locked, not permitted, both names taken) is reported with that reason, keeps its temporary
   name, the others go on, and the command exits non-zero. It renames only, never deletes, and
   also runs while the originals are protected (ADR 0079). The daily sweep counts these files of
   every user who opened honeycomb and logs one warning with the count when there are any; it
