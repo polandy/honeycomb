@@ -4,7 +4,8 @@
 import type { MoveRequestFile } from '../../../src/logic/move-plan.ts'
 import type { MoveResponseFile } from '../../../src/logic/move-report.ts'
 import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-folders/register.ts'
-import type { LatestScan, TagRun } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { LatestScan } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun } from '../../../src/selection-folders/tag-run-api.ts'
 import type { ToastAction } from '../../../src/shared/toast.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -12,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { copyFacts, latest, member, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
+import { copyFacts, latest, member, noRunCalls, noTagCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 const SEL = '/Photos/Auswahl 2011'
@@ -64,11 +65,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
-		startTagRun: async () => Promise.reject(new Error('unused')),
-		logTagRun: async () => Promise.reject(new Error('unused')),
-		removedTagRun: async () => Promise.reject(new Error('unused')),
-		latestTagRun: async () => options.run ?? runOf(),
-		places: async () => Promise.reject(new Error('unused')),
+		tags: noTagCalls(options.run ?? runOf()),
 		trash: async () => Promise.reject(new Error('unused')),
 		move: async (pictures) => {
 			moved.push(pictures.map((files) => [...files]))
@@ -86,10 +83,8 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		emptyFolders: async () => options.empty ?? [],
 	}
 	const seams: TaggingSeams = {
-		sidecars: { read: async () => Promise.reject(new Error('unused')), writeTags: async () => Promise.reject(new Error('unused')) },
 		list: async (path) => ({ truncated: options.truncated ?? false, entries: (options.listed?.[path] ?? []).map((name, at) => ({ fileId: 900 + at, path: `${path}/${name}`, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never }),
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
-		writable: () => true,
 		toast: {
 			show: (text, action = null) => toasts.push({ text, error: false, action, details: [] }),
 			showError: (text, action = null, details = []) => toasts.push({ text, error: true, action, details }),

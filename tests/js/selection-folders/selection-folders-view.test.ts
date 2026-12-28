@@ -12,7 +12,7 @@ import FolderTree from '../../../src/components/FolderTree.vue'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latest, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
+import { latest, noRunCalls, noTagCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const candidate = (folderId: number, name: string, photos: number, kind: Candidate['kind']): Candidate => ({ folderId, path: `/Photos/${name}`, name, photos, kind })
 const CANDIDATES = [candidate(100, 'selektion-trip-a-2010', 12, 'selection'), candidate(200, 'Auswahl 2011', 3, 'selection'), candidate(300, 'best-of-2014', 7, 'doubtful')]
@@ -39,11 +39,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		saveFolder: async (id, changes) => {
 			calls.push(`folder ${id} ${JSON.stringify(changes)}`)
 		},
-		startTagRun: async (ids) => ({ runId: 'run1', folders: ids, startedAt: 1, entries: [] }),
-		logTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
-		removedTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
-		latestTagRun: async () => null,
-		places: async () => new Map(),
+		tags: noTagCalls(),
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
@@ -413,10 +409,8 @@ describe('useSelectionFolders', () => {
 		const errors: string[] = []
 		const shown = new Set<() => void>()
 		const seams: TaggingSeams = {
-			sidecars: { read: () => Promise.reject(new Error('unused')), writeTags: () => Promise.reject(new Error('unused')) },
 			list: async () => ({ entries: [], truncated: false }),
 			pairing: () => ({ rawExtensions: [], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
-			writable: () => true,
 			toast: { show: () => undefined, showError: (text) => errors.push(text) },
 			onShown: (run) => {
 				shown.add(run)

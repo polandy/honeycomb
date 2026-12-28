@@ -7,10 +7,9 @@ import type { TagChange } from '../../../src/logic/tag.ts'
 
 import { globSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
+import { DEFAULT_PAIRING_SETTINGS, memberIds, pairPictures } from '../../../src/logic/pairing.ts'
 import { planSaves } from '../../../src/logic/sidecar-sync.ts'
 import { PREFERRED_PREFIXES } from '../../../src/logic/xmp/model.ts'
-import { pictureResolver } from '../../../src/selection-folders/tag-pictures.ts'
 import pictures from '../../fixtures/tag-writer/pictures.json' with { type: 'json' }
 import { listingEntry } from '../logic/listing-entries.ts'
 import { CANONICAL_TIME, fixtureBytes } from '../logic/xmp/xmp-builders.ts'
@@ -43,18 +42,19 @@ function written(picture: Picture<ListingEntry>, sidecars: ReadonlyMap<string, U
 }
 
 /** The picture of the first photo of the folder. */
-async function pictureOf(photos: readonly string[], sidecars: Readonly<Record<string, { readonly mtime: number }>>): Promise<Picture<ListingEntry>> {
+function pictureOf(photos: readonly string[], sidecars: Readonly<Record<string, { readonly mtime: number }>>): Picture<ListingEntry> {
 	const entries = [
 		...photos.map((name, at) => listingEntry(at + 1, `${FOLDER}/${name}`, { mtime: 7 })),
 		...Object.entries(sidecars).map(([name, { mtime }], at) => listingEntry(at + 101, `${FOLDER}/${name}`, { mtime, mime: 'application/xml' })),
 	]
-	const lookUp = pictureResolver(async () => new Map([[1, `${FOLDER}/${photos[0]}`]]), async () => entries, () => DEFAULT_PAIRING_SETTINGS)()
-	return (await lookUp([{ folderId: 1, fileId: 1, path: '', tags: [] }])).get(1)!
+	// A photo the pairing does not know is a picture of its own.
+	return pairPictures(entries, DEFAULT_PAIRING_SETTINGS).find((picture) => memberIds(picture).includes(1))
+		?? { raw: null, rendered: entries[0]!, folder: FOLDER, baseName: photos[0]!, sidecars: [], ambiguous: true }
 }
 
 /** Adds, adds again, removes, and removes what is not there, on one sidecar; an unchanged sidecar is no write. */
 async function changes(bytes: Uint8Array): Promise<Record<string, Record<string, string>>> {
-	const picture = await pictureOf(['IMG_1.jpg'], { 'IMG_1.jpg.xmp': { mtime: 5 } })
+	const picture = pictureOf(['IMG_1.jpg'], { 'IMG_1.jpg.xmp': { mtime: 5 } })
 	const path = `${FOLDER}/IMG_1.jpg.xmp`
 	const change = (from: Uint8Array, by: TagChange) => written(picture, new Map([[path, from]]), null, by)
 	const add = change(bytes, ADDED)
@@ -76,7 +76,7 @@ describe('the tag writer both languages have', () => {
 		const cases: Record<string, unknown> = {}
 		for (const [name, one] of Object.entries(pictures as Record<string, Case>)) {
 			const bytes = new Map(Object.entries(one.sidecars ?? {}).map(([file, { fixture }]) => [`${FOLDER}/${file}`, fixtureBytes(fixture)]))
-			cases[name] = written(await pictureOf(one.photos, one.sidecars ?? {}), bytes, one.embedded === undefined ? null : fixtureBytes(one.embedded), one)
+			cases[name] = written(pictureOf(one.photos, one.sidecars ?? {}), bytes, one.embedded === undefined ? null : fixtureBytes(one.embedded), one)
 		}
 
 		const golden = { change: ADDED.added, time: new Date(CANONICAL_TIME.epochMs).toISOString(), prefixes: Object.fromEntries(PREFERRED_PREFIXES), sidecars, pictures: cases }

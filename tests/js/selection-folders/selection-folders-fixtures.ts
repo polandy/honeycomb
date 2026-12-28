@@ -3,6 +3,8 @@
 import type { CopyFacts, MemberFacts } from '../../../src/selection-folders/copy-class.ts'
 import type { ScanApi } from '../../../src/selection-folders/scan-run.ts'
 import type { LatestScan, ScannedFolder, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun, TagStatus } from '../../../src/selection-folders/tag-run-api.ts'
+import type { TagRunApi } from '../../../src/selection-folders/tag-run.ts'
 
 /** The calls of a server without a scan run; a wait never ends. */
 export function noRunCalls(): Pick<ScanApi, 'pause' | 'resume' | 'current' | 'dismiss' | 'wait'> {
@@ -76,4 +78,15 @@ export function latestWithEtags(): LatestScan {
 	const scan = latest()
 	const tagged = (one: MemberFacts) => ({ ...one, etag: `e${one.fileId}` })
 	return { ...scan, copies: scan.copies.map((copy) => ({ ...copy, members: copy.members.map(tagged), originals: copy.originals.map((picture) => ({ members: picture.members.map(tagged) })) })) }
+}
+
+/** A finished tagging of two photos of folder 100. */
+export function tagStatus(overrides: Partial<TagStatus> = {}): TagStatus {
+	return { runId: 'run1', state: 'done', mode: 'tag', folders: [100], total: 2, done: 2, failedCount: 0, failed: [], unreached: [], ...overrides }
+}
+
+/** The tag calls of a server without a tag run, which keeps `log`; every start and ask is refused. */
+export function noTagCalls(log: TagRun | null = null, overrides: Partial<TagRunApi> = {}): TagRunApi {
+	const unused = async () => Promise.reject(new Error('unused'))
+	return { start: unused, remove: unused, retry: unused, run: unused, pause: unused, resume: unused, stop: unused, current: async () => null, dismiss: async () => undefined, latest: async () => log, wait: () => new Promise(() => undefined), ...overrides }
 }
