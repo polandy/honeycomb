@@ -123,7 +123,6 @@ test.describe('the loupe bar by mouse right after the loupe opens', () => {
 
 	// spec: LOUPE-002.35
 	test('counts the first click on Reject before the photo painted and rejects it once it paints', async ({ page }) => {
-		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
 		const folder = `Bar ${randomUUID().slice(0, 8)}`
 		await createFolder(page, folder)

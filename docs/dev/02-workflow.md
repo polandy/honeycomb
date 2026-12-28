@@ -141,6 +141,11 @@ during a task becomes an issue as above.
   after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
   starts WebKit once before the WebKit cases, and `requestsAnswered` (`tests/e2e/server.ts`) notes
   the requests it waits for as the case's `open requests` annotation.
+- WebKit cases take two to three times as long as Chromium's, as CI has no GPU: a click waits for two
+  frames, each painted on the CPU. A runner at half the usual speed took `delete.spec.ts` from 15 s
+  over 30 s (12-28). So `login.setup.ts` turns off Nextcloud's background blur for the admin (its own
+  setting; Nextcloud already leaves the blur out for Chromium), and a case whose `beforeEach` opened
+  the app does not open it again before `cullFolder`, which loads the page itself.
 - WebGL2 without a GPU (`tests/e2e/software-webgl.ts`): Chromium's software device builds each
   pipeline on the CPU, and the page's own tiles, rasterised on it too, wait in the same queue. Under
   load (six busy loops on two shared cores) an edited thumbnail settled after 4.6 s, and after 2.2 s
