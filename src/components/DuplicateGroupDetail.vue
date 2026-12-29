@@ -12,7 +12,7 @@ import BusyButton from './BusyButton.vue'
 import DuplicateCopyCard from './DuplicateCopyCard.vue'
 import { removeLabel, removingOffText } from '../duplicates/cleanup-text.ts'
 import { copiesText, copyWhyText, detailSavesText, groupLine, tierText } from '../duplicates/duplicates-text.ts'
-import { goes, isSuggested, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
+import { goes, isSuggested, isVersion, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -50,6 +50,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 		index,
 		verdict: verdictOf(props.kept, index, copy.locked, copy.kept),
 		suggested,
+		choosable: !isVersion(copy),
 		onlyKept: props.kept.length === 1 && props.kept[0] === index,
 		why: copyWhyText(props.group, suggested),
 	}
@@ -96,13 +97,13 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 					{{ t('honeycomb', 'Remove this copy') }}
 				</NcButton>
 				<NcButton
-					v-else-if="props.kept.length === 0"
+					v-else-if="each.choosable && props.kept.length === 0"
 					variant="primary"
 					v-bind="tip(t('honeycomb', 'Keep this one'))"
 					@click="emit('keepInstead', each.index)">
 					{{ t('honeycomb', 'Keep this one') }}
 				</NcButton>
-				<template v-else-if="each.verdict !== 'keep'">
+				<template v-else-if="each.choosable && each.verdict !== 'keep'">
 					<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Keep this one instead'))" @click="emit('keepInstead', each.index)">
 						{{ t('honeycomb', 'Keep this one instead') }}
 					</NcButton>

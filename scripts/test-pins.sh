@@ -29,7 +29,16 @@ expect composer-exact pass composer.json '{"require":{"php":">=8.3 <8.6"},"requi
 expect composer-ocp-exact pass composer.json '{"require-dev":{"nextcloud/ocp":"35.0.3"}}'
 expect composer-ocp-branch fail composer.json '{"require-dev":{"nextcloud/ocp":"dev-stable35"}}'
 expect composer-caret fail composer.json '{"require-dev":{"vimeo/psalm":"^7.2"}}'
-expect action-sha pass .github/workflows/ci.yml "      - uses: actions/checkout@$SHA # v7.0.1"
+expect action-sha pass .github/workflows/ci.yml "      - uses: actions/cache@$SHA # v6.1.0"
+STEP="      - uses: actions/checkout@$SHA"
+LIMIT='  GIT_HTTP_LOW_SPEED_LIMIT: 1'
+TIME='  GIT_HTTP_LOW_SPEED_TIME: 30'
+expect checkout-stall-limit pass .github/workflows/ci.yml $'env:\n'"$LIMIT"$'\n'"$TIME"$'\n'"$STEP"
+expect checkout-no-stall-limit fail .github/workflows/ci.yml "$STEP"
+expect checkout-limit-without-time fail .github/workflows/new.yml $'env:\n'"$LIMIT"$'\n'"$STEP"
+expect checkout-limit-switched-off fail .github/workflows/new.yml $'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 0\n'"$TIME"$'\n'"$STEP"
+expect checkout-time-empty fail .github/workflows/new.yml $'env:\n'"$LIMIT"$'\n  GIT_HTTP_LOW_SPEED_TIME:\n'"$STEP"
+expect checkout-step-env-only fail .github/workflows/new.yml "$STEP"$'\n        env:\n        '"$LIMIT"$'\n        '"$TIME"
 expect action-tag fail .github/workflows/ci.yml '      - uses: actions/checkout@v7'
 expect local-action pass .github/workflows/ci.yml '      - uses: ./.github/actions/setup'
 expect image-digest pass scripts/php.sh "IMAGE=composer:2.11.1@sha256:$SHA${SHA:0:24}"

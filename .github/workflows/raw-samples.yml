@@ -25,6 +25,11 @@ concurrency:
   group: raw-samples-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # git gives up on a stalled transfer, so checkout's retry runs (docs/dev/ci.md).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   rebuild:
     name: Rebuild gives the committed checksum

@@ -37,7 +37,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
     "deleting 64 of 180…" in its place (BROWSE-003.21);
   - the attention line, always reserved: the most urgent of "Last change not saved" (red), "Saving
     ⟨n⟩ changes…" and "⟨n⟩ photos not shown yet" with *Show*, in this order, "+⟨n⟩" for the others,
-    which opens *Details*; with nothing open "✓ All ⟨n⟩ photos shown · all saved"
+    which opens *Details*, and *Try again* beside
+    "Last change not saved" (BROWSE-003.32); with nothing open "✓ All ⟨n⟩ photos shown · all saved"
     (BROWSE-003.22, .23). The other two warnings are amber. A warning highlights and never blocks,
     and many unflagged photos are no warning.
 
@@ -376,12 +377,24 @@ and .24 (FOLDERS-008.35).
   BROWSE-003.30, keeping the previous folder. A next folder the scan has already reached is offered
   at once; a re-read that shows no scan (the page shows again) changes none of this
 
+### BROWSE-003.32 – Try again saves what was not saved
+
+- **Given** the end card with "Last change not saved": a flag, rating or colour label whose save
+  failed and was taken back, or a sidecar that could not be written
+- **When** the user presses *Try again*
+- **Then** each photo gets the value its failed save had, as an ordinary decision with its undo, and
+  a sidecar that only lagged behind is written again; a double tap sends one request; a save that
+  fails again brings "Last change not saved" and *Try again* back; a value changed or saved since is
+  left alone; a sidecar written again that fails again keeps the value shown, as after a write with
+  no answer, and a flag is not written to sidecars once that is turned off; where nothing is left to
+  save, as in another folder or after a save from the group of similar photos, the line offers no
+  *Try again*. The card keeps the focus
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
 - What a folder switch writes: XMP-008.
-- A series warning on the attention line, a *Series* row in *Details* and *Try again* on "Last
-  change not saved": not built (`TODO.md`).
+- A series warning on the attention line and a *Series* row in *Details*: not built (`TODO.md`).
 
 ## History
 
@@ -402,3 +415,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-26 | The end card shows at once while the folder tree is read, and ends without a next folder when the read fails (BROWSE-003.29, .30, honeycomb-774). |
 | 2026-12-26 | While the scan runs or after it failed, an end without a next folder does not claim the library's end (BROWSE-003.31, honeycomb-802). |
 | 2026-12-28 | The concept document is folded in: amber warnings, no warning for many unflagged photos, what is not built (.22). |
+| 2026-12-29 | *Try again* on "Last change not saved" (BROWSE-003.32). |

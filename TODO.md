@@ -10,7 +10,6 @@ Add items with `/todo`.
 ## Milestones
 
 - [ ] Photo editing R01, the owner's measurement (needs-owner): decode the two samples on a phone and a tablet with the measuring page (`scripts/libraw-wasm/README.md`, *Measure on a device*) and fill the two empty rows of `docs/dev/specs/raw-develop.md`, *Decode time on real devices*; it decides whether R14 moves forward
-- [ ] Duplicates X5 checks (DUPLICATES-002 Out of scope): digiKam versions shown *Version, kept* and never offered for removal (verify `digiKam:ImageHistory` and the unique id against digiKam's source first)
 - [ ] Reject-first R3 rest: the empty view keeps the bar and the edges (LOUPE-002.31) once a loupe can open on one
 - [ ] Move to Nextcloud, rest (concept `docs/dev/plans/immich-to-nextcloud-concept.md`; the copy is IMMICH-008, the removal IMMICH-009, ADR 0102, 0103): two parallel downloads, the *Copied before* row state of step 2 (a copy record of the asset at another path), and *Restore in Immich* on the end panel, with real-render e2e on phone and desktop; mockup `docs/dev/mockup/immich-to-nextcloud/index.html`
 - [ ] Immich growth 4 (M10, ADR 0077 item 4): the classification job, the classifier table and the kinds *Screenshots* and *Messenger images* in the *Kind* facet, replacing the old *Immich kinds* line; spec IMMICH-006.1-14; mockup `docs/dev/mockup/immich/index.html`; after growth 3
@@ -53,5 +52,4 @@ Add items with `/todo`.
 - [ ] Folders phase 2 (M12, ADR 0049): shares, group folders and external storage as library roots, with a done status that survives the owner's permissions; the walker of ADR 0025 and the roots check of FOLDERS-005 list only the home storage today (2026-11-22)
 - [ ] Publish to the Nextcloud App Store: request the certificate, register the app and add the secrets `APP_SIGNING_KEY`, `APP_SIGNING_CERT` and `APPSTORE_TOKEN` ([`docs/dev/releasing.md`](docs/dev/releasing.md)) — owner (2026-11-09)
 - [ ] End card, rest (BROWSE-003): the series warning of the attention line and the *Series* row of *Details*, once the loupe holds the stored series status (2026-12-13)
-- [ ] End card, rest (BROWSE-003.22): *Try again* on "Last change not saved" (2026-12-13)
 - [ ] Immich filters, the time rail (mockup `immich-filters.html`, option C): needs a listing that starts at a date, so an ADR first; on the owner's request (IMMICH-007, 2026-12-12)

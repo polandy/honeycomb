@@ -4,7 +4,7 @@ import type { DuplicateGroup } from '../../../src/logic/duplicates.ts'
 
 import { describe, expect, it } from 'vitest'
 import { etagVersion, isDuplicateGroup, isDuplicateRun, keeperName, needsDecision, tierCounts, visibleGroups } from '../../../src/logic/duplicates.ts'
-import { copy, file, group } from '../duplicates-fixtures.ts'
+import { copy, file, group, keptCopy } from '../duplicates-fixtures.ts'
 
 describe('isDuplicateGroup', () => {
 	const RAW = JSON.parse(JSON.stringify(group('g'))) as unknown
@@ -12,6 +12,11 @@ describe('isDuplicateGroup', () => {
 	it('accepts a group as the server sends it, with or without a keeper', () => {
 		expect(isDuplicateGroup(RAW)).toBe(true)
 		expect(isDuplicateGroup({ ...(RAW as object), keeper: null, rule: null, savedBytes: null, reason: 'no-rule', status: 'decide' })).toBe(true)
+	})
+
+	// spec: DUPLICATES-002.21, DUPLICATES-002.22, DUPLICATES-006.27
+	it.each(['version', 'unreadable', 'notPermitted', 'noTrashBin', 'tooLarge'] as const)('accepts a copy that stays for %s', (reason) => {
+		expect(isDuplicateGroup({ ...(RAW as object), copies: [copy(1, file('a.jpg')), keptCopy(2, reason, file('b.jpg'))] })).toBe(true)
 	})
 
 	it.each([

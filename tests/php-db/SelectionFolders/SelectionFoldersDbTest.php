@@ -580,7 +580,8 @@ final class SelectionFoldersDbTest extends DbTestCase {
 	public function testAHiddenPhotoKeepsTheFolderLockedAndTheCopyInIt(string $hidden): void {
 		Server::get(ISetupManager::class)->tearDown();
 		Server::get(ISetupManager::class)->setupForUser($this->user());
-		$home = $this->files($this->uid, ['/Photos/b.jpg', '/Photos/x.jpg', '/selektion_a/b.jpg', $hidden]);
+		// Real JPEGs: a kept copy whose history cannot be read lets no copy go (DUPLICATES-006.28).
+		$home = $this->files($this->uid, ['/Photos/b.jpg', '/Photos/x.jpg', '/selektion_a/b.jpg', $hidden], Fixture::read(__DIR__ . '/../../fixtures/selection-folders/camera.jpg'));
 		$copy = $home->get('selektion_a/b.jpg');
 		$keeper = $home->get('Photos/b.jpg');
 		$this->scanned(Server::get(LibraryListing::class), $home->get('selektion_a')->getId(), '/selektion_a', [$copy->getId()], $keeper->getId());
