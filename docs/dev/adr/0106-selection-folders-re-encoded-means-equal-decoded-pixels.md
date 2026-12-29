@@ -62,3 +62,11 @@ orientation tag changed) had the pixel hash of its original and went to the tras
 with the pixels. It is stored as `2:` and the Base64 of the SHA-256. A stored hash without that
 start left the orientation out: it is read as missing, so the next scan takes it again, and the
 trash re-check keeps a copy whose pixel hash is missing. No migration is needed.
+
+## Note 2026-12-29: the memory
+
+The pixel buffer GD wrote was collected in full before it was hashed, so a photo took its picture's
+memory up to three times, and one of 45 megapixels ended the process at a limit of 512 MB. The output
+is now hashed as GD writes it. The hash is the same, so the stored ones stay valid. A photo that does
+not fit the memory left gets no pixel hash, like one above 60 megapixels, and the try is stored before
+the decode, so a photo that still ends the process is not decoded again (SELFOLDERS-002.46).

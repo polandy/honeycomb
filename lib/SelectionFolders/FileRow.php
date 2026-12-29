@@ -59,6 +59,16 @@ final readonly class FileRow {
 		return new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->readEtag, $this->unreadable, $this->documentIds, $this->exif, $this->contentHash, $pixelHash, $this->etag);
 	}
 
+	/** The row noting that its pixels are about to be decoded, saved before because decoding may end the process (SELFOLDERS-002.46). */
+	public function withPixelTry(): self {
+		return $this->withPixelHash(PixelHash::TRIED);
+	}
+
+	/** Whether decoding its current etag was begun and never came to an end. */
+	public function isPixelTryOpen(): bool {
+		return $this->hasPixelHash() && $this->pixelHash === PixelHash::TRIED;
+	}
+
 	/** Whether a read of it failed before any value was found; one whose hash alone failed keeps the others. */
 	public function isLost(): bool {
 		return $this->unreadable && $this->exif === null && $this->documentIds->all() === [];
@@ -70,15 +80,16 @@ final readonly class FileRow {
 			return $this;
 		}
 		$row = !$this->isRead() && $stored->isRead() ? $stored->relisted($this) : $this;
-		$pixels = $row->hasPixelHash() ? $row : $stored;
+		$pixels = $row->hasPixelHash() && !($row->isPixelTryOpen() && $stored->hasPixelHash()) ? $row : $stored;
 		$contentHash = $row->contentHash ?? ($stored->isRead() ? $stored->contentHash : null);
 		$unreadable = $row->unreadable || ($contentHash === null && $stored->isRead() && $stored->unreadable);
 		return new self($row->fileId, $row->kind, $row->pictureId, $row->folderId, $row->path, $row->size, $row->etag, $row->role, $row->readEtag, $unreadable, $row->documentIds, $row->exif, $contentHash, $pixels->pixelHash, $pixels->pixelEtag);
 	}
 
-	/** The row without a failed read or a missing pixel hash, so a scan tries those itself (ADR 0131). */
+	/** The row without a failed read, a missing pixel hash or an open try, so a scan tries those itself (ADR 0131). */
 	public function withoutFailures(): self {
-		return new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->unreadable ? null : $this->readEtag, false, $this->documentIds, $this->exif, $this->contentHash, $this->pixelHash, $this->pixelHash === null ? null : $this->pixelEtag);
+		$pixelHash = $this->isPixelTryOpen() ? null : $this->pixelHash;
+		return new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->unreadable ? null : $this->readEtag, false, $this->documentIds, $this->exif, $this->contentHash, $pixelHash, $pixelHash === null ? null : $this->pixelEtag);
 	}
 
 	/** The listed row of the current listing, keeping the values read when the etag is the same. */

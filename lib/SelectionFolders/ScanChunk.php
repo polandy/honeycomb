@@ -172,12 +172,13 @@ final class ScanChunk {
 	}
 
 	private function pixelHash(FileRow $row): FileRow {
-		if ($row->hasPixelHash()) {
+		if ($row->hasPixelHash() && !$row->isPixelTryOpen()) {
 			return $row;
 		}
 		$userId = $this->user->getUID();
 		$hashed = $this->store->filled($userId, [$row])[0];
-		if (!$hashed->hasPixelHash()) {
+		if (!$hashed->hasPixelHash() || $hashed->isPixelTryOpen()) {
+			$this->store->saveFiles($userId, [$row->withPixelTry()]);
 			$hashed = $this->reader->withPixelHash($this->user, $row);
 			$this->taken++;
 		}

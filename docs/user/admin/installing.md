@@ -29,8 +29,13 @@ What needs the most:
   that compares the photos (cron) up to half (about 600 MB at 300,000 RAW, JPEG and sidecar).
 
 The rest stays within 512 MB: reading ahead for *Selection folders* (about 100 MB, with very large
-selection folders an estimated 500 MB), opening a large folder (about 200 MB) and previews of RAW
-files up to 45 megapixels (about 250 MB).
+selection folders an estimated 500 MB; while it compares the pixels of a photo, up to 250 MB more for
+one of 60 megapixels), opening a large folder (about 200 MB) and previews of RAW files up to 45
+megapixels (about 250 MB).
+
+*Selection folders* compares the pixels of a photo only when the memory left is enough for it, about
+5 MB per megapixel of a JPEG and 10 MB of any other type. Otherwise the copy counts as edited and
+stays, with the reason "could not compare the pixels".
 
 ### Raise the limit
 
@@ -54,6 +59,9 @@ be one of honeycomb's. Your photos and sidecars are not touched.
 - **A scan that runs out later:** it is tried again; after three failures in a row it shows as
   failed. Raise the limit, then click *Resume*.
 - **In cron:** that cron run ends there, so the jobs after it, of any app, wait for the next run.
+
+The warning `Decoding a photo of the selection-folders scan ended the process` names a photo that
+stopped an earlier run. It is skipped from then on, and its copy stays.
 
 The warning `The library is too large to read ahead for the selection folders` is different: there
 are more photos and sidecars than the reading ahead takes: more than 1,000,000 in all, or more than

@@ -17,9 +17,6 @@ use Psr\Log\LoggerInterface;
 
 /** Reads a file through `OCP\Files`: the head for the keys in one read, the shared content hash, the whole photo for the pixel hash (ADR 0104 to 0106). */
 final readonly class NodePhotoReader implements PhotoReader {
-	/** The largest photo loaded for its pixels; GD refuses more than 60 megapixels anyway. */
-	private const int MAX_DECODE_BYTES = 268_435_456;
-
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private UserFolderResolver $userFolders,
@@ -67,9 +64,12 @@ final readonly class NodePhotoReader implements PhotoReader {
 
 	#[\Override]
 	public function withPixelHash(IUser $user, FileRow $row): FileRow {
+		if ($row->isPixelTryOpen()) {
+			$this->logger->warning('Decoding a photo of the selection-folders scan ended the process; it is skipped and its pair stays.', ['fileId' => $row->fileId, 'path' => $row->path]);
+			return $row->withPixelHash(null);
+		}
 		try {
-			$file = $this->file($user, $row);
-			return $row->withPixelHash($file->getSize() > self::MAX_DECODE_BYTES ? null : $this->pixels->of($file->getContent()));
+			return $row->withPixelHash($this->pixels->ofFile($this->file($user, $row)));
 		} catch (\Throwable $failure) {
 			$this->logger->warning('A photo of the selection-folders scan could not be decoded; its pair stays.', ['fileId' => $row->fileId, 'exception' => $failure]);
 			return $row->withPixelHash(null);

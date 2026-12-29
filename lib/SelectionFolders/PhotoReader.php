@@ -14,6 +14,6 @@ interface PhotoReader {
 	/** The row with its document ids, EXIF key and, when asked, content hash; marked unreadable when the file or its hash cannot be read, with the values read before the failure. A row already read gets only the hash. */
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow;
 
-	/** The row with the pixel hash of its etag; null as the hash when too large or not decodable (ADR 0106). */
+	/** The row with the pixel hash of its etag; null as the hash when too large or not decodable (ADR 0106), or when an earlier try is still open, which is logged and not repeated. */
 	public function withPixelHash(IUser $user, FileRow $row): FileRow;
 }
