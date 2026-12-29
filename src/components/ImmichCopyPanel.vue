@@ -70,8 +70,8 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 					{{ t('honeycomb', 'Keep in Immich') }}
 				</NcButton>
 			</div>
-			<div v-if="ended && trashed > 0" class="immich-copy-panel__restore">
-				<p>{{ n('honeycomb', 'Removed {count} photo from Immich. It is in Immich’s trash for 30 days.', 'Removed {count} photos from Immich. They are in Immich’s trash for 30 days.', trashed, { count: trashed }) }}</p>
+			<div v-if="ended && job.removal.value !== null && job.removal.value.removed > 0" class="immich-copy-panel__restore">
+				<p v-if="trashed > 0">{{ n('honeycomb', 'Removed {count} photo from Immich. It is in Immich’s trash for 30 days.', 'Removed {count} photos from Immich. They are in Immich’s trash for 30 days.', trashed, { count: trashed }) }}</p>
 				<NcButton v-bind="tip(t('honeycomb', 'Restore in Immich'))" @click="job.restore()">
 					{{ t('honeycomb', 'Restore in Immich') }}
 				</NcButton>

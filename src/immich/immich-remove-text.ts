@@ -43,7 +43,7 @@ export function removalDetail(run: RemovalRun, status: JobStatus): string {
 	return removalProgress(run).removed > 0 ? t('honeycomb', 'In Immich’s trash, restorable there for 30 days') : ''
 }
 
-/** A picture's removal state in the panel (IMMICH-009.15). */
+/** A picture's removal state in the panel; a removed one has a reason only after a restore (IMMICH-009.15, .23). */
 export function removalItemText(item: RemovalItem): string {
 	switch (item.state) {
 		case 'waiting':
@@ -51,7 +51,7 @@ export function removalItemText(item: RemovalItem): string {
 		case 'removing':
 			return t('honeycomb', 'Rechecking and moving to Immich’s trash')
 		case 'removed':
-			return t('honeycomb', '✓ In Immich’s trash')
+			return item.reason === null ? t('honeycomb', '✓ In Immich’s trash') : t('honeycomb', 'Not restored')
 		case 'kept':
 			return t('honeycomb', 'Stays in Immich')
 		case 'notRemoved':

@@ -220,8 +220,8 @@ of IMMICH-009.8 keeps such a live photo too.
   picture, and the run ends *partial* (*Restored X of N photos in Immich*) or *failed* (*Could not
   restore the photos in Immich*); after Stop or a reload it ends *stopped* (*Stopped: restored X of
   N photos in Immich*); *Restore in Immich* tries only those left
-- **And** a photo no longer in Immich's trash is not counted as in it; when none is left there, the
-  restore is no longer offered
+- **And** its row reads *Not restored* with the reason, and a photo no longer in Immich's trash is
+  not counted as in it; *Restore in Immich* stays, as the next try looks again
 - **And** when *Try again* removes a kept photo after that, the restored ones stay *Back in Immich*
   and out of its counts
 
