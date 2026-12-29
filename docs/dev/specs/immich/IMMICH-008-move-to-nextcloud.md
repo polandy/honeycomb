@@ -117,9 +117,9 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** the server's answers
 - **When** step 2 shows
-- **Then** each row says *New*, *Same name in this copy*, *Already in Nextcloud · identical*, or
-  *Conflict* with *Add suffix* (default) and *Skip*; a skipped or identical picture is not copied
-  and there is no replace
+- **Then** each row says *New*, *Same name in this copy*, *Already in Nextcloud · identical*,
+  *Copied before* (IMMICH-008.32), or *Conflict* with *Add suffix* (default) and *Skip*; a skipped
+  or identical picture or one copied before is not copied and there is no replace
 
 ### IMMICH-008.11 – The check
 
@@ -313,6 +313,7 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   so the photo counts as verified and can leave Immich, also when it was removed and restored there
   since; a copy that no longer holds is copied as a new one, its decision with it. A decision made
   after the earlier copy is not carried over
+- **And** a record that still awaits its sidecar (IMMICH-008.29) is no earlier copy
 - **And** a check that names a malformed asset id is refused
 
 ### IMMICH-008.33 – Copy again

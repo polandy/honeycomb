@@ -34,6 +34,13 @@ describe('the copy queue', () => {
 		expect(nextItem(queue)).toBeNull()
 	})
 
+	// spec: IMMICH-008.32
+	it('names an earlier copy at the root of the files without an empty folder', () => {
+		const queue = answerItem(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')]), 'a', { status: 'identical', folder: '', files: ['a.jpg'] })
+
+		expect(queue.items[0]!.path).toBe('a.jpg')
+	})
+
 	// spec: IMMICH-008.31, IMMICH-008.32
 	it('takes a folder as new still after a photo copied before, which lies elsewhere, but not after an identical one', () => {
 		const run = (before: boolean) => {
