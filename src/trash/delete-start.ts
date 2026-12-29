@@ -41,6 +41,8 @@ export interface DeleteStartJob {
 	readonly conclude: (end: QueueEnd, protectedEnd: boolean, live: boolean) => void
 	/** No delete is checked any more: an end of the server's run that waited for that shows now. */
 	readonly settled: (protectedEnd: boolean) => void
+	/** The server's run that ended while a delete was checked, which takes that delete too and goes on; else null (DELETE-005.27). */
+	readonly reopens: () => string | null
 	readonly forget: () => void
 	readonly requestStop: () => Promise<void>
 }
@@ -204,7 +206,7 @@ export function useDeleteStart(job: DeleteStartJob) {
 		}
 		let started: PartedStart<ServerRun, QueuedPicture>
 		try {
-			started = await send(planned.pictures, joining, isStopped)
+			started = await send(planned.pictures, joining ?? job.reopens(), isStopped)
 		} catch (error) {
 			settle()
 			notStarted(planned.pictures, plan, error)

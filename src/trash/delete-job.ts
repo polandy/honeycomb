@@ -115,6 +115,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		show,
 		started: () => hooks.announce(startAnnouncement(progress.value.total - progress.value.done)),
 		conclude,
+		reopens: () => (waitingEnd?.state === QUEUE_END.done ? waitingEnd.id : null),
 		settled: (protectedEnd) => {
 			if (waitingEnd !== null) {
 				endedBy(waitingEnd, true, protectedEnd || waitingEnd.reason === PROTECTED)
