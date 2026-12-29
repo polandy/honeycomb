@@ -55,12 +55,13 @@ final class ImmichCopy {
 		private NameLock $names,
 		private ISecureRandom $random,
 		private FolderContents $contents,
+		private FollowingSidecar $following,
 	) {
 	}
 
 	/**
-	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64 and `conflict` (`suffix` or `skip`).
-	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string}
+	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`) and `sidecarWritten`, true once the browser wrote the sidecar that follows, false once it found another program's there.
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string, awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 * @throws InvalidRequestException for a malformed request
 	 */
 	public function copyPicture(IUser $user, Connection $connection, array $request): array {
@@ -73,6 +74,7 @@ final class ImmichCopy {
 		});
 		$ids = ImmichCopyFacts::idsFromRequest($assetIds);
 		$bytes = $this->sidecarBytes($picture, $request['sidecar'] ?? null);
+		$sidecar = new RequestedSidecar($bytes, $picture->sidecar !== null && $bytes === null, is_bool($request['sidecarWritten'] ?? null) ? $request['sidecarWritten'] : null);
 		$conflict = $request['conflict'] ?? null;
 		if ($conflict !== 'suffix' && $conflict !== 'skip') {
 			throw InvalidRequestException::because(Reason::BadValue, 'conflict must be suffix or skip');
@@ -82,7 +84,7 @@ final class ImmichCopy {
 			$facts = $this->facts->of($connection, $ids);
 			$known = self::withFacts($picture, $ids, $facts);
 			$motionIds = array_values(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts), is_string(...)));
-			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds);
+			return $this->place($user, $connection, $known, $folder, $sidecar, $conflict === 'skip', $ids, $motionIds);
 		} catch (CopyFailedException $failed) {
 			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
@@ -100,9 +102,9 @@ final class ImmichCopy {
 	 * Places the picture: identical names are not copied, a conflict is skipped or suffixed, else every member streams into its part and all are renamed together.
 	 * @param non-empty-list<string> $ids
 	 * @param list<string> $motionIds the motion parts of the live photos among the members
-	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int}
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 */
-	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids, array $motionIds): array {
+	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, RequestedSidecar $sidecar, bool $skip, array $ids, array $motionIds): array {
 		$userFolder = $this->folders->userFolder($user);
 		$existing = $folder === '' ? $userFolder : ($userFolder->nodeExists($folder) ? $userFolder->get($folder) : null);
 		$at = $existing instanceof Folder ? $existing : null;
@@ -112,8 +114,8 @@ final class ImmichCopy {
 		}
 		[$suffix, $state] = CopyNames::free($at, $picture) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
 		if ($state === CopyState::Identical && $at !== null) {
-			$this->record($connection, $picture, self::memberFiles($at, $picture, $suffix), $motionIds);
-			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
+			$awaits = $this->settle($connection, $picture, $at, self::memberFiles($at, $picture, $suffix), $motionIds, $sidecar, false);
+			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix, ...$awaits];
 		}
 		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger, $this->contents);
 		$parts = null;
@@ -125,8 +127,8 @@ final class ImmichCopy {
 			foreach ($picture->members as $member) {
 				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
 			}
-			if ($sidecar !== null && $picture->sidecar !== null) {
-				$parts->write($picture->fileName($picture->sidecar, null), $sidecar);
+			if ($sidecar->bytes !== null && $picture->sidecar !== null) {
+				$parts->write($picture->fileName($picture->sidecar, null), $sidecar->bytes);
 			}
 			// A name taken while the bytes streamed gets the next free suffix, unless it holds the same original (IMMICH-008.16).
 			[$suffix, $state] = CopyNames::free($into, $picture, $suffix) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
@@ -134,8 +136,8 @@ final class ImmichCopy {
 			if ($state === CopyState::Identical) {
 				$parts->discard();
 				$done = true;
-				$this->record($connection, $picture, self::memberFiles($into, $picture, $suffix), $motionIds);
-				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
+				$awaits = $this->settle($connection, $picture, $into, self::memberFiles($into, $picture, $suffix), $motionIds, $sidecar, false);
+				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix, ...$awaits];
 			}
 			$plain = $picture->fileNames(null);
 			$files = $parts->name(static fn (string $name): string => $final[(int)array_search($name, $plain, true)]);
@@ -151,9 +153,11 @@ final class ImmichCopy {
 			}
 		}
 		$members = array_slice($files, 0, count($picture->members));
-		$this->carryFlag($connection, $ids, $members);
-		$this->record($connection, $picture, $members, $motionIds);
-		return ['status' => 'verified', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
+		if (!$sidecar->follows) {
+			$this->carryFlag($connection, $ids, $members);
+		}
+		$awaits = $this->settle($connection, $picture, $into, $members, $motionIds, $sidecar, true);
+		return ['status' => 'verified', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix, ...$awaits];
 	}
 
 	/**
@@ -170,9 +174,9 @@ final class ImmichCopy {
 		return new CopyPicture($picture->folder, $picture->name, $members, $picture->sidecar);
 	}
 
-	/** The sidecar's bytes from base64, which must be an XMP packet within the limit, for a picture that names a sidecar. */
+	/** The sidecar's bytes from base64, which must be an XMP packet within the limit, for a picture that names a sidecar; null for none or one that follows the copy (IMMICH-008.28). */
 	private function sidecarBytes(CopyPicture $picture, mixed $encoded): ?string {
-		if ($picture->sidecar === null && $encoded === null) {
+		if ($encoded === null) {
 			return null;
 		}
 		$bytes = is_string($encoded) && strlen($encoded) <= 2 * SidecarLimits::MAX_BYTES ? base64_decode($encoded, true) : false;
@@ -197,18 +201,43 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Records each member's verified copy for the removal from Immich; a motion part left out counts as a member without a record, so the picture stays there (IMMICH-009.1, .21).
+	 * Records the verified copy, or names the member's file whose sidecar the browser still has to write, whatever the request that finds it: its record then says so, which keeps the picture in Immich and tells a later run, and no flag row passes for a decision in Nextcloud (IMMICH-008.28, .29).
 	 * @param list<File> $files the members' files in member order
 	 * @param list<string> $motionIds
+	 * @return array{awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 */
-	private function record(Connection $connection, CopyPicture $picture, array $files, array $motionIds): void {
+	private function settle(Connection $connection, CopyPicture $picture, Folder $folder, array $files, array $motionIds, RequestedSidecar $sidecar, bool $placedNow): array {
+		$ids = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
+		$earlier = $this->records->find($connection->user, $connection->id, $ids);
+		$owed = array_filter($files, static fn (File $file, int $index): bool => ($earlier[$ids[$index]] ?? null)?->isAwaitingFor($file->getId()) === true, ARRAY_FILTER_USE_BOTH);
+		$index = array_key_first($owed) ?? ($sidecar->follows ? 0 : null);
+		if ($index !== null) {
+			$isOwed = $owed !== [];
+			$file = $files[$index];
+			$awaited = $this->following->awaited($connection, $ids, $folder, $file, $sidecar, $placedNow, $isOwed);
+			if ($awaited !== null) {
+				$this->record($connection, $picture, [$index => $file], $motionIds, CopyRecord::AWAITS_SIDECAR);
+				return $awaited;
+			}
+			if (($sidecar->written ?? $isOwed) && !$this->following->isDecidedHere($connection, $ids, $file)) {
+				$this->carryFlag($connection, $ids, $sidecar->follows ? $files : [$file]);
+			}
+		}
+		$this->record($connection, $picture, $files, $motionIds, count(array_unique([...$ids, ...$motionIds])));
+		return [];
+	}
+
+	/**
+	 * Records the copies of the members with a file for the removal from Immich, `$count` the assets it needs; a motion part left out counts as a member without a record, so the picture stays there (IMMICH-009.1, .21).
+	 * @param array<int, File> $files the members' files by member index
+	 * @param list<string> $motionIds
+	 */
+	private function record(Connection $connection, CopyPicture $picture, array $files, array $motionIds, int $count): void {
 		$pictureId = (string)$picture->members[0]->assetId;
-		$copied = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
-		$members = count(array_unique([...$copied, ...$motionIds]));
 		$records = [];
-		foreach ($picture->members as $index => $member) {
-			$file = $files[$index] ?? throw new \LogicException('a verified member has no file');
-			$records[] = new CopyRecord((string)$member->assetId, $pictureId, $members, $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
+		foreach ($files as $index => $file) {
+			$member = $picture->members[$index] ?? throw new \LogicException('a verified file has no member');
+			$records[] = new CopyRecord((string)$member->assetId, $pictureId, $count, $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
 		}
 		$this->records->put($connection->user, $connection->id, $records, $this->time->getTime());
 	}

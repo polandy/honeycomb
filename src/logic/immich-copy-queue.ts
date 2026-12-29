@@ -9,8 +9,8 @@ export type CopyEnd = 'done' | 'partial' | 'stopped' | 'failed'
 /** Where one picture of a copy run is (IMMICH-008.21); `identical` is in Nextcloud already and counts as verified. */
 export type CopyItemState = 'waiting' | 'copying' | 'verified' | 'identical' | 'skipped' | 'failed' | 'notCopied'
 
-/** Why a picture was not copied: the server's reasons, a request without answer, or another failure. */
-export type CopyReason = 'gone' | 'noAnswer' | 'checksum' | 'size' | 'noSpace' | 'noPermission' | 'name' | 'failed'
+/** Why a picture was not copied: the server's reasons, a sidecar that could not follow the copy (IMMICH-008.29), a request without answer, or another failure. */
+export type CopyReason = 'gone' | 'noAnswer' | 'checksum' | 'size' | 'noSpace' | 'noPermission' | 'name' | 'sidecar' | 'failed'
 
 /** One picture of the run: what the copy request sends, how it shows, and where it is. */
 export interface CopyItem {
@@ -48,9 +48,21 @@ export interface CopyAnswer {
 	readonly folder: string
 	readonly files: readonly string[]
 	readonly reason?: string
+	/** The placed file whose sidecar is still to be written; the copy is not recorded before it is there (IMMICH-008.28). */
+	readonly awaitsSidecar?: number
+	/** The sidecar a broken write cut short, which the awaited one replaces (IMMICH-008.29). */
+	readonly replacesSidecar?: { readonly fileId: number, readonly etag: string, readonly size: number }
 }
 
-const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
+/** The answer for a picture whose files are in Nextcloud already. */
+export const IDENTICAL = 'identical'
+/** The reason of a picture placed without the sidecar that should have followed it (IMMICH-008.29). */
+export const NO_SIDECAR = 'sidecar'
+/** The state of a picture that was not copied, and the server's answer for it. */
+export const PICTURE_FAILED = 'failed'
+
+/** Every reason a picture may fail for. */
+export const COPY_REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', NO_SIDECAR, 'failed']
 const DONE: readonly CopyItemState[] = ['verified', 'identical', 'skipped']
 
 /** A new run with every picture waiting. */
@@ -73,7 +85,7 @@ export function answerItem(queue: CopyQueue, key: string, answer: CopyAnswer): C
 	return withItem(queue, key, (item) => ({
 		...item,
 		state: answer.status,
-		reason: answer.status === 'failed' ? REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
+		reason: answer.status === 'failed' ? COPY_REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
 		path: answer.status === 'verified' || answer.status === 'identical' ? `${answer.folder}/${answer.files[0] ?? ''}` : null,
 	}))
 }
@@ -119,6 +131,11 @@ export function copyProgress(queue: CopyQueue) {
 		bytesDone: settled.filter(({ state }) => state === 'verified').reduce((sum, { bytes }) => sum + bytes, 0),
 		bytesTotal: queue.items.reduce((sum, { bytes }) => sum + bytes, 0),
 	}
+}
+
+/** How many pictures were placed without the sidecar that should have followed (IMMICH-008.29). */
+export function withoutSidecar(queue: CopyQueue): number {
+	return queue.items.filter(({ state, reason }) => state === PICTURE_FAILED && reason === NO_SIDECAR).length
 }
 
 /** How a settled run ended: failed when nothing was verified and something failed, stopped when pictures were left, partial when some failed, else done (APP-005). */

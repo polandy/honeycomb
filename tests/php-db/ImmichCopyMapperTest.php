@@ -49,6 +49,15 @@ final class ImmichCopyMapperTest extends DbTestCase {
 		$this->assertSame(200, $this->mapper->find('alice', 'phone', [self::JPEG])[self::JPEG]->removedAt);
 	}
 
+	// spec: IMMICH-008.29
+	public function testARecordThatAwaitsItsSidecarReplacesAnEarlierOneAndIsReadBackAsSuch(): void {
+		$this->mapper->put('alice', 'phone', [$this->record(self::JPEG, 12)], 100);
+
+		$this->mapper->put('alice', 'phone', [new CopyRecord(self::JPEG, self::JPEG, CopyRecord::AWAITS_SIDECAR, 12, 3, 'c', 'e', false)], 200);
+
+		$this->assertTrue($this->mapper->find('alice', 'phone', [self::JPEG])[self::JPEG]->awaitsSidecar());
+	}
+
 	// spec: IMMICH-009.20
 	public function testTheRecordsGoWithTheUserAndWithAConnectionNotKept(): void {
 		$this->mapper->put('alice', 'phone', [$this->record(self::RAW, 11)], 100);
