@@ -65,7 +65,7 @@ final class PixelHashTest extends TestCase {
 		$this->assertSame(60_000_000, PixelHash::MAX_PIXELS);
 	}
 
-	// spec: SELFOLDERS-002.5
+	// spec: SELFOLDERS-002.46
 	public function testTheHashIsThatOfTheWholePictureInOnePiece(): void {
 		$photo = self::fixture('camera.jpg');
 		$image = imagecreatefromstring($photo);

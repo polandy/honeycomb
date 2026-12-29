@@ -600,15 +600,16 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 ### SELFOLDERS-002.46 – One photo never ends the reading for good
 
 - **Given** a photo whose pixels are to be hashed
-- **Then** its size in pixels is read from its header first, and it is decoded only when the file and
-  its pixels together take at most 360 MB and fit what the PHP memory limit leaves, less 32 MB kept
-  free (5 bytes a pixel for a JPEG, 10 for any other type); its picture is held in memory once
+- **Then** its size in pixels is read from its header first, and it is decoded only when the file
+  and its pixels together take at most 360 MB and fit what the PHP memory limit leaves, less 32 MB
+  kept free (5 bytes a pixel for a JPEG, 10 for any other type); its picture is held in memory once,
+  and its hash is that of the picture hashed in one piece, so the stored ones stay valid
 - **Given** a photo that does not fit, or a file that alone does not
 - **Then** it has no pixel hash, as one above 60 megapixels (002.6)
 - **Given** a photo whose decoding ends the process, in the background job or in a scan
 - **Then** the try was stored before it, so the next run of the same kind does not decode it again,
-  names its file id once in the log and goes on with the other photos, whose hashes are kept; a pair compared
-  in the scan is *Edited* with the reason "could not compare the pixels"
+  names its file id once in the log and goes on with the other photos, whose hashes are kept; a pair
+  compared in the scan is *Edited* with the reason "could not compare the pixels"
 - **Given** a photo that ended the background job
 - **Then** a scan tries it itself, once
 - **Given** a photo without a pixel hash after a scan, for lack of memory or any other reason
