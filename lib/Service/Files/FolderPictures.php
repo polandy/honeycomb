@@ -7,52 +7,65 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Files;
 
-use OCA\Honeycomb\Domain\PairingExtensions;
-use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\PictureGroups;
+use OCA\Honeycomb\Domain\Store\LibraryFiles;
+use OCA\Honeycomb\Domain\Store\PairingLists;
 use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\IUser;
 
-/** Finds the files that make one picture with a file, paired as the listings pair them (LISTING-002); each folder is listed once. */
+/** Finds the files that make one picture with a file, from the rows and the pairing rule of the duplicates listing (LISTING-002). */
 final class FolderPictures {
-	/** @var array<string, array<int, list<File>>> the pictures by folder path and the id of each of their files */
-	private array $byFolder = [];
-
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
-		private readonly PairingExtensions $extensions,
+		private UserPhotos $photos,
+		private LibraryFiles $library,
+		private PairingLists $pairing,
 	) {
 	}
 
 	/**
-	 * The photos and sidecars of the picture of `$file`, only the file itself when it pairs with none.
-	 * @return list<File>
+	 * The photos and sidecars of the picture of each file, the file itself first; a file the user does not reach is left out.
+	 * @param list<int> $fileIds
+	 * @return array<int, list<File>> by file id
 	 * @throws \OCP\Files\NotFoundException
+	 * @throws \OCP\DB\Exception
 	 */
-	public function of(File $file): array {
-		$folder = $file->getParent();
-		$pictures = $this->byFolder[$folder->getPath()] ??= $this->grouped($folder->getDirectoryListing());
-		return $pictures[$file->getId()] ?? [$file];
+	public function of(IUser $user, Folder $userFolder, array $fileIds): array {
+		$files = [];
+		$folderIds = [];
+		foreach ($fileIds as $fileId) {
+			$file = $this->photos->listed($userFolder, $fileId);
+			if ($file !== null) {
+				$files[$fileId] = $file;
+				$folderIds[] = $file->getParent()->getId();
+			}
+		}
+		$members = $this->members($user, array_values(array_unique($folderIds)));
+		$pictures = [];
+		foreach ($files as $fileId => $file) {
+			$others = array_diff($members[$fileId] ?? [], [$fileId]);
+			$found = array_map(fn (int $other): ?File => $files[$other] ?? $this->photos->listed($userFolder, $other), $others);
+			$pictures[$fileId] = [$file, ...array_values(array_filter($found))];
+		}
+		return $pictures;
 	}
 
 	/**
-	 * Pairs what the duplicates listing reads: any other file could make a picture ambiguous here only.
-	 * @param array<array-key, \OCP\Files\Node> $nodes
-	 * @return array<int, list<File>>
+	 * @param list<int> $folderIds
+	 * @return array<int, list<int>> the ids of a picture's files by the id of each of them
+	 * @throws \OCP\DB\Exception
 	 */
-	private function grouped(array $nodes): array {
-		$files = [];
-		foreach ($nodes as $node) {
-			if ($node instanceof File && (PhotoFiles::isPhoto($node) || PhotoFiles::isSidecar($node))) {
-				$files[$node->getId()] = $node;
-			}
+	private function members(IUser $user, array $folderIds): array {
+		$paths = [];
+		foreach ([...$this->library->hashFiles($folderIds), ...$this->library->sidecarFiles($folderIds)] as $row) {
+			$paths[$row['fileId']] = '/' . $row['parent'] . '/' . $row['name'];
 		}
-		$names = array_map(static fn (File $file): string => '/' . $file->getName(), $files);
-		$pictures = [];
-		foreach (PictureGroups::of($names, $this->extensions, null) as ['members' => $members, 'sidecars' => $sidecars]) {
-			$picture = array_map(static fn (int $fileId): File => $files[$fileId], [...$members, ...$sidecars]);
-			foreach ([...$members, ...$sidecars] as $fileId) {
-				$pictures[$fileId] = $picture;
-			}
+		$members = [];
+		foreach (PictureGroups::of($paths, $this->pairing->pairing($user->getUID()), null) as $picture) {
+			$ids = [...$picture['members'], ...$picture['sidecars']];
+			$members += array_fill_keys($ids, $ids);
 		}
-		return $pictures;
+		return $members;
 	}
 }

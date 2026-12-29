@@ -17,7 +17,6 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
-use OCA\Honeycomb\Domain\Store\PairingLists;
 use OCA\Honeycomb\Domain\Store\VersionHistories;
 use OCA\Honeycomb\Service\Files\FolderPictures;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -46,7 +45,7 @@ final class DuplicateTrash {
 		private FolderLocks $locks,
 		private UserJobLock $lock,
 		private VersionHistories $histories,
-		private PairingLists $pairing,
+		private FolderPictures $folderPictures,
 	) {
 	}
 
@@ -77,14 +76,15 @@ final class DuplicateTrash {
 	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
 	 */
 	private function trashChecked(IUser $user, Folder $userFolder, array $groups): array {
-		$hashes = $this->hashes->find(array_merge(...array_map(self::fileIds(...), $groups)));
+		$fileIds = array_merge(...array_map(self::fileIds(...), $groups));
+		$hashes = $this->hashes->find($fileIds);
+		$inFolders = $this->folderPictures->of($user, $userFolder, $fileIds);
 		$pictures = [];
 		$stays = [];
-		$folders = new FolderPictures($this->pairing->pairing($user->getUID()));
 		foreach ($groups as $index => $group) {
 			$reason = $this->keeperHolds($userFolder, $group, $hashes) ? null : TrashResult::KeeperChanged;
-			$reason ??= $this->isVersion($userFolder, $group['keeper'], $folders) ? TrashResult::KeeperChanged : null;
-			$stays[$index] = array_map(fn (array $copy): ?TrashResult => $reason ?? ($this->isVersion($userFolder, $copy, $folders) ? TrashResult::Version : null), $group['copies']);
+			$reason ??= $this->isVersion($group['keeper'], $inFolders) ? TrashResult::KeeperChanged : null;
+			$stays[$index] = array_map(fn (array $copy): ?TrashResult => $reason ?? ($this->isVersion($copy, $inFolders) ? TrashResult::Version : null), $group['copies']);
 			array_push($pictures, ...array_values(array_intersect_key($group['copies'], array_filter($stays[$index], is_null(...)))));
 		}
 		$results = $pictures === [] ? [] : $this->trash->trash($user, $pictures, duplicates: true);
@@ -122,12 +122,12 @@ final class DuplicateTrash {
 	/**
 	 * Whether a file of the pictures the files belong to is a digiKam version of another photo, or cannot be read for it, as the files are now (DUPLICATES-006.28).
 	 * @param list<DuplicateFile> $files
+	 * @param array<int, list<File>> $pictures by file id
 	 */
-	private function isVersion(Folder $userFolder, array $files, FolderPictures $pictures): bool {
+	private function isVersion(array $files, array $pictures): bool {
 		$toRead = [];
 		foreach ($files as ['fileId' => $fileId]) {
-			$file = $this->photos->listed($userFolder, $fileId);
-			foreach ($file === null ? [] : $pictures->of($file) as $member) {
+			foreach ($pictures[$fileId] ?? [] as $member) {
 				$toRead[$member->getId()] = $member;
 			}
 		}
