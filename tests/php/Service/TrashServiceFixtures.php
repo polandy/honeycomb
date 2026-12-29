@@ -90,6 +90,7 @@ trait TrashServiceFixtures {
 		if ($parent === null) {
 			$parent = $this->createStub(Folder::class);
 			$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+			$parent->method('getDirectoryListing')->willReturn([]);
 		}
 		$file = $this->createStub(File::class);
 		$file->method('getParent')->willReturn($parent);

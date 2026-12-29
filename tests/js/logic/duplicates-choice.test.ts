@@ -40,11 +40,20 @@ describe('a copy the server says stays', () => {
 	const stays = group('s', { keeper: 0, copies: [copy(1, file('a.jpg')), keptCopy(2, 'notPermitted', file('b.jpg')), copy(3, file('c.jpg'))] })
 
 	// spec: DUPLICATES-006.27
-	it.each(['version', 'unreadable', 'notPermitted', 'noTrashBin', 'tooLarge'] as const)('is named %s, never remove or undecided, and keep when it is kept', (reason) => {
+	it.each(['version', 'unreadable', 'notPermitted', 'noTrashBin', 'tooLarge'] as const)('is named %s, never remove or undecided', (reason) => {
 		expect(verdictOf([0], 1, false, reason)).toBe(reason)
 		expect(verdictOf([], 1, false, reason)).toBe(reason)
-		expect(verdictOf([1], 1, false, reason)).toBe('keep')
 		expect(verdictOf([0], 1, true, reason)).toBe('locked')
+	})
+
+	// spec: DUPLICATES-006.27
+	it.each(['notPermitted', 'noTrashBin', 'tooLarge'] as const)('reads keep when it is kept and stays for %s', (reason) => {
+		expect(verdictOf([1], 1, false, reason)).toBe('keep')
+	})
+
+	// spec: DUPLICATES-002.21
+	it.each(['version', 'unreadable'] as const)('still reads %s when it is the kept one of a group of versions', (reason) => {
+		expect(verdictOf([1], 1, false, reason)).toBe(reason)
 	})
 
 	// spec: DUPLICATES-006.27

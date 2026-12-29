@@ -70,6 +70,7 @@ final class CleanupTrashTest extends TestCase {
 		$folder->method('getId')->willReturn($id);
 		$folder->method('getPath')->willReturn("/alice/files/$path");
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$folder->method('getDirectoryListing')->willReturn([]);
 		return $folder;
 	}
 

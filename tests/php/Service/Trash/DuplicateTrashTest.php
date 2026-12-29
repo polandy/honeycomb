@@ -31,7 +31,6 @@ use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
-use OCP\Files\NotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -47,6 +46,8 @@ final class DuplicateTrashTest extends TestCase {
 	private FakeLocks $cleanupLocks;
 	private FakeVersionHistories $histories;
 	private bool $trashBinOff = false;
+	/** How often a folder with a sidecar was listed. */
+	private int $listings = 0;
 
 	/** @var array<int, Node> */
 	private array $nodes = [];
@@ -273,9 +274,11 @@ final class DuplicateTrashTest extends TestCase {
 		$folder->method('getId')->willReturn(90);
 		$folder->method('getPath')->willReturn('/alice/files/Photos');
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
-		$folder->method('nodeExists')->willReturnCallback(static fn (string $asked): bool => $asked === $name);
-		$sidecar = $this->file(8, $name, 'application/octet-stream');
-		$folder->method('get')->willReturnCallback(static fn (string $asked): Node => $asked === $name ? $sidecar : throw new NotFoundException());
+		$this->histories->reasons = [8 => KeptReason::Version, 9 => KeptReason::Version];
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($name): array {
+			$this->listings++;
+			return [$this->file(9, 'IMG_10.jpg.xmp', 'application/octet-stream'), $this->file(8, $name, 'application/octet-stream'), $this->createStub(Folder::class)];
+		});
 		return $folder;
 	}
 
@@ -285,6 +288,7 @@ final class DuplicateTrashTest extends TestCase {
 			'of the kept copy' => [1, 'IMG_1.jpg', 'IMG_1.jpg.xmp', 'keeperChanged'],
 			'of the kept copy, shared with its RAW' => [1, 'IMG_1.jpg', 'IMG_1.xmp', 'keeperChanged'],
 			'of the kept copy, in capitals' => [1, 'IMG_1.jpg', 'IMG_1.jpg.XMP', 'keeperChanged'],
+			'of the kept copy, in other letters' => [1, 'IMG_1.jpg', 'img_1.JPG.Xmp', 'keeperChanged'],
 			'of the copy to remove' => [3, 'IMG_1 copy.jpg', 'IMG_1 copy.xmp', 'version'],
 		];
 	}
@@ -293,12 +297,24 @@ final class DuplicateTrashTest extends TestCase {
 	#[DataProvider('unsentSidecars')]
 	public function testASidecarTheRequestLeavesOutIsReadToo(int $fileId, string $name, string $sidecar, string $result): void {
 		$this->nodes[$fileId] = $this->file($fileId, $name, folder: $this->folderWithSidecar($sidecar));
-		$this->histories->reasons = [8 => KeptReason::Version];
 
 		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
 
 		$this->assertSame([6], $this->trashed);
 		$this->assertSame([['fileId' => 3, 'result' => $result], ['fileId' => 4, 'result' => $result]], self::groupResults($answer)[0][0]);
+	}
+
+	// spec: DUPLICATES-006.28
+	public function testTheSidecarOfAnotherPhotoCountsForNoneAndAFolderIsListedOnce(): void {
+		$folder = $this->folderWithSidecar('IMG_11.xmp');
+		foreach ([1 => 'IMG_1.jpg', 3 => 'IMG_1 copy.jpg', 5 => 'IMG_5.jpg', 6 => 'IMG_5 copy.jpg'] as $fileId => $name) {
+			$this->nodes[$fileId] = $this->file($fileId, $name, folder: $folder);
+		}
+
+		$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([3, 4, 6], $this->trashed);
+		$this->assertSame(1, $this->listings);
 	}
 
 	// spec: DUPLICATES-006.28
@@ -338,6 +354,7 @@ final class DuplicateTrashTest extends TestCase {
 		$folder->method('getId')->willReturn($id);
 		$folder->method('getPath')->willReturn("/alice/files/$path");
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$folder->method('getDirectoryListing')->willReturn([]);
 		$this->nodes[6] = $this->file(6, 'IMG_5 copy.jpg', folder: $folder);
 	}
 
