@@ -11,7 +11,7 @@ since: 0.22.0
 
 ### en
 
-- **Save a failed change again.** When the card after the last photo says a change was not saved, tap Try again. `Loupe`
+- **Finish a folder from its end.** The card after the last photo saves a failed change again and opens the series that are not done. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 
 ## 0.22.0
