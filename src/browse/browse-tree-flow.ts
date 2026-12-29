@@ -75,8 +75,8 @@ export interface BrowseTreeOptions {
 	/** Focuses the grid's tile at the index and scrolls it into view. */
 	reveal(index: number): Promise<void> | undefined
 	openLoupeAt(fileId: PictureId): void
-	/** True while *Folders* covers the open folder. */
-	covered?(): boolean
+	/** Takes *Folders* off the open folder. */
+	uncover?(): void
 	/** The page's history, in which the search results have an entry of their own (BROWSE-006.6). */
 	location?: SearchOptions['location']
 	/** Closes the loupe of the folder an address leaves. */
@@ -307,7 +307,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** Opens the folder under the results of an address: the open one, else the one searched in or the Browse position. */
 	async function openUnder(folder: string | null, chosen: () => boolean): Promise<FolderSet | null> {
 		const open = options.folderSet()
-		if (open !== null && options.covered?.() !== true) {
+		if (open !== null) {
+			options.uncover?.()
 			return open
 		}
 		return folder === null ? openPosition(chosen, false) : openNamed(folder, false, BROWSE_VIEW)
@@ -316,7 +317,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** Shows the search an address names: the open one where it was left, else run again over a folder; a gone folder opens the first one instead (BROWSE-006.6, .17). */
 	async function openSearch(address: SearchAddress): Promise<FolderSet | null> {
 		options.closeLoupe()
-		if (search.shows(address) && options.covered?.() !== true) {
+		if (search.shows(address)) {
+			options.uncover?.()
 			search.showAgain()
 			return options.folderSet()
 		}
@@ -327,7 +329,11 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 		const gone = address.folder === null ? false : await lacks(address.folder, chosen)
 		if (gone !== false) {
-			return gone === null ? null : openFirst(folderGoneText())
+			if (gone === null) {
+				return null
+			}
+			search.clear()
+			return openFirst(folderGoneText())
 		}
 		const under = await openUnder(address.folder, chosen)
 		const open = options.folderSet()

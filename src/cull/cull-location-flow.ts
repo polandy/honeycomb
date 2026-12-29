@@ -19,8 +19,8 @@ export interface LocatedSearch {
 	readonly address: () => SearchAddress | null
 	/** Whether the results stay behind a folder opened from them. */
 	readonly aside: () => boolean
-	/** The shown history entry holds the results' address. */
-	readonly written: () => void
+	/** The shown history entry now holds the results' address, or another one. */
+	readonly written: (results: boolean) => void
 }
 
 /** What the address follows: the open folder set, its view and the picture of the open loupe. */
@@ -72,25 +72,39 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	/** The folder set open when a folder was opened from the results, while their entry waits for that folder; null when none is owed. */
 	let owed: { readonly before: FolderSet | null } | null = null
 
+	/** The entry a search was added as, and the address it was added after. */
+	let added: { readonly entry: number, readonly after: string } | null = null
+	/** The entry of a closed search that repeats the folder before it, which the next search takes. */
+	let vacated: number | null = null
+
 	/** Writes the address of the page over the shown entry. */
 	function replace() {
 		const hash = locatedHash(cull)
+		if (namesSearch(api.read()) && added?.entry === api.entry() && added.after === hash) {
+			vacated = added.entry
+		}
 		api.write(hash)
+		cull.search?.written(namesSearch(hash))
+	}
+
+	/** Adds a history entry for the address. */
+	function add(hash: string) {
+		const after = api.read()
+		api.push(hash)
+		vacated = null
 		if (namesSearch(hash)) {
-			cull.search?.written()
+			added = { entry: api.entry(), after }
+			cull.search?.written(true)
 		}
 	}
 
 	/** Writes the address of the page: a new history entry for another folder or the first results, else in place (BROWSE-006). */
 	function follow() {
 		const hash = locatedHash(cull)
-		if (!addsHistoryEntry(api.read(), hash, cull.search?.aside())) {
+		if (addsHistoryEntry(api.read(), hash, cull.search?.aside()) && !(namesSearch(hash) && vacated === api.entry())) {
+			add(hash)
+		} else {
 			replace()
-			return
-		}
-		api.push(hash)
-		if (namesSearch(hash)) {
-			cull.search?.written()
 		}
 	}
 
@@ -102,6 +116,10 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 			return
 		}
 		unsettled = null
+		if (open === null && namesSearch(api.read())) {
+			// Nothing opened under the search, so a reload can try its address again.
+			return
+		}
 		const restored = open !== null && target !== null && folderSetKey(open) === folderSetKey(target)
 		if (stayed || restored) {
 			replace()

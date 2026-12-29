@@ -30,17 +30,18 @@ Back and Forward walk the folders and searches the person went through.
   first results. A folder opened while the address names no folder of *Browse* (from *Folders*,
   or after a cull of several folders) replaces the entry instead. Everything else replaces the
   current entry (`replaceState`): typing a refined query, the view switch, *Include subfolders*,
-  opening, stepping and closing the loupe. Closing the search replaces its entry with the folder's.
+  opening, stepping and closing the loupe. Closing the search replaces its entry with the folder's;
+  the next search takes that entry when it only repeats the folder before it.
   A folder opened while the results show, from a result or in the tree, adds its entry once it is
   open and keeps the results behind the *← Results* chip; one that cannot be opened adds none, and
   the folder still open takes the results' entry.
 - **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
-  search. The results still held behind the chip show again where they were left, without a new
-  run; any other search runs again. An entry without a photo focuses the photo last focused in
-  that folder during this visit, else the first. The *← Results* chip is the same step as Back
-  while the results are the entry before, else it shows them in place of the folder (SEARCH-003).
-  Back to a folder from before the search closes the search, also while a folder opened from its
-  results is still on its way, which then does not open.
+  search, also with *Folders* on top. The results still held behind the chip show again where they
+  were left, without a new run; any other search runs again. An entry without a photo focuses the
+  photo last focused in that folder during this visit, else the first. The *← Results* chip is the
+  same step as Back while the results are the entry before, else it shows them in place of the
+  folder (SEARCH-003). Back to a folder from before the search closes the search, also while a
+  folder opened from its results is still on its way, which then does not open.
   Leaving a folder this way flushes its waiting sidecars like any folder switch (XMP-008).
   Until the entry's place is open, the address stays the entry's: nothing on the way there, such as
   the loupe closing, writes it or adds an entry. If another folder is open at the end (the entry's
@@ -54,10 +55,12 @@ Back and Forward walk the folders and searches the person went through.
   does. A folder that does not exist
   opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
   address opens *Browse* as the navigation entry does (BROWSE-004).
-- **Reload of a search.** The search runs over the folder `in` names, else over the open folder or
-  the Browse position, with the field filled and the scope set; filters start empty. As for a typed
-  search, the waiting sidecars are written first (XMP-008.25), so no dialog asks. When the folder
-  `in` names is gone, the first folder opens with the toast above and no search runs.
+- **Reload of a search.** The search runs with the field filled and the scope set; filters start
+  empty. The open folder stays under the results; without one, the folder `in` names, else the
+  Browse position, opens there. If that one cannot be listed, no search runs and the address stays,
+  so a reload tries again. As for a typed search, the waiting sidecars are written first
+  (XMP-008.25), so no dialog asks. When the folder `in` names is gone, the first folder opens with
+  the toast above, no search runs and an open one closes.
 - **Culls.** The cull's own address `#cull=…` (DECISIONS-002.17) keeps working and opens the
   folder set in the *Cull* view. A folder outside the library roots, or any folder while no root
   is set, keeps the cull address, since the tree that a Browse address opens through lacks it.

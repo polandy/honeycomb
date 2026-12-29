@@ -15,12 +15,17 @@ export function useSearchEntries(location: EntryApi | undefined) {
 	let steppedFrom: number | null = null
 
 	return {
-		/** Notes that the shown entry holds the results' address. */
-		written() {
-			if (location !== undefined) {
+		/** Notes whether the shown entry now holds the results' address or another one. */
+		written(results: boolean) {
+			if (location === undefined) {
+				return
+			}
+			if (results) {
 				shown = location.entry()
 				steppedFrom = null
 				first = Math.min(first ?? shown, shown)
+			} else if (shown !== null && shown === location.entry()) {
+				shown = null
 			}
 		},
 		/** Forgets the entries of a search that closed. */
