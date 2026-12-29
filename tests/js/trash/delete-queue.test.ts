@@ -41,10 +41,10 @@ describe('delete queue answers', () => {
 		expect(queueProgress(queue)).toMatchObject({ total: 6, done: 6, moved: 1, skipped: 1, unkept: 1, failed: 3, files: 1, bytes: 100 })
 	})
 
-	it('names the sibling skip only when no other reason is given', () => {
+	it('names Stop for the rest of a picture partly moved, as a sibling skip always comes with its cause', () => { // spec: DELETE-005.27
 		const queue = applyAnswers(queueOfRun(run([picture(10, 'A', 2)])), [{ id: 10, files: [{ fileId: 10, result: 'skipped' }, { fileId: 11, result: 'trashed' }] }], 50)
 
-		expect(queue.entries[0]).toMatchObject({ state: 'failed', reason: 'skipped' })
+		expect(queue.entries[0]).toMatchObject({ state: 'failed', reason: 'stoppedFirst' })
 	})
 
 	// spec: DELETE-005.27
@@ -52,7 +52,8 @@ describe('delete queue answers', () => {
 		const of = [picture(1), picture(2, 'A', 2)]
 		const queue = applyAnswers(queueOfRun(run(of)), [{ id: 1, files: of[0]!.files.map(({ fileId }) => ({ fileId, result: 'skipped' })) }, { id: 2, files: of[1]!.files.map(({ fileId }, index) => ({ fileId, result: index === 0 ? 'trashed' : 'skipped' })) }], 0)
 
-		expect(queue.entries.map(({ state, reason }) => [state, reason])).toEqual([['skipped', 'stoppedFirst'], ['failed', 'skipped']])
+		expect(queue.entries.map(({ state, reason }) => [state, reason])).toEqual([['skipped', 'stoppedFirst'], ['failed', 'stoppedFirst']])
+		expect(queueProgress(queue)).toMatchObject({ skipped: 1, heldBack: 1, failed: 1 })
 	})
 
 	// spec: DELETE-005.13
