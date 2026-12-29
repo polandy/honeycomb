@@ -48,7 +48,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 	return {
 		copy,
 		index,
-		verdict: verdictOf(props.kept, index, copy.locked),
+		verdict: verdictOf(props.kept, index, copy.locked, copy.kept),
 		suggested,
 		onlyKept: props.kept.length === 1 && props.kept[0] === index,
 		why: copyWhyText(props.group, suggested),
@@ -92,7 +92,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 				:suggested="each.suggested"
 				:why="each.why"
 				:previewUrl="props.previewUrl">
-				<NcButton v-if="each.verdict === 'keep' && !each.onlyKept" v-bind="tip(t('honeycomb', 'Remove this copy'))" @click="emit('toggle', each.index)">
+				<NcButton v-if="each.verdict === 'keep' && !each.onlyKept && each.copy.kept === null" v-bind="tip(t('honeycomb', 'Remove this copy'))" @click="emit('toggle', each.index)">
 					{{ t('honeycomb', 'Remove this copy') }}
 				</NcButton>
 				<NcButton
@@ -102,7 +102,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 					@click="emit('keepInstead', each.index)">
 					{{ t('honeycomb', 'Keep this one') }}
 				</NcButton>
-				<template v-else-if="each.verdict === 'remove' || each.verdict === 'locked'">
+				<template v-else-if="each.verdict !== 'keep'">
 					<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Keep this one instead'))" @click="emit('keepInstead', each.index)">
 						{{ t('honeycomb', 'Keep this one instead') }}
 					</NcButton>

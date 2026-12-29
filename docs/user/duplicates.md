@@ -126,9 +126,9 @@ over every other folder, the first over the later ones. To set one aside for a p
 ## Clean up a group
 
 An open group lists its copies one below the other on every screen, with no sideways scrolling: the
-full path of the copy, its verdict (**Keep**, **Remove** or **Locked: selection folder**, with an
-icon and a word), why it is the suggested one, and its size, pixels, rating, flag and tags. A long
-path is shortened in the middle.
+full path of the copy, its verdict (**Keep**, **Remove**, **Locked: selection folder** or
+**Kept: …**, with an icon and a word), why it is the suggested one, and its size, pixels, rating,
+flag and tags. A long path is shortened in the middle.
 
 Open a group, choose which copies to keep (the suggested one is kept at first) and press **Move 2
 copies to trash…**. The dialog lists the copies, files and space, then the same per folder: "From
@@ -140,11 +140,27 @@ in the cull; with many groups that takes a little while, and the button waits fo
 of a group cannot be read, the dialog says so, and the group keeps its copies. **Cancel** has focus;
 only **Move 2 copies to trash** goes on.
 
+### Copies that always stay
+
+Some copies cannot go to the trash bin. honeycomb never offers them for removal and says why where the
+verdict stands:
+
+- **Kept: you may not delete it.** You have no right to delete one of its files, as in a folder
+  that is read-only on the server. (Folders others shared with you are never searched for duplicates.)
+- **Kept: the trash bin would not keep it.** Nextcloud's trash bin is off, or the storage the copy lies
+  on has none, so deleting would be for good.
+- **Kept: too large for the trash bin.** One of its files is larger than your trash bin or your free
+  space allows.
+
+The other copies of the group can still go, and you can still choose such a copy as the one to keep.
+The server checks all of this again right before it moves a file.
+
 ## Clean up many groups at once
 
 Each row has a tick. **Select all suggested** ticks every group of the tab you are looking at that
 honeycomb is sure about: a group that **Needs a decision** or says **Check this one** has a
-disabled tick and never joins a batch, and neither does a group where you chose to keep every copy.
+disabled tick and never joins a batch, and neither does a group in which no copy is left to
+remove, because you keep them all or the others always stay.
 A group where you picked another copy to keep in its detail is cleaned as you set it.
 
 While groups are ticked a bar reads, for example, "Keep suggested in 24 groups" and "31 copies (45

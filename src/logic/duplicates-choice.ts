@@ -1,34 +1,38 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DuplicateCopy, DuplicateGroup } from './duplicates.ts'
+import type { DuplicateCopy, DuplicateGroup, KeptReason } from './duplicates.ts'
 
 import { needsDecision } from './duplicates.ts'
 
 /** What the group detail says about a copy: kept, to be removed, not yet chosen, or locked in a selection folder. */
 export const VERDICT = { KEEP: 'keep', REMOVE: 'remove', UNDECIDED: 'undecided', LOCKED: 'locked' } as const
 
-/** One of the verdicts. */
-export type Verdict = typeof VERDICT[keyof typeof VERDICT]
+/** One of the verdicts, or why the copy stays whatever is kept. */
+export type Verdict = typeof VERDICT[keyof typeof VERDICT] | KeptReason
 
 /** The copies of a group to keep: the user's override, else the suggested keeper, else none. */
 export function keptCopies(group: DuplicateGroup, override: readonly number[] | undefined): readonly number[] {
 	return override ?? (group.keeper === null ? [] : [group.keeper])
 }
 
-/** The verdict on copy `index` when `kept` stays; nothing is removed while nothing is kept, a locked copy never (DUPLICATES-006). */
-export function verdictOf(kept: readonly number[], index: number, locked = false): Verdict {
+/** The verdict on copy `index` when `kept` stays; nothing is removed while nothing is kept, a locked copy or one that `stays` never (DUPLICATES-006). */
+export function verdictOf(kept: readonly number[], index: number, locked = false, stays: KeptReason | null = null): Verdict {
 	if (kept.includes(index)) {
 		return VERDICT.KEEP
 	}
 	if (locked) {
 		return VERDICT.LOCKED
 	}
+	if (stays !== null) {
+		return stays
+	}
 	return kept.length === 0 ? VERDICT.UNDECIDED : VERDICT.REMOVE
 }
 
-/** Whether copy `index` goes when `kept` stays: not kept and not locked. */
+/** Whether copy `index` goes when `kept` stays: not kept, not locked and free to go. */
 export function goes(group: DuplicateGroup, kept: readonly number[], index: number): boolean {
-	return !kept.includes(index) && !group.copies[index]!.locked
+	const copy = group.copies[index]!
+	return !kept.includes(index) && !copy.locked && copy.kept === null
 }
 
 /** Keeping exactly one copy, the swap of *Keep this one instead*. */

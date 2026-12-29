@@ -10,8 +10,8 @@
 ## Purpose
 
 Opening a group of the list shows its copies side by side so the user can see why one is suggested,
-choose another keeper, keep several copies, or say the group is no duplicate. The page still
-removes nothing: moving copies to the trash bin, the merge and the batch are X5 and X6.
+choose another keeper, keep several copies, or say the group is no duplicate. Moving
+the copies not kept to the trash bin, with the merge, is DUPLICATES-006; the batch DUPLICATES-007.
 
 ## Behaviour
 
@@ -20,8 +20,9 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
   back to the list.
 - **Copies.** One row per copy, stacked on every viewport and never scrolling sideways: a preview of
   its lead file, the path (folder and lead name, shortened in the middle by `PathText`, the whole
-  path for a screen reader), the verdict (*Keep*, *Remove* or *Not chosen yet*, with icon and word,
-  never colour alone), the chip *Suggested* and the line *Suggested: <reason>* on the suggested
+  path for a screen reader), the verdict (*Keep*, *Remove*, *Not chosen yet*, or why the copy
+  stays: *Locked: selection folder* or *Kept: …*, DUPLICATES-006; with icon and word, never colour
+  alone), the chip *Suggested* and the line *Suggested: <reason>* on the suggested
   keeper of a clear group, and the facts Pixels, Size (all files of the copy, sidecars included),
   Files, Rating, Flag and Tags. The row's name for a screen reader is "Copy 2 of 3: path, verdict".
   The group's one line (the reason, *Needs a decision* or *Check this one*) and what keeping the

@@ -90,6 +90,23 @@ just before, the last copy is never removed and everything can be restored.
   slideshow and backup still loses its backup copy and the locked copy stays. A kept locked copy
   stays kept. `POST /api/v1/duplicates/trash` refuses a request in which any removed copy's lead lies
   in a locked folder with `400 locked` and touches nothing of any group, as for a malformed body.
+- **Copies that stay** (ADR 0135). A copy that could not go to the trash bin whole is never offered:
+  the listing and the loupe's look-up (DUPLICATES-009) check every file of each copy they answer,
+  sidecars included, and give the copy `kept`, null or the first reason met:
+
+  | `kept` | When | Verdict in the group detail |
+  |---|---|---|
+  | `notPermitted` | The user may not delete a file of it (its permissions, or a folder read-only on the server), or does not reach one; a share is never listed (DUPLICATES-001), and would answer the same | *Kept: you may not delete it* |
+  | `noTrashBin` | The trash bin is off, the storage has none, or the check failed | *Kept: the trash bin would not keep it* |
+  | `tooLarge` | A file is not below the trash bin's size limit or the free quota (ADR 0030) | *Kept: too large for the trash bin* |
+
+  Its verdict stands in place of *Remove*, as for a locked copy, which reads *Locked* whatever else
+  holds. The removal, the batch and `savedBytes` leave it out; the other copies of the group go as
+  before. It can still be chosen with *Keep this one instead* or *Keep this one too*, and a suggested
+  keeper that stays is still the keeper; it has no *Remove this copy*. A group of which no copy may
+  go shows no saving, its tick is off with "No copy is marked Remove", and it offers no removal. The
+  trash endpoint checks each file again right before the move and leaves the copy whole when one is
+  refused (DELETE-001).
 - **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
   `trashed` copy for it, SELFOLDERS-006) and no copy in it waits any more, its remaining copies are
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
@@ -366,14 +383,31 @@ just before, the last copy is never removed and everything can be restored.
 - **Then** it is not offered, the folder route answers `409 unreadable`, the folder stays, the card
   says "Could not move the folder. Try again.", and the run's other empty folders are still offered
 
+### DUPLICATES-006.27 – A copy that cannot go is never offered
+
+- **Given** a group in which the user may not delete one file of a copy, its storage has no trash
+  bin, the trash bin is off, or one of its files is too large for the trash bin
+- **Then** the listing names the reason in the copy's `kept` and leaves it out of `savedBytes`; the
+  group detail and the loupe show the reason in place of *Remove*; no removal and no batch holds the
+  copy, while another copy of the group still goes; a group with nothing else to remove cannot be
+  ticked
+- **Given** a copy that cannot be checked, or of which the user does not reach a file
+- **Then** it stays the same way
+
+### DUPLICATES-006.28 – The removal checks again
+
+- **Given** `POST /api/v1/duplicates/trash` with a copy that got one of these obstacles after the page
+  was built
+- **Then** no file of the copy is moved, the refused file answers `notPermitted`, `noTrashBin` or
+  `tooLarge` and the others `skipped`, and the other groups go
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
 - Resuming a cleanup after a reload: a reload ends it between groups (ADR 0101); what it moved stays
   in *Recent cleanups*.
 - Removing a folder that is not empty, or an empty folder without a click.
-- A copy the trash bin would not keep is reported as *a file could not be moved*; it is never deleted
-  for good.
+- Deleting a copy for good that the trash bin would not keep.
 
 ## History
 
@@ -388,3 +422,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
 | 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |
+| 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0135) |

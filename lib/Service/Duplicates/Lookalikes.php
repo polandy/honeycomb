@@ -20,6 +20,7 @@ use OCA\Honeycomb\Domain\PictureGroups;
 use OCA\Honeycomb\Domain\SimilarPhotos;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
+use OCA\Honeycomb\Domain\Store\KeptCopies;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\VisualHash;
@@ -51,6 +52,7 @@ final class Lookalikes {
 		private FolderKindStore $kinds,
 		private FolderLocks $locks,
 		private FolderDoneStore $done,
+		private KeptCopies $kept,
 	) {
 	}
 
@@ -98,7 +100,7 @@ final class Lookalikes {
 		return [
 			'fileId' => $fileId,
 			'lead' => $shown,
-			'copies' => $this->listedCopies($copies, $overrides),
+			'copies' => $this->listedCopies($user, $copies, $overrides),
 			'notChecked' => $copies->notChecked,
 			'similar' => $this->similar($user->getUID(), $shown, SimilarPhotos::sorted($bits), $close, $inScope, $overrides, $parts),
 			'notCompared' => $notCompared,
@@ -175,11 +177,11 @@ final class Lookalikes {
 	 * @param array<int, FolderKind> $overrides
 	 * @return ?array<string, mixed>
 	 */
-	private function listedCopies(PhotoCopies $copies, array $overrides): ?array {
+	private function listedCopies(IUser $user, PhotoCopies $copies, array $overrides): ?array {
 		if ($copies->group === null) {
 			return null;
 		}
-		$listed = $copies->group->jsonSerialize();
+		$listed = $copies->group->withKept($this->kept->of($user, $copies->group->copies))->jsonSerialize();
 		$listed['copies'] = array_map(static fn (array $copy): array => $copy + [
 			'kind' => self::kind($copies->folders[$copy['folder']] ?? null, $copy['folder'], $overrides)->value,
 			'folderId' => $copies->folders[$copy['folder']] ?? null,

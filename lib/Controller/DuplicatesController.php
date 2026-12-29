@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\DuplicatePage;
+use OCA\Honeycomb\Domain\Store\KeptCopies;
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
@@ -31,6 +32,7 @@ final class DuplicatesController extends Controller {
 		private LibraryRootsGuard $roots,
 		private DuplicateDismissals $dismissals,
 		private CleanupTrash $trash,
+		private KeptCopies $kept,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -49,7 +51,8 @@ final class DuplicatesController extends Controller {
 			if ($path !== '') {
 				$this->roots->ensureInside($user, $path);
 			}
-			return new JSONResponse(DuplicatePage::of($this->finder->groups($user, $path), $offset, $limit));
+			$page = DuplicatePage::of($this->finder->groups($user, $path), $offset, $limit);
+			return new JSONResponse($page->withKept($this->kept->of($user, $page->copies())));
 		});
 	}
 

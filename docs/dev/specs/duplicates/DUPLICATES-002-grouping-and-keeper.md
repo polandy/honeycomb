@@ -90,7 +90,8 @@ stored and nothing is changed.
      store (ADR 0040) and the XMP cache of the current etag.
   6. `oldest`: the lowest file id of the lead, the copy Nextcloud saw first.
 - **Saved bytes:** the sizes of every file of every copy but the keeper, sidecars included; null
-  without a keeper.
+  without a keeper. A locked copy and one that stays (`kept`, DUPLICATES-006) are left out. The
+  order of the list and the folder pairs (DUPLICATES-008) are computed before `kept` is known.
 - **Paging:** the answer holds the groups from `offset` (default 0) on, at most `limit` of them
   (1 to 500, default 500), and `total`, the number of groups of the whole list. An `offset` at or
   past `total` answers no group. An `offset` below 0 or a `limit` outside 1 to 500 answers `400`
@@ -112,11 +113,12 @@ stored and nothing is changed.
    "copies": [{"lead": 12, "folder": "Photos/2024", "files": [{"fileId": 12, "name": "a.jpg",
      "size": 1000, "etag": "e1", "role": "rendered"}], "width": 6000, "height": 4000,
      "captureTime": 1700000000, "camera": "Canon EOS R5", "export": false, "flag": "picked",
-     "keepRaw": false, "rating": 3, "colourLabel": null, "tags": []}]}
+     "keepRaw": false, "rating": 3, "colourLabel": null, "tags": [],
+     "locked": false, "kept": null}]}
   ```
 
   `keeper` is the index of the suggested copy in `copies`, which are in lead file id order; `role`
-  is `raw`, `rendered` or `sidecar`.
+  is `raw`, `rendered` or `sidecar`; `locked` and `kept` are those of DUPLICATES-006.
 
 ## Acceptance criteria
 
@@ -279,8 +281,7 @@ stored and nothing is changed.
 
 ## Out of scope
 
-- digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
-  would not keep: checked by the removal (build slice X5), which rechecks every copy at the server.
+- digiKam versions (*Version, kept*): not told apart yet.
 - Dismissed groups (*Not duplicates*), the page and the run status (slices X3, X4).
 
 ## History
@@ -294,3 +295,4 @@ stored and nothing is changed.
 | 2026-12-15 | The index keys on pairs of bands (50,000 photos: 17 s to 1 s) and the answer comes in pages with `total` (D3, ADR 0110) |
 | 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |
 | 2026-12-26 | The rule `pair` counts photo files only; `other-larger` whichever rule chose the keeper; `exact` needs every removed photo file among the keeper's, else `raw-differs` (.19, .20) |
+| 2026-12-29 | Each copy says whether it stays (`kept`), and `savedBytes` leaves it out (DUPLICATES-006.27, ADR 0135) |
