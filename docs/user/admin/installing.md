@@ -44,9 +44,10 @@ MB per photo being compared, 4 MB per megapixel, removed right after. With too l
 is not compared, its copy stays, and the log says `GD delivered … of … bytes; the temporary directory
 may be full`. Make room and scan again.
 
-After an update that changes how pixels are compared, the background job compares those photos again
-by itself, a part at each cron run. Until then, or until a new scan, a re-encoded copy found earlier
-is not moved to the trash bin.
+After an update that changes how pixels are compared, a re-encoded copy found by an earlier scan
+counts as edited, with the reason "could not compare the pixels", and is not moved to the trash bin.
+Scan again before you tag or trash; the new scan compares it. The background job prepares this by
+itself, a part at each cron run, so that scan is faster.
 
 ### Raise the limit
 

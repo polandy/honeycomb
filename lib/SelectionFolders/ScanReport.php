@@ -64,7 +64,7 @@ final readonly class ScanReport {
 				'unreadable' => array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => $row->unreadable) !== [],
 				'rule' => $pair->rule?->value,
 				'originals' => array_map(static fn (int $picture): array => ['members' => self::members($pictures[$picture] ?? []), 'sidecars' => self::sidecars($pictures[$picture] ?? [])], $pair->originals),
-				'pixels' => $pair->pixels,
+				'pixels' => $pair->provenPixels($pictures[$pair->copyId] ?? []),
 				'excluded' => $pair->excluded,
 				'notACopy' => $pair->notACopy,
 			], $pairs)),

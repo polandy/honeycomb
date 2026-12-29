@@ -626,7 +626,9 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   has no pixel hash, the log says how many bytes arrived, and the copy is never *Re-encoded* by it
 - **Given** pixel hashes stored before this check, which start with `2:` or are bare hex
 - **Then** they count as missing: no scan calls a copy *Re-encoded* by them, and the check before the
-  trash keeps a copy whose own hash is one, also when an earlier scan called it *Re-encoded*
+  trash keeps a copy whose own hash is one
+- **Then** a copy an earlier scan, or the earlier part of a scan resumed since, called *Re-encoded*
+  by them is *Edited* with the reason "could not compare the pixels" until a new scan compares it
 - **Then** the background job takes them again by itself, also when it had read everything, in its
   usual steps (002.31), without reading the rest of the files again
 
