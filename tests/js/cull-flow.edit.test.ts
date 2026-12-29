@@ -115,6 +115,22 @@ describe('an undo that could not be written', () => {
 	})
 
 	// spec: EDIT-004.22
+	it('keeps every step in the order recorded when older ones are redone after the failure', () => {
+		const { history, answers } = answered()
+		history.note('rating')
+		history.undo()
+		history.undo()
+		history.undo()
+		answers[0]!(false)
+		history.redo()
+		history.redo()
+		expect(history.undo()).toBe('rating')
+		answers[3]!(false)
+
+		expect([history.undo(), history.undo(), history.undo(), history.undo()]).toEqual(['rating', 'edit', 'pick', null])
+	})
+
+	// spec: EDIT-004.22
 	it('leaves a step alone that was redone before the answer', () => {
 		const { history, answers } = answered()
 		history.undo()

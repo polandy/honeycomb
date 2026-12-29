@@ -498,6 +498,21 @@ describe('undo of an edit whose RAW sidecar the failed save created', () => {
 		expect(at.text(CREATED)).not.toContain('camera-raw-settings')
 	})
 
+	// spec: EDIT-004.22
+	it('is named and not created while the other sidecar cannot be read', async () => {
+		const { at, context, run, errors } = app({ [JPG]: RATED })
+		at.failsBeforeWrite.add(JPG).add(CREATED)
+		const { traces } = await context.write([{ picture: jpgOnly, edit: writeOf(exposed(1)) }])
+		at.failsBeforeWrite.clear()
+		at.hooks.unreachable = true
+		const savesBefore = at.saves.length
+
+		await run(editStep([{ picture: jpgOnly, before: writeOf(null), after: writeOf(exposed(1)), traces: traces.get(jpgOnly)! }]), true)
+
+		expect(errors.map(({ details }) => details)).toEqual([['IMG_1.JPG.xmp: Could not reach the server', 'IMG_1.CR3.xmp: Could not reach the server']])
+		expect(at.saves).toHaveLength(savesBefore)
+	})
+
 	// spec: EDIT-006.12
 	it('leaves nothing of the edit in it when a paste is undone', async () => {
 		const { at, context, change } = await created(true)
@@ -565,6 +580,32 @@ describe('undo steps that wait behind one another', () => {
 		context.effect(newer, true)
 		context.effect(older, true)
 		await flushPromises()
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
+	})
+
+	// spec: EDIT-004.22
+	it.each([['failed', 4], ['went well', 1]])('writes an edit saved meanwhile only after the undo, and takes every edit back when that %s', async (name, freeAt) => {
+		const { at, save, context, errors, older, newer, pauses } = await twoEdits()
+		let saving: ReturnType<typeof save> | undefined
+		pauses.during = () => {
+			saving ??= save(PAIR, writeOf(exposed(2)), writeOf(exposed(3)))
+			if (pauses.count === freeAt) {
+				at.locked.clear()
+			}
+		}
+
+		context.effect(newer, true, () => at.locked.clear())
+		await flushPromises()
+		const third = editStep([await saving!])
+		expect(errors).toHaveLength(name === 'failed' ? 1 : 0)
+		expect([at.property(JPG, 'crs:Exposure2012'), at.property(CR3, 'crs:Exposure2012')]).toEqual(['+3.00', '+3.00'])
+		context.effect(third, true)
+		if (errors.length > 0) {
+			context.effect(newer, true)
+		}
+		context.effect(older, true)
+		await flushPromises()
+
 		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
 	})
 
