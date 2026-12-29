@@ -288,14 +288,16 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** a run with several photos
 - **When** it copies
-- **Then** at most two copy requests are in flight. A folder this run placed nothing in yet gets its
-  first photo alone, and no other such folder at the same time, since a copy creates the folders it
-  needs and removes them again when it fails; after a reload every photo in flight waits again
+- **Then** at most two copy requests are in flight. A folder this run placed nothing in yet gets
+  its first photo alone, also after a photo *Copied before*, which lies elsewhere, and no other
+  such folder at the same time, since a copy creates the folders it needs and removes them again
+  when it fails; after a reload every photo in flight waits again
 
 ### IMMICH-008.32 – Copied before
 
 - **Given** a picture that is not identical at its new name, and whose every member has a copy
-  record with a file that still holds (found by file id, the recorded size and SHA-1)
+  record with a file that still holds (found by file id, the recorded size and SHA-1), of the
+  original Immich holds now
 - **When** step 2 shows
 - **Then** its row says *Copied before* and *At* the path the copy has now, and it is not copied
 - **When** the run reaches it

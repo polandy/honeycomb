@@ -30,15 +30,17 @@ final class RecordedCopies {
 	}
 
 	/**
-	 * The files of a picture's members, null unless every member has a record whose copy still holds.
+	 * The files of a picture's members, null unless every member has a record of the original Immich holds now and its copy still holds.
 	 * @param array<string, CopyRecord> $records by asset id
-	 * @param non-empty-list<string> $assetIds
+	 * @param non-empty-list<CopyMember> $members each with its asset id and the original's size and checksum
 	 * @return non-empty-list<File>|null
 	 */
-	public static function files(Folder $userFolder, array $records, array $assetIds): ?array {
+	public static function files(Folder $userFolder, array $records, array $members): ?array {
 		$files = [];
-		foreach ($assetIds as $id) {
-			$file = isset($records[$id]) ? self::file($userFolder, $records[$id]) : null;
+		foreach ($members as $member) {
+			$record = $records[(string)$member->assetId] ?? null;
+			$isCurrent = $record !== null && $record->size === $member->size && $record->checksum === $member->checksum;
+			$file = $isCurrent ? self::file($userFolder, $record) : null;
 			if (!$file instanceof File) {
 				return null;
 			}

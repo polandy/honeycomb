@@ -116,7 +116,8 @@ removal separately (step 4).
    copied again. Another file with the same name gets a suffix (`-2`), or you choose **Skip**;
    nothing is ever replaced. A photo you moved before says *Copied before* and where that copy is
    now, also if you moved or renamed it since; it is not copied again unless you choose **Copy
-   again**, and it counts as verified in step 4.
+   again**, and it counts as verified in step 4. A flag, rating or label you gave it in Immich
+   after that copy is not added to the copy: choose **Copy again** for that.
 3. **Copy:** the copy runs in the job strip while you go on culling. Each file is written hidden,
    checked against Immich's size and checksum and only then gets its name; a pair is copied whole
    or not at all. A new sidecar carries your flag, rating and colour label; that of a JPEG alone

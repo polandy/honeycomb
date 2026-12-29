@@ -62,6 +62,7 @@ export const IDENTICAL = 'identical'
 export const NO_SIDECAR = 'sidecar'
 const PICTURE_FAILED = 'failed'
 const WAITING = 'waiting'
+const VERIFIED = 'verified'
 const IN_FLIGHT = 'copying'
 
 /** Every reason a picture may fail for. */
@@ -73,12 +74,12 @@ export function createCopyQueue(runId: string, connectionId: string, target: str
 	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false, removal: null, kept: false }
 }
 
-/** The next waiting picture beside those in flight, none once Stop was asked; one whose folder this run placed nothing in yet waits for another such one, as each creates the folders it needs and removes them when it fails (IMMICH-008.31). */
+/** The next waiting picture beside those in flight, none once Stop was asked; one whose folder this run found or placed nothing in yet waits for another such one, as each creates the folders it needs and removes them when it fails (IMMICH-008.31). */
 export function nextItem(queue: CopyQueue): CopyItem | null {
 	if (queue.stopping) {
 		return null
 	}
-	const settled = new Set(queue.items.filter(({ path }) => path !== null).map(({ folder }) => folder))
+	const settled = new Set(queue.items.filter(({ state, before }) => state === VERIFIED || (state === IDENTICAL && before !== true)).map(({ folder }) => folder))
 	const isCreating = queue.items.some(({ state, folder }) => state === IN_FLIGHT && !settled.has(folder))
 	return queue.items.find(({ state, folder }) => state === WAITING && !(isCreating && !settled.has(folder))) ?? null
 }
@@ -103,7 +104,7 @@ export function failItem(queue: CopyQueue, key: string, reason: CopyReason): Cop
 	return withItem(queue, key, (item) => ({ ...item, state: 'failed', reason }))
 }
 
-/** The queue asked to stop: the picture in flight finishes, no other starts (IMMICH-008.21). */
+/** The queue asked to stop: the pictures in flight finish, no other starts (IMMICH-008.21). */
 export function stopQueue(queue: CopyQueue): CopyQueue {
 	return { ...queue, stopping: true }
 }
@@ -136,7 +137,7 @@ export function copyProgress(queue: CopyQueue) {
 		skipped: count(['skipped']),
 		failed: count(['failed']),
 		notCopied: count(['notCopied', 'waiting']),
-		bytesDone: settled.filter(({ state }) => state === 'verified').reduce((sum, { bytes }) => sum + bytes, 0),
+		bytesDone: settled.filter(({ state }) => state === VERIFIED).reduce((sum, { bytes }) => sum + bytes, 0),
 		bytesTotal: queue.items.reduce((sum, { bytes }) => sum + bytes, 0),
 	}
 }
