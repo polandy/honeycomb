@@ -4,7 +4,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
+import { cullFolder, E2E_SETTINGS, openLoupe, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 
 const IPAD_LANDSCAPE = { width: 1180, height: 820 }
@@ -199,9 +199,33 @@ test('opens the info panel as a bottom sheet in tablet portrait and keeps the si
 	await page.screenshot({ path: testInfo.outputPath('loupe-info-tablet-portrait.png') })
 
 	await page.setViewportSize({ width: portrait.height, height: portrait.width })
+	// The sheet's state is its own: the side panel shows as remembered, here closed (LOUPE-001.50).
+	await expect(sheet).toBeHidden()
+	await page.keyboard.press('i')
 	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeVisible()
 	expect((await sheet.boundingBox())!.width).toBeLessThan(portrait.height / 2)
 })
+
+for (const [device, viewport] of [['a phone', { width: 390, height: 844 }], ['tablet portrait', { width: 820, height: 1180 }]] as const) {
+	// spec: LOUPE-001.50
+	test(`starts the info sheet closed on ${device} over a remembered open panel`, async ({ page }) => {
+		await page.setViewportSize(viewport)
+		const loupe = await openLoupe(page, false, { info_panel_open: true })
+		const sheet = loupe.getByRole('complementary', { name: 'Photo info' })
+		await expect(sheet).toBeHidden()
+
+		await page.keyboard.press('i')
+		await page.keyboard.press('ArrowRight')
+		await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeAttached()
+		await expect(sheet).toBeVisible()
+		await page.keyboard.press('ArrowLeft')
+		await page.keyboard.press('i')
+		await expect(sheet).toBeHidden()
+		await loupe.getByRole('button', { name: 'Reject', exact: true }).click()
+
+		await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeAttached()
+	})
+}
 
 // spec: LOUPE-001.23
 test('lays the info panel out in 32 px rows with left-aligned muted labels', async ({ page }, testInfo) => {

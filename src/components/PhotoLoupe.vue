@@ -33,7 +33,7 @@ import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tie
 import { NO_SWIPES } from '../logic/loupe-gesture.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
-import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
+import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL, INFO_SHEET_QUERY } from '../logic/panel-width.ts'
 import { isVideoEntry } from '../logic/video.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
@@ -48,6 +48,7 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
@@ -86,7 +87,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')
 /** Whether the view shows no photo: the bar stays, disabled, and no part about a photo shows (LOUPE-002.31). */
 const empty = computed(() => props.pictures.length === 0)
-const panels = useLoupePanels(props.storage, props.viewState)
+const panels = useLoupePanels(props.storage, props.viewState, useMediaQuery(INFO_SHEET_QUERY))
 const { infoOpen, infoWidth, navigationShown, gestureGuideSeen } = panels
 const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!), () => props.seriesSettled)
 const filmstripOpen = ref(true)
