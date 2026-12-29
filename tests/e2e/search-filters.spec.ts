@@ -71,7 +71,7 @@ for (const { name, width, height, touch } of DEVICES) {
 				await shot('rejected')
 			})
 
-			// spec: SEARCH-003.19, KEYS-001.16
+			// spec: SEARCH-003.19
 			test('narrows them by the filter bar, pages only those in the loupe and closes the bar by Esc before the search', async ({ page }, testInfo) => {
 				const bar = page.locator('.filter-bar')
 				await openBrowse(page)
@@ -94,7 +94,19 @@ for (const { name, width, height, touch } of DEVICES) {
 				await expect(bar).toBeHidden()
 				await expect(cells(page)).toHaveCount(2)
 				await cells(page).first().click()
-				await expect(page.getByRole('dialog', { name: 'Loupe' }).locator('.loupe-title-row__count')).toHaveText('1 / 2 results')
+				const loupe = page.getByRole('dialog', { name: 'Loupe' })
+				const position = loupe.locator('.loupe-title-row__count')
+				await expect(position).toHaveText('1 / 2 results')
+				const guide = loupe.getByRole('dialog', { name: 'How to cull' })
+				await guide.getByRole('button', { name: 'Got it' }).click()
+				await expect(guide).toBeHidden()
+
+				// One star less filters the shown photo out; it stays until the user goes on.
+				await page.keyboard.press('2')
+				await expect(countLine(page)).toHaveText('1 of 4 found photos shown')
+				await expect(position).toHaveText('1 / 2 results')
+				await page.keyboard.press('ArrowRight')
+				await expect(position).toHaveText('1 / 1 results')
 			})
 		})
 	}

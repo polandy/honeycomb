@@ -139,6 +139,20 @@ describe('GridScreen with a search', () => {
 		expect(cull.filters.value.folders.size).toBe(0)
 	})
 
+	// spec: SEARCH-003.21
+	it('tells the filter bar that the results have no EXIF, unlike the folder photos', async () => {
+		const { search, run, wrapper } = await mountWithSearch(FOUND)
+		await run('img')
+		wrapper.findComponent(GridToolbar).vm.$emit('update:filtersOpen', true)
+		await flushPromises()
+		expect(wrapper.findComponent(FilterBar).props('withoutExif')).toBe(true)
+
+		search.clear()
+		await flushPromises()
+
+		expect(wrapper.findComponent(FilterBar).props('withoutExif')).toBe(false)
+	})
+
 	it('keeps the chip of a chosen folder that a refined query no longer finds', async () => {
 		const { search, run, wrapper } = await mountWithSearch(FOUND)
 		await run('img')

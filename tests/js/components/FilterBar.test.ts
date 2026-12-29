@@ -52,6 +52,15 @@ describe('FilterBar', () => {
 		expect(chip(mountBar({ hints: new Set(['shake-risk']) }), 'Shake risk').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: SEARCH-003.21
+	it('has no group Hints over photos without EXIF, as search results are', () => {
+		const wrapper = mount(FilterBar, { props: { filters: DEFAULT_FILTERS, folders: ['/Trip'], shown: 2, total: 2, known: [], withoutExif: true } })
+		const groups = wrapper.findAll('[role="group"]').map((found) => plain(found.attributes('aria-label')))
+
+		expect(groups).toContain('Keep RAW')
+		expect(groups).not.toContain('Hints')
+	})
+
 	// spec: EDIT-007.4, GRID-002.19
 	it('has the group Edit whose chip switches the filter Edited, which Clear filters resets', async () => {
 		const wrapper = mountBar()
