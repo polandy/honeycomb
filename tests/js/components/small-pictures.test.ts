@@ -35,7 +35,7 @@ beforeEach(() => {
 const BRIGHT_TEXT = JSON.stringify({ 'crs:Exposure2012': '+1.00' })
 const rowOf = (fileId: number): XmpCacheRow => ({ fileId, kind: 'sidecar', etag: 'e', reader: 4, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: BRIGHT_TEXT, tags: null })
 
-const COPY = { lead: 1, folder: 'Trip', files: [{ fileId: 1, name: 'IMG_1.JPG', size: 1, etag: 'a', role: 'rendered' }, { fileId: 101, name: 'IMG_1.JPG.xmp', size: 1, etag: 'b', role: 'sidecar' }], width: 600, height: 400, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false } satisfies Partial<Record<keyof DuplicateCopy, unknown>> as DuplicateCopy
+const COPY = { lead: 1, folder: 'Trip', files: [{ fileId: 1, name: 'IMG_1.JPG', size: 1, etag: 'a', role: 'rendered' }, { fileId: 101, name: 'IMG_1.JPG.xmp', size: 1, etag: 'b', role: 'sidecar' }], width: 600, height: 400, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kept: null } satisfies Partial<Record<keyof DuplicateCopy, unknown>> as DuplicateCopy
 const GROUP = { id: 'g', tier: 'exact', status: 'clear', reason: null, rule: null, copies: [COPY], keeper: 0, savedBytes: null } satisfies DuplicateGroup
 const file = (fileId: number, name: string) => ({ fileId, name, size: 1, etag: 'a' })
 const rejects = { choice: shallowRef({ chosen: [{ fileId: 9, path: '/P', pictures: [{ members: [file(1, 'IMG_1.JPG')], sidecars: [file(101, 'IMG_1.JPG.xmp')] }] }] }), rescued: shallowRef(new Set()), saving: shallowRef(false) }

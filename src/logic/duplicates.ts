@@ -16,6 +16,9 @@ export type DuplicateStatus = 'clear' | 'check' | 'decide'
 /** The rule that chose a group's keeper. */
 export type KeeperRule = 'folder' | 'pair' | 'original' | 'pixels' | 'metadata' | 'oldest'
 
+/** Why a copy stays, whatever is kept (DUPLICATES-006.27). */
+export type KeptReason = 'notPermitted' | 'noTrashBin' | 'tooLarge'
+
 /** One file of a copy. */
 export interface DuplicateFile {
 	readonly fileId: number
@@ -42,6 +45,8 @@ export interface DuplicateCopy {
 	readonly tags: readonly string[]
 	/** Its folder belongs to *Selection folders*: never removed here (DUPLICATES-006). */
 	readonly locked: boolean
+	/** Why it is never offered for removal; null for a copy that may go. */
+	readonly kept: KeptReason | null
 }
 
 /** One duplicate group as `GET /api/v1/duplicates` gives it (DUPLICATES-002). */
@@ -90,6 +95,7 @@ const TIERS: readonly string[] = ['exact', 'same']
 const STATUSES: readonly string[] = ['clear', 'check', 'decide']
 const RULES: readonly string[] = ['folder', 'pair', 'original', 'pixels', 'metadata', 'oldest']
 const ROLES: readonly string[] = ['raw', 'rendered', 'sidecar']
+const KEPT_REASONS: readonly string[] = ['notPermitted', 'noTrashBin', 'tooLarge']
 const PHASES: readonly string[] = ['content', 'rendered', 'raw']
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -107,6 +113,7 @@ function isCopy(value: unknown): value is DuplicateCopy {
 		&& isNumberOrNull(value.width) && isNumberOrNull(value.height) && isNumberOrNull(value.captureTime) && isNumberOrNull(value.rating)
 		&& isStringOrNull(value.camera) && isStringOrNull(value.flag) && isStringOrNull(value.colourLabel)
 		&& typeof value.export === 'boolean' && typeof value.keepRaw === 'boolean' && typeof value.locked === 'boolean'
+		&& (value.kept === null || (typeof value.kept === 'string' && KEPT_REASONS.includes(value.kept)))
 		&& Array.isArray(value.tags) && value.tags.every((tag) => typeof tag === 'string')
 }
 
