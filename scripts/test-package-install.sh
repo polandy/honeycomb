@@ -107,7 +107,8 @@ check() {
 }
 # last <name> <pattern>: the run's last step line matches.
 last() {
-  grep -E '^(ok|skip|FAIL) ' "$work/out" | tail -n 1 | grep -qE "$2" || { echo "FAIL $1: last line is not '$2': $(cat "$work/out")"; failed=1; }
+  local line
+  line=$(grep -E '^(ok|skip|FAIL) ' "$work/out" | tail -n 1) && grep -qE "$2" <<<"$line" || { echo "FAIL $1: last line is not '$2': $(cat "$work/out")"; failed=1; }
 }
 logged() {
   grep -qE "$2" "$work/log" || { echo "FAIL $1: log lacks '$2': $(cat "$work/log")"; failed=1; }

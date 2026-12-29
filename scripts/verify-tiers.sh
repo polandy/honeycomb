@@ -68,7 +68,7 @@ changed_paths() {
   printf '%s\n' "$paths"
 }
 
-# Runs the gate tests, which only prove scripts/**; CI's changed-paths job makes the same call.
+# Runs the gate tests, which prove the scripts and shell scripts; CI's changed-paths job makes the same call.
 gate_tests_step() {
   local changed
   if [ "$1" = full ] || ! changed=$(changed_paths) || [[ $(LC_ALL=C scripts/ci-changes.sh <<<"$changed") == *scripts=true* ]]; then

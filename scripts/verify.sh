@@ -51,7 +51,7 @@ step "composer install" scripts/php.sh composer install --no-interaction --no-pr
 step php-cs-fixer scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff
 step psalm scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREADS --no-progress
 # With pcov loaded the unit run also writes the Clover report the coverage floors judge; CI always has it.
-if scripts/php.sh php -m 2>/dev/null | grep -qx pcov; then
+if modules=$(scripts/php.sh php -m 2>/dev/null) && grep -qx pcov <<<"$modules"; then
   step phpunit scripts/php.sh php -d pcov.directory=lib vendor/bin/phpunit --coverage-clover build/coverage/clover.xml
   step "php coverage" scripts/php-coverage.sh build/coverage/clover.xml
 else
