@@ -64,9 +64,10 @@ first by path and "2 originals". The members of one picture (LISTING-002) are on
 **The class of a matched copy:** the original's rendered member is compared with the copy: equal
 content hashes make it *Identical*; equal pixel hashes (ADR 0106) *Re-encoded*; otherwise *Edited*,
 and also when either file has no pixel hash (above 60 megapixels, not decodable, more memory than
-there is, or decoding it ended the process; 002.46) with the reason "could not compare the pixels". An original picture with no rendered member makes it *DNG only*. A
-copy picture that has a RAW member too is *Identical* only when every member has a member of equal
-content hash in the original picture; otherwise it is *Edited* with the reason "the RAW differs".
+there is, or decoding it ended the process; 002.46) with the reason "could not compare the pixels".
+An original picture with no rendered member makes it *DNG only*. A copy picture that has a RAW
+member too is *Identical* only when every member has a member of equal content hash in the original
+picture; otherwise it is *Edited* with the reason "the RAW differs".
 
 **Where originals are looked for:** the photo files below the user's library roots (FOLDERS-004),
 leaving out every ticked selection folder and its subfolders, hidden folders, shared folders, group
