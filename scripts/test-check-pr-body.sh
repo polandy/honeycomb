@@ -176,6 +176,13 @@ done
 SHOTS_BODY=$'## Screenshots\n![x]()' shots ui-body-image-without-url fail $'## Screenshots\n![a](https://example.org/a.png)' src/components/Grid.vue
 shots ui-linked-image pass $'## Screenshots\n[![a](https://example.org/a.png)](https://example.org/page)' src/components/Grid.vue
 
+# An HTML tag is an image in any case and however its name ends.
+for image in '<IMG SRC="">' $'<img\nsrc="">' $'<img\tsrc="">' '<img/src="">' '<Img>'; do
+  shots "ui-image-tag-without-url $image" fail $'## Screenshots\n![a](https://example.org/a.png)\n'"$image" src/components/Grid.vue
+done
+shots ui-upper-case-image-tag pass $'## Screenshots\n<IMG SRC="https://example.org/a.png">' src/components/Grid.vue
+shots ui-upper-case-image-tag-404 fail $'## Screenshots\n<IMG SRC="https://example.org/missing.png">' src/components/Grid.vue
+
 # A section reader that fails proves no image, whatever it printed first.
 broken=$(mktemp -d)
 printf '#!/usr/bin/env bash\necho "![a](https://example.org/a.png)"\nexit 1\n' >"$broken/awk"
