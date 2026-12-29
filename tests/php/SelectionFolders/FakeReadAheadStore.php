@@ -28,6 +28,7 @@ final class FakeReadAheadStore implements ReadAheadStore {
 		return $this->rows[$userId] ?? [];
 	}
 
+	#[\Override]
 	public function fileIds(string $userId, int $after, int $limit): array {
 		$ids = array_filter(array_keys($this->all($userId)), static fn (int $id): bool => $id > $after);
 		sort($ids);

@@ -91,6 +91,7 @@ final class FakeScanListing implements ScanListing {
 		return array_values($this->library);
 	}
 
+	#[\Override]
 	public function blocks(IUser $user, array $excludedFolderIds, array $folders, int $files): array {
 		$this->excludedCalls[] = $excludedFolderIds;
 		$counts = array_count_values(array_map(static fn (FileRow $row): string => dirname($row->path), array_values($this->library)));
@@ -98,6 +99,7 @@ final class FakeScanListing implements ScanListing {
 		return LibraryBlock::pack(SearchLevels::outward($paths, $folders), array_values($counts), $files);
 	}
 
+	#[\Override]
 	public function blockRows(IUser $user, LibraryBlock $block): array {
 		$this->mostKept = max($this->mostKept, count(array_filter($this->lastBlock, static fn (\WeakReference $row): bool => $row->get() !== null)));
 		$rows = [];
