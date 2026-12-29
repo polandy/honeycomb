@@ -29,7 +29,8 @@ offers that log's way back.
   in every row; the rest is the same.
 - **How.** The server's tag writer (ADR 0134) puts the same tag into `digiKam:TagsList`,
   `lr:hierarchicalSubject` and `dc:subject` of the picture's sidecars, a missing sidecar is created
-  beside the member (`IMG_1.jpg.xmp` for a JPEG, the RAW's sidecar for a RAW), saved at the etag
+  beside the member (`IMG_1.jpg.xmp` for a JPEG, the RAW's sidecar for a RAW), the JPEG's from all
+  its embedded XMP (XMP-003.65), saved at the etag
   read (XMP-002). It writes what the tag writer of the client (XMP-004) writes for the same input
   and leaves everything else in the file as it is. No embedded metadata is written and no file
   moves.

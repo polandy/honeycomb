@@ -86,10 +86,11 @@ copy of a file that stays.
 in TypeScript from the photo's sidecar and decision in digiKam's form, `docs/dev/06-xmp-interop.md`,
 ADR 0006), the job writes those bytes into the photo's copied sidecar, or, when the photo has none,
 into a new sidecar beside the copy named after its first copied RAW, else its first copied file,
-with `.xmp` appended (`A (2).RAF.xmp`); in the job's answer that sidecar carries `fileId` `0`.
-The `jpeg` mode writes no sidecar. With it off, a sidecar is copied byte for byte and none is
-created. An `xmp` that cannot be an XMP packet refuses the
-start with `not-xmp`.
+with `.xmp` appended (`A (2).RAF.xmp`); for a JPEG alone that packet must start from the JPEG's
+embedded XMP, which the sidecar hides (XMP-003.65; the dialog sends none). In the job's answer that
+sidecar carries `fileId` `0`. The `jpeg` mode writes no sidecar. With it off, a sidecar is copied
+byte for byte and none is created. An `xmp` that cannot be an XMP packet refuses the start with
+`not-xmp`.
 
 **Rows.** A copy inside the library gets the decision row (flag and *Keep RAW*, DECISIONS-001) of
 its source file under its new file id, stamped by the user; its rating and colour label are in its

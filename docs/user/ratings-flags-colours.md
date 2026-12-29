@@ -19,8 +19,9 @@ RAWs* only while it is neither *Keep RAW* nor rejected. If someone changed it in
 is skipped and the report says why; press *Reload folder* on the message to see its current state. A
 deleted photo takes its sidecars into the trash bin with it. Before a RAW goes, its sidecar is read
 again and copied into the JPEG's own sidecar, with the rating, colour label, tags and what other
-programs such as digiKam stored there (face regions, for example), so nothing is lost; the pick or
-reject and *Keep RAW* stay in honeycomb. If that sidecar cannot be read or written, the RAW stays.
+programs such as digiKam stored there (face regions, for example), and with what only the JPEG's
+embedded XMP holds, so nothing is lost; the pick or reject and *Keep RAW* stay in honeycomb. If the
+sidecar or the JPEG cannot be read, or the new sidecar cannot be written, the RAW stays.
 
 Flags (pick, reject) and *Keep RAW* are kept by honeycomb itself, one per photo for everyone who
 reaches it, and by default written into the sidecars at once; a pick you change in digiKam is taken
@@ -114,9 +115,9 @@ If a photo has two sidecars that disagree (one per file of a RAW+JPEG pair, or b
 file's sidecar if they were changed at the same time.
 
 A JPEG without a sidecar of its own counts with the XMP stored inside it, as in digiKam; honeycomb
-reads it but never changes the photo. When a rating, flag, colour label or tag gives such a JPEG a
-sidecar, its own or one shared with its RAW, the stars, flag and colour label of the embedded XMP
-are copied into it, so digiKam shows the same values.
+reads it but never changes the photo. When your first change gives such a JPEG a sidecar, its own or
+one shared with its RAW, everything its embedded XMP holds is copied into it, except develop
+settings, so digiKam shows the same values.
 
 Everything else in a sidecar — darktable's edit history, Lightroom's develop settings — stays as
 it was when honeycomb writes it. Tags are the one other thing honeycomb writes ([tags](tags.md)).

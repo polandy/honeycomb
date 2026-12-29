@@ -71,25 +71,24 @@ are logged as warnings; the picture keeps what it shows, or takes what the sourc
 read state. A failed cache lookup reads every source; a failed cache save is logged.
 
 **Writing through.** As soon as a rating, a colour label or tags are set on a photo, or an undo or
-redo of one, each picture the step touched is
-written to its sidecars; a picture no step touched gets no
-sidecar: every existing sidecar (darktable duplicates excepted) and, for each member without one,
-a new `<member file>.xmp` (`docs/dev/06-xmp-interop.md` Sidecar
-names), started from what the picture's other sidecars and embedded XMP state, the JPEG's from
-what its embedded XMP states while that counts (XMP-003.23). A picture whose embedded XMP counts
-has it looked up for every write; when that fails, nothing is written for the picture and its
-sidecars fail as when they cannot be read. An existing sidecar is read before it
-is merged, unless honeycomb saved it itself and still holds its bytes; it is saved with the ETag and
-size read. A sidecar answering `changed` is read, merged and saved once more. The colour label
-counts as changed for darktable's list when it differs from the one the sidecar states. Writes run
-in passes, one pass at a time: the steps that come while a pass runs wait and are written together
-by the next pass, so each sidecar is saved at most once per pass, with the decision fields its steps
-changed, valued as the picture's decision when the pass starts, and the tag changes of its steps in
-order (TAGS-002). Those fields are a delta: per sidecar it is applied to the decision that sidecar
-states, so a field no step changed keeps each sidecar's own value (`06-xmp-interop.md` Writing, ADR
-0032). A sidecar the pass would leave as it is, its bytes or, written in the canonical form, all but
-`xmp:MetadataDate`, is not saved. Each
-saved sidecar's row is stored in the XMP cache (XMP-006.10).
+redo of one, each picture the step touched is written to its sidecars; a picture no step touched
+gets no sidecar: every existing sidecar (darktable duplicates excepted) and, for each member without
+one, a new `<member file>.xmp` (`docs/dev/06-xmp-interop.md` Sidecar names), started from the
+decision the picture's other sidecars and embedded XMP state, the one that hides the JPEG's embedded
+XMP from all of that XMP (XMP-003.65); a turn alone writes only the orientation into a new sidecar
+unless the JPEG embeds XMP (LOUPE-004.4). A picture whose embedded XMP counts has it looked up for
+every write; when that fails, nothing is written for the picture and its sidecars fail as when they
+cannot be read. An existing sidecar is read before it is merged, unless honeycomb saved it itself
+and still holds its bytes; it is saved with the ETag and size read. A sidecar answering `changed` is
+read, merged and saved once more. The colour label counts as changed for darktable's list when it
+differs from the one the sidecar states. Writes run in passes, one pass at a time: the steps that
+come while a pass runs wait and are written together by the next pass, so each sidecar is saved at
+most once per pass, with the decision fields its steps changed, valued as the picture's decision
+when the pass starts, and the tag changes of its steps in order (TAGS-002). Those fields are a
+delta: per sidecar it is applied to the decision that sidecar states, so a field no step changed
+keeps each sidecar's own value (`06-xmp-interop.md` Writing, ADR 0032). A sidecar the pass would
+leave as it is, its bytes or, written in the canonical form, all but `xmp:MetadataDate`, is not
+saved. Each saved sidecar's row is stored in the XMP cache (XMP-006.10).
 
 **Bundling per picture.** The steps on one picture wait and are written together, in one pass, when
 the user leaves the picture — a step on another picture, or the loupe showing another picture or
@@ -523,10 +522,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** until the shared sidecar exists the picture shows the rating, flag, colour label and tags
   its JPEG embeds, as it does before `<JPEG file>.xmp` exists
 - **And** the new shared sidecar starts from the JPEG's embedded XMP, as a new `<JPEG file>.xmp`
-  does: a rating, flag, colour label or tag write from its decision, a tag change also from its
-  tags, an edit as EDIT-001.7 says; a rotation writes its orientation alone; a JPEG without XMP or
-  with a refused one gives nothing, and while the JPEG cannot be read no sidecar is created and
-  the failure is reported
+  does (.65); a JPEG without XMP or with a refused one gives nothing, and while the JPEG cannot be
+  read no sidecar is created and the failure is reported
 - **And** removing the last embedded tag creates the sidecar without tags, shared or
   `<JPEG file>.xmp`; clearing a flag or *Keep RAW* creates neither, as it would hide the embedded
   tags
@@ -673,6 +670,29 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over
   from the picture's other sidecars
 
+### XMP-003.65 – A new sidecar takes over all of the embedded XMP
+
+- **Given** a JPEG without a sidecar that embeds a rating, a colour label, a flag, tags, a title, a
+  description, an orientation, a place, faces and fields honeycomb does not know
+- **When** the first write of any kind creates the sidecar that hides it, `<JPEG file>.xmp` or the
+  shared one: a rating, flag, colour label, tag, turn, edit, the merge of duplicates, or the tag run
+  of the selection folders
+- **Then** the sidecar starts as a copy of the embedded XMP, its decision also in honeycomb's fields
+  (`06-xmp-interop.md` Writing), and the change is merged into it as into any sidecar; an edit
+  brings the decision, tags and orientation the picture shows (EDIT-001.7)
+- **And** what describes the JPEG alone stays there: the namespaces `crs:`, `darktable:` and
+  `honeycomb:` (the settings are in the pixels, a sidecar would apply them again; honeycomb shows
+  no embedded edit; *Keep RAW* and darktable's colour label go over as the decision), and
+  `xmpNote:HasExtendedXMP` with the extended XMP it points to, which honeycomb does not read
+  (XMP-005)
+- **And** the RAW's sidecar created beside it gets the decision and the orientation, a turn
+  included, because it wins a tie
+- **And** an `xmp:Label` text honeycomb does not know stays, beside the colour label another field
+  states, until the colour label changes
+- **And** of a property the JPEG embeds with two values the first goes over, the one honeycomb shows
+- **And** an existing sidecar gains nothing of the embedded XMP; a JPEG without XMP, or with a refused
+  one, gives the sidecar it gave before; the JPEG is never written
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -719,3 +739,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.64; .48 unchanged) |
 | 2026-12-28 | A new sidecar whose path is taken is read, merged and saved once more too (.8) |
 | 2026-12-29 | The JPEG's embedded XMP counts in a folder with shared sidecars too: it is shown, and a new shared sidecar starts from it; clearing a flag creates no sidecar over embedded tags (.52) |
+| 2026-12-29 | A new sidecar starts from all of the embedded XMP with every kind of write, also a turn, not only from its decision (.65, .52; ADR 0032) |

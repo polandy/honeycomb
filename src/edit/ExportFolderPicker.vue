@@ -96,7 +96,7 @@ onMounted(() => root.value?.querySelector<HTMLElement>('[role=tree]')?.focus())
 	border-radius: var(--border-radius-element);
 }
 
-.export-picker__tree :deep([role='tree']:focus) {
+.export-picker__tree :deep(.folder-tree:focus) {
 	outline: none;
 }
 </style>
