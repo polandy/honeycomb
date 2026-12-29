@@ -524,8 +524,9 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   its JPEG embeds, as it does before `<JPEG file>.xmp` exists
 - **And** the new shared sidecar starts from the JPEG's embedded XMP, as a new `<JPEG file>.xmp`
   does: a rating, flag, colour label or tag write from its decision, a tag change also from its
-  tags; a rotation writes its orientation alone; a JPEG without XMP or with a refused one gives
-  nothing, and while the JPEG cannot be read no sidecar is created and the failure is reported
+  tags, an edit as EDIT-001.7 says; a rotation writes its orientation alone; a JPEG without XMP or
+  with a refused one gives nothing, and while the JPEG cannot be read no sidecar is created and
+  the failure is reported
 - **And** removing the last embedded tag creates the sidecar without tags, shared or
   `<JPEG file>.xmp`; clearing a flag or *Keep RAW* creates neither, as it would hide the embedded
   tags
