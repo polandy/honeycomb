@@ -22,12 +22,13 @@ import PreviewFallback from './PreviewFallback.vue'
 import { videoUrl as apiVideoUrl } from '../api/index.ts'
 import { useEditContext } from '../edit/edit-context.ts'
 import { useShownEdits } from '../edit/shown-edits.ts'
-import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
+import { imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
-import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, refitZoom, spotOf, toggleZoom as toggledZoom, zoomPercent } from '../logic/loupe-zoom.ts'
+import { FIT, isZoomed, panBy, pinchZoom, refitZoom, spotOf, toggleZoom as toggledZoom, zoomPercent } from '../logic/loupe-zoom.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { focusTileCentre } from '../logic/sharpness.ts'
 import { isVideoEntry } from '../logic/video.ts'
+import { usePhotoFit } from '../loupe/photo-fit.ts'
 import { useShownImages } from '../loupe/shown-images.ts'
 import { t } from '../shared/l10n.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
@@ -65,9 +66,6 @@ const emit = defineEmits<{
 	painted: [painted: boolean]
 }>()
 
-/** The aspect a photo is drawn at before its size is known. */
-const DEFAULT_ASPECT = 3 / 2
-
 const stage = useTemplateRef<HTMLElement>('stage')
 const size = ref<Size>({ width: 0, height: 0 })
 /** Counts the fits to the stage's size, for tests to wait on. */
@@ -75,12 +73,12 @@ const fitSeq = ref(0)
 const zoom = ref<Zoom>(FIT)
 /** A zoom asked for before the stage had a size; the first size applies it (LOUPE-001.49). */
 let zoomWaits = false
+/** The picture the zoom was made on, whose 100 % and spot it keeps on the pictures it is carried to (SERIES-002.3). */
+let zoomedOn: Picture<SourceEntry> | null = null
 const dragX = ref(0)
 const liftY = ref(0)
 /** The swipe releasing the lifted photo now makes, null when it settles back. */
 const liftSwipe = ref<SwipeDirection | null>(null)
-/** Aspects learnt from loaded images, by file id; they win over the listing's size. */
-const aspects = reactive(new Map<PictureId, number>())
 /** Sources whose image failed to load, such as a preview the server cannot render (LOUPE-001.39). */
 const broken = reactive(new Set<string>())
 /** The videos the browser could not play (LOUPE-001.45). */
@@ -92,13 +90,14 @@ const infoOverlay = useEditContext()?.infoOverlay
 
 const turnOf = useTurnOf()
 const edits = useShownEdits(() => props.pictures.slice(Math.max(0, props.index - 1), props.index + 2))
+const fits = usePhotoFit({ editOf: edits.of, turnOf, stage: () => size.value, devicePixelRatio: () => props.devicePixelRatio })
 const member = computed(() => imageMember(props.pictures[props.index]!))
 const sources = computed(() => loupeSources(member.value, props.imageUrl))
-const fitted = computed(() => fitSize(turnedAspect(props.pictures[props.index]!), size.value))
+const fit = computed(() => fits.of(props.pictures[props.index]!))
+const fitted = computed(() => fit.value.fitted)
+const maxScale = computed(() => fit.value.maxScale)
 /** How the shown photo's edit shows, null for a photo without one. */
 const edited = computed(() => edits.of(props.pictures[props.index]!))
-const longEdge = computed(() => (edited.value?.frame ? Math.max(edited.value.frame.width, edited.value.frame.height) : fullLongEdge(member.value)))
-const maxScale = computed(() => fullScale(longEdge.value, fitted.value, props.devicePixelRatio))
 const zoomed = computed(() => isZoomed(zoom.value))
 const focusTile = computed(() => props.qualityOf(props.pictures[props.index]!)?.focusTile ?? null)
 const hint = computed(() => swipeHint(liftY.value, liftSwipe.value, size.value.height, props.swipes))
@@ -109,7 +108,7 @@ const slides = computed(() => [-1, 0, 1]
 		const shown = imageMember(picture)
 		const drawn = edits.of(picture)
 		const turn = drawn?.turn ?? turnOf(picture)
-		const fit = fitSize(turnedAspect(picture), size.value)
+		const fit = fits.of(picture).fitted
 		return { offset, picture, drawn, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: turn.swapsAxes ? fit.height : fit.width, height: turn.swapsAxes ? fit.width : fit.height, turn: turn.css }
 	}))
 
@@ -117,19 +116,6 @@ const slides = computed(() => [-1, 0, 1]
 function imageTransform(slide: { readonly offset: number, readonly turn: string }): string | undefined {
 	const pan = slide.offset === 0 ? `translate(${zoom.value.x}px, ${zoom.value.y}px) scale(${zoom.value.scale})` : ''
 	return `${pan} ${slide.turn}`.trim() || undefined
-}
-
-/** The aspect the picture shows: the loaded image's, turned by the user's rotation. */
-function turnedAspect(picture: Picture<SourceEntry>): number {
-	const drawn = edits.of(picture)
-	const aspect = drawn?.frame ? drawn.frame.width / drawn.frame.height : aspectOf(imageMember(picture))
-	return (drawn?.turn ?? turnOf(picture)).swapsAxes ? 1 / aspect : aspect
-}
-
-/** The loaded image's aspect, which is upright, else the listing's, else the default. */
-function aspectOf(shown: SourceEntry): number {
-	const listed = shown.width !== null && shown.height !== null ? shown.width / shown.height : DEFAULT_ASPECT
-	return aspects.get(shown.fileId) ?? listed
 }
 
 /** The sharpest loaded source: the full image while zoomed, else the loupe tier, else the grid's; past a broken grid tier the full image of the current one, else null. */
@@ -174,12 +160,21 @@ function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
 }
 
-/** Makes a change that may fit the shown photo anew, keeping the zoom's percentage and spot. */
+/** Zooms the shown photo; a zoom that starts from fit is made on it. */
+function zoomTo(next: Zoom) {
+	if (!zoomed.value) {
+		zoomedOn = props.pictures[props.index]!
+	}
+	zoom.value = next
+}
+
+/** Makes a change that may fit the photos anew, keeping the zoom's percentage and spot. */
 function refit(change: () => void) {
-	const fit = () => ({ fitted: fitted.value, maxScale: maxScale.value, stage: size.value })
-	const from = fit()
+	const picture = zoomedOn ?? props.pictures[props.index]!
+	const from = fits.of(picture)
 	change()
-	const kept = (each: Zoom) => refitZoom(each, from, fit())
+	const to = fits.of(picture)
+	const kept = (each: Zoom) => refitZoom(each, from, to)
 	zoom.value = kept(zoom.value)
 	panFrom = kept(panFrom)
 	pinchFrom = { ...pinchFrom, zoom: kept(pinchFrom.zoom) }
@@ -243,7 +238,7 @@ function act(action: GestureAction | null) {
 			pinchFrom = { zoom: zoom.value, centre: action.centre }
 			break
 		case 'pinch':
-			zoom.value = pinchZoom(pinchFrom.zoom, centred(pinchFrom.centre), centred(action.centre), maxScale.value, fitted.value, size.value)
+			zoomTo(pinchZoom(pinchFrom.zoom, centred(pinchFrom.centre), centred(action.centre), maxScale.value, fitted.value, size.value))
 			break
 		case 'pinch-end':
 			zoom.value = zoomed.value ? zoom.value : FIT
@@ -270,7 +265,7 @@ function onLoad(fileId: PictureId, event: Event) {
 	loaded.add(fileId)
 	images.take(fileId, { element: image, edited: false })
 	if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-		refit(() => aspects.set(fileId, image.naturalWidth / image.naturalHeight))
+		refit(() => fits.learnAspect(fileId, image.naturalWidth / image.naturalHeight))
 	}
 }
 
@@ -309,7 +304,7 @@ function toggleZoom(from = zoomed.value || zoomWaits): boolean {
 		return true
 	}
 	const spot = focusTile.value === null || edited.value?.cropped === true ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
-	zoom.value = toggledZoom(zoom.value, spot, maxScale.value, fitted.value, size.value)
+	zoomTo(toggledZoom(zoom.value, spot, maxScale.value, fitted.value, size.value))
 	return true
 }
 

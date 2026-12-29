@@ -618,5 +618,5 @@ IMAGES-001.
 - **When** the photo is zoomed and the stage changes its size, or the loaded image has another
   aspect than the listing said
 - **Then** the zoom keeps its percentage and its spot, within the photo's edges, also during a drag
-  or a pinch; a spot the series viewer carried over from a photo of another shape stays as it is
-  (SERIES-002.3), and a stage that is hidden for a while changes nothing
+  or a pinch. In the series viewer these are those of the photo it was made on, so paging back shows
+  them again (SERIES-002.3), and a stage that is hidden for a while changes nothing
