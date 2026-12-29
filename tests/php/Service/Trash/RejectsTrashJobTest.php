@@ -340,6 +340,57 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame(['done', [[2, ['trashed']]]], [$run['state'], self::answers($run)]);
 	}
 
+	// spec: DELETE-005.27
+	public function testAFileALaterConfirmAddsToAPhotoInFlightStillGoes(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function () use ($pair): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+		});
+		$this->job()->start($this->user(), self::pictures(1));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame(['done', [[1, ['trashed', 'trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.12, DELETE-005.27
+	public function testAPhotoStoppedTwiceTellsWhichOfItsFilesWentMeanwhile(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$read = 0;
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair, &$read): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+			$this->job()->stop($this->user(), 0);
+			$read = self::runOf($this->job()->start($this->user(), self::pictures(3)))['answered'];
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+		$this->job()->step($this->user(), 0);
+		$news = self::runOf($this->job()->status($this->user(), $read, false));
+
+		$this->assertSame(['skipped', 'trashed'], array_column(self::answers($news), 1, 0)[1] ?? null);
+		$this->assertNotContains(1, $this->trashed);
+	}
+
+	// spec: DELETE-005.12, DELETE-005.29
+	public function testTryAgainAfterStopSendsAPhotoWhoseFirstTryAgainWasStopped(): void {
+		$this->rejectedFiles(1);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: static fn () => throw new LockedException('IMG_1.JPG'));
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		$this->job()->retry($this->user(), 0);
+		$this->assertSame('stopped', self::runOf($this->job()->stop($this->user(), 0))['state']);
+
+		$this->assertSame('running', self::runOf($this->job()->retry($this->user(), 0))['state']);
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([1], $this->trashed);
+	}
+
 	// spec: DELETE-005.14, DELETE-005.27
 	public function testStopTakesBackAConfirmToDeleteForGoodThatWasNotSent(): void {
 		$this->rejectedFiles(1, 2, 3);

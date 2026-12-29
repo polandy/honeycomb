@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { folderState, jobStatus, phaseActions, phaseTone } from '../../../src/trash/delete-job-phase.ts'
 import { endAnnouncement, panelTitle, stayedNote, stripLines } from '../../../src/trash/delete-job-text.ts'
 
-const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, skipped: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
+const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, skipped: 0, heldBack: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
 const FACTS: StripFacts = { folder: '/Photos/Alps', timeLeft: 'counting…', protectedEnd: false, restoreDone: 1, restored: 2 }
 
 describe('the delete job phases', () => {
