@@ -11,7 +11,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import DecidedCount from './DecidedCount.vue'
 import FlagSplitBar from './FlagSplitBar.vue'
 import { photosText } from '../folders/folders-text.ts'
-import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
+import { ATTENTION } from '../logic/end-summary.ts'
+import { allClearText, attentionMark, attentionText, kindsText, rawStayText, seriesText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -35,9 +36,9 @@ const raw = computed(() => (summary.value === null ? null : rawStayText(summary.
 const attention = computed(() => summary.value?.attention ?? [])
 const first = computed(() => attention.value[0] ?? null)
 /** The attention line's words, which a live region outside the tabs keeps announcing (BROWSE-003.22). */
-const firstText = computed(() => (first.value === null ? allClearText(props.count) : attentionText(first.value)))
+const firstText = computed(() => (first.value === null ? allClearText(props.count, summary.value?.series === null) : attentionText(first.value)))
 /** The tone of an open point: red for a failed save, amber for the rest. */
-const toneOf = (point: Attention) => (point.kind === 'notSaved' ? 'error' : 'warning')
+const toneOf = (point: Attention) => (point.kind === ATTENTION.NOT_SAVED ? 'error' : 'warning')
 
 const TABS = ['summary', 'details'] as const
 const tabButtons = useTemplateRef<InstanceType<typeof NcButton>[]>('tabButtons')
@@ -120,14 +121,21 @@ function decidedLine(label: string | null): string {
 						+{{ formatNumber(attention.length - 1) }}
 					</NcButton>
 					<NcButton
-						v-if="first?.kind === 'notSaved' && summary?.retry"
+						v-if="first?.kind === ATTENTION.NOT_SAVED && summary?.retry"
 						variant="tertiary"
 						v-bind="tip(t('honeycomb', 'Try again'))"
 						@click="retry(summary.retry)">
 						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
 					<NcButton
-						v-if="first?.kind === 'notShown'"
+						v-if="first?.kind === ATTENTION.SERIES"
+						variant="tertiary"
+						v-bind="tip(t('honeycomb', 'Open the first'))"
+						@click="summary?.openSeries?.()">
+						{{ t('honeycomb', 'Open the first') }}
+					</NcButton>
+					<NcButton
+						v-if="first?.kind === ATTENTION.NOT_SHOWN"
 						variant="tertiary"
 						v-bind="tip(t('honeycomb', 'Show'))"
 						@click="emit('show', first.first)">
@@ -147,6 +155,10 @@ function decidedLine(label: string | null): string {
 				<template v-if="summary !== null">
 					<dt>{{ t('honeycomb', 'Photos') }}</dt>
 					<dd>{{ kindsText(props.end.total, summary.facts.kinds) }}</dd>
+					<template v-if="summary.series !== undefined">
+						<dt>{{ t('honeycomb', 'Series') }}</dt>
+						<dd>{{ seriesText(summary.series) }}</dd>
+					</template>
 					<dt>{{ t('honeycomb', 'Taken') }}</dt>
 					<dd>{{ takenText(summary.facts.taken) }}</dd>
 				</template>
