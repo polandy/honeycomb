@@ -16,7 +16,7 @@ import { NO_ACCESS } from '../../src/logic/writability.ts'
 const TRIP: FolderSet = { paths: ['/Trip'], subfolders: false }
 
 /** A folder set opening over fakes that record each step; `open` and `shown` are the starting state. */
-function opening(open: FolderSet | null = null, shown: number | null = null, hash = '', away = ref(false)) {
+function opening(open: FolderSet | null = null, shown: number | null = null, hash = '', away = ref(false), listing = ref(false)) {
 	const steps: string[] = []
 	const written: string[] = []
 	const location: HistoryApi = { read: () => hash, write: (next) => written.push(next), push: (next) => written.push(next), entry: () => 0, back: () => undefined }
@@ -24,6 +24,7 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 		folderSet: () => open,
 		shownFileId: () => shown,
 		away: () => away.value,
+		opening: () => listing.value,
 		pageView: () => 'cull',
 		openBrowse: async (address) => {
 			steps.push(`browse ${address?.path ?? 'entry'}`)
@@ -119,6 +120,23 @@ describe('useFolderSetOpening', () => {
 		away.value = false
 		await flushPromises()
 
+		expect(steps).toEqual(['list /Trip', 'open /Trip', 'offer'])
+	})
+
+	// spec: DELETE-002.46
+	it('never replaces the folder set chosen on the way back, and reloads the old one only when that does not open', async () => {
+		const away = ref(true)
+		const listing = ref(false)
+		const { steps, source } = opening(TRIP, null, '', away, listing)
+		source.reload(true)
+
+		listing.value = true
+		away.value = false
+		await flushPromises()
+		expect(steps).toEqual([])
+
+		listing.value = false
+		await flushPromises()
 		expect(steps).toEqual(['list /Trip', 'open /Trip', 'offer'])
 	})
 
