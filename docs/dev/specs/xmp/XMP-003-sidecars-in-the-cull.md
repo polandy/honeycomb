@@ -75,7 +75,8 @@ redo of one, each picture the step touched is written to its sidecars; a picture
 gets no sidecar: every existing sidecar (darktable duplicates excepted) and, for each member without
 one, a new `<member file>.xmp` (`docs/dev/06-xmp-interop.md` Sidecar names), started from the
 decision the picture's other sidecars and embedded XMP state, the one that hides the JPEG's embedded
-XMP from all of that XMP (XMP-003.65). A picture whose embedded XMP counts has it looked up for
+XMP from all of that XMP (XMP-003.65); a turn alone writes only the orientation into a new sidecar
+unless the JPEG embeds XMP (LOUPE-004.4). A picture whose embedded XMP counts has it looked up for
 every write; when that fails, nothing is written for the picture and its sidecars fail as when they
 cannot be read. An existing sidecar is read before it is merged, unless honeycomb saved it itself
 and still holds its bytes; it is saved with the ETag and size read. A sidecar answering `changed` is
