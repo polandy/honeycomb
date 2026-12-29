@@ -39,6 +39,16 @@ describe('rejectsRunApiOver', () => {
 		expect(calls).toEqual([[URL, { pictures: [{ id: 1, folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }], keep: [2] }] }]])
 	})
 
+	// spec: DELETE-001.27, DELETE-002.49
+	it('sends a RAW\'s subfolder names and the flag a chosen photo showed', async () => {
+		const { api, calls } = httpAnswering({ run: RUN })
+
+		await api.start([{ ...PICTURE, keep: [2], subfolders: ['RAW', 'JPEG'] }, { ...PICTURE, id: 3, flag: 'picked' }])
+
+		const sent = { folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }] }
+		expect(calls).toEqual([[URL, { pictures: [{ id: 1, ...sent, keep: [2], subfolders: ['RAW', 'JPEG'] }, { id: 3, ...sent, flag: 'picked' }] }]])
+	})
+
 	// spec: DELETE-005.53
 	it('adds a later part of the start to the run by its id', async () => {
 		const { api, calls } = httpAnswering({ run: RUN })

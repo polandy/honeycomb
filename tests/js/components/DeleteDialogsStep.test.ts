@@ -8,23 +8,19 @@ import type { DeleteDialog } from '../../../src/trash/delete-flow.ts'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import DeleteDialogs from '../../../src/components/DeleteDialogs.vue'
-import DeleteReport from '../../../src/components/DeleteReport.vue'
 import DeleteSummary from '../../../src/components/DeleteSummary.vue'
-import PermanentDeleteWarning from '../../../src/components/PermanentDeleteWarning.vue'
 import RawRemovalSummary from '../../../src/components/RawRemovalSummary.vue'
 import RejectReview from '../../../src/components/RejectReview.vue'
-import { trashReport, wholePictures } from '../../../src/logic/trash-report.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { DialogStub } from './stubs.ts'
 
 const [PICTURE] = picturesOf([listingEntry(1, '/Trip/IMG_1.JPG', { size: 1024 })]) as Picture<ListingEntry>[]
-const REPORT = trashReport(wholePictures([PICTURE!]), [[{ fileId: 1, result: 'locked' }]])
 const SET = { paths: ['/Trip'], subfolders: true }
 const REMOVAL = { removed: [PICTURE!], kept: [], rejected: 0, singles: 0 }
 
 function mountDialogs(dialog: DeleteDialog | null, rawRemoval: typeof REMOVAL | null = null) {
 	return mount(DeleteDialogs, {
-		props: { dialog, rejected: [PICTURE!], rawRemoval, folderSet: SET, folders: 1, busy: false },
+		props: { dialog, rejected: [PICTURE!], rawRemoval, folderSet: SET, folders: 1 },
 		global: { stubs: { NcDialog: DialogStub } },
 	})
 }
@@ -75,32 +71,5 @@ describe('DeleteDialogs', () => {
 	// spec: DELETE-003.3
 	it('shows nothing for the Remove RAWs step before its removal is known', () => {
 		expect(mountDialogs({ kind: 'raws', pictures: [PICTURE!] }).find('[role="dialog"]').exists()).toBe(false)
-	})
-
-	// spec: DELETE-002.21
-	it('shows the permanent-delete warning and relays confirm and cancel', async () => {
-		const dialog: DeleteDialog = { kind: 'permanent', files: [], report: REPORT, skipped: [], done: () => 'Done', expect: null }
-		const wrapper = mountDialogs(dialog)
-		const warning = wrapper.findComponent(PermanentDeleteWarning)
-
-		await warning.vm.$emit('confirm')
-		await warning.vm.$emit('cancel')
-
-		expect(wrapper.emitted('confirm')).toHaveLength(1)
-		expect(wrapper.emitted('close')).toHaveLength(1)
-	})
-
-	// spec: DELETE-002.10
-	it('shows the report and relays close, retry and reload', async () => {
-		const wrapper = mountDialogs({ kind: 'report', report: REPORT, skipped: [], expect: null })
-		const report = wrapper.findComponent(DeleteReport)
-
-		await report.vm.$emit('close')
-		await report.vm.$emit('retry')
-		await report.vm.$emit('reload')
-
-		expect(wrapper.emitted('close')).toHaveLength(1)
-		expect(wrapper.emitted('retry')).toHaveLength(1)
-		expect(wrapper.emitted('reload')).toHaveLength(1)
 	})
 })

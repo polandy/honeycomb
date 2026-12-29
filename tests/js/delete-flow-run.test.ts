@@ -1,208 +1,115 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { TrashResponseFile } from '../../src/logic/trash-report.ts'
+import type { DeleteFlowContext } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useJobs } from '../../src/shared/jobs.ts'
-import { logger } from '../../src/shared/logger.ts'
-import { allTrashed, flow, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
-import { fakeScheduler } from './fake-scheduler.ts'
+import { describe, expect, it, vi } from 'vitest'
+import { flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
+import { answeredError, setup } from './trash/delete-job-fixtures.ts'
+import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
-const ONE_PICTURE = { pictures: 1, files: 500 }
-
-/** A trash endpoint whose requests wait for the test to answer them, in order. */
-function held() {
-	const pending: ((answer?: Promise<TrashResponseFile[][]>) => void)[] = []
-	const answer = (request: { fileId: number }[][]) => new Promise<TrashResponseFile[][]>((resolve) => {
-		pending.push((custom) => void (custom ?? allTrashed(request)).then(resolve))
+/** The grid's delete flow on the delete job over a fake server run, wired as the app does. */
+function gridRun(server = fakeRejectsRun(1), extra: Partial<DeleteFlowContext> = {}) {
+	const wired: { deleting?: ReturnType<typeof flow>['deleting'] } = {}
+	const { job } = setup(server, {
+		answered: (files) => wired.deleting!.takeOut(files),
+		ended: () => wired.deleting!.ended(),
+		restored: (fileIds) => wired.deleting!.restored(fileIds),
 	})
-	return { pending, answer }
+	const made = flow({ start: job.startPlanned, queueMarkOf: job.markOf, ...extra })
+	wired.deleting = made.deleting
+	return { ...made, job, server }
 }
 
-afterEach(() => vi.restoreAllMocks())
+/** The file ids the server's run got, in the order sent. */
+const sentTo = (server: ReturnType<typeof fakeRejectsRun>) => vi.mocked(server.api.start).mock.calls.flatMap(([pictures]) => idsOf(pictures))
 
-describe('useDeleteFlow: the run', () => {
-	// spec: DELETE-002.13
-	it('shows the run with 0 of N in the frame of the press, before any await', () => {
-		const { deleting } = flow(held().answer, ONE_PICTURE, () => new Promise(() => {}))
-		deleting.summarise([PAIR!, SINGLE!, OTHER!])
-		void deleting.confirm()
-		expect([deleting.busy.value, deleting.run.value?.phase, deleting.progress.value]).toEqual([true, 'preparing', { done: 0, total: 3 }])
+describe('a delete from the grid on the server run', () => {
+	// spec: DELETE-002.8, DELETE-002.46, DELETE-002.49
+	it('moves exactly the confirmed photo and leaves every other photo, rejected ones too', async () => {
+		const { deleting, pictures, toasts, job, server } = gridRun()
+
+		deleting.summarise([SINGLE!])
+		await deleting.confirm()
+
+		expect(sentTo(server)).toEqual([[4]])
+		expect(server.state.log).toEqual([4])
+		expect(pictures.value).toEqual([PAIR, OTHER])
+		expect([job.phase.value, job.lines.value[0], toasts]).toEqual(['done', 'Moved 1 photo to trash', []])
 	})
 
 	// spec: DELETE-002.42
-	it('takes each photo out of the grid when its answer arrives and spins on the next one', async () => {
-		const { answer, pending } = held()
-		const { deleting, pictures } = flow(answer, ONE_PICTURE)
-		deleting.summarise([PAIR!, SINGLE!])
-		const done = deleting.confirm()
-		await flushPromises()
-		expect([deleting.markOf(PAIR!), deleting.markOf(SINGLE!), deleting.markOf(OTHER!)]).toEqual(['current', 'pending', null])
-		pending.shift()!()
-		await flushPromises()
-		expect(pictures.value).toEqual([SINGLE, OTHER])
-		expect(deleting.markOf(SINGLE!)).toBe('current')
-		expect(deleting.run.value?.recent).toEqual(['IMG_1'])
-		pending.shift()!()
-		await done
-		expect(pictures.value).toEqual([OTHER])
-		expect(deleting.markOf(SINGLE!)).toBeNull()
-	})
+	it('takes each photo out as its answer lands, the waiting ones marked queued and the next moving', async () => {
+		const server = fakeRejectsRun(1)
+		const { deleting, pictures } = gridRun(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		const seen: (string | null)[][] = []
+		vi.mocked(server.api.step).mockImplementation(async (after) => {
+			seen.push(pictures.value.map((picture) => deleting.markOf(picture)))
+			return step(after)
+		})
 
-	// spec: DELETE-002.42
-	it('keeps a failed photo with the Not moved mark until the report closes', async () => {
-		vi.spyOn(logger, 'error').mockImplementation(() => {})
-		const { deleting } = flow(async (request) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'locked' }))))
-		deleting.summarise([SINGLE!])
+		deleting.continueToSummary()
 		await deleting.confirm()
-		expect(deleting.markOf(SINGLE!)).toBe('failed')
-		deleting.close()
-		expect(deleting.markOf(SINGLE!)).toBeNull()
+
+		expect(seen).toEqual([['moving', null, 'queued'], [null, 'moving']])
+		expect(pictures.value).toEqual([SINGLE])
 	})
 
-	// spec: DELETE-002.44
-	it('stops after the request in flight, sends nothing further and offers the remaining photos', async () => {
-		const { answer, pending } = held()
-		const { deleting, pictures, sent, toasts } = flow(answer, ONE_PICTURE)
-		deleting.summarise([PAIR!, SINGLE!, OTHER!])
-		const done = deleting.confirm()
-		await flushPromises()
-		deleting.stop()
-		expect(deleting.run.value?.phase).toBe('stopping')
-		pending.shift()!()
-		await done
-		expect(sent).toHaveLength(1)
+	// spec: DELETE-002.9, DELETE-002.42
+	it('keeps a photo whose file is locked in the grid as Not moved until the strip is closed', async () => {
+		const { deleting, pictures, job } = gridRun(fakeRejectsRun(1, { 5: 'locked' }))
+		deleting.continueToSummary()
+		await deleting.confirm()
+
 		expect(pictures.value).toEqual([SINGLE, OTHER])
-		expect(deleting.run.value?.phase).toBe('stopped')
-		const dialog = deleting.dialog.value
-		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ result }) => result)).toEqual(['notSent', 'notSent'])
-		expect(toasts).toEqual(['Stopped: moved 1 of 3 photos to trash'])
-		expect(deleting.busy.value).toBe(false)
+		expect([job.phase.value, deleting.markOf(OTHER!), deleting.markOf(SINGLE!)]).toEqual(['partial', 'failed', null])
+		job.close()
+		expect(deleting.markOf(OTHER!)).toBeNull()
 	})
 
-	// spec: DELETE-002.44
-	it('counts a stopped resend after the permanent warning by its own photos only', async () => {
-		const { answer, pending } = held()
-		const { deleting, toasts } = flow(answer, ONE_PICTURE)
-		deleting.summarise([PAIR!, SINGLE!, OTHER!])
-		const first = deleting.confirm()
-		await flushPromises()
-		pending.shift()!()
-		await flushPromises()
-		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'tooLarge' }]]))
-		await flushPromises()
-		pending.shift()!(Promise.resolve([[{ fileId: 5, result: 'tooLarge' }]]))
-		await first
-		expect(deleting.dialog.value).toMatchObject({ kind: 'permanent' })
+	// spec: DELETE-002.11
+	it('leaves the grid as it is when the start is refused', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+		const { deleting, pictures, job, toasts } = gridRun(server)
 
-		const resend = deleting.confirm()
-		await flushPromises()
-		deleting.stop()
-		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'deleted' }]]))
-		await resend
+		deleting.continueToSummary()
+		await deleting.confirm()
 
-		expect(toasts.at(-1)).toContain('Stopped: moved 1 of 2 photos to trash')
-		expect(deleting.run.value).toMatchObject({ phase: 'stopped', done: 1, total: 2 })
+		expect(pictures.value).toEqual([PAIR, SINGLE, OTHER])
+		expect([job.phase.value, deleting.dialog.value, toasts]).toEqual(['failed', null, []])
 	})
 
-	// spec: DELETE-002.47
-	it('says it is stalled after the stall timer fires and drops the note with the next answer', async () => {
-		const { answer, pending } = held()
-		const scheduler = fakeScheduler()
-		const { deleting } = flow(answer, ONE_PICTURE, undefined, undefined, undefined, { schedule: scheduler.schedule })
-		deleting.summarise([PAIR!, SINGLE!])
-		const done = deleting.confirm()
-		await flushPromises()
-		expect(deleting.stalled.value).toBe(false)
-		expect(scheduler.timers.at(-1)!.ms).toBe(10_000)
-		scheduler.fire()
-		expect(deleting.stalled.value).toBe(true)
-		pending.shift()!()
-		await flushPromises()
-		expect(deleting.stalled.value).toBe(false)
-		pending.shift()!()
-		await done
-		expect(scheduler.timers.every((timer) => timer.cancelled)).toBe(true)
-	})
+	// spec: DELETE-002.49
+	it('a second delete from the grid joins the run, and the counts of both are told once at its end', async () => {
+		const server = fakeRejectsRun(1)
+		const { deleting, deletes, job } = gridRun(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			deleting.summarise([SINGLE!])
+			await deleting.confirm()
+			return step(after)
+		})
 
-	// spec: DELETE-002.43
-	it('runs in the background as the job Moving to trash and ends in a toast with Open trash bin', async () => {
-		const { answer, pending } = held()
-		const jobs = useJobs()
-		const { deleting, toasts, actions } = flow(answer, ONE_PICTURE, undefined, undefined, undefined, { jobs })
-		expect(jobs.rows.value).toEqual([])
-		deleting.summarise([PAIR!, SINGLE!])
-		const done = deleting.confirm()
+		deleting.continueToSummary()
+		await deleting.confirm()
 		await flushPromises()
-		deleting.keepWorking()
-		expect(deleting.visible.value).toBe(false)
-		expect(jobs.rows.value).toMatchObject([{ kind: 'trash', title: 'Moving to trash', status: 'running', done: 0, total: 2 }])
-		pending.shift()!()
-		await flushPromises()
-		expect(jobs.rows.value[0]).toMatchObject({ done: 1 })
-		pending.shift()!()
-		await done
-		expect(jobs.rows.value[0]).toMatchObject({ status: 'done', done: 2 })
-		expect(toasts).toEqual(['Moved 2 photos · 3 files · 4 kB freed to the Nextcloud trash bin'])
-		expect(actions).toEqual(['Open trash bin'])
-		jobs.dismiss('trash')
-		expect(jobs.rows.value).toEqual([])
-	})
 
-	// spec: DELETE-002.43
-	it('tells a background run that a permanent delete waits for its decision, with Show report', async () => {
-		const { answer, pending } = held()
-		const { deleting, errors } = flow(answer, ONE_PICTURE, undefined, undefined, undefined, { jobs: useJobs() })
-		deleting.summarise([SINGLE!])
-		const done = deleting.confirm()
-		await flushPromises()
-		deleting.keepWorking()
-		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'tooLarge' }]]))
-		await done
-
-		expect(deleting.dialog.value).toMatchObject({ kind: 'permanent' })
-		expect(errors).toEqual(['Some files the trash bin would not keep are waiting for your decision'])
-	})
-
-	// spec: DELETE-002.43
-	it('stops from the job row and shows the run again from Open', async () => {
-		const { answer, pending } = held()
-		const jobs = useJobs()
-		const { deleting } = flow(answer, ONE_PICTURE, undefined, undefined, undefined, { jobs })
-		deleting.summarise([PAIR!, SINGLE!])
-		const done = deleting.confirm()
-		await flushPromises()
-		deleting.keepWorking()
-		jobs.stop('trash')
-		expect(jobs.rows.value[0]).toMatchObject({ status: 'stopping' })
-		deleting.showRun()
-		expect(deleting.visible.value).toBe(true)
-		pending.shift()!()
-		await done
-		expect(jobs.rows.value[0]).toMatchObject({ status: 'stopped' })
+		expect(sentTo(server)).toEqual([[2, 1], [5], [4]])
+		expect(job.progress.value).toMatchObject({ total: 3, moved: 3 })
+		expect(deletes.map(([files, kind]) => [kind, files.length])).toEqual([['rejects', 3], ['chosenPhotos', 1]])
 	})
 
 	// spec: DELETE-002.46
-	it('ends partial when a later request fails, with the counts of moved, failed and not sent', async () => {
-		vi.spyOn(logger, 'error').mockImplementation(() => {})
-		const answers = [allTrashed, () => Promise.reject(new Error('Gateway Timeout'))]
-		const { deleting, toasts } = flow((request) => answers.shift()!(request), ONE_PICTURE)
-		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+	it('brings the photos back into the grid by listing the folder again after Restore', async () => {
+		const { deleting, reloads, job } = gridRun()
+		deleting.summarise([SINGLE!])
 		await deleting.confirm()
-		expect(deleting.run.value?.phase).toBe('partial')
-		expect(toasts).toEqual(['Moved 2 files to trash · 1 failed · 1 not sent'])
-	})
 
-	// spec: DELETE-002.46
-	it('ends failed when no request was answered', async () => {
-		vi.spyOn(logger, 'error').mockImplementation(() => {})
-		const { deleting, errors } = flow(() => Promise.reject(new Error('Bad Gateway')))
-		deleting.summarise([PAIR!])
-		await deleting.confirm()
-		expect(deleting.run.value?.phase).toBe('failed')
-		expect(errors).toHaveLength(1)
-		expect(deleting.busy.value).toBe(false)
+		await job.restore()
+
+		expect([job.phase.value, reloads]).toEqual(['restored', [1]])
 	})
 })

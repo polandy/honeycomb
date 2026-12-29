@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Decision } from '../../src/logic/decision.ts'
-import type { DecisionFlow } from '../../src/logic/fresh-check.ts'
+import type { Decision, Flag } from '../../src/logic/decision.ts'
+import type { QueuedPicture } from '../../src/logic/delete-queue.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
-import type { ChunkLimits } from '../../src/logic/request-chunks.ts'
-import type { TrashExpectation, TrashReport, TrashResponseFile } from '../../src/logic/trash-report.ts'
-import type { DeleteFlowContext, FreshCheck } from '../../src/trash/delete-flow.ts'
+import type { DeletedFile, DeleteFlowContext, DeleteKind, FreshCheck } from '../../src/trash/delete-flow.ts'
+import type { PlannedDelete } from '../../src/trash/delete-start.ts'
 
 import { ref, shallowRef } from 'vue'
 import { UNDECIDED } from '../../src/logic/decision.ts'
@@ -24,39 +23,34 @@ export const [PAIR, SINGLE, OTHER] = picturesOf([
 ]) as Picture<ListingEntry>[]
 
 /** A check that lets every picture go. */
-/** Limits that send every picture of these tests in one request. */
-export const ONE_REQUEST: ChunkLimits = { pictures: 50, files: 500 }
-
 export const allPass = async (pictures: readonly Picture<ListingEntry>[]): Promise<FreshCheck> => ({ passed: pictures, skipped: [] })
 
-/** A flow over the three pictures, PAIR and OTHER rejected, with a trash endpoint answering `answer`, `flush` writing the waiting sidecars, `current` giving a picture as honeycomb saved its sidecars and `check` checking them afresh. */
-export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashResponseFile[][]>, chunks?: ChunkLimits, flush = async () => {}, check: (pictures: readonly Picture<ListingEntry>[], flow: DecisionFlow) => Promise<FreshCheck> = allPass, current = (picture: Picture<ListingEntry>) => picture, extra: Partial<DeleteFlowContext> = {}) {
+/** The file ids of each queued picture. */
+export const idsOf = (pictures: readonly QueuedPicture[]) => pictures.map(({ files }) => files.map(({ fileId }) => fileId))
+
+/** A flow over the three pictures, PAIR and OTHER rejected, whose start asks for the plan at once and keeps it; `extra` replaces parts of its context. */
+export function flow(extra: Partial<DeleteFlowContext> = {}) {
 	const pictures = shallowRef<readonly Picture<ListingEntry>[]>([PAIR!, SINGLE!, OTHER!])
-	const flags = new Map([[PAIR, 'rejected'], [OTHER, 'rejected']])
+	const flags = new Map<unknown, Flag>([[PAIR, 'rejected'], [OTHER, 'rejected']])
 	const toasts: string[] = []
-	const errors: string[] = []
-	const actions: (string | null)[] = []
 	const reloads: number[] = []
 	const decided: unknown[] = []
-	const sent: { fileId: number }[][][] = []
-	const expectations: (string | null)[] = []
-	const kept: unknown[] = []
-	const deletes: [TrashReport, TrashExpectation | null][] = []
+	const shown: (readonly QueuedPicture[])[] = []
+	const plans: PlannedDelete[] = []
+	const deletes: [readonly DeletedFile[], DeleteKind][] = []
 	const loupe = ref<{ pictures: readonly Picture<ListingEntry>[], index: number } | null>({ pictures: [PAIR!, SINGLE!], index: 0 })
 	const deleting = useDeleteFlow({
 		pictures: () => pictures.value,
 		view: () => pictures.value,
 		decisionOf: (picture) => ({ ...UNDECIDED, flag: flags.get(picture) ?? 'unflagged' } as Decision),
 		decide: (intent, chosen) => decided.push([intent, chosen]),
-		flush,
-		current,
-		check,
+		flush: async () => {},
+		current: (picture) => picture,
+		check: allPass,
 		folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
-		trash: async (request, expect, left) => {
-			expectations.push(expect)
-			kept.push(left)
-			sent.push(request.map((files) => [...files]))
-			return answer(request.map((files) => [...files]))
+		start: async (each, plan) => {
+			shown.push(each)
+			plans.push(await plan())
 		},
 		removeFiles: (fileIds) => {
 			const { pictures: left, replaced } = withoutFiles(pictures.value, fileIds, DEFAULT_PAIRING_SETTINGS)
@@ -64,19 +58,10 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 			return replaced
 		},
 		loupe,
-		toast: (message, action) => {
-			toasts.push(message)
-			actions.push(action?.label ?? null)
-		},
+		toast: (message) => toasts.push(message),
 		reload: () => reloads.push(1),
-		error: (message) => errors.push(message),
-		chunks,
-		onDeleted: (report, expect) => deletes.push([report, expect]),
-		now: () => 0,
-		openTrashBin: () => {},
+		onDeleted: (files, kind) => deletes.push([files, kind]),
 		...extra,
 	})
-	return { deleting, pictures, toasts, actions, reloads, errors, decided, sent, expectations, kept, loupe, deletes }
+	return { deleting, pictures, flags, toasts, reloads, decided, shown, plans, loupe, deletes }
 }
-
-export const allTrashed = async (request: { fileId: number }[][]) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))

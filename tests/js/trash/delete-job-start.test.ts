@@ -1,0 +1,323 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { QueuedPicture } from '../../../src/logic/delete-queue.ts'
+import type { SkipReason } from '../../../src/logic/fresh-check.ts'
+import type { PlannedDelete } from '../../../src/trash/delete-start.ts'
+
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FlagsStillSavingError } from '../../../src/logic/timed-request.ts'
+import { STALL_MS } from '../../../src/shared/feedback.ts'
+import { logger } from '../../../src/shared/logger.ts'
+import { answeredError, NAMES, pictures, setup, unansweredError } from './delete-job-fixtures.ts'
+import { fakeRejectsRun } from './fake-rejects-run.ts'
+
+/** The ids of the pictures each call of a run's `start` or `add` carried. */
+const sentIds = (call: unknown) => vi.mocked(call as (pictures: readonly QueuedPicture[]) => unknown).mock.calls.map(([sent]) => sent.map(({ id }) => id))
+
+/** A plan of the pictures, with `skipped` left out for a reason. */
+function planOf(sent: readonly QueuedPicture[], skipped: readonly (readonly [QueuedPicture, SkipReason])[] = []): () => Promise<PlannedDelete> {
+	return async () => ({ pictures: sent, names: NAMES, skipped: skipped.map(([picture, reason]) => ({ picture, reason })) })
+}
+
+/** An error of the server with its code. */
+const coded = (status: number, error: string) => Object.assign(new Error(error), { isAxiosError: true, response: { status, data: { error } } })
+
+beforeEach(() => {
+	vi.spyOn(logger, 'error').mockImplementation(() => {})
+	vi.spyOn(logger, 'warn').mockImplementation(() => {})
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('a grid delete joins the server run', () => {
+	// spec: DELETE-002.13, DELETE-002.34
+	it('shows the run in the frame of the press, asks before leaving only until the server holds it, and marks nothing while it checks', async () => {
+		const { job, server } = setup()
+		let checked = () => {}
+		const plan = planOf(pictures('Rome', 2, 1))
+		const started = job.startPlanned(pictures('Rome', 2, 1), () => new Promise((resolve) => {
+			checked = () => resolve(plan())
+		}))
+
+		expect([job.phase.value, job.lines.value[0], job.starting.value, job.markOf([1])]).toEqual(['checking', 'Checking the photos…', true, null])
+		await flushPromises()
+		expect(server.api.start).not.toHaveBeenCalled()
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			expect(job.starting.value).toBe(false)
+			expect([job.markOf([1]), job.markOf([2])]).toEqual(['moving', 'queued'])
+			return server.api.status(after, false)
+		})
+		checked()
+		await started
+
+		expect([job.phase.value, job.starting.value]).toEqual(['done', false])
+	})
+
+	// spec: DELETE-002.49, DELETE-005.27
+	it('joins a run that is on: one start, one total, a picture already in it not sent to the trash twice', async () => {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			await job.startPlanned(pictures('Milan', 2, 2), planOf(pictures('Milan', 2, 2)))
+			return step(after)
+		})
+		await job.start(pictures('Rome', 2, 1), NAMES)
+		await flushPromises()
+
+		expect([job.phase.value, job.progress.value.total, server.state.log]).toEqual(['done', 3, [1, 2, 3]])
+	})
+
+	// spec: DELETE-005.27
+	it('sends two deletes confirmed at once one after the other, each photo once', async () => {
+		const server = fakeRejectsRun(10)
+		const { job } = setup(server)
+
+		await Promise.all([job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1))), job.startPlanned(pictures('Milan', 2, 3), planOf(pictures('Milan', 2, 3)))])
+		await flushPromises()
+
+		expect(sentIds(server.api.start)).toEqual([[1, 2], [3, 4]])
+		expect(server.state.runs).toBe(1)
+		expect([...server.state.log].sort()).toEqual([1, 2, 3, 4])
+	})
+
+	// spec: DELETE-002.16
+	it('sends only what the check passed, and counts and names what it left out', async () => {
+		const { job, server } = setup()
+		const [gone, kept] = pictures('Rome', 2, 1)
+
+		await job.startPlanned([gone!, kept!], planOf([gone!], [[kept!, 'notRejected']]))
+
+		expect(sentIds(server.api.start)).toEqual([[1]])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.skipped]).toEqual(['done', 1, 1])
+		expect(job.lines.value[1]).toContain('1 photo skipped')
+		expect(job.panel.value.problems).toEqual(['IMG_2.JPG: No longer rejected'])
+	})
+
+	// spec: DELETE-002.16
+	it('sends nothing when every photo was left out, and ends without Try again', async () => {
+		const { job, server, hooks } = setup()
+		const all = pictures('Rome', 2, 1)
+
+		await job.startPlanned(all, planOf([], all.map((picture) => [picture, 'unlisted'] as const)))
+
+		expect(server.api.start).not.toHaveBeenCalled()
+		expect([job.phase.value, job.lines.value, job.actions.value]).toEqual(['failed', ['Not moved', '2 photos skipped'], ['close']])
+		expect(hooks.answered).not.toHaveBeenCalled()
+	})
+
+	// spec: DELETE-002.44
+	it('Stop while the photos are still checked sends nothing', async () => {
+		const { job, server } = setup()
+		let checked = () => {}
+		const plan = planOf(pictures('Rome', 2, 1))
+		const started = job.startPlanned(pictures('Rome', 2, 1), () => new Promise((resolve) => {
+			checked = () => resolve(plan())
+		}))
+		await flushPromises()
+
+		job.stop()
+		expect(job.phase.value).toBe('stopping')
+		checked()
+		await started
+
+		expect(server.api.start).not.toHaveBeenCalled()
+		expect([job.phase.value, job.lines.value[0], job.actions.value]).toEqual(['stopped', 'Stopped: moved 0 of 2', ['close']])
+	})
+})
+
+describe('a grid delete that cannot start', () => {
+	// spec: DELETE-002.11, DELETE-002.31, DELETE-002.38
+	it.each([
+		['the trash bin is off', coded(409, 'trash-bin-disabled'), 'The Nextcloud trash bin is off, and honeycomb deletes only into the trash bin'],
+		['the server refuses it', answeredError(500), 'The server did not take the delete, so nothing moved'],
+	])('moves nothing and says why when %s', async (_, error, reason) => {
+		const { job, server, hooks } = setup()
+		vi.mocked(server.api.start).mockRejectedValueOnce(error)
+
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+
+		expect([job.phase.value, job.lines.value]).toEqual(['failed', ['Not moved', `2 photos failed: ${reason}`]])
+		expect(hooks.answered).not.toHaveBeenCalled()
+		expect(server.api.step).not.toHaveBeenCalled()
+		expect([job.markOf([1]), job.markOf([2])]).toEqual(['failed', 'failed'])
+	})
+
+	// spec: DELETE-002.31
+	it('sends nothing when the flags do not save in time, and Try again sends the same photos', async () => {
+		const { job, server } = setup()
+		await job.startPlanned(pictures('Rome', 2, 1), () => Promise.reject(new FlagsStillSavingError()))
+
+		expect(server.api.start).not.toHaveBeenCalled()
+		expect(job.lines.value[1]).toBe('2 photos failed: Your flags are still saving, so nothing was deleted. Try again in a moment')
+		expect(job.actions.value).toEqual(['retry', 'close'])
+		await job.retry()
+
+		expect(sentIds(server.api.start)).toEqual([[1, 2]])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['done', 2, 0])
+	})
+
+	// spec: DELETE-002.38, DELETE-005.33
+	it('offers no Try again when the server says the originals are protected', async () => {
+		const { job, server } = setup()
+		vi.mocked(server.api.start).mockRejectedValueOnce(coded(403, 'protected'))
+		await job.startPlanned(pictures('Rome', 1, 1), planOf(pictures('Rome', 1, 1)))
+
+		expect([job.lines.value[1], job.actions.value]).toEqual(['Deleting and moving is turned off by the administrator.', ['close']])
+	})
+
+	// spec: DELETE-002.41, DELETE-005.52
+	it('a start whose answer was lost is sent again and doubles nothing', async () => {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		const start = vi.mocked(server.api.start).getMockImplementation()!
+		vi.mocked(server.api.start).mockImplementationOnce(async (sent) => {
+			await start(sent)
+			throw unansweredError()
+		})
+
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+
+		expect(server.api.start).toHaveBeenCalledTimes(2)
+		expect([job.phase.value, server.state.log, job.progress.value.total]).toEqual(['done', [1, 2], 2])
+	})
+
+	// spec: DELETE-002.14, DELETE-002.33
+	it('while a run is on, keeps the photos that could not join as failed, and Try again joins them to it', async () => {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+			await job.startPlanned(pictures('Milan', 1, 3), planOf(pictures('Milan', 1, 3)))
+			return step(after)
+		})
+		await job.start(pictures('Rome', 2, 1), NAMES)
+
+		expect([job.phase.value, server.state.log, job.lines.value[0]]).toEqual(['partial', [1, 2], 'Moved 2 of 3 · 1 failed'])
+		await job.retry()
+
+		expect(sentIds(server.api.add)).toEqual([[3]])
+		expect([job.phase.value, server.state.log]).toEqual(['done', [1, 2, 3]])
+	})
+})
+
+describe('a grid delete under way', () => {
+	// spec: DELETE-002.42, DELETE-002.49
+	it('a photo rescued while its run is on stays, is told as no longer rejected and is never told as gone', async () => {
+		const results: Record<number, string> = {}
+		const server = fakeRejectsRun(1, results)
+		const { job, hooks } = setup(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			results[2] = 'decisionChanged'
+			return step(after)
+		})
+		await job.startPlanned(pictures('Rome', 3, 1), planOf(pictures('Rome', 3, 1)))
+
+		expect(vi.mocked(hooks.answered).mock.calls.flatMap(([files]) => files.map(({ fileId }) => fileId))).toEqual([1, 3])
+		expect([job.phase.value, job.panel.value.problems]).toEqual(['done', ['IMG_2.JPG: No longer rejected']])
+	})
+
+	// spec: DELETE-002.9, DELETE-002.42
+	it('tells only the member that went, keeps the photo marked Not moved until Close, and ends partial', async () => {
+		const pair: QueuedPicture = { id: 1, folder: 'Rome', files: [{ fileId: 1, etag: 'a' }, { fileId: 2, etag: 'b' }], bytes: 2 }
+		const { job, hooks } = setup(fakeRejectsRun(1, { 2: 'locked' }))
+		await job.startPlanned([pair], planOf([pair]))
+
+		expect(vi.mocked(hooks.answered).mock.calls).toEqual([[[{ fileId: 1, result: 'trashed' }]]])
+		expect([job.phase.value, job.markOf([2]), job.actions.value]).toEqual(['partial', 'failed', ['retry', 'close']])
+		expect(job.panel.value.problems).toEqual(['IMG_2.JPG: File is locked (another process is writing to it)'])
+		job.close()
+		expect(job.markOf([2])).toBeNull()
+	})
+
+	// spec: DELETE-002.47
+	it('says after 10 s without an answer that it still works, and takes it back with the next answer', async () => {
+		const server = fakeRejectsRun(1)
+		const { job, timers } = setup(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		let answer = () => {}
+		vi.mocked(server.api.step).mockImplementationOnce((after) => new Promise((resolve) => {
+			answer = () => resolve(step(after))
+		}))
+		const lines: string[] = []
+		vi.mocked(server.api.step).mockImplementation(async (after) => {
+			lines.push(job.lines.value[1])
+			return step(after)
+		})
+		const started = job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+		await flushPromises()
+
+		expect(job.panel.value.problems).toEqual([])
+		const waiting = timers.timers.at(-1)!
+		expect(waiting.ms).toBe(STALL_MS)
+		waiting.run()
+		expect(job.panel.value.problems).toEqual(['Still working — nothing is lost'])
+		answer()
+		await started
+
+		expect(lines).toEqual([expect.not.stringContaining('Still working')])
+		expect([job.phase.value, job.panel.value.problems]).toEqual(['done', []])
+	})
+
+	// spec: DELETE-002.49, DELETE-005.46
+	it('takes over the photos another tab added to the run', async () => {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			await server.api.start(pictures('Milan', 1, 9))
+			return step(after)
+		})
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+
+		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 3, 3])
+	})
+
+	// spec: DELETE-002.49, DELETE-005.46
+	it('after a reload takes up the run of the grid and moves only its own photos', async () => {
+		const server = fakeRejectsRun(1)
+		await server.api.start(pictures('Rome', 3, 1))
+		await server.api.step(0)
+		vi.mocked(server.api.start).mockClear()
+		const { job, hooks } = setup(server)
+
+		await job.adopt()
+
+		expect([job.phase.value, server.state.log]).toEqual(['done', [1, 2, 3]])
+		expect(hooks.run.start).not.toHaveBeenCalled()
+	})
+
+	// spec: DELETE-002.21, DELETE-002.22
+	it('asks once per file, and a file refused again after the confirm is reported without a second warning', async () => {
+		const server = fakeRejectsRun(10, { 2: 'tooLarge' })
+		const { job } = setup(server)
+		const permanent = vi.mocked(server.api.permanent).getMockImplementation()!
+		vi.mocked(server.api.permanent).mockImplementationOnce(async (ids, after) => {
+			const run = await permanent(ids, after)
+			server.state.permanent.clear()
+			return run
+		})
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+		expect(job.asking.value).toHaveLength(1)
+		job.answerPermanent(true)
+		await flushPromises()
+
+		expect(server.api.permanent).toHaveBeenCalledTimes(1)
+		expect([job.asking.value, job.panel.value.problems]).toEqual([null, ['IMG_2.JPG: Larger than the trash bin allows']])
+	})
+
+	// spec: DELETE-002.43, DELETE-002.46
+	it('restores a chosen photo with the flag it was chosen with, and tells which files are back', async () => {
+		const { job, hooks } = setup()
+		const chosen = pictures('Rome', 2, 1).map((picture) => ({ ...picture, flag: 'picked' as const }))
+		await job.startPlanned(chosen, planOf(chosen))
+		await job.restore()
+
+		expect(hooks.restore).toHaveBeenCalledWith([{ files: [1], flag: 'picked' }, { files: [2], flag: 'picked' }])
+		expect(hooks.restored).toHaveBeenCalledWith(new Set([1, 2]))
+		expect([job.phase.value, job.lines.value]).toEqual(['restored', ['Restored 2 photos', 'They have their flags back']])
+	})
+})

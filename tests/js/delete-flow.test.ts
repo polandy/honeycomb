@@ -3,29 +3,23 @@
 // @vitest-environment happy-dom
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
-import type { TrashFailure, TrashResponseFile } from '../../src/logic/trash-report.ts'
+import type { TrashFailure } from '../../src/logic/trash-report.ts'
+import type { DeleteFlowContext } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref, shallowRef } from 'vue'
-import { RequestTimeoutError, TrashBinOffError } from '../../src/api/index.ts'
+import { describe, expect, it } from 'vitest'
+import { shallowRef } from 'vue'
 import { UNDECIDED } from '../../src/logic/decision.ts'
-import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
-import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
-import { serverFailure, withoutFiles } from '../../src/logic/trash-report.ts'
+import { serverFailure } from '../../src/logic/trash-report.ts'
 import { noAnswerText } from '../../src/shared/feedback-text.ts'
-import { logger } from '../../src/shared/logger.ts'
-import { useDeleteFlow } from '../../src/trash/delete-flow.ts'
 import { failureReason } from '../../src/trash/trash-text.ts'
-import { allPass, allTrashed, flow, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
+import { flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 import { listingEntry, picturesOf } from './logic/listing-entries.ts'
-
-afterEach(() => vi.restoreAllMocks())
 
 describe('useDeleteFlow', () => {
 	// spec: DELETE-002.1
 	it('reviews the rejects with the loupe closed, rescues one as a decision and continues to their summary', () => {
-		const { deleting, decided, loupe } = flow(allTrashed)
+		const { deleting, decided, loupe } = flow()
 
 		deleting.review()
 		expect(loupe.value).toBeNull()
@@ -45,10 +39,10 @@ describe('useDeleteFlow', () => {
 
 	// spec: DELETE-002.4
 	it('says so instead of opening an empty review', () => {
-		const { deleting, toasts } = flow(allTrashed)
+		const { deleting, toasts } = flow()
 		deleting.summarise([])
 		deleting.rescue(PAIR!)
-		const none = flow(allTrashed)
+		const none = flow()
 		none.pictures.value = [SINGLE!]
 
 		none.deleting.review()
@@ -59,127 +53,163 @@ describe('useDeleteFlow', () => {
 		expect(toasts).toEqual([])
 	})
 
-	// spec: DELETE-002.8
-	it('moves whole pictures to the trash bin, takes them out of the listing and the loupe and says what was freed', async () => {
-		const { deleting, pictures, toasts, sent, loupe } = flow(allTrashed)
-		loupe.value = { pictures: [PAIR!, SINGLE!], index: 0 }
-
+	// spec: DELETE-002.13
+	it('closes the dialog and shows the chosen photos in the frame of the press, before anything is awaited', async () => {
+		const { deleting, shown, plans } = flow({ flush: () => new Promise(() => {}) })
 		deleting.summarise([PAIR!])
-		await deleting.confirm()
 
-		expect(sent).toEqual([[[{ fileId: 2, etag: 'etag-2' }, { fileId: 1, etag: 'etag-1' }]]])
-		expect(pictures.value).toEqual([SINGLE, OTHER])
-		expect(loupe.value).toEqual({ pictures: [SINGLE], index: 0 })
+		void deleting.confirm()
+
 		expect(deleting.dialog.value).toBeNull()
-		expect(toasts).toEqual(['Moved 1 photo · 2 files · 3 kB freed to the Nextcloud trash bin'])
+		expect(shown.map(idsOf)).toEqual([[[2, 1]]])
+		await flushPromises()
+		expect(plans).toEqual([])
 	})
 
-	// spec: STATS-001.20
-	it('tells the delete it answered, with the state the server checked', async () => {
-		const { deleting, deletes } = flow(allTrashed)
-
-		deleting.summarise([PAIR!])
+	// spec: DELETE-002.7
+	it('sends nothing without a summary, from the review step, or twice for one summary', async () => {
+		const { deleting, shown } = flow()
 		await deleting.confirm()
+		deleting.review()
+		await deleting.confirm()
+		expect(shown).toEqual([])
 
-		expect(deletes.map(([report, expect]) => [report.trashed.map((file) => file.entry.fileId), expect])).toEqual([[[2, 1], null]])
+		deleting.close()
+		deleting.summarise([SINGLE!])
+		await Promise.all([deleting.confirm(), deleting.confirm()])
+
+		expect(shown.map(idsOf)).toEqual([[[4]]])
 	})
 
-	// spec: DELETE-002.9, DELETE-002.10
-	it('reports the failed files, keeps the picture that lost a member as a single, and retries only the failed ones', async () => {
-		const answers = [
-			async () => [[{ fileId: 2, result: 'trashed' }, { fileId: 1, result: 'locked' }]],
-			allTrashed,
-		]
-		const { deleting, pictures, toasts, sent } = flow((request) => answers.shift()!(request))
+	// spec: DELETE-002.8, DELETE-002.49
+	it('plans exactly the chosen photos, whole, with their listing ETags and the flag each showed, and no other', async () => {
+		const { deleting, plans } = flow()
 
-		deleting.summarise([PAIR!])
+		deleting.summarise([PAIR!, SINGLE!])
 		await deleting.confirm()
 
-		const dialog = deleting.dialog.value
-		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ file, result }) => [file.entry.fileId, failureReason(result)])).toEqual([[1, 'File is locked (another process is writing to it)']])
-		expect(pictures.value[0]).toMatchObject({ raw: { fileId: 1 }, rendered: null })
-		expect(toasts).toEqual(['Moved 1 file to trash · 1 failed'])
-
-		await deleting.retry()
-
-		expect(sent[1]).toEqual([[{ fileId: 1, etag: 'etag-1' }]])
-		expect(pictures.value).toEqual([SINGLE, OTHER])
-		expect(toasts[1]).toBe('Moved 1 remaining file to the Nextcloud trash bin')
-		expect(deleting.dialog.value).toBeNull()
-	})
-
-	// spec: DELETE-002.11, APP-001.13
-	it.each([
-		[new TrashBinOffError('off'), 'The Nextcloud trash bin is off, so nothing was deleted. honeycomb deletes only into the trash bin.'],
-		[new Error('Network Error'), 'Could not delete the photos; reload the folder to see what changed.'],
-		// spec: DELETE-002.31
-		[new FlagsStillSavingError(), 'Your flags are still saving, so nothing was deleted. Try again in a moment.'],
-		// spec: DELETE-002.29
-		[new RequestTimeoutError(90_000), 'The server did not answer within 90 s; reload the folder to see what was deleted.'],
-		// spec: DELETE-002.38
-		[Object.assign(new Error('Forbidden'), { response: { status: 403, data: { error: 'protected' } } }), 'Deleting and moving is turned off by the administrator.'],
-	])('changes nothing and says why when the request fails: %s', async (error, message) => {
-		vi.spyOn(logger, 'error').mockImplementation(() => {})
-		const { deleting, pictures, errors } = flow(() => Promise.reject(error))
-
-		deleting.summarise([PAIR!])
-		await deleting.confirm()
-
-		expect(pictures.value).toHaveLength(3)
-		expect(deleting.dialog.value).toBeNull()
-		expect(deleting.busy.value).toBe(false)
-		expect(errors).toEqual([message])
+		expect(plans).toEqual([{
+			pictures: [
+				{ id: 1, folder: '/Trip', files: [{ fileId: 2, etag: 'etag-2' }, { fileId: 1, etag: 'etag-1' }], bytes: 3072, flag: 'rejected' },
+				{ id: 4, folder: '/Trip', files: [{ fileId: 4, etag: 'etag-4' }], bytes: 1024, flag: 'unflagged' },
+			],
+			names: new Map([[2, 'IMG_1.JPG'], [1, 'IMG_1.CR3'], [4, 'IMG_2.JPG']]),
+			skipped: [],
+		}])
 	})
 
 	// spec: XMP-003.30
-	it('writes the waiting sidecars and waits for every write before it moves anything to the trash bin', async () => {
+	it('writes the waiting sidecars and waits for every write before it plans anything', async () => {
 		let written = () => {}
-		const { deleting, sent } = flow(allTrashed, undefined, () => new Promise<void>((resolve) => (written = resolve)))
+		const { deleting, plans } = flow({ flush: () => new Promise<void>((resolve) => (written = resolve)) })
 		deleting.summarise([PAIR!])
 
 		const confirmed = deleting.confirm()
 		await flushPromises()
-		expect(sent).toEqual([])
+		expect(plans).toEqual([])
 
 		written()
 		await confirmed
-		expect(sent).toHaveLength(1)
+		expect(plans).toHaveLength(1)
 	})
 
 	// spec: DELETE-002.17
 	it('sends the chosen pictures as honeycomb saved their sidecars, once the waiting sidecars are written', async () => {
 		const own = { ...PAIR!, sidecars: [listingEntry(30, '/Trip/IMG_1.JPG.xmp', { etag: 'saved' })] }
 		let written = false
-		const { deleting, sent } = flow(allTrashed, undefined, async () => {
-			written = true
-		}, allPass, (picture) => (written && picture === PAIR ? own : picture))
+		const { deleting, plans } = flow({
+			flush: async () => {
+				written = true
+			},
+			current: (picture) => (written && picture === PAIR ? own : picture),
+		})
 		deleting.summarise([PAIR!])
 
 		await deleting.confirm()
 
-		expect(sent).toEqual([[[{ fileId: 2, etag: 'etag-2' }, { fileId: 1, etag: 'etag-1' }, { fileId: 30, etag: 'saved' }]]])
+		expect(plans[0]!.pictures[0]!.files).toEqual([{ fileId: 2, etag: 'etag-2' }, { fileId: 1, etag: 'etag-1' }, { fileId: 30, etag: 'saved' }])
 	})
 
-	// spec: DELETE-002.7
-	it('sends nothing without a summary or a report, or while a request runs', async () => {
-		let release = () => {}
-		let reached = () => {}
-		const trashing = new Promise<void>((resolve) => (reached = resolve))
-		const { deleting, sent } = flow((request) => new Promise((resolve) => {
-			release = () => resolve(request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' }))))
-			reached()
-		}))
-		await deleting.confirm()
-		await deleting.retry()
+	// spec: DELETE-002.49
+	it('leaves out a chosen photo picked while the flags were still saving, and says why', async () => {
+		const made = flow({
+			flush: async () => {
+				made.flags.set(SINGLE, 'picked')
+				made.flags.set(PAIR, 'unflagged')
+			},
+		})
+		made.deleting.summarise([PAIR!, SINGLE!, OTHER!])
 
+		await made.deleting.confirm()
+
+		expect(idsOf(made.plans[0]!.pictures)).toEqual([[5]])
+		expect(made.plans[0]!.skipped.map(({ picture, reason }) => [picture.id, reason])).toEqual([[1, 'decided'], [4, 'decided']])
+	})
+
+	// spec: DELETE-002.49
+	it('still deletes a chosen photo rejected while the flags were still saving', async () => {
+		const made = flow({
+			flush: async () => {
+				made.flags.set(SINGLE, 'rejected')
+			},
+		})
+		made.deleting.summarise([SINGLE!])
+
+		await made.deleting.confirm()
+
+		expect(made.plans[0]!.pictures.map(({ id, flag }) => [id, flag])).toEqual([[4, 'rejected']])
+	})
+})
+
+describe('useDeleteFlow: what an answer moved', () => {
+	// spec: DELETE-002.8, DELETE-002.42
+	it('takes the moved files out of the grid and the loupe, which shows the next photo', () => {
+		const { deleting, pictures, loupe } = flow()
+
+		deleting.takeOut([{ fileId: 2, result: 'trashed' }, { fileId: 1, result: 'trashed' }])
+
+		expect(pictures.value).toEqual([SINGLE, OTHER])
+		expect(loupe.value).toEqual({ pictures: [SINGLE], index: 0 })
+	})
+
+	// spec: DELETE-002.9
+	it('keeps a picture that lost a member as what is left of it', () => {
+		const { deleting, pictures } = flow()
+
+		deleting.takeOut([{ fileId: 2, result: 'trashed' }])
+
+		expect(pictures.value[0]).toMatchObject({ raw: { fileId: 1 }, rendered: null })
+		expect(pictures.value).toHaveLength(3)
+	})
+
+	// spec: STATS-001.20
+	it('tells once per run what it took out of the cull, by what was confirmed, and only files confirmed here', async () => {
+		const { deleting, deletes } = flow()
 		deleting.summarise([SINGLE!])
-		const first = deleting.confirm()
 		await deleting.confirm()
-		await trashing
-		release()
-		await first
+		deleting.continueToSummary()
+		await deleting.confirm()
 
-		expect(sent).toHaveLength(1)
+		deleting.takeOut([{ fileId: 4, result: 'deleted' }])
+		deleting.takeOut([{ fileId: 5, result: 'trashed' }, { fileId: 99, result: 'trashed' }])
+		expect(deletes).toEqual([])
+		deleting.ended()
+		deleting.ended()
+
+		expect(deletes.map(([files, kind]) => [kind, files.map(({ file, permanent }) => [file.entry.fileId, permanent])])).toEqual([['chosenPhotos', [[4, true]]], ['rejects', [[5, false]]]])
+	})
+
+	// spec: DELETE-002.46
+	it('lists the folder again after a restore of files this cull lost, and not for others', async () => {
+		const { deleting, reloads } = flow()
+		deleting.summarise([SINGLE!])
+		await deleting.confirm()
+		deleting.takeOut([{ fileId: 4, result: 'trashed' }])
+
+		deleting.restored(new Set([99]))
+		expect(reloads).toEqual([])
+		deleting.restored(new Set([4]))
+		expect(reloads).toEqual([1])
 	})
 })
 
@@ -196,14 +226,9 @@ describe('useDeleteFlow: Remove RAWs', () => {
 	]) as Picture<ListingEntry>[]
 
 	/** A flow over KEEP (marked Keep RAW), DROP and SHARED, where `decide` toggles Keep RAW. */
-	function rawFlow(answer: (request: { fileId: number }[][]) => Promise<TrashResponseFile[][]>) {
-		const pictures = shallowRef<readonly Picture<ListingEntry>[]>([KEEP!, DROP!, SHARED!])
+	function rawFlow(extra: Partial<DeleteFlowContext> = {}) {
 		const marked = shallowRef(new Set([KEEP!]))
-		const toasts: string[] = []
-		const sent: { fileId: number }[][][] = []
-		const deleting = useDeleteFlow({
-			pictures: () => pictures.value,
-			view: () => pictures.value,
+		const made = flow({
 			decisionOf: (picture) => ({ ...UNDECIDED, keepRaw: marked.value.has(picture) }),
 			decide: (intent, chosen) => {
 				expect(intent).toEqual({ kind: 'keepRaw' })
@@ -211,31 +236,15 @@ describe('useDeleteFlow: Remove RAWs', () => {
 				chosen.forEach((picture) => (next.has(picture) ? next.delete(picture) : next.add(picture)))
 				marked.value = next
 			},
-			flush: async () => {},
-			current: (picture) => picture,
-			check: allPass,
-			folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
-			trash: async (request) => {
-				sent.push(request.map((files) => [...files]))
-				return answer(request.map((files) => [...files]))
-			},
-			removeFiles: (fileIds) => {
-				const { pictures: left, replaced } = withoutFiles(pictures.value, fileIds, DEFAULT_PAIRING_SETTINGS)
-				pictures.value = left
-				return replaced
-			},
-			loupe: ref(null),
-			toast: (message) => toasts.push(message),
-			error: (message) => toasts.push(message),
-			now: () => 0,
-			openTrashBin: () => {},
+			...extra,
 		})
-		return { deleting, pictures, toasts, sent }
+		made.pictures.value = [KEEP!, DROP!, SHARED!]
+		return { ...made, marked }
 	}
 
 	// spec: DELETE-003.1, DELETE-003.4, DELETE-003.6
-	it('opens on the view, follows a Keep RAW toggle and moves only each RAW with its own sidecar', async () => {
-		const { deleting, pictures, toasts, sent } = rawFlow(allTrashed)
+	it('opens on the view, follows a Keep RAW toggle and plans only each RAW with its own sidecar and the JPEG it leaves', async () => {
+		const { deleting, pictures, plans } = rawFlow()
 
 		expect(deleting.rawRemovable.value).toBe(2)
 		deleting.removeRaws()
@@ -247,15 +256,14 @@ describe('useDeleteFlow: Remove RAWs', () => {
 
 		await deleting.confirm()
 
-		expect(sent).toEqual([[[{ fileId: 21, etag: 'etag-21' }, { fileId: 23, etag: 'etag-23' }]]])
+		expect(plans[0]!.pictures).toEqual([{ id: 21, folder: '/Trip', files: [{ fileId: 21, etag: 'etag-21' }, { fileId: 23, etag: 'etag-23' }], bytes: 3072, keep: [22] }])
+		deleting.takeOut([{ fileId: 21, result: 'trashed' }, { fileId: 23, result: 'trashed' }])
 		expect(pictures.value[1]).toMatchObject({ rendered: { fileId: 22 }, raw: null, sidecars: [{ fileId: 24 }] })
-		expect(deleting.dialog.value).toBeNull()
-		expect(toasts).toEqual(['Removed the RAWs of 1 photo · 2 files · 3 kB freed to the Nextcloud trash bin'])
 	})
 
 	// spec: DELETE-003.17
 	it('removes only the RAWs of the chosen pictures, skipping Keep RAW, and counts what it skips', async () => {
-		const { deleting, sent } = rawFlow(allTrashed)
+		const { deleting, plans } = rawFlow()
 
 		expect(deleting.rawRemovableOf([KEEP!, DROP!])).toBe(1)
 		expect(deleting.rawRemovableOf([KEEP!])).toBe(0)
@@ -266,24 +274,28 @@ describe('useDeleteFlow: Remove RAWs', () => {
 
 		await deleting.confirm()
 
-		expect(sent).toEqual([[[{ fileId: 21, etag: 'etag-21' }, { fileId: 23, etag: 'etag-23' }]]])
+		expect(idsOf(plans[0]!.pictures)).toEqual([[21, 23]])
 	})
 
-	// spec: DELETE-003.7
-	it('keeps the pair whose RAW failed and reports it', async () => {
-		const { deleting, pictures, toasts } = rawFlow(async () => [[{ fileId: 21, result: 'locked' }, { fileId: 23, result: 'skipped' }], [{ fileId: 31, result: 'trashed' }]])
+	// spec: DELETE-003.11
+	it('leaves out a RAW marked Keep RAW while its folder was checked', async () => {
+		const made = rawFlow({
+			check: async (chosen) => {
+				made.marked.value = new Set([KEEP!, DROP!])
+				return { passed: chosen, skipped: [] }
+			},
+		})
+		made.deleting.removeRaws()
 
-		deleting.removeRaws()
-		await deleting.confirm()
+		await made.deleting.confirm()
 
-		expect(pictures.value[1]).toBe(DROP)
-		expect(deleting.dialog.value?.kind).toBe('report')
-		expect(toasts).toEqual(['Moved 1 file to trash · 2 failed'])
+		expect(idsOf(made.plans[0]!.pictures)).toEqual([[31]])
+		expect(made.plans[0]!.skipped.map(({ picture, reason }) => [picture.id, reason])).toEqual([[21, 'notRemovable']])
 	})
 
 	// spec: DELETE-003.5
 	it('has no removal without its summary open', () => {
-		const { deleting } = rawFlow(allTrashed)
+		const { deleting } = rawFlow()
 
 		deleting.summarise([KEEP!])
 
@@ -311,6 +323,9 @@ describe('failureReason', () => {
 		notAccepted: 'The server did not take the delete, so nothing moved',
 		unreachable: 'Could not reach the server, so the delete did not start',
 		notStarted: 'honeycomb could not send the delete, so nothing moved',
+		trashBinOff: 'The Nextcloud trash bin is off, and honeycomb deletes only into the trash bin',
+		flagsSaving: 'Your flags are still saving, so nothing was deleted. Try again in a moment',
+		protected: 'Deleting and moving is turned off by the administrator',
 	}
 
 	// spec: DELETE-005.50

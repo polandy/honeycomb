@@ -76,18 +76,14 @@ describe('PhotoTile in a trash run', () => {
 	afterEach(uninstallMarkedCatalogue)
 
 	// spec: GRID-001.32
-	it('dims a waiting photo, spins on the current one and stays with a Not moved badge when its files failed', () => {
+	it('stays with a Not moved badge when its files failed', () => {
 		const idle = mountTile(PAIR)
-		const pending = mountTile(PAIR, { trashMark: 'pending' })
-		const current = mountTile(PAIR, { trashMark: 'current' })
 		const failed = mountTile(PAIR, { trashMark: 'failed' })
 
 		expect(idle.find('.photo-tile__trash').exists()).toBe(false)
-		expect([pending, current, failed].map((tile) => tile.classes('photo-tile--trashing'))).toEqual([true, true, false])
-		expect([pending, current, failed].map((tile) => tile.find('.photo-tile__trash-spinner').exists())).toEqual([false, true, false])
 		expect(failed.find('.photo-tile__trash').text()).toContain('Not moved')
 		expect(failed.attributes('aria-label')).toContain('Not moved')
-		expect(pending.find('.photo-tile__trash').exists()).toBe(false)
+		expect(failed.find('.photo-tile__queue').exists()).toBe(false)
 	})
 
 	// spec: DELETE-005.26
@@ -102,6 +98,5 @@ describe('PhotoTile in a trash run', () => {
 		expect(moving.find('.photo-tile__queue').text()).toContain('moving')
 		expect(idle.find('.photo-tile__queue').exists()).toBe(false)
 		expect([queued, moving].map((tile) => tile.attributes('aria-label')!.endsWith('queued for trash'))).toEqual([true, true])
-		expect([queued, moving].map((tile) => tile.classes('photo-tile--trashing'))).toEqual([false, false])
 	})
 })

@@ -1,42 +1,38 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { LeftBehind } from '../../src/api/index.ts'
 import type { StoredDecision } from '../../src/logic/decision.ts'
-import type { TrashRequestFile } from '../../src/logic/trash-report.ts'
 import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ConfirmDialog from '../../src/components/ConfirmDialog.vue'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
+import JobStrip from '../../src/components/JobStrip.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import RawRemovalSummary from '../../src/components/RawRemovalSummary.vue'
 import RejectReview from '../../src/components/RejectReview.vue'
 import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
-import { ENTRIES, mountApp, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
+import { ENTRIES, mountApp, NO_REJECTS_RUN, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 import { xmp } from './logic/sidecar-answers.ts'
+import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
 const REJECTED = [stored(1, 'rejected'), stored(2, 'rejected'), stored(3, 'rejected')]
 
-/** The app on a cull with IMG_2 and IMG_10 rejected in their JPEGs, so the grid shows IMG_9; a fresh listing answers the same files and the trash endpoint trashes every file. */
+/** The app on a cull with IMG_2 and IMG_10 rejected in their JPEGs, so the grid shows IMG_9; a fresh listing answers the same files and the server's delete run trashes every file. */
 async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<void> = Promise.resolve(), entries = ENTRIES, settings: object = {}) {
-	const sent: TrashRequestFile[][][] = []
-	const expectations: (string | null)[] = []
-	const kept: (LeftBehind | null)[] = []
-	const trashPictures = async (request: TrashRequestFile[][], expect: string | null = null, left: LeftBehind | null = null) => {
-		sent.push(request)
-		expectations.push(expect)
-		kept.push(left)
+	const server = fakeRejectsRun()
+	const start = vi.mocked(server.api.start).getMockImplementation()!
+	vi.mocked(server.api.start).mockImplementation(async (pictures) => {
 		await held
-		return request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))
-	}
+		return start(pictures)
+	})
 	const flags = new Map(decisions.map(({ fileId, flag }) => [fileId, flag]))
 	const sidecars = {
 		lookupSidecars: async (ids: readonly number[]) => ids.map(() => ({ result: 'notFound' })),
@@ -47,9 +43,10 @@ async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<voi
 		now: () => ({ epochMs: 0, offsetMinutes: 0 }),
 	}
 	const listEntries = async () => ({ entries })
-	const mounted = mountApp({ trashPictures, sidecars, listEntries, schedule: fakeScheduler().schedule, loadSettings: async () => settings }, [], { NcDialog: DialogStub })
+	const mounted = mountApp({ rejects: { ...NO_REJECTS_RUN, run: server.api }, sidecars, listEntries, schedule: fakeScheduler().schedule, loadSettings: async () => settings }, [], { NcDialog: DialogStub })
 	await openCull(mounted.wrapper, undefined, entries)
-	return { ...mounted, sent, expectations, kept }
+	const sent = () => vi.mocked(server.api.start).mock.calls.flatMap(([pictures]) => pictures)
+	return { ...mounted, server, sent }
 }
 
 async function press(key: string, fields: KeyboardEventInit = {}) {
@@ -65,6 +62,7 @@ async function openLoupe(wrapper: AppWrapper) {
 
 const names = (pictures: readonly { baseName: string }[]) => pictures.map((picture) => picture.baseName)
 const toastText = (wrapper: AppWrapper) => wrapper.findComponent(UndoToast).text()
+const stripText = (wrapper: AppWrapper) => wrapper.findComponent(JobStrip).text()
 const summaryOf = (wrapper: AppWrapper) => wrapper.findComponent(DeleteSummary)
 
 enableAutoUnmount(afterEach)
@@ -72,7 +70,7 @@ enableAutoUnmount(afterEach)
 describe('App: deleting rejects', () => {
 	// spec: DELETE-002.1, DELETE-002.26
 	it('reviews the rejects from the toolbar, rescues one, and moves the rest to the trash bin while still rejected', async () => {
-		const { wrapper, sent, expectations } = await openApp()
+		const { wrapper, sent } = await openApp()
 		const toolbar = wrapper.findComponent(GridToolbar)
 		expect(toolbarProps(wrapper).rejected).toBe(2)
 
@@ -91,13 +89,12 @@ describe('App: deleting rejects', () => {
 		summaryOf(wrapper).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(sent).toEqual([[[{ fileId: 2, etag: 'etag-2' }, { fileId: 3, etag: 'etag-3' }]]])
-		expect(expectations).toEqual(['rejected'])
+		expect(sent()).toEqual([{ id: 3, folder: '/Trip/A', files: [{ fileId: 2, etag: 'etag-2' }, { fileId: 3, etag: 'etag-3' }], bytes: expect.any(Number) }])
 		expect(summaryOf(wrapper).exists()).toBe(false)
 		expect(toolbarProps(wrapper).rejected).toBe(0)
 		expect(toolbarProps(wrapper).total).toBe(2)
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9'])
-		expect(toastText(wrapper)).toContain('Moved 1 photo · 2 files')
+		expect(stripText(wrapper)).toContain('Moved 1 photo to trash')
 	})
 
 	// spec: DELETE-002.2
@@ -164,7 +161,7 @@ describe('App: the Delete key and Delete…', () => {
 
 	// spec: DELETE-002.5, DELETE-002.8
 	it('deletes the loupe\'s photo and closes the loupe when no photo is left in it', async () => {
-		const { wrapper, sent, expectations } = await openApp()
+		const { wrapper, sent } = await openApp()
 		await openLoupe(wrapper)
 
 		await press('Delete')
@@ -173,8 +170,7 @@ describe('App: the Delete key and Delete…', () => {
 		summaryOf(wrapper).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(sent).toEqual([[[{ fileId: 4, etag: 'etag-4' }]]])
-		expect(expectations).toEqual([null])
+		expect(sent()).toEqual([expect.objectContaining({ files: [{ fileId: 4, etag: 'etag-4' }], flag: 'unflagged' })])
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
 	})
 })
@@ -182,7 +178,7 @@ describe('App: the Delete key and Delete…', () => {
 describe('App: removing RAWs', () => {
 	// spec: DELETE-003.1, DELETE-003.4, DELETE-003.6, DELETE-003.11
 	it('removes the RAWs of the view from the More menu, after a Keep RAW toggled there and back', async () => {
-		const { wrapper, sent, expectations } = await openApp([])
+		const { wrapper, sent } = await openApp([])
 		const toolbar = wrapper.findComponent(GridToolbar)
 		expect(toolbarProps(wrapper).rawRemovable).toBe(1)
 
@@ -201,12 +197,11 @@ describe('App: removing RAWs', () => {
 		summary.vm.$emit('confirm')
 		await flushPromises()
 
-		expect(sent).toEqual([[[{ fileId: 3, etag: 'etag-3' }]]])
-		expect(expectations).toEqual(['rawRemovable'])
+		expect(sent()).toEqual([expect.objectContaining({ files: [{ fileId: 3, etag: 'etag-3' }], keep: [2] })])
 		expect(wrapper.findComponent(RawRemovalSummary).exists()).toBe(false)
 		expect(toolbarProps(wrapper).rawRemovable).toBe(0)
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
-		expect(toastText(wrapper)).toContain('Removed the RAWs of 1 photo · 1 file')
+		expect(stripText(wrapper)).toContain('Moved 1 photo to trash')
 	})
 
 	// spec: DELETE-002.12
@@ -244,20 +239,20 @@ describe('App: removing RAWs in separate subfolders', () => {
 			listingEntry(2, '/Trip/JPG/IMG_1.JPG'),
 		]
 		const settings = { folderMode: { kind: 'separate-subfolders', rawSubfolder: 'NEF', renderedSubfolder: 'JPG' } }
-		const { wrapper, kept } = await openApp([], Promise.resolve(), entries, settings)
+		const { wrapper, sent } = await openApp([], Promise.resolve(), entries, settings)
 
 		wrapper.findComponent(GridToolbar).vm.$emit('removeRaws')
 		await flushPromises()
 		wrapper.findComponent(RawRemovalSummary).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(kept).toEqual([{ keep: [[2]], rawSubfolder: 'NEF', renderedSubfolder: 'JPG' }])
+		expect(sent()).toEqual([expect.objectContaining({ files: [{ fileId: 1, etag: 'etag-1' }], keep: [2], subfolders: ['NEF', 'JPG'] })])
 	})
 })
 
 describe('App: leaving while a delete runs', () => {
 	// spec: DELETE-002.34
-	it('asks before the window closes while the request is out, and not before or after', async () => {
+	it('asks before the window closes until the server holds the run, and not before or after', async () => {
 		let release = () => {}
 		const { wrapper } = await openApp([], new Promise<void>((resolve) => {
 			release = resolve

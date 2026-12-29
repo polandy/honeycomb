@@ -9,6 +9,7 @@ import ConfirmDialog from '../../../src/components/ConfirmDialog.vue'
 import JobStrip from '../../../src/components/JobStrip.vue'
 import { STRIP_ROOM_PROPERTY } from '../../../src/shared/strip-room.ts'
 import { useDeleteJob } from '../../../src/trash/delete-job.ts'
+import { fakeScheduler } from '../fake-scheduler.ts'
 import { fakeRejectsRun } from '../trash/fake-rejects-run.ts'
 import { DialogStub } from './stubs.ts'
 
@@ -35,6 +36,8 @@ function setup(results: Record<number, string> = {}, options: { held?: boolean, 
 		protectedError: () => false,
 		announce: () => {},
 		answered: () => {},
+		restored: () => {},
+		schedule: fakeScheduler().schedule,
 		ended: () => {},
 	})
 	const wrapper = mount(JobStrip, { props: { job, phone: options.phone === true }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
@@ -167,6 +170,43 @@ describe('JobStrip', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false)
 		expect(job.phase.value).toBe('done')
+	})
+
+	it('names the files and only offers Close while an admin allows no delete for good', async () => { // spec: DELETE-002.39
+		const { job, wrapper, server } = setup({ 0: 'noTrashBin' })
+		await job.start(pictures('/Alps', 1, 0), NAMES)
+		await flushPromises()
+		const dialog = wrapper.findComponent(ConfirmDialog)
+
+		expect(dialog.props()).toMatchObject({ title: '1 file cannot be deleted', confirmLabel: 'Close', cancel: false, danger: false })
+		expect(dialog.text()).toContain('IMG_0.JPG')
+		expect(dialog.text()).toContain('Permanent deletion is turned off by the administrator.')
+		expect(dialog.text()).not.toContain('Delete permanently')
+		dialog.vm.$emit('confirm')
+		await flushPromises()
+		expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false)
+		expect(server.api.permanent).not.toHaveBeenCalled()
+	})
+
+	it('deletes nothing for good on any key, with Cancel closing the warning', async () => { // spec: DELETE-002.20, DELETE-002.22, DELETE-002.24
+		const { job, wrapper, server } = setup({ 0: 'tooLarge' }, { permanent: true })
+		await job.start(pictures('/Alps', 1, 0), NAMES)
+		await flushPromises()
+		const dialog = wrapper.findComponent(ConfirmDialog)
+		for (const key of ['Enter', ' ', 'Delete', 'Backspace', 'p', 'x']) {
+			await dialog.trigger('keydown', { key })
+			document.dispatchEvent(new KeyboardEvent('keydown', { key }))
+		}
+		expect(server.api.permanent).not.toHaveBeenCalled()
+		expect(dialog.props()).toMatchObject({ confirmLabel: 'Delete permanently', danger: true, cancel: true, focusCancel: true })
+
+		dialog.vm.$emit('cancel')
+		await flushPromises()
+		expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false)
+		expect(server.api.permanent).not.toHaveBeenCalled()
+		job.open()
+		await wrapper.vm.$nextTick()
+		expect(panel(wrapper).text()).toContain('IMG_0.JPG: Larger than the trash bin allows')
 	})
 
 	it('shows a run that ended on the server while the page was closed, and Close takes it away', async () => { // spec: DELETE-005.46

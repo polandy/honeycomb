@@ -9,6 +9,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { useCullRaws } from '../../../src/cull/cull-raws-flow.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 function pair(id: number): Picture<ListingEntry> {
@@ -42,6 +43,7 @@ function setup(options: { pictures?: Picture<ListingEntry>[], afterCheck?: (all:
 		},
 		check,
 		start,
+		folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
 		keepRaws,
 		refresh,
 		toastError,
@@ -123,7 +125,7 @@ describe('useCullRaws', () => {
 	// spec: FOLDERS-008.28
 	it('says how many photos kept their RAW when the check skipped some', async () => {
 		const { toastError, pictures } = setup()
-		const skipping = useCullRaws({ pictures: () => pictures, decisionOf: () => UNDECIDED, flush: () => Promise.resolve(), check: (all) => Promise.resolve({ passed: [all[0]!], skipped: [{ picture: all[1]!, reason: 'changed' }, { picture: all[2]!, reason: 'changed' }] }), start: () => Promise.resolve(), keepRaws: vi.fn(), refresh: vi.fn(), toastError })
+		const skipping = useCullRaws({ pictures: () => pictures, decisionOf: () => UNDECIDED, flush: () => Promise.resolve(), check: (all) => Promise.resolve({ passed: [all[0]!], skipped: [{ picture: all[1]!, reason: 'changed' }, { picture: all[2]!, reason: 'changed' }] }), start: () => Promise.resolve(), folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode, keepRaws: vi.fn(), refresh: vi.fn(), toastError })
 
 		await skipping.apply('remove', ROW)
 

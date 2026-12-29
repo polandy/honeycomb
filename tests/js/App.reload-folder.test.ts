@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { Probe } from '../../src/logic/move-plan.ts'
+import type { MoveFlow } from '../../src/move/move-flow.ts'
+
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import GridToolbar from '../../src/components/GridToolbar.vue'
+import MoveDialogs from '../../src/components/MoveDialogs.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
@@ -15,14 +18,18 @@ const NEW = listingEntry(9, '/Trip/A/IMG_11.JPG')
 
 enableAutoUnmount(afterEach)
 
-/** The app whose trash request fails and whose folder later lists `NEW` as well; `failListing` makes the next listings fail. */
+/** The app whose move request fails and whose folder later lists `NEW` as well; `failListing` makes the next listings fail. */
 async function openApp() {
 	const listed: string[] = []
 	const state = { entries: ENTRIES, failListing: false }
 	const { wrapper } = mountApp({
-		trashPictures: async () => {
-			throw new Error('stale')
+		move: {
+			probeTargets: async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) }),
+			movePictures: async () => {
+				throw new Error('stale')
+			},
 		},
+		loadSettings: async () => ({ moveJobCodes: ['Trip'] }),
 		listEntries: async (path: string) => {
 			listed.push(path)
 			if (state.failListing) {
@@ -36,23 +43,24 @@ async function openApp() {
 	return { wrapper, listed, state }
 }
 
-/** Fails a delete of the rejects, so the error toast shows. */
-async function failDelete(wrapper: Awaited<ReturnType<typeof openApp>>['wrapper']) {
-	wrapper.findComponent(GridToolbar).vm.$emit('reviewRejects')
+/** Fails a move of the focused photo, so the error toast shows. */
+async function failMove(wrapper: Awaited<ReturnType<typeof openApp>>['wrapper']) {
+	document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true, cancelable: true }))
 	await flushPromises()
-	wrapper.findComponent({ name: 'RejectReview' }).vm.$emit('confirm')
+	const flow: MoveFlow = wrapper.findComponent(MoveDialogs).props('flow')
+	flow.choose('/Out')
 	await flushPromises()
-	wrapper.findComponent({ name: 'DeleteSummary' }).vm.$emit('confirm')
+	await flow.confirm()
 	await flushPromises()
 }
 
 describe('App: Reload folder', () => {
 	// spec: DECISIONS-002.18
-	it('lists the folder set again from the failed delete\'s message and shows what changed', async () => {
+	it('lists the folder set again from the failed move\'s message and shows what changed', async () => {
 		const { wrapper, listed, state } = await openApp()
-		await failDelete(wrapper)
+		await failMove(wrapper)
 		const toast = wrapper.findComponent(UndoToast)
-		expect(toast.text()).toContain('Could not delete the photos')
+		expect(toast.text()).toContain('Could not move the photos')
 		state.entries = [...ENTRIES, NEW]
 
 		await toast.findAll('button').find((button) => button.text() === 'Reload folder')!.trigger('click')
@@ -65,7 +73,7 @@ describe('App: Reload folder', () => {
 	// spec: DECISIONS-002.18
 	it('keeps the loupe at the same picture', async () => {
 		const { wrapper } = await openApp()
-		await failDelete(wrapper)
+		await failMove(wrapper)
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', shownNames(wrapper).indexOf('IMG_9'))
 		await flushPromises()
 		await wrapper.findComponent(UndoToast).findAll('button').find((button) => button.text() === 'Reload folder')!.trigger('click')
@@ -78,7 +86,7 @@ describe('App: Reload folder', () => {
 	// spec: DECISIONS-002.18
 	it('keeps the open cull when the listing fails', async () => {
 		const { wrapper, state } = await openApp()
-		await failDelete(wrapper)
+		await failMove(wrapper)
 		state.failListing = true
 
 		await wrapper.findComponent(UndoToast).findAll('button').find((button) => button.text() === 'Reload folder')!.trigger('click')

@@ -92,6 +92,8 @@ describe('delete queue stop and ends', () => {
 		expect(queueEnd(stopped)).toBe('stopped')
 		expect(queueEnd(stopQueue(applyAnswers(queueOfRun(run(pictures(1))), answers(pictures(1)), 0)))).toBe('done')
 		expect(queueEnd(failed)).toBe('failed')
+		expect(queueEnd(applyAnswers(queueOfRun(run(pictures(1))), answers(pictures(1), { 1: 'decisionChanged' }), 0))).toBe('failed')
+		expect(queueEnd(applyAnswers(queueOfRun(run([picture(1, 'A', 2)])), answers([picture(1, 'A', 2)], { 2: 'locked' }), 0))).toBe('partial')
 		expect(queueEnd(queueOfRun(run([])))).toBe('done')
 	})
 })

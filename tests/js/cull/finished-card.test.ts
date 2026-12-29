@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { useFinishedCard } from '../../../src/cull/finished-card.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 const ROW = { fileId: 7, path: '/Trip' } as FolderRow
@@ -28,6 +29,7 @@ function setup(options: { capped?: boolean, protectedOriginals?: boolean, finish
 		flush: () => Promise.resolve(),
 		check: (all) => Promise.resolve({ passed: [...all], skipped: [] }),
 		start: () => Promise.resolve(),
+		folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
 		keepRaws,
 		toastError: vi.fn(),
 		home: { finishing: ref(options.finishing === undefined ? ROW : options.finishing), markFinished, refreshQuietly: () => Promise.resolve() },

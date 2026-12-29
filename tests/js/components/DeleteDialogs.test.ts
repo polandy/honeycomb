@@ -3,16 +3,13 @@
 // @vitest-environment happy-dom
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Picture } from '../../../src/logic/pairing.ts'
-import type { TrashFailure } from '../../../src/logic/trash-report.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ConfirmDialog from '../../../src/components/ConfirmDialog.vue'
-import DeleteReport from '../../../src/components/DeleteReport.vue'
 import DeleteSummary from '../../../src/components/DeleteSummary.vue'
 import RawRemovalSummary from '../../../src/components/RawRemovalSummary.vue'
 import RejectReview from '../../../src/components/RejectReview.vue'
-import { trashReport, wholePictures } from '../../../src/logic/trash-report.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { DialogStub } from './stubs.ts'
 
@@ -69,7 +66,7 @@ describe('RejectReview', () => {
 })
 
 describe('DeleteSummary', () => {
-	const summary = (props: Record<string, unknown>) => mount(DeleteSummary, { props: { pictures: [PAIR!, SINGLE!], folderSet: SET, folders: 2, busy: false, fromReview: false, ...props }, global })
+	const summary = (props: Record<string, unknown>) => mount(DeleteSummary, { props: { pictures: [PAIR!, SINGLE!], folderSet: SET, folders: 2, fromReview: false, ...props }, global })
 
 	// spec: DELETE-002.32
 	it('lists the photos rejected only through rating -1 apart, with their names, and none when there are none', () => {
@@ -100,83 +97,12 @@ describe('DeleteSummary', () => {
 	})
 
 	// spec: DELETE-002.7
-	it('goes back to the review when it came from there, and holds the confirm button while a delete runs', async () => {
-		const wrapper = summary({ fromReview: true, busy: true })
+	it('goes back to the review when it came from there', async () => {
+		const wrapper = summary({ fromReview: true })
 
-		expect(buttons(wrapper)).toEqual(['Back to review', 'Cancel', 'Checking the photos…'])
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Still running')
+		expect(buttons(wrapper)).toEqual(['Back to review', 'Cancel', 'Move 4 files to trash'])
 		await wrapper.findAll('button')[0]!.trigger('click')
 		expect(wrapper.emitted('back')).toHaveLength(1)
-	})
-})
-
-describe('DeleteReport', () => {
-	// spec: DELETE-002.9, DELETE-002.10
-	it('lists the failed files with their reasons and offers Close and Try again', async () => {
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }, { fileId: 1, result: 'locked' }, { fileId: 3, result: 'skipped' }]])
-		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
-
-		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Deletion finished with errors')
-		expect(wrapper.find('.delete-stats').text()).toBe('1file moved to trash2failed')
-		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
-			'CR3A/IMG_1.CR3File is locked (another process is writing to it)2 kB',
-			'XMPA/IMG_1.xmpNot tried, because another file of this photo failed1 kB',
-		])
-		expect(buttons(wrapper)).toEqual(['Close', 'Try again'])
-		await wrapper.findAll('button')[1]!.trigger('click')
-		await wrapper.findAll('button')[0]!.trigger('click')
-		expect(wrapper.emitted('retry')).toHaveLength(1)
-		expect(wrapper.emitted('close')).toHaveLength(1)
-	})
-
-	// spec: DELETE-002.33
-	it('counts the files not sent apart from those that failed and says why each stayed', () => {
-		const missing = new Map<number, TrashFailure>([[1, 'failed'], [3, 'notSent']])
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }]], missing)
-		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
-
-		expect(wrapper.find('.delete-stats').text()).toBe('1file moved to trash1failed1not sent')
-		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
-			'CR3A/IMG_1.CR3Could not move the file to the trash bin2 kB',
-			'XMPA/IMG_1.xmpNot sent: an earlier request failed1 kB',
-		])
-	})
-
-	// spec: DELETE-002.33
-	it('makes Reload folder the main action after a request that did not answer, and has no Try again for it', async () => {
-		const missing = new Map<number, 'noAnswer' | 'notSent'>([[1, 'noAnswer'], [3, 'notSent']])
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }]], missing)
-		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
-
-		expect(buttons(wrapper)).toEqual(['Close', 'Reload folder'])
-		expect(wrapper.find('.trash-files__row').text()).toContain('No answer in time: it may have run on the server')
-		expect(wrapper.text()).toContain('The server did not answer in time. The files marked failed may already be in the trash bin: reload the folder to see what is left.')
-		await wrapper.findAll('button')[1]!.trigger('click')
-		expect(wrapper.emitted('reload')).toHaveLength(1)
-		expect(wrapper.emitted('retry')).toBeUndefined()
-	})
-
-	// spec: DELETE-002.21
-	it('counts the files deleted permanently apart from those moved to trash', () => {
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }, { fileId: 1, result: 'deleted' }, { fileId: 3, result: 'locked' }]])
-		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
-
-		expect(wrapper.find('.delete-stats').text()).toBe('1file moved to trash1file deleted permanently1failed')
-	})
-
-	// spec: DELETE-002.16
-	it('lists the skipped photos with their reasons and holds the retry while no file failed', () => {
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 1, result: 'trashed' }, { fileId: 2, result: 'trashed' }, { fileId: 3, result: 'trashed' }]])
-		const skipped = [{ picture: SINGLE!, reason: 'notRejected' as const }]
-		const wrapper = mount(DeleteReport, { props: { report, skipped, folderSet: SET, busy: false }, global })
-
-		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Some photos were skipped')
-		expect(wrapper.find('.delete-stats').text()).toBe('3files moved to trash0failed1photo skipped')
-		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
-			'JPGB/IMG_2.JPGNo longer rejected1 kB',
-		])
-		expect(wrapper.text()).toContain('A skipped photo stays in the grid for the reason listed with it. Reload the folder to see its current state.')
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No file failed')
 	})
 })
 
@@ -190,7 +116,7 @@ describe('RawRemovalSummary', () => {
 	]) as Picture<ListingEntry>[]
 	const removal = (removed: Picture<ListingEntry>[], kept: Picture<ListingEntry>[]) => ({ removed, kept, rejected: 6, singles: 30 })
 	const summary = (props: Record<string, unknown>) => mount(RawRemovalSummary, {
-		props: { removal: removal([DROP!], [KEEP!]), folderSet: SET, busy: false, imageUrl: (fileId: number) => `/image/${fileId}`, ...props },
+		props: { removal: removal([DROP!], [KEEP!]), folderSet: SET, imageUrl: (fileId: number) => `/image/${fileId}`, ...props },
 		global,
 	})
 
@@ -225,35 +151,11 @@ describe('RawRemovalSummary', () => {
 		expect(wrapper.emitted('toggle')).toEqual([[DROP], [KEEP]])
 	})
 
-	// spec: DELETE-002.13
-	it('shows the progress of a running delete in each dialog that sends', () => {
-		const progress = { done: 1, total: 2 }
-		const report = trashReport(wholePictures([PAIR!]), [])
-
-		expect(summary({ progress }).findComponent(ConfirmDialog).props('progress')).toEqual(progress)
-		expect(mount(DeleteSummary, { props: { pictures: [PAIR!], folderSet: SET, fromReview: false, busy: true, progress }, global }).findComponent(ConfirmDialog).props('progress')).toEqual(progress)
-		expect(mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: true, progress }, global }).findComponent(ConfirmDialog).props('progress')).toEqual(progress)
-	})
-
-	// spec: DELETE-002.13
-	it('names the running step on the held confirm button of each dialog that sends: checking the photos, then moving them', () => {
-		const progress = { done: 5, total: 40 }
-		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'locked' }, { fileId: 1, result: 'skipped' }, { fileId: 3, result: 'skipped' }]])
-		const label = (wrapper: ReturnType<typeof mount>) => wrapper.findComponent(ConfirmDialog).props('confirmLabel') as string
-		const deleteSummary = (props: Record<string, unknown>) => mount(DeleteSummary, { props: { pictures: [PAIR!], folderSet: SET, fromReview: false, busy: false, ...props }, global })
-		const deleteReport = (props: Record<string, unknown>) => mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false, ...props }, global })
-
-		expect([summary({ busy: true }), deleteSummary({ busy: true }), deleteReport({ busy: true })].map(label)).toEqual(['Checking the photos…', 'Checking the photos…', 'Checking the photos…'])
-		expect([summary({ busy: true, progress }), deleteSummary({ busy: true, progress }), deleteReport({ busy: true, progress })].map(label)).toEqual(['Moving to trash…', 'Moving to trash…', 'Moving to trash…'])
-		expect([summary({ busy: false }), deleteSummary({ busy: false }), deleteReport({ busy: false })].map(label)).toEqual(['Move 2 files to trash', 'Move 3 files to trash', 'Try again'])
-	})
-
 	// spec: DELETE-003.5
-	it('says None for an empty group and holds the confirm button with nothing to move or while it runs', () => {
+	it('says None for an empty group and holds the confirm button with nothing to move', () => {
 		const empty = summary({ removal: removal([], []) })
 
 		expect(empty.findAll('.raw-removal__group').map((group) => group.text())).toEqual(['RAW will be removed · 0None', 'RAW stays (Keep RAW) · 0None'])
 		expect(empty.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No RAW to remove')
-		expect(summary({ busy: true }).findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Still running')
 	})
 })
