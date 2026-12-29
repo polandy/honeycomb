@@ -170,7 +170,7 @@ function zoomTo(next: Zoom) {
 
 /** Makes a change that may fit the photos anew, keeping the zoom's percentage and spot. */
 function refit(change: () => void) {
-	const picture = zoomedOn ?? props.pictures[props.index]!
+	const picture = (props.keepZoom ? zoomedOn : null) ?? props.pictures[props.index]!
 	const from = fits.of(picture)
 	change()
 	const to = fits.of(picture)
