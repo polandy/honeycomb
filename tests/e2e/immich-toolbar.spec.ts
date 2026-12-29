@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const SIZES = {
 	phone: { width: 390, height: 844 },
@@ -26,6 +26,8 @@ async function rows(toolbar: Locator): Promise<number[]> {
 function toolbarOf(page: Page): Locator {
 	return page.locator('.grid-toolbar')
 }
+
+withoutSampleFiles()
 
 test.describe('Immich toolbar in one row', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

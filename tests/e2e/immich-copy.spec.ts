@@ -7,9 +7,11 @@ import { resetViewState } from './cull.ts'
 import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, partsIn, PHONE } from './immich-copy-steps.ts'
 import { ALICE } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const COPY = '**/api/v1/immich/family/copy'
+
+withoutSampleFiles()
 
 for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
 	test.describe(`Move to Nextcloud on the ${width}`, () => {

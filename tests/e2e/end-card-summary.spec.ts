@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 import { switchView } from './view-switch.ts'
 
@@ -34,6 +34,7 @@ const SUMMARY_HEIGHT = 191
 const kilobytes = (bytes: number) => new Intl.NumberFormat('en', { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 }).format(bytes / 1024)
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

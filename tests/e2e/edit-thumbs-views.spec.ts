@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { compareMeasured, cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -18,6 +18,7 @@ const PHONE = { width: 360, height: 740 }
 const SIZES = [PHONE, { width: 390, height: 844 }, { width: 427, height: 900 }, { width: 744, height: 1133 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, viewport: { width: 1194, height: 834 }, launchOptions: SOFTWARE_WEBGL })
+withoutSampleFiles()
 
 const BRIGHT = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.50"/></rdf:RDF></x:xmpmeta>')
 
@@ -28,6 +29,7 @@ test.beforeEach(async ({ page }) => {
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
+	await createFolder(page, 'Photos', user.username)
 })
 
 test.afterEach(async ({ page }) => {

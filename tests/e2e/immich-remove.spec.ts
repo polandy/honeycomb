@@ -6,7 +6,7 @@ import { apiHeaders } from './files.ts'
 import { copyThree, FOLDER, NAMES, openCopy, PHONE, replaceAliceFile, selectTiles } from './immich-copy-steps.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectDialogFits } from './viewports.ts'
 
 /** The stub's asset id of the upload at the index (`tests/e2e/upstream/immich.php`). */
@@ -18,6 +18,8 @@ function assetId(index: number): string {
 async function trashCalls() {
 	return ((await stubState()).trashCalls ?? []).map(({ ids, force }) => ({ ids: [...(ids as string[])].sort(), force }))
 }
+
+withoutSampleFiles()
 
 test.describe('The confirmation on every screen', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

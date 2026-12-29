@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { emulateIpad, expectTouchTargets } from './touch-targets.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -19,6 +19,7 @@ const DAYS = ['Day 1', 'Day 2']
 const SETTINGS_SAVED = /\/api\/v1\/settings$/
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

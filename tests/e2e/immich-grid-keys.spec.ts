@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 type Row = { assetId: string, rating: number, flag: string }
 
@@ -17,6 +17,8 @@ async function saved(page: Page, step: () => Promise<void>): Promise<Row[]> {
 	expect(response.status()).toBe(200)
 	return (response.request().postDataJSON() as { decisions: Row[] }).decisions
 }
+
+withoutSampleFiles()
 
 test.describe('the keys and the selection of an Immich grid', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

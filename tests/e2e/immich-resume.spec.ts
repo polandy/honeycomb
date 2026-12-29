@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
@@ -24,6 +24,8 @@ async function showImmich(page: Page) {
 	await page.getByRole('button', { name: 'Immich', exact: true }).click()
 	await expect(page.getByRole('gridcell', { name: new RegExp(`^${uploadName(1)},`) })).toBeVisible()
 }
+
+withoutSampleFiles()
 
 test.describe('resuming an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

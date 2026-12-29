@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { settled } from './a11y.ts'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { IPAD_MINI } from './touch-targets.ts'
 import { expectDialogFits } from './viewports.ts'
 
@@ -35,6 +35,7 @@ const FILES: readonly (readonly [string, Buffer])[] = [
 ]
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

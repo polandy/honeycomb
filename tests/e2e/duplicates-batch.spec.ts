@@ -5,12 +5,13 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -27,7 +28,7 @@ test.afterEach(async ({ page }) => {
 
 // spec: DUPLICATES-007.1, DUPLICATES-007.2, DUPLICATES-007.3, DUPLICATES-007.4, DUPLICATES-007.5, DUPLICATES-007.7
 test('scans, keeps the copies of the folder a pair rule keeps and moves the others to the trash bin in one batch', async ({ page }, testInfo) => {
-	for (const folder of ['Photos/Backup', 'Photos/Originals']) {
+	for (const folder of ['Photos', 'Photos/Backup', 'Photos/Originals']) {
 		await createFolder(page, folder, user.username)
 	}
 	for (const [name, time] of [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:11:11 10:00:00']] as const) {

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Library'
 const FILES = { '01_March': ['IMG_0001.jpg'], '01_March/05': ['IMG_0002.jpg', 'IMG_0003.jpg'], '02_April': ['IMG_0004.jpg'] }
@@ -22,6 +22,7 @@ function hit(target: Locator, touch: boolean): Promise<void> {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
