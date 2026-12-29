@@ -30,9 +30,11 @@ A chosen photo can wait minutes in the run, so the user may decide it anew befor
   Right before the move it compares: a file whose row says another flag answers `decisionChanged`
   and the whole picture stays. A row that is now *rejected* agrees with the delete, and an unflagged
   row that was cleaned up says the same as before, so both go on. So does a first row with the flag
-  the user saw, which came from the sidecar. The notes stay on the server and are in no answer.
+  the user saw, which came from the sidecar. The notes are taken only of files the user reaches and
+  are in no answer.
 - **A queued picture confirmed again with another flag** takes the later confirm's flag and rows; the
-  same flag again is a repeated start and changes nothing.
+  same flag again is a repeated start and changes nothing. When its chunk was already being checked
+  and nothing of it moved, it stays queued and is checked again by the later confirm.
 - **A picture may carry `subfolders`**, the two names of the pairing (RAW, rendered), which the
   check of a RAW removal uses as the trash endpoint does.
 - **A chunk becomes one trash call per check**: rejected, chosen, and RAWs per pair of subfolder

@@ -118,6 +118,65 @@ final class ChosenPhotosRunTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
+	// spec: DELETE-002.49, DELETE-005.27
+	public function testAPhotoConfirmedAgainWhileItsChunkMovesIsCheckedByThatConfirm(): void {
+		$this->rejectedFiles(1, 2);
+		$this->setRow(2, Flag::Unflagged);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function (): void {
+			$this->setRow(2, Flag::Picked);
+			$this->job()->start($this->user(), [self::chosen(2, 'picked')]);
+		});
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), self::chosen(2, 'unflagged')]);
+
+		$this->assertSame([1 => ['trashed'], 2 => ['trashed']], $this->stepped());
+		$this->assertSame([1, 2], $this->trashed);
+	}
+
+	// spec: DELETE-002.49, DELETE-005.13
+	public function testASecondConfirmBringsTheVersionTheUserSawThen(): void {
+		$this->rejectedFiles(1, 2);
+		$this->setRow(1, Flag::Picked);
+		$this->setRow(2, Flag::Picked);
+		$listed = static fn (int $id, string $flag, string $etag): array => array_replace(self::chosen($id, $flag), ['files' => [['fileId' => $id, 'etag' => $etag]]]);
+		$this->job()->start($this->user(), [$listed(1, 'unflagged', 'etag-old'), $listed(2, 'unflagged', 'etag-2')]);
+
+		$this->job()->start($this->user(), [$listed(1, 'picked', 'etag-1'), $listed(2, 'picked', 'etag-old')]);
+
+		$this->assertSame([1 => ['trashed'], 2 => ['changed']], $this->stepped());
+	}
+
+	// spec: DELETE-002.49, DELETE-003.6
+	public function testAQueuedRawRemovalStaysOneThatNeedsItsJpeg(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), [self::pictures(1)[0] + ['keep' => [2]]]);
+
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected')]);
+
+		$this->assertSame([1 => ['decisionChanged']], $this->stepped());
+		$this->assertSame([], $this->trashed);
+	}
+
+	/** @return iterable<string, array{Flag}> */
+	public static function foreignFlags(): iterable {
+		yield 'picked' => [Flag::Picked];
+		yield 'rejected' => [Flag::Rejected];
+	}
+
+	// spec: DELETE-002.49
+	#[DataProvider('foreignFlags')]
+	public function testTheRowOfAFileTheUserCannotReachChangesNothing(Flag $foreign): void {
+		$this->rejectedFiles(1);
+		$this->setRow(1, Flag::Unflagged);
+		$this->setRow(99, $foreign);
+		$this->job()->start($this->user(), [self::pair(1, 99, 'picked')]);
+		$this->assertSame([1 => ['skipped', 'notFound']], $this->stepped());
+
+		$this->job()->retry($this->user(), 0);
+
+		$this->assertSame([1 => ['decisionChanged', 'notFound']], $this->stepped());
+		$this->assertSame([], $this->trashed);
+	}
+
 	// spec: DELETE-002.49
 	public function testNoAnswerSaysTheRowsOfTheFilesSent(): void {
 		$this->rejectedFiles(1, 99);

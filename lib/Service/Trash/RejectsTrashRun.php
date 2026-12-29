@@ -142,6 +142,21 @@ final class RejectsTrashRun {
 	}
 
 	/**
+	 * The answers that stand: a picture confirmed again since `$sent` that moved nothing was checked by its old decision, so it stays queued for the new one (ADR 0138).
+	 * @param array<int, list<array{fileId: int, result: TrashResult}>> $answers by picture id
+	 * @return array<int, list<array{fileId: int, result: TrashResult}>>
+	 */
+	public function standing(array $answers, self $sent): array {
+		$now = array_column($this->pictures, null, 'id');
+		$before = array_column($sent->pictures, null, 'id');
+		return array_filter(
+			$answers,
+			static fn (array $files, int $id): bool => ($now[$id] ?? null) === ($before[$id] ?? null) || array_filter($files, static fn (array $file): bool => in_array($file['result']->value, self::GONE, true)) !== [],
+			ARRAY_FILTER_USE_BOTH,
+		);
+	}
+
+	/**
 	 * The run after the trash call of the chunk threw: tried again later, and after `MOST_TRIES` in a row answered `failed` (DELETE-005.48).
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
 	 */
