@@ -363,7 +363,7 @@ final class ReadAheadTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-002.46
-	public function testAPhotoThatEndedAScanIsClosedOnceByTheReadingAhead(): void {
+	public function testAPhotoThatEndedAScanIsLeftToTheScanAndNamedOnce(): void {
 		$this->reader->killing = [30];
 		try {
 			$this->scan();
@@ -372,14 +372,12 @@ final class ReadAheadTest extends TestCase {
 			$this->forgetReads();
 		}
 		$this->readAhead()->run($this->user(), self::BUDGET);
-		$this->assertSame([], $this->reader->pixelReads);
-		$this->assertTrue($this->ahead->all('anna')[30]->hasPixelHash());
-		$saves = count($this->ahead->saves);
+		$this->assertSame([[], []], [$this->reader->pixelReads(), $this->reader->closed()]);
+		$this->assertNull($this->readAhead()->progress($this->user()));
 
-		$this->listing->addLibrary(50, '/Archive/IMG_50.jpg', 'h50');
-		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame(['document-id', [30], 'not-comparable'], $this->scan()[40]);
 
-		$this->assertSame([[50]], array_slice($this->ahead->saves, $saves));
+		$this->assertSame([[], [30]], [$this->reader->pixelReads(), $this->reader->closed()]);
 	}
 
 	// spec: SELFOLDERS-002.33

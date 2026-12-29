@@ -29,6 +29,7 @@ use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\PixelHash;
 use OCA\Honeycomb\SelectionFolders\QueuedPhoto;
 use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\SelectionFolders\RunState;
@@ -364,6 +365,10 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['Selektion/a'], $reader->tags($this->user(), $photo->getId()));
 		$this->assertSame([], $reader->tags($this->user(), $home->get('Photos/a/IMG_2.jpg')->getId()));
 		$this->assertNull($reader->pixelHash($this->user(), $photo->getId()));
+		$camera = Fixture::read(__DIR__ . '/../../fixtures/selection-folders/camera.jpg');
+		$photo->putContent($camera);
+		$this->assertNotNull((new PixelHash())->of($camera));
+		$this->assertSame((new PixelHash())->of($camera), $reader->pixelHash($this->user(), $photo->getId()));
 		$this->assertNull($reader->current($this->user(), 999_999_999));
 		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
