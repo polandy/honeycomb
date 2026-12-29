@@ -30,12 +30,14 @@ What needs the most:
 
 The rest stays within 512 MB: reading ahead for *Selection folders* (about 100 MB, with very large
 selection folders an estimated 500 MB; while it compares the pixels of a photo, up to 250 MB and the
-size of the file more for one of 60 megapixels), opening a large folder (about 200 MB) and previews
-of RAW files up to 45 megapixels (about 250 MB).
+size of the file more for a JPEG of 60 megapixels or a PNG of 30), opening a large folder (about 200
+MB) and previews of RAW files up to 45 megapixels (about 250 MB).
 
-*Selection folders* compares the pixels of a photo only when the memory left is enough for it, about
-5 MB per megapixel of a JPEG and 10 MB of any other type. Otherwise the copy counts as edited and
-stays, with the reason "could not compare the pixels"; raise the limit and scan again.
+*Selection folders* compares the pixels of a photo only when the memory left is enough for it: about
+5 MB per megapixel of a JPEG, 10 MB of a PNG, WebP or any other type, and the size of the file.
+Otherwise the copy counts as edited and stays, with the reason "could not compare the pixels". Raise
+the limit and scan again. Above 60 megapixels, or 360 MB by that sum (a PNG from about 35 megapixels),
+a photo is never compared, whatever the limit.
 
 ### Raise the limit
 

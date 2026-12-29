@@ -612,8 +612,11 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   compared in the scan is *Edited* with the reason "could not compare the pixels"
 - **Given** a photo that ended the background job
 - **Then** a scan tries it itself, once
+- **Given** a photo that ended a scan
+- **Then** the background job leaves it to the scan, which names it once when it goes on
 - **Given** a photo without a pixel hash after a scan, for lack of memory or any other reason
 - **Then** the next scan the user starts tries it once more, so a raised memory limit takes effect
+  for a photo within the 60 megapixels and the 360 MB, which no setting raises
 
 ## Out of scope
 

@@ -131,6 +131,9 @@ its copy moves, because the scan may be hours old.
 
 - **Given** a re-encoded pair whose original was edited (other pixels) after the scan
 - **Then** the copy answers `originalChanged` and stays
+- **Given** a re-encoded pair whose original has no pixel hash now, for lack of memory
+  (SELFOLDERS-002.46) or because it no longer decodes
+- **Then** nothing proves its pixels are the same, so the copy answers `originalChanged` too and stays
 
 ### SELFOLDERS-005.8 – An untagged or missing original keeps its copy
 
