@@ -172,7 +172,12 @@ final class RejectsTrashRun {
 	 * @param list<RunPicture> $pictures
 	 */
 	public function joined(array $pictures): self {
-		return ($this->stop ? $this->withdrawn() : $this)->with(['stop' => false])->adding($pictures);
+		return $this->resumed()->adding($pictures);
+	}
+
+	/** The run going on after a Stop without the pictures it held back, so a later confirm sends only what it names (DELETE-005.12). */
+	private function resumed(): self {
+		return ($this->stop ? $this->withdrawn() : $this)->with(['stop' => false, 'end' => null, 'reason' => null]);
 	}
 
 	/** The run with its queued pictures answered `skipped`, as Stop left them; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
@@ -251,7 +256,7 @@ final class RejectsTrashRun {
 				$failed[] = $picture['id'];
 			}
 		}
-		return $failed === [] ? $this : $this->with(['queued' => [...$this->queued, ...$failed], 'stop' => false, 'end' => null, 'reason' => null]);
+		return $failed === [] ? $this : $this->resumed()->queueing($failed);
 	}
 
 	/**
@@ -272,7 +277,15 @@ final class RejectsTrashRun {
 		if ($confirmed === []) {
 			return $this;
 		}
-		return $this->with(['permanent' => array_values(array_unique([...$this->permanent, ...$confirmed])), 'queued' => [...$this->queued, ...array_values($pictures)], 'stop' => false, 'end' => null, 'reason' => null]);
+		return $this->resumed()->queueing(array_values($pictures))->with(['permanent' => array_values(array_unique([...$this->permanent, ...$confirmed]))]);
+	}
+
+	/**
+	 * The run with pictures it holds queued again.
+	 * @param list<int> $ids
+	 */
+	private function queueing(array $ids): self {
+		return $this->with(['queued' => [...$this->queued, ...$ids]]);
 	}
 
 	/** The run ended with `$end`, its lease let go. */

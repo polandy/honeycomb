@@ -300,7 +300,9 @@ every device. Restore and the strip's states after the end live in the tab only.
   total becomes 231, the second run's folders are added to the panel, and the 3 photos are not
   sent twice; a delete confirmed after the run ended starts a new run
 - A delete confirmed while the run stops (DELETE-005.12) moves its own photos only: those the run
-  had not sent yet answer `skipped` and stay, and *Try again* does not send them
+  had not sent yet answer `skipped` and stay
+- *Try again* and a confirmed permanent delete after *Stop* send only the photos they name, never
+  those *Stop* held back
 
 ### DELETE-005.28 – Rescuing a photo of the run keeps it in place
 
@@ -604,7 +606,8 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   added: shares that cannot be read fail it.
 - 2026-12-29: .45: a step takes at most 3 s instead of 10, so the counts and the grid follow; a run
   picture may carry the flag of a chosen photo and the subfolder names of a RAW (ADR 0138); .27: a
-  delete confirmed while the run stops no longer lifts *Stop* for the photos it held.
+  delete confirmed while the run stops, *Try again* and the permanent delete no longer send the
+  photos *Stop* held back.
 - 2026-12-29: .27 covers the grid: *Review rejects*, *Delete…* and *Remove RAWs…* join the run (ADR
   0138); .29 and .53: *Try again* also after a run that moved nothing, and for the photos of a part
   that did not start.
