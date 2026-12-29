@@ -272,7 +272,7 @@ describe('a delete whose start did not go through', () => {
 
 		expect(job.phase.value).toBe('done')
 		expect(vi.mocked(server.api.start).mock.calls.length).toBe(before + 1)
-		expect(new Set(server.state.log).size).toBe(400)
+		expect(server.state.log).toEqual(many.slice(-198).map(({ id }) => id))
 	})
 
 	// spec: DELETE-002.29

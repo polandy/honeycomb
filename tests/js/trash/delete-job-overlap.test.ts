@@ -139,6 +139,32 @@ describe('Try again of photos the server holds and photos it never got', () => {
 	})
 })
 
+describe('Try again after a run the server stopped', () => {
+	// spec: DELETE-005.29, DELETE-005.53
+	it('starts a run of its own for photos the server never got, as a stopped run takes none', async () => {
+		const server = fakeRejectsRun(3)
+		const { job } = setup(server)
+		let second = Promise.resolve()
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+			second = job.startPlanned(OSLO, planOf(OSLO))
+			await second
+			await step(after)
+			Object.assign(server.state, { stop: true, end: 'stopped' })
+			return server.api.status(after, false)
+		})
+		await job.startPlanned(ROME, planOf(ROME))
+		await second
+		expect([job.phase.value, job.progress.value.failed]).toEqual(['partial', 2])
+
+		await job.retry()
+
+		expect([server.state.runs, server.state.log, server.state.end]).toEqual([2, [9, 10], 'done'])
+		expect([job.phase.value, job.progress.value.moved]).toEqual(['done', 2])
+	})
+})
+
 describe('a delete confirmed while a restore runs', () => {
 	// spec: DELETE-002.13, DELETE-005.19
 	it('shows the new run with Stop, not the end of the restore, and still names what did not come back', async () => {
@@ -166,7 +192,7 @@ describe('a delete confirmed while a restore runs', () => {
 
 describe('a second delete while it is checked', () => {
 	// spec: DELETE-002.13, DELETE-005.26
-	it('counts in the strip from the press, unmarked so its sidecars are still written, and not in the end of the run before it', async () => {
+	it('counts in the strip from the press, unmarked so its sidecars are still written, also when the run before it ends first', async () => {
 		const server = fakeRejectsRun(1)
 		const { job } = setup(server)
 		const oslo = heldPlan(OSLO)
@@ -178,12 +204,63 @@ describe('a second delete while it is checked', () => {
 		})
 		await job.startPlanned(ROME, planOf(ROME))
 		expect(during).toEqual([5, null, 'queued'])
-		expect([job.phase.value, job.progress.value.total, job.progress.value.moved, job.starting.value]).toEqual(['done', 3, 3, true])
+		expect([job.phase.value, job.progress.value.total, job.progress.value.moved, job.actions.value]).toEqual(['running', 5, 3, ['stop', 'hide']])
 		oslo.release()
 		await second
 		await flushPromises()
 
 		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 2, 2])
+	})
+
+	/** Rome's run ended on the server while `OSLO` is still checked by the plan given. */
+	async function endedBeside(plan: () => Promise<PlannedDelete>) {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		let second = Promise.resolve()
+		duringNextStep(server, () => {
+			second = job.startPlanned(OSLO, plan)
+		})
+		await job.startPlanned(ROME, planOf(ROME))
+		expect([server.state.end, job.phase.value]).toEqual(['done', 'running'])
+		return { server, job, second }
+	}
+
+	// spec: DELETE-002.44
+	it('can still be stopped after the run before it ended, and that end then offers Restore', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan)
+
+		job.stop()
+		expect(job.phase.value).toBe('stopping')
+		oslo.release()
+		await second
+
+		expect(server.api.start).toHaveBeenCalledTimes(1)
+		expect(server.state.log).toEqual([1, 2, 3])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.heldBack, job.actions.value]).toEqual(['done', 3, 2, ['restore', 'close']])
+	})
+
+	// spec: DELETE-002.16
+	it('shows the end of the run before it when the check leaves out all its photos', async () => {
+		let settle = (_planned: PlannedDelete): void => {}
+		const { job, second } = await endedBeside(() => new Promise((resolve) => (settle = resolve)))
+
+		settle({ pictures: [], names: NAMES, skipped: OSLO.map((picture) => ({ picture, reason: SKIP_REASON.notRejected })) })
+		await second
+
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.skipped, job.actions.value]).toEqual(['done', 3, 2, ['restore', 'close']])
+	})
+
+	// spec: DELETE-002.11, DELETE-005.29
+	it('shows a refused start beside the end of the run before it, with Try again', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan)
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+
+		oslo.release()
+		await second
+
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed, job.actions.value]).toEqual(['partial', 3, 2, ['restore', 'retry', 'close']])
 	})
 
 	// spec: DELETE-002.13

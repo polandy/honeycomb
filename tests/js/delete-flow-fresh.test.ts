@@ -101,6 +101,25 @@ describe('useDeleteFlow, deleting by decision', () => {
 		expect(idsOf(plans[0]!.pictures)).toEqual([[4]])
 	})
 
+	// spec: DELETE-002.13
+	it('reads the open listing once for a delete of any size', async () => {
+		const many = picturesOf(Array.from({ length: 50 }, (_, index) => listingEntry(index + 1, `/Trip/IMG_${index + 1}.JPG`)))
+		let reads = 0
+		const { deleting, plans } = flow({
+			pictures: () => {
+				reads += 1
+				return many
+			},
+			flush: async () => {
+				reads = 0
+			},
+		})
+		deleting.summarise(many)
+		await deleting.confirm()
+
+		expect([plans[0]!.pictures.length, reads]).toEqual([50, 1])
+	})
+
 	// spec: DELETE-001.27
 	it('names the JPEG each RAW leaves behind and, in separate subfolders, the subfolder names of the mode', async () => {
 		const pairs = picturesOf([
