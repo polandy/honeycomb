@@ -8,6 +8,7 @@ import type { CopyVerdict, MemberFacts } from '../copy-class.ts'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SmallPicture from '../../components/SmallPicture.vue'
 import { useCachedThumbs } from '../../edit/thumb-edits.ts'
 import { tip } from '../../shared/tooltip-flow.ts'
@@ -17,11 +18,13 @@ import { compareText, openCopyText } from '../selection-folders-viewer-text.ts'
 
 const props = defineProps<{
 	verdict: CopyVerdict
+	/** The pair's files are being read (SELFOLDERS-003.16). */
+	opening?: boolean
 }>()
 
 const emit = defineEmits<{
-	/** Opens the pair in the compare, or its copy in the loupe (SELFOLDERS-003.6). */
-	open: []
+	/** Opens the pair in the compare, or its copy in the loupe, from the pressed thumbnails (SELFOLDERS-003.6). */
+	look: [from: HTMLElement]
 	/** Sets *Exclude* or *Not a copy* of the pair (SELFOLDERS-003.7, 003.8). */
 	flags: [flags: { excluded?: boolean, notACopy?: boolean }]
 }>()
@@ -39,6 +42,12 @@ const thumbOf = useCachedThumbs(() => {
 	return [thumbPhoto(copy.value, props.verdict.facts.sidecars), ...(original.value === null ? [] : [thumbPhoto(original.value, matching?.sidecars)])]
 })
 const nameOf = ({ path }: MemberFacts) => path.slice(path.lastIndexOf('/') + 1)
+/** Asks to open the pair, once until its files are read. */
+function press({ currentTarget }: MouseEvent) {
+	if (!props.opening && currentTarget instanceof HTMLElement) {
+		emit('look', currentTarget)
+	}
+}
 /** What pressing the thumbnails opens: the compare, or the copy alone. */
 const openLabel = computed(() => (original.value === null || matched.value ? openCopyText(nameOf(copy.value)) : compareText(nameOf(copy.value), nameOf(original.value))))
 </script>
@@ -54,7 +63,9 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 			class="pair-card__photos pair-card__open"
 			:aria-label="openLabel"
 			v-bind="tip(openLabel)"
-			@click="emit('open')">
+			:aria-busy="props.opening ? 'true' : undefined"
+			@click="press">
+			<NcLoadingIcon v-if="props.opening" class="pair-card__busy" />
 			<SmallPicture
 				class="pair-card__thumb"
 				loading="lazy"
@@ -124,6 +135,7 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 }
 
 .pair-card__open {
+	position: relative;
 	width: 100%;
 	min-height: var(--default-clickable-area);
 	margin: 0;
@@ -131,6 +143,13 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 	border: 0;
 	background: none;
 	cursor: pointer;
+}
+
+/* Over the thumbnails, so the card keeps its height. */
+.pair-card__busy {
+	position: absolute;
+	inset: 0;
+	margin: auto;
 }
 
 .pair-card__open:focus-visible {

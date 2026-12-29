@@ -237,7 +237,7 @@ function dismissAndFocus(dismiss: () => void) {
 const mounted = ref(false)
 onMounted(() => {
 	mounted.value = true
-	if (gestureGuideSeen.value) {
+	if (gestureGuideSeen.value || props.viewOnly) {
 		root.value!.focus()
 	}
 })

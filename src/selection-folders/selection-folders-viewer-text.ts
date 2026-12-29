@@ -11,5 +11,8 @@ export const openCopyText = (name: string) => t('honeycomb', 'Open {name}', { na
 /** A file of the pair the server does not answer (SELFOLDERS-003.14). */
 export const openMissingText = (name: string) => t('honeycomb', '{name} is gone, or you cannot read it. Scan again to update the list.', { name }, undefined, PLAIN_TEXT)
 
+/** A file of the pair whose type the settings no longer list. */
+export const openUnlistedText = (name: string) => t('honeycomb', '{name} is not a photo type in your settings. Check the file extensions in Settings.', { name }, undefined, PLAIN_TEXT)
+
 /** The request for the pair's files failed. */
 export const openFailedText = () => t('honeycomb', 'The photos could not be opened. Try again.')

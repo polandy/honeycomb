@@ -46,7 +46,9 @@ folder opens its pairs.
   100), and the server answers only those the user can read (ADR 0104). A shown photo missing from
   the answer (gone, not readable or somebody else's) opens nothing: "\<name> is gone, or you cannot
   read it. Scan again to update the list.", and a failed request "The photos could not be opened.
-  Try again.". A missing sidecar or second member is left out.
+  Try again.". A missing sidecar or second member is left out. While the files are read the pair's
+  button is busy and a further press asks nothing; opening another folder, the scope screen or a
+  confirm, or changing a pair, drops the answer.
 - **Per pair, under *More*:** *Exclude* leaves the pair out of steps 1 to 3; the pair stays dimmed
   with "Excluded" and *Include* takes it back. *Not a copy* turns a matched pair into *No original*
   ("marked not a copy"): it gets the tag itself and is never trashed; *Undo not a copy* takes it back.
@@ -129,6 +131,13 @@ folder opens its pairs.
 - **Given** the compare or the loupe opened from a pair
 - **When** the user presses `P`, `X`, `U`, `W`, `N` or `Ctrl Z`, or swipes
 - **Then** no flag, tag or file changes; no flag button, winner mode or *Undo* is offered
+
+### SELFOLDERS-003.16 – One press, and no late opening
+
+- **Given** a pressed pair whose files are not answered yet
+- **Then** its button is busy and pressing it again asks nothing
+- **When** the user goes back to the folder list
+- **Then** the later answer opens nothing
 
 ### SELFOLDERS-003.7 – Exclude and include a pair
 

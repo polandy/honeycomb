@@ -42,9 +42,11 @@ function keepSettings({ flagButtonsShown: _off, ...patch }: Partial<Settings>) {
 	updateSettings(patch)
 }
 
-/** The pressed thumbnails, which take the focus back on leaving. */
-const pressed = document.activeElement
-onBeforeUnmount(() => fireAndLog(nextTick(() => (pressed instanceof HTMLElement && pressed.isConnected ? pressed.focus({ preventScroll: true }) : undefined)), 'return to the pair'))
+/** The pressed thumbnails take the focus again on leaving. */
+onBeforeUnmount(() => {
+	const pressed = props.viewer.opener()
+	fireAndLog(nextTick(() => (pressed?.isConnected ? pressed.focus({ preventScroll: true }) : undefined)), 'return to the pair')
+})
 
 const viewerLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('viewerLoupe')
 /** The loupe's keys without the deciding ones; the compare handles its own. */

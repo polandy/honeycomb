@@ -6,7 +6,7 @@ import type { CopyVerdict, MemberFacts } from './copy-class.ts'
 
 import { shallowRef } from 'vue'
 import { pairPictures, pictureMembers } from '../logic/pairing.ts'
-import { openFailedText, openMissingText } from './selection-folders-viewer-text.ts'
+import { openFailedText, openMissingText, openUnlistedText } from './selection-folders-viewer-text.ts'
 
 /** How a pair is looked at: beside its original, or the copy alone. */
 export const VIEWED = { COMPARE: 'compare', LOUPE: 'loupe' } as const
@@ -54,12 +54,27 @@ const nameOf = ({ path }: MemberFacts) => path.slice(path.lastIndexOf('/') + 1)
 /** The pair open over the preview, which it leaves as it was (SELFOLDERS-003.6). */
 export function usePairViewer(deps: PairViewerDeps) {
 	const shown = shallowRef<Viewed | null>(null)
-	/** The latest open or close; an older answer is dropped. */
+	/** The copy whose pair is being read, by file id. */
+	const opening = shallowRef<number | null>(null)
+	/** The pressed element, which takes the focus back on leaving. */
+	let opener: HTMLElement | null = null
+	/** The latest open or drop; an older answer is dropped. */
 	let turn = 0
 
+	/** Drops an answer still to come, as when the page under it moved on (SELFOLDERS-003.16). */
+	function drop(): void {
+		turn++
+		opening.value = null
+	}
+
 	/** Reads the pair's files, then shows them; a file that is gone or not readable opens nothing. */
-	async function open(verdict: CopyVerdict): Promise<void> {
+	async function open(verdict: CopyVerdict, from: HTMLElement | null = null): Promise<void> {
+		if (opening.value === verdict.facts.fileId) {
+			return
+		}
 		const asked = ++turn
+		opening.value = verdict.facts.fileId
+		opener = from
 		const sides = sidesOf(verdict)
 		let entries: ListingEntry[]
 		try {
@@ -67,6 +82,7 @@ export function usePairViewer(deps: PairViewerDeps) {
 		} catch (error) {
 			deps.log(error)
 			if (asked === turn) {
+				opening.value = null
 				deps.showError(openFailedText())
 			}
 			return
@@ -74,10 +90,13 @@ export function usePairViewer(deps: PairViewerDeps) {
 		if (asked !== turn) {
 			return
 		}
+		opening.value = null
 		const pictures = sides.map((side) => pictureOf(side, entries, deps.pairing()))
 		const missing = pictures.indexOf(null)
 		if (missing >= 0) {
-			deps.showError(openMissingText(nameOf(sides[missing]!.shown)))
+			const { shown: member } = sides[missing]!
+			const answered = entries.some((entry) => entry.fileId === member.fileId)
+			deps.showError(answered ? openUnlistedText(nameOf(member)) : openMissingText(nameOf(member)))
 			return
 		}
 		const [first, second] = pictures
@@ -86,7 +105,7 @@ export function usePairViewer(deps: PairViewerDeps) {
 
 	/** Leaves the compare or the loupe, and drops an answer still to come. */
 	function close(): void {
-		turn++
+		drop()
 		shown.value = null
 	}
 
@@ -98,7 +117,7 @@ export function usePairViewer(deps: PairViewerDeps) {
 		}
 	}
 
-	return { shown, open, close, swap }
+	return { shown, opening, opener: () => opener, open, drop, close, swap }
 }
 
 export type PairViewing = ReturnType<typeof usePairViewer>
