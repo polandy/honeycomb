@@ -39,7 +39,7 @@ expect checkout-limit-without-time fail .github/workflows/new.yml $'env:\n'"$LIM
 expect checkout-limit-switched-off fail .github/workflows/new.yml $'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 0\n'"$TIME"$'\n'"$STEP"
 expect checkout-time-empty fail .github/workflows/new.yml $'env:\n'"$LIMIT"$'\n  GIT_HTTP_LOW_SPEED_TIME:\n'"$STEP"
 expect checkout-step-env-only fail .github/workflows/new.yml "$STEP"$'\n        env:\n        '"$LIMIT"$'\n        '"$TIME"
-expect action-tag fail .github/workflows/ci.yml '      - uses: actions/checkout@v7'
+expect action-tag fail .github/workflows/ci.yml '      - uses: actions/cache@v6'
 expect local-action pass .github/workflows/ci.yml '      - uses: ./.github/actions/setup'
 expect image-digest pass scripts/php.sh "IMAGE=composer:2.11.1@sha256:$SHA${SHA:0:24}"
 expect image-tag fail scripts/php.sh 'COMPOSER_IMAGE=composer:2.11.1'
