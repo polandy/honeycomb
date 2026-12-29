@@ -27,7 +27,8 @@ every result opens and comes back to the same place.
 - **Virtual.** The results use the grid's virtual rows (GRID-001): only rows near the viewport
   are in the DOM.
 - **Filtering.** The flag chips and the filter bar narrow the photo results like a folder's grid
-  (GRID-002); the chip counts count every found photo, *Photos (n)* the shown ones. The results have
+  (GRID-002), without the *Hints* group, which needs EXIF the search does not read; the chip counts
+  count every found photo, *Photos (n)* the shown ones. The results have
   filters of their own: no chip is pressed when a search opens, a refined query keeps them, closing
   the search drops them, and the folder's filters stay as they were. The toolbar's count line reads
   "52 found photos", and "3 of 52 found photos shown" while a filter is on. The loupe pages only
@@ -211,6 +212,13 @@ every result opens and comes back to the same place.
   folder rows are in view and no tile has the focus, nothing scrolls, and a focused folder row
   keeps its focus
 
+### SEARCH-003.21 – The results offer no filter that needs EXIF
+
+- **Given** photo results, for which the search reads no EXIF (SEARCH-004)
+- **When** the user opens the filter bar
+- **Then** it has no group *Hints*, as *Shake risk* would hide every photo; over the folder again
+  the group is back
+
 ## Out of scope
 
 - Deciding from the results and the disabled file actions: SEARCH-005.
@@ -227,4 +235,4 @@ every result opens and comes back to the same place.
 | 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |
 | 2026-12-09 | On a phone a folder row keeps its count and *Open* at its end, with the parent path on a line below the name (.17), checked on the reference devices. |
 | 2026-12-13 | .6 the folder path moves from the subtitle into the loupe's context line (LOUPE-001.41). |
-| 2026-12-29 | The flag chips and the filter bar over the photo results are implemented (.5, .15); new: the count line (.18), the loupe over filtered results (.19) and the held place (.20). |
+| 2026-12-29 | The flag chips and the filter bar over the photo results are implemented (.5, .15); new: the count line (.18), the loupe over filtered results (.19), the held place (.20) and no *Hints* group (.21). |

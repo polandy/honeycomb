@@ -46,6 +46,7 @@ interface FilterBarView {
 	readonly shown: number
 	readonly total: number
 	readonly defaults: Filters
+	readonly withoutExif: boolean
 }
 
 /** The filters the flag chips, the *Filters* button and the filter bar show and set: the open folder's, or the photo results' own while those show (SEARCH-003.5). */
@@ -77,8 +78,8 @@ export function useGridFiltering({ cull, results, folderFlags }: GridFilteringSo
 	const bar = computed<FilterBarView>(() => {
 		const search = results()
 		return search === null
-			? { filters: cull.filters.value, folders: cull.folderPaths.value, folderSet: cull.folderSet.value ?? undefined, shown: cull.view.value.length, total: cull.pictures.value.length, defaults: cull.defaultFilters.value }
-			: { filters: search.filterChoice.filters.value, folders: foundFolders(search), folderSet: undefined, shown: search.filtered.value.length, total: search.pictures.value.length, defaults: presetFilters(BROWSE_VIEW) }
+			? { filters: cull.filters.value, folders: cull.folderPaths.value, folderSet: cull.folderSet.value ?? undefined, shown: cull.view.value.length, total: cull.pictures.value.length, defaults: cull.defaultFilters.value, withoutExif: false }
+			: { filters: search.filterChoice.filters.value, folders: foundFolders(search), folderSet: undefined, shown: search.filtered.value.length, total: search.pictures.value.length, defaults: presetFilters(BROWSE_VIEW), withoutExif: true }
 	})
 
 	return {

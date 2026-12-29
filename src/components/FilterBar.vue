@@ -32,6 +32,8 @@ const props = defineProps<{
 	ratingsLoading?: boolean
 	/** The filters *Clear* returns to: the view's preset (BROWSE-002). */
 	defaults?: Filters
+	/** Whether the photos carry no EXIF, so no group asks for it (SEARCH-003.21). */
+	withoutExif?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -54,9 +56,9 @@ const textGroups = computed(() => {
 			{ value: 'marked', label: t('honeycomb', 'Marked') },
 			{ value: 'not-marked', label: t('honeycomb', 'Not marked') },
 		] },
-		{ group: 'hints', label: t('honeycomb', 'Hints'), chips: [
-			{ value: 'shake-risk', label: t('honeycomb', 'Shake risk') },
-		] },
+		...(props.withoutExif
+			? []
+			: [{ group: 'hints' as const, label: t('honeycomb', 'Hints'), chips: [{ value: 'shake-risk', label: t('honeycomb', 'Shake risk') }] }]),
 		{ group: EDITED, label: t('honeycomb', 'Edit'), chips: [
 			{ value: EDITED, label: t('honeycomb', 'Edited') },
 		] },
