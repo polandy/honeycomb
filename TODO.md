@@ -53,5 +53,4 @@ Add items with `/todo`.
 - [ ] Folders phase 2 (M12, ADR 0049): shares, group folders and external storage as library roots, with a done status that survives the owner's permissions; the walker of ADR 0025 and the roots check of FOLDERS-005 list only the home storage today (2026-11-22)
 - [ ] Publish to the Nextcloud App Store: request the certificate, register the app and add the secrets `APP_SIGNING_KEY`, `APP_SIGNING_CERT` and `APPSTORE_TOKEN` ([`docs/dev/releasing.md`](docs/dev/releasing.md)) — owner (2026-11-09)
 - [ ] End card, rest (BROWSE-003): the series warning of the attention line and the *Series* row of *Details*, once the loupe holds the stored series status (2026-12-13)
-- [ ] End card, rest (BROWSE-003.22): *Try again* on "Last change not saved" (2026-12-13)
 - [ ] Immich filters, the time rail (mockup `immich-filters.html`, option C): needs a listing that starts at a date, so an ADR first; on the owner's request (IMMICH-007, 2026-12-12)
