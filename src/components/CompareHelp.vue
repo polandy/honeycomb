@@ -12,12 +12,14 @@ import { tip } from '../shared/tooltip-flow.ts'
 const props = defineProps<{
 	/** Where the compare is mounted, so the list opens over it. */
 	container: string
+	/** Leaves the deciding keys out. */
+	viewOnly?: boolean
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
 /** The keys of the two-photo compare and what they do here (SERIES-010.15). */
-const KEYS: readonly { keys: string, does: string }[] = [
+const KEYS: readonly { keys: string, does: string, decides?: true }[] = [
 	{ keys: 'Space', does: t('honeycomb', 'Blink: show the other photo (not Next as in the loupe)') },
 	{ keys: 'V', does: t('honeycomb', 'Next view: side by side, blink, wipe') },
 	{ keys: 'Esc', does: t('honeycomb', 'Back to side by side, then close') },
@@ -27,10 +29,10 @@ const KEYS: readonly { keys: string, does: string }[] = [
 	{ keys: 'L', does: t('honeycomb', 'Link or unlink zoom and pan') },
 	{ keys: 'S', does: t('honeycomb', 'Swap A and B') },
 	{ keys: 'Tab', does: t('honeycomb', 'Make the other photo active') },
-	{ keys: 'P U X', does: t('honeycomb', 'Pick, unflag or reject the active photo') },
-	{ keys: 'W', does: t('honeycomb', 'Winner mode') },
-	{ keys: 'N', does: t('honeycomb', 'Next candidate') },
-	{ keys: 'Ctrl+Z', does: t('honeycomb', 'Undo') },
+	{ keys: 'P U X', does: t('honeycomb', 'Pick, unflag or reject the active photo'), decides: true },
+	{ keys: 'W', does: t('honeycomb', 'Winner mode'), decides: true },
+	{ keys: 'N', does: t('honeycomb', 'Next candidate'), decides: true },
+	{ keys: 'Ctrl+Z', does: t('honeycomb', 'Undo'), decides: true },
 	{ keys: 'I', does: t('honeycomb', 'Info') },
 	{ keys: 'H', does: t('honeycomb', 'Histogram') },
 	{ keys: 'C', does: t('honeycomb', 'Clipping') },
@@ -61,7 +63,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 		:container="props.container"
 		@close="emit('close')">
 		<dl class="compare-two__keys">
-			<template v-for="each in KEYS" :key="each.keys">
+			<template v-for="each in KEYS.filter((entry) => !props.viewOnly || !entry.decides)" :key="each.keys">
 				<dt><kbd>{{ each.keys }}</kbd></dt>
 				<dd>{{ each.does }}</dd>
 			</template>

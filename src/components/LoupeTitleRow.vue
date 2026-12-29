@@ -64,7 +64,7 @@ const props = withDefaults(defineProps<{
 	filmstripOpen: boolean
 	/** Whether Nextcloud's header shows above the loupe. */
 	navigationShown: boolean
-	flagButtonsShown: boolean
+	flagButtonsShown: boolean | null
 	/** The shown picture's place in its series, from 1, and the series' count; null outside a series (LOUPE-001.25). */
 	series?: { position: number, count: number } | null
 	/** Whether the first-series hint shows under the chip, which then pulses (LOUPE-001.26). */

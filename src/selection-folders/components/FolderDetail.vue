@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CopyVerdict } from '../copy-class.ts'
 import type { ClassChip, FolderPreview } from '../preview-model.ts'
 import type { FolderKind } from '../trip-tag.ts'
 
@@ -32,6 +33,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	/** Back to the folder list (phone). */
 	back: []
+	/** Opens one pair (SELFOLDERS-003.6). */
+	openPair: [verdict: CopyVerdict]
 	/** Sets the flags of one pair. */
 	pairFlags: [copyId: number, flags: { excluded?: boolean, notACopy?: boolean }]
 	/** Saves the folder's trip (SELFOLDERS-003.10). */
@@ -164,6 +167,7 @@ function save() {
 					:verdict="verdict"
 					:class="{ 'folder-detail__pair--moving': props.moving?.has(verdict.facts.fileId) }"
 					:aria-busy="props.moving?.has(verdict.facts.fileId) ? 'true' : undefined"
+					@open="emit('openPair', verdict)"
 					@flags="(flags) => emit('pairFlags', verdict.facts.fileId, flags)" />
 			</div>
 		</template>

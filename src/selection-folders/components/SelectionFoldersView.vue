@@ -16,6 +16,7 @@ import PageTitleRow from '../../components/PageTitleRow.vue'
 import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
+import PairViewer from './PairViewer.vue'
 import ResultCard from './ResultCard.vue'
 import ScanRunPanel from './ScanRunPanel.vue'
 import ScopeScreen from './ScopeScreen.vue'
@@ -279,6 +280,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 						:tagFixed="tagging.written(openFolder.folder.folderId)"
 						:moving="trashing.inFlight.value"
 						@back="openFolderId = null"
+						@openPair="props.module.viewer.open"
 						@pairFlags="pairFlags"
 						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })"
 						@kind="(kind) => folderChange(openFolder!.folder.folderId, { kind })" />
@@ -333,6 +335,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			:plan="trashList"
 			@cancel="confirmingTrash = false"
 			@confirm="confirmTrash" />
+		<PairViewer v-if="props.module.viewer.shown.value !== null" :viewer="props.module.viewer" />
 	</div>
 </template>
 

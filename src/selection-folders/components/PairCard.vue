@@ -5,22 +5,23 @@
 <script setup lang="ts">
 import type { CopyVerdict, MemberFacts } from '../copy-class.ts'
 
-import { generateUrl } from '@nextcloud/router'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import SmallPicture from '../../components/SmallPicture.vue'
 import { useCachedThumbs } from '../../edit/thumb-edits.ts'
-import { PLAIN_TEXT, t } from '../../shared/l10n.ts'
 import { tip } from '../../shared/tooltip-flow.ts'
 import { thumbnailUrl, thumbPhoto } from '../copy-picture.ts'
 import { className, excludedText, excludeText, includeText, moreText, noneText, notACopyText, pairNamesText, pairNote, undoNotACopyText } from '../selection-folders-text.ts'
+import { compareText, openCopyText } from '../selection-folders-viewer-text.ts'
 
 const props = defineProps<{
 	verdict: CopyVerdict
 }>()
 
 const emit = defineEmits<{
+	/** Opens the pair in the compare, or its copy in the loupe (SELFOLDERS-003.6). */
+	open: []
 	/** Sets *Exclude* or *Not a copy* of the pair (SELFOLDERS-003.7, 003.8). */
 	flags: [flags: { excluded?: boolean, notACopy?: boolean }]
 }>()
@@ -37,9 +38,9 @@ const thumbOf = useCachedThumbs(() => {
 	const matching = props.verdict.facts.originals.find(({ members }) => members.some((member) => member.fileId === original.value?.fileId))
 	return [thumbPhoto(copy.value, props.verdict.facts.sidecars), ...(original.value === null ? [] : [thumbPhoto(original.value, matching?.sidecars)])]
 })
-/** What a photo's link does: open the file in a new tab. */
-const openText = ({ path }: MemberFacts) => t('honeycomb', 'Open {name} in Files', { name: path.slice(path.lastIndexOf('/') + 1) }, undefined, PLAIN_TEXT)
-const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fileId })
+const nameOf = ({ path }: MemberFacts) => path.slice(path.lastIndexOf('/') + 1)
+/** What pressing the thumbnails opens: the compare, or the copy alone. */
+const openLabel = computed(() => (original.value === null || matched.value ? openCopyText(nameOf(copy.value)) : compareText(nameOf(copy.value), nameOf(original.value))))
 </script>
 
 <template>
@@ -48,33 +49,26 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 		:class="{ 'pair-card--excluded': props.verdict.facts.excluded }"
 		:data-copy="props.verdict.facts.fileId"
 		:data-class="props.verdict.copyClass">
-		<div class="pair-card__photos">
-			<a
-				:href="fileUrl(copy)"
-				target="_blank"
-				rel="noopener"
-				v-bind="tip(openText(copy))">
-				<SmallPicture
-					class="pair-card__thumb"
-					loading="lazy"
-					:src="thumbnailUrl(copy)"
-					:thumb="thumbOf(copy.fileId)" />
-			</a>
+		<button
+			type="button"
+			class="pair-card__photos pair-card__open"
+			:aria-label="openLabel"
+			v-bind="tip(openLabel)"
+			@click="emit('open')">
+			<SmallPicture
+				class="pair-card__thumb"
+				loading="lazy"
+				:src="thumbnailUrl(copy)"
+				:thumb="thumbOf(copy.fileId)" />
 			<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
-			<a
+			<SmallPicture
 				v-if="original !== null && !matched"
-				:href="fileUrl(original)"
-				target="_blank"
-				rel="noopener"
-				v-bind="tip(openText(original))">
-				<SmallPicture
-					class="pair-card__thumb"
-					loading="lazy"
-					:src="thumbnailUrl(original)"
-					:thumb="thumbOf(original.fileId)" />
-			</a>
+				class="pair-card__thumb"
+				loading="lazy"
+				:src="thumbnailUrl(original)"
+				:thumb="thumbOf(original.fileId)" />
 			<span v-else class="pair-card__none">{{ noneText() }}</span>
-		</div>
+		</button>
 		<div class="pair-card__facts">
 			<span :class="`pair-card__chip pair-card__chip--${props.verdict.copyClass}`">{{ className(props.verdict.copyClass) }}</span>
 			<NcActions
@@ -127,6 +121,21 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 	grid-template-columns: 1fr 22px 1fr;
 	align-items: center;
 	gap: 4px;
+}
+
+.pair-card__open {
+	width: 100%;
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.pair-card__open:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
 }
 
 .pair-card__thumb,

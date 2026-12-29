@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ListingEntry } from '../logic/listing.ts'
 import type { CopyFacts, MemberFacts, PictureFacts } from './copy-class.ts'
 import type { FolderKind } from './trip-tag.ts'
 
@@ -247,6 +248,17 @@ export async function latestScan(): Promise<LatestScan> {
 		throw new ApiResponseError('The last selection-folder scan came without its folders and copies; check the server\'s version.')
 	}
 	return { scan: data.scan, folders: data.folders, copies: data.copies }
+}
+
+const isEntry = (value: unknown): value is ListingEntry => isRecord(value) && typeof value.fileId === 'number' && typeof value.path === 'string' && typeof value.mime === 'string' && typeof value.etag === 'string'
+
+/** The listing entries of the files the user can read, the others left out (SELFOLDERS-003.14). */
+export async function pairPhotos(fileIds: readonly number[]): Promise<ListingEntry[]> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/photos`), { fileIds })
+	if (!isRecord(data) || !Array.isArray(data.entries) || !data.entries.every(isEntry)) {
+		throw new ApiResponseError('The files of the pair came without their entries; check the server\'s version.')
+	}
+	return data.entries
 }
 
 /** Sets *Exclude* or *Not a copy* of one copy (SELFOLDERS-003.7, 003.8). */

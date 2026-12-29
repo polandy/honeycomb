@@ -26,6 +26,8 @@ const props = defineProps<{
 	winnerOn: boolean
 	next: NextCandidate | null
 	canUndo: boolean
+	/** Shows no flag buttons, next candidate or undo. */
+	viewOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -50,7 +52,11 @@ const SIDES: readonly Side[] = [0, 1]
 				<span class="compare-two__name">{{ LETTERS[side] }} · {{ props.pictures[side].baseName }}</span>
 				<FileKindChip :kind="fileKind(props.pictures[side], props.decisionOf(props.pictures[side]).keepRaw)" labelled />
 				<span v-if="props.notes[side] !== null" class="compare-two__note">{{ props.notes[side] }}</span>
-				<FlagButtons :flag="props.decisionOf(props.pictures[side]).flag" :subject="LETTERS[side]" @flag="emit('decide', side, $event)" />
+				<FlagButtons
+					v-if="!props.viewOnly"
+					:flag="props.decisionOf(props.pictures[side]).flag"
+					:subject="LETTERS[side]"
+					@flag="emit('decide', side, $event)" />
 			</div>
 		</div>
 		<div class="compare-two__actions">
@@ -63,7 +69,11 @@ const SIDES: readonly Side[] = [0, 1]
 					{{ t('honeycomb', 'Next candidate') }}
 				</NcButton>
 			</template>
-			<NcButton variant="secondary" v-bind="blockedTip(t('honeycomb', 'Undo'), props.canUndo ? null : t('honeycomb', 'Nothing to undo'), keyCap('undo'), true)" @click="emit('undo')">
+			<NcButton
+				v-if="!props.viewOnly"
+				variant="secondary"
+				v-bind="blockedTip(t('honeycomb', 'Undo'), props.canUndo ? null : t('honeycomb', 'Nothing to undo'), keyCap('undo'), true)"
+				@click="emit('undo')">
 				{{ t('honeycomb', 'Undo') }}
 			</NcButton>
 		</div>

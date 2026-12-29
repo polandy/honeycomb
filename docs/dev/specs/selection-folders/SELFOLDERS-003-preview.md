@@ -35,8 +35,18 @@ folder opens its pairs.
   that matched (*DocumentID*, *hash*, *EXIF*), *resaved* for *Re-encoded*, the reason for *Edited* or
   *No original* (*pixels differ*, *could not compare the pixels*, *the RAW differs*, *no match*,
   *ambiguous match*, *could not be read*), "2 copies" or "2 originals" where SELFOLDERS-002 says
-  so. Pressing a pair opens the copy and its original in the two-photo compare (SERIES-010); a *No
-  original* pair opens the copy in the loupe.
+  so.
+- **Looking at a pair.** A pair's thumbnails are one button. It opens the copy (A) and its original
+  (B) in the two-photo compare (SERIES-010), named "From Selection folders"; a *No original* pair,
+  *Not a copy* included, opens the copy in the loupe. Both lie over the page, which keeps its open
+  folder, chip and scroll place; closing gives the pressed button the focus again. Both only look:
+  no *Pick*, *Unflag*, *Reject*, rating, label, winner mode or *Undo*, no swipe, tag, rotation or move,
+  no first-use guide, and nothing
+  is written. The pair's files are asked by file id (`POST …/selection-folders/photos`, at most
+  100), and the server answers only those the user can read (ADR 0104). A shown photo missing from
+  the answer (gone, not readable or somebody else's) opens nothing: "\<name> is gone, or you cannot
+  read it. Scan again to update the list.", and a failed request "The photos could not be opened.
+  Try again.". A missing sidecar or second member is left out.
 - **Per pair, under *More*:** *Exclude* leaves the pair out of steps 1 to 3; the pair stays dimmed
   with "Excluded" and *Include* takes it back. *Not a copy* turns a matched pair into *No original*
   ("marked not a copy"): it gets the tag itself and is never trashed; *Undo not a copy* takes it back.
@@ -99,12 +109,26 @@ folder opens its pairs.
 - **Then** each shows both thumbnails (or "none"), the class chip, both names and its note: the
   matching rule, *resaved*, the reason, "2 copies" or "2 originals" as applies
 
-### SELFOLDERS-003.6 – A pair opens the compare (gap)
+### SELFOLDERS-003.6 – A pair opens the compare
 
 - **Given** an *Edited* pair
 - **When** the user presses it
 - **Then** the copy and its original open in the two-photo compare; a *No original* pair opens the
   copy in the loupe
+
+### SELFOLDERS-003.14 – A file that cannot be opened
+
+- **Given** a pair whose original was deleted since the scan, is not readable for the user, or whose
+  id belongs to somebody else
+- **When** the user presses it
+- **Then** the server answers no entry for that file, nothing opens, and the page says which photo
+  is missing
+
+### SELFOLDERS-003.15 – Looking decides nothing
+
+- **Given** the compare or the loupe opened from a pair
+- **When** the user presses `P`, `X`, `U`, `W`, `N` or `Ctrl Z`, or swipes
+- **Then** no flag, tag or file changes; no flag button, winner mode or *Undo* is offered
 
 ### SELFOLDERS-003.7 – Exclude and include a pair
 
@@ -169,3 +193,4 @@ folder opens its pairs.
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | P1 merged without SELFOLDERS-003.6: until the compare takes file ids, each thumbnail opens its file in Files in a new tab; `PUT …/pairs/{copy id}` keeps *Exclude* and *Not a copy*, `PUT …/folders/{folder id}` the tick and the trip |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): the kind of a folder, its tag `Diashow/<trip>` (SELFOLDERS-003.9) and the switch (SELFOLDERS-003.13) |
+| 2026-12-29 | SELFOLDERS-003.6 is no gap: the thumbnails open the compare or the loupe, view only (.14, .15), and no longer a file in Files |

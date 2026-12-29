@@ -1,5 +1,6 @@
 import type { Folder } from '../api/index.ts'
 import type { Listing } from '../logic/cull.ts'
+import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
 import type { Jobs } from '../shared/jobs.ts'
 import type { OnPageHide } from '../shared/page-hide.ts'
@@ -30,8 +31,9 @@ import { logger } from '../shared/logger.ts'
 import { onBrowserPageShow } from '../shared/page-hide.ts'
 import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
+import { usePairViewer } from './pair-viewer.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
-import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, listCandidates, pauseScan, readAheadPlace, resumeScan, runScan, saveFolder, savePairFlags, startScan, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, listCandidates, pairPhotos, pauseScan, readAheadPlace, resumeScan, runScan, saveFolder, savePairFlags, startScan, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
 import { folderNotEmptyText, folderTrashedText, folderTrashFailedText, moveEndText, moveFailedText, moveReasonText, tryMoveAgainText, undoFailedText, undoneText, undoText } from './selection-folders-move-text.ts'
 import { askFailedText } from './selection-folders-scan-text.ts'
 import { retryNotStartedText, scanDuringTagRunText, tagAskFailedText, tagBrokenText, tagDuringScanText } from './selection-folders-tag-run-text.ts'
@@ -51,6 +53,7 @@ export interface SelectionFoldersApi extends ScanApi {
 	readonly candidates: () => Promise<Candidate[]>
 	readonly folder: (path: string) => Promise<Candidate>
 	readonly readAhead: () => Promise<ScanPlace | null>
+	readonly photos: (fileIds: readonly number[]) => Promise<ListingEntry[]>
 	readonly savePair: (copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) => Promise<void>
 	readonly saveFolder: (folderId: number, changes: FolderChanges) => Promise<void>
 	readonly tags: TagRunApi
@@ -93,7 +96,7 @@ const wait = waitSeconds(schedule)
 const TAGS_API: TagRunApi = { start: startTagRun, remove: removeTagRun, retry: retryTagRun, run: runTagRun, pause: pauseTagRun, resume: resumeTagRun, stop: stopTagRun, current: currentTagRun, dismiss: dismissTagRun, latest: latestTagRun, wait }
 
 /** The module's server calls in production. */
-export const SELECTION_FOLDERS_API: SelectionFoldersApi = { start: startScan, run: runScan, pause: pauseScan, resume: resumeScan, stop: stopScan, current: currentScan, dismiss: dismissScan, wait, latest: latestScan, candidates: listCandidates, folder: folderCandidate, readAhead: readAheadPlace, savePair: savePairFlags, saveFolder, tags: TAGS_API, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
+export const SELECTION_FOLDERS_API: SelectionFoldersApi = { start: startScan, run: runScan, pause: pauseScan, resume: resumeScan, stop: stopScan, current: currentScan, dismiss: dismissScan, wait, latest: latestScan, candidates: listCandidates, folder: folderCandidate, readAhead: readAheadPlace, photos: pairPhotos, savePair: savePairFlags, saveFolder, tags: TAGS_API, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
 
 /** The module's one registration point in the app shell: its jobs, its page and whether it is shown (SELFOLDERS-001, ADR 0104). */
 export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SELECTION_FOLDERS_API, seams: TaggingSeams | null = null) {
@@ -297,7 +300,9 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const focusId = ref<number | null>(null)
 	/** Hand-offs still reading which way they go, so the page is not settled (SELFOLDERS-001.14). */
 	const handOffs = ref(0)
+	const viewer = usePairViewer({ photos: api.photos, pairing: tagSeams.pairing, showError: (text) => tagSeams.toast.showError(text), log: (error) => logger.error('The pair could not be opened.', { error }) })
 	const close = () => {
+		viewer.close()
 		shown.value = false
 		scopeStart.value = null
 	}
@@ -326,6 +331,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	}
 	const module = {
 		api,
+		viewer,
 		scan,
 		tagging,
 		trashing,

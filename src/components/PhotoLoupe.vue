@@ -275,7 +275,7 @@ onMounted(() => {
 				:infoOpen="infoOpen"
 				:filmstripOpen="filmstripOpen"
 				:navigationShown="navigationShown"
-				:flagButtonsShown="settings.flagButtonsShown"
+				:flagButtonsShown="props.viewOnly ? null : settings.flagButtonsShown"
 				:series="loupeSeries.place.value"
 				:seriesHint="seriesHint.shown.value"
 				:unsaved="picture === props.unsaved"
@@ -378,7 +378,7 @@ onMounted(() => {
 			@select="go"
 			@update:pinned="emit('updateSettings', { filmstripPinned: $event })" />
 		<ActionBar
-			v-if="!chromeFree"
+			v-if="!chromeFree && !props.viewOnly"
 			layout="loupe"
 			:common="decisions.common.value"
 			:readOnly="props.writabilityOf(picture) === 'readOnly'"
@@ -443,7 +443,7 @@ onMounted(() => {
 			@markDone="emit('markDone')"
 			@markDoneNext="emit('markDoneNext')"
 			@reopen="emit('reopen')" />
-		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
+		<GestureGuide v-if="mounted && !gestureGuideSeen && !props.viewOnly" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>
 
