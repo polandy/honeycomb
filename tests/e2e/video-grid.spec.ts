@@ -5,7 +5,8 @@ import type { BrowserContextOptions, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { cullFolder, E2E_SETTINGS, putSettings, resetViewState, trashAnswered, writesSettled } from './cull.ts'
+import { cullFolder, E2E_SETTINGS, putSettings, resetViewState, writesSettled } from './cull.ts'
+import { deleteStrip, forgetDeleteRun } from './delete-strip.ts'
 import { apiHeaders, CLIP, createFolder, exists, JPEG, pickLabel, trashEntry, upload } from './files.ts'
 
 const PREVIEWS = '**/api/v1/image?*'
@@ -139,10 +140,9 @@ test('moves a clip rejected in its sidecar to the trash bin with that sidecar, a
 	const review = page.getByRole('dialog', { name: 'Review rejects' })
 	await expect(review.getByRole('button', { name: /^clip/ })).toBeVisible()
 	await review.getByRole('button', { name: 'Continue: delete 1' }).click()
-	const trashed = trashAnswered(page)
 	await page.getByRole('dialog', { name: 'Delete 1 photo' }).getByRole('button', { name: 'Move 2 files to trash' }).click()
-	await trashed
-	await expect(page.getByRole('status').filter({ hasText: 'Moved 1 photo · 2 files' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash')).toBeVisible()
+	await forgetDeleteRun(page)
 
 	expect(await exists(page, `${folder}/clip.webm`)).toBe(false)
 	expect(await exists(page, `${folder}/clip.webm.xmp`)).toBe(false)

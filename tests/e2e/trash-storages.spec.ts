@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder } from './cull.ts'
+import { deleteStrip, forgetDeleteRun, openDeletePanel } from './delete-strip.ts'
 import { apiHeaders, etagOf, exists, JPEG, RAW, trashEntry, trashLocations, upload, withSmallTrashBin } from './files.ts'
 import { occ } from './server.ts'
 
@@ -56,6 +57,10 @@ async function withExternalStorage(name: string, body: () => Promise<void>): Pro
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
+})
+
+test.afterEach(async ({ page }) => {
+	await forgetDeleteRun(page)
 })
 
 // spec: DELETE-001.10
@@ -174,7 +179,7 @@ test('warns before deleting a photo the trash bin would not keep, with Cancel fo
 			await warning.getByRole('button', { name: 'Delete permanently' }).click()
 
 			await expect(warning).toBeHidden()
-			await expect(page.getByRole('status').filter({ hasText: '1 file deleted permanently' })).toBeVisible()
+			await expect(deleteStrip(page, 'Deleted 1 photo permanently')).toBeVisible()
 			await expect(grid.getByRole('gridcell')).toHaveCount(0)
 		})
 		expect(await exists(page, `${mount}/IMG_0001.jpg`)).toBe(false)
@@ -199,7 +204,7 @@ test('cancels the warning on Enter, which acts on the focused Cancel, and report
 			await page.keyboard.press('Enter')
 
 			await expect(warning).toBeHidden()
-			await expect(page.getByRole('dialog', { name: 'Deletion finished with errors' })).toContainText('Larger than the trash bin allows')
+			await expect(await openDeletePanel(page, 'Not moved', 'Not moved')).toContainText('IMG_0001.jpg: Larger than the trash bin allows')
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 		})
 		expect(await exists(page, `${mount}/IMG_0001.jpg`)).toBe(true)

@@ -46,7 +46,7 @@ describe('sendInChunks', () => {
 		expect(result).toEqual({ answers: [['done-1', 'done-2'], ['done-3'], ['done-4']], unanswered: [], unsent: [], failure: null })
 	})
 
-	// spec: DELETE-002.14, MOVE-004.18
+	// spec: MOVE-004.18
 	it('stops at the first failed request and returns what was answered, the pictures of the failed request and the whole pictures not sent', async () => {
 		const error = new Error('timeout')
 		let calls = 0

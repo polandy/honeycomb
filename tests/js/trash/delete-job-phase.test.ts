@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { folderState, jobStatus, phaseActions, phaseTone } from '../../../src/trash/delete-job-phase.ts'
 import { endAnnouncement, panelTitle, stayedNote, stripLines } from '../../../src/trash/delete-job-text.ts'
 
-const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, skipped: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
+const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, restorable: 3, deletedFiles: 0, skipped: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
 const FACTS: StripFacts = { folder: '/Photos/Alps', timeLeft: 'counting…', protectedEnd: false, restoreDone: 1, restored: 2, mixed: false, stalled: false, cause: null }
 
 describe('the delete job phases', () => {
@@ -98,7 +98,7 @@ describe('the delete job texts', () => {
 		['restored', 'Restored'],
 		['running', 'Moving to trash'],
 	] satisfies [DeletePhase, string][])('titles the panel in %s %s', (phase, title) => {
-		expect(panelTitle(phase)).toBe(title)
+		expect(panelTitle(phase, PROGRESS)).toBe(title)
 	})
 
 	// spec: DELETE-005.13

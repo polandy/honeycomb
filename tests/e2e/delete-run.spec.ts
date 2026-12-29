@@ -1,141 +1,228 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
-import { createFolder, JPEG, pickLabel, upload } from './files.ts'
+import { deleteStrip, forgetDeleteRun, holdSteps, openDeletePanel } from './delete-strip.ts'
+import { createFolder, exists, JPEG, pickLabel, upload } from './files.ts'
+import { occ } from './server.ts'
 
-const TRASH = '**/apps/honeycomb/api/v1/trash'
-/** Photo names: the first run sends 1, 2 and 4 photos at once (3 in flight), so a larger set keeps some unsent. */
-const names = (count: number) => Array.from({ length: count }, (_, index) => `IMG_${String(index + 1).padStart(4, '0')}`)
+const RUN = '**/apps/honeycomb/api/v1/library/rejects/run'
+/** From here on the toolbar shows *Review rejects*; below it is in the ⋯ menu. */
+const TOOLBAR_WIDTH = 600
 
-type Wire = { pictures: { fileId: number }[][] }
-type Held = { route: Route, wire: Wire, answer: (result?: string) => Promise<void> }
-
-type Server = { held: Held[], arrived: (count: number) => Promise<void>, answered: { requests: number, photos: number } }
-
-/** Holds each trash request until the test answers it per photo; nothing is really trashed. `arrived(n)` settles when the n-th request is held. */
-async function fakeServer(page: Page): Promise<Server> {
-	const held: Held[] = []
-	const waiting: { count: number, resolve: () => void }[] = []
-	await page.route(TRASH, (route) => {
-		const wire = route.request().postDataJSON() as Wire
-		held.push({
-			route,
-			wire,
-			answer: (result = 'trashed') => route.fulfill({ json: { pictures: wire.pictures.map((files) => files.map(({ fileId }) => ({ fileId, result }))) } }),
-		})
-		waiting.filter(({ count }) => count <= held.length).forEach(({ resolve }) => resolve())
-		return Promise.resolve()
-	})
-	return {
-		held,
-		answered: { requests: 0, photos: 0 },
-		arrived: (count) => new Promise((resolve) => (held.length >= count ? resolve() : waiting.push({ count, resolve }))),
-	}
-}
-
-/** Answers each request as it arrives until `photos` photos are answered in all. */
-async function answerUntil({ held, arrived, answered }: Server, photos: number): Promise<void> {
-	while (answered.photos < photos) {
-		await arrived(answered.requests + 1)
-		const request = held[answered.requests]!
-		await request.answer()
-		answered.requests++
-		answered.photos += request.wire.pictures.length
-	}
-}
-
-/** Rejected photos, opened up to the confirm of their delete summary. */
-async function openSummary(page: Page, count = 4): Promise<void> {
+/** Culls a new folder of `rejects` rejected photos and IMG_0009, which is not rejected. */
+async function cullRejects(page: Page, rejects = 4): Promise<string> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await putSettings(page, { ...E2E_SETTINGS, writeFlagsToXmp: false })
 	const folder = `Run ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
-	for (const name of names(count)) {
-		await upload(page, `${folder}/${name}.jpg`, JPEG)
-		await upload(page, `${folder}/${name}.jpg.xmp`, pickLabel(1))
+	for (let index = 1; index <= rejects; index++) {
+		await upload(page, `${folder}/IMG_000${index}.jpg`, JPEG)
+		await upload(page, `${folder}/IMG_000${index}.jpg.xmp`, pickLabel(1))
 	}
+	await upload(page, `${folder}/IMG_0009.jpg`, JPEG)
 	await cullFolder(page, folder)
-	await page.getByRole('button', { name: /^Review rejects/ }).first().click()
-	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: `Continue: delete ${count}` }).click()
+	return folder
 }
 
-const confirm = (page: Page, count = 4) => page.getByRole('dialog', { name: `Delete ${count} photos` }).getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
-const run = (page: Page, count = 4) => page.getByRole('dialog', { name: `Moving ${count} photos to trash` })
+/** Confirms the delete of the folder's `count` rejects. */
+async function deleteRejects(page: Page, count = 4): Promise<void> {
+	if (page.viewportSize()!.width < TOOLBAR_WIDTH) {
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+	}
+	await page.getByRole('button', { name: /^Review rejects/ }).first().click()
+	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: `Continue: delete ${count}` }).click()
+	const summary = page.getByRole('dialog', { name: `Delete ${count} photo` })
+	await summary.getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
+	await expect(summary).toBeHidden()
+}
+
+/** Which of IMG_0001 to IMG_0004 and IMG_0009 are still in the folder. */
+async function left(page: Page, folder: string): Promise<number[]> {
+	const found: number[] = []
+	for (const index of [1, 2, 3, 4, 9]) {
+		if (await exists(page, `${folder}/IMG_000${index}.jpg`)) {
+			found.push(index)
+		}
+	}
+	return found
+}
+
+/** Shows the rejected photos in the grid, which hides them by default. */
+const showRejected = (page: Page) => page.locator('.flag-filter').getByRole('button', { name: 'Rejected' }).click()
 
 test.afterEach(async ({ page }) => {
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+	await forgetDeleteRun(page)
 	await putSettings(page, E2E_SETTINGS)
 })
 
-for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 800 }]] as const) {
+for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
 	test.describe(name, () => {
 		test.use({ viewport })
 
-		// spec: DELETE-002.13, DELETE-002.45, DELETE-002.42
-		test('shows 0 of 4 at once, counts as answers arrive and ends with Open trash bin', async ({ page }) => {
-			const server = await fakeServer(page)
-			await openSummary(page)
-			await confirm(page)
+		// spec: DELETE-002.13, DELETE-002.43, DELETE-002.45, DELETE-002.46, DELETE-002.49
+		test('runs in the job strip while the grid stays usable, ends without a toast and restores into the grid', async ({ page }, testInfo) => {
+			const folder = await cullRejects(page)
+			const run = await holdSteps(page)
+			await deleteRejects(page)
+			await run.held
 
-			await expect(run(page)).toContainText('Moving 0 of 4 photos to trash…')
-			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
-			await answerUntil(server, 1)
-			await expect(run(page)).toContainText('Moving 1 of 4 photos to trash…')
-			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
-			await answerUntil(server, 4)
-			await expect(page.getByRole('status').filter({ hasText: 'Moved 4 photos' })).toBeVisible()
-			await expect(page.getByRole('button', { name: 'Open trash bin' })).toBeVisible()
-			await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
-		})
+			await expect(deleteStrip(page, 'Checking the photos…')).toBeVisible()
+			await expect(page.getByRole('button', { name: 'Run in background' })).toHaveCount(0)
+			if (name === 'desktop') {
+				await showRejected(page)
+				await expect(page.getByLabel(/queued for trash/)).toHaveCount(4)
+			}
+			await page.screenshot({ path: testInfo.outputPath(`grid-delete-running-${name}.png`), animations: 'disabled' })
+			run.release()
 
-		// spec: DELETE-002.43, DELETE-002.34
-		test('keeps working in the background as a job and still guards the tab', async ({ page }) => {
-			const { arrived } = await fakeServer(page)
-			await openSummary(page)
-			await confirm(page)
-			await arrived(1)
-
-			await run(page).getByRole('button', { name: 'Run in background' }).click()
-			await expect(run(page)).toBeHidden()
-			const asked = page.waitForEvent('dialog')
-			page.on('dialog', (dialog) => void dialog.dismiss())
-			await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
-			await page.close({ runBeforeUnload: true })
-			expect((await asked).type()).toBe('beforeunload')
+			const panel = await openDeletePanel(page, 'Moved 4 photos to trash', 'Moved to trash')
+			expect(await left(page, folder)).toEqual([9])
+			await expect(page.getByLabel(/queued for trash/)).toHaveCount(0)
+			await expect(page.getByRole('button', { name: 'Open trash bin' })).toHaveCount(0)
+			await page.screenshot({ path: testInfo.outputPath(`grid-delete-done-${name}.png`), animations: 'disabled' })
+			await panel.getByRole('button', { name: 'Restore 4' }).click()
+			const restored = page.getByRole('dialog', { name: 'Restored' })
+			await restored.getByRole('button', { name: 'Close' }).click()
+			await expect(page.locator('.job-strip')).toHaveCount(0)
+			expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
+			if (name === 'desktop') {
+				await expect(page.getByRole('button', { name: 'Review rejects: 4' })).toBeVisible()
+			}
 		})
 
 		// spec: DELETE-002.44
-		test('stops after the photo in progress and offers the remaining photos', async ({ page }) => {
-			const server = await fakeServer(page)
-			await openSummary(page, 8)
-			await confirm(page, 8)
-			await server.arrived(3)
+		test('Stop leaves every photo not yet moved in place', async ({ page }) => {
+			const folder = await cullRejects(page)
+			const run = await holdSteps(page)
+			await deleteRejects(page)
+			await run.held
 
-			await run(page, 8).getByRole('button', { name: 'Stop' }).click()
-			await expect(run(page, 8)).toContainText('Stopping after the photo in progress')
-			await answerUntil(server, 7)
-			await expect(page.getByRole('dialog', { name: 'Stopped after 7 of 8' })).toBeVisible()
-			await expect(page.getByRole('button', { name: 'Move the remaining 1' })).toBeVisible()
-			expect(server.held).toHaveLength(3)
+			const panel = await openDeletePanel(page, 'Checking the photos…', 'Moving to trash')
+			await panel.getByRole('button', { name: 'Stop' }).click()
+			run.release()
+
+			await expect(page.getByText('Stopped: moved 0 of 4').first()).toBeVisible()
+			expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
 		})
 
-		// spec: DELETE-002.46
-		test('reports a partial failure with the counts and a retry', async ({ page }) => {
-			const server = await fakeServer(page)
-			await openSummary(page)
-			await confirm(page)
-			await answerUntil(server, 1)
-			await server.arrived(3)
-			await server.held[1]!.route.abort()
-			await server.held[2]!.answer()
+		// spec: DELETE-002.11, DELETE-002.46
+		test('a refused start moves nothing, says why and Try again moves the same photos', async ({ page }, testInfo) => {
+			const folder = await cullRejects(page)
+			await page.route(RUN, (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, json: { error: 'internal' } }) : route.continue()))
+			await deleteRejects(page)
 
-			const report = page.getByRole('dialog', { name: 'Deletion finished with errors' })
-			await expect(report).toBeVisible()
-			await expect(report).toContainText('failed')
-			await expect(report.getByRole('button', { name: 'Try again' })).toBeVisible()
+			const panel = await openDeletePanel(page, 'Not moved', 'Not moved')
+			await expect(panel).toContainText('The server did not take the delete, so nothing moved')
+			await page.screenshot({ path: testInfo.outputPath(`grid-delete-refused-${name}.png`), animations: 'disabled' })
+			expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
+
+			await page.unrouteAll({ behavior: 'ignoreErrors' })
+			await panel.getByRole('button', { name: 'Try again' }).click()
+			await expect(deleteStrip(page, 'Moved 4 photos to trash')).toBeVisible()
+			expect(await left(page, folder)).toEqual([9])
 		})
 	})
 }
+
+// spec: DELETE-002.49, DELETE-005.28
+test('a photo rescued in the grid while its run waits stays in its folder', async ({ page }) => {
+	const folder = await cullRejects(page)
+	const run = await holdSteps(page)
+	await deleteRejects(page)
+	await run.held
+	await showRejected(page)
+	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT' && response.ok())
+	await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).focus()
+	await page.keyboard.press('u')
+	await saved
+	run.release()
+
+	const panel = await openDeletePanel(page, 'Moved 3 photos to trash', 'Moved to trash')
+	await expect(panel).toContainText('IMG_0002.jpg: No longer rejected')
+	expect(await left(page, folder)).toEqual([2, 9])
+})
+
+// spec: DELETE-002.34, DELETE-002.49, DELETE-005.46
+test('asks before leaving only until the server has the run, and a reload takes it up to its end', async ({ page }) => {
+	const folder = await cullRejects(page)
+	const run = await holdSteps(page)
+	await deleteRejects(page)
+	await run.held
+	const asked: string[] = []
+	page.on('dialog', async (dialog) => {
+		asked.push(dialog.type())
+		await dialog.accept()
+	})
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+	await page.reload()
+
+	await expect(deleteStrip(page, 'Moved 4 photos to trash')).toBeVisible()
+	expect(asked).toEqual([])
+	expect(await left(page, folder)).toEqual([9])
+})
+
+// spec: DELETE-002.34
+test('asks before leaving while the photos are still checked, and nothing moves', async ({ page }) => {
+	const folder = await cullRejects(page)
+	let checking = (): void => {}
+	const checked = new Promise<void>((resolve) => (checking = resolve))
+	await page.route('**/apps/honeycomb/api/v1/entries**', () => checking())
+	await deleteRejects(page)
+	await checked
+
+	const asked = page.waitForEvent('dialog')
+	page.on('dialog', (dialog) => void dialog.dismiss())
+	await page.evaluate(() => window.location.reload()).catch(() => undefined)
+
+	expect((await asked).type()).toBe('beforeunload')
+	expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
+})
+
+// spec: DELETE-005.27, DELETE-002.49
+test('a delete confirmed in a second tab joins the run, and only the confirmed photos go', async ({ page, context }) => {
+	const folder = await cullRejects(page)
+	const run = await holdSteps(page)
+	await deleteRejects(page)
+	await run.held
+
+	const second = await context.newPage()
+	// Held before the page opens: it takes the run up at once and would step it to its end.
+	const held = await holdSteps(second)
+	await second.goto('/index.php/apps/honeycomb/')
+	const other = `Run ${randomUUID().slice(0, 8)}`
+	await createFolder(second, other)
+	await upload(second, `${other}/IMG_0001.jpg`, JPEG)
+	await upload(second, `${other}/IMG_0002.jpg`, JPEG)
+	await cullFolder(second, other)
+	await second.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).focus()
+	await second.keyboard.press('Delete')
+	await second.getByRole('dialog', { name: 'Delete 1 photo' }).getByRole('button', { name: 'Move 1 file to trash' }).click()
+	await expect(second.getByRole('button', { name: /5 photos/ })).toBeVisible()
+	held.release()
+	run.release()
+
+	await expect(deleteStrip(second, 'Moved 5 photos to trash')).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 5 photos to trash')).toBeVisible()
+	expect(await left(page, folder)).toEqual([9])
+	expect([await exists(page, `${other}/IMG_0001.jpg`), await exists(page, `${other}/IMG_0002.jpg`)]).toEqual([true, false])
+	await second.unrouteAll({ behavior: 'ignoreErrors' })
+	await second.close()
+})
+
+// spec: DELETE-002.38, DELETE-005.33
+test('moves nothing when the administrator protected the originals after the page loaded', async ({ page }) => {
+	const folder = await cullRejects(page)
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	try {
+		await deleteRejects(page)
+		await expect(page.getByRole('button', { name: 'Not moved. Deleting and moving is turned off by the administrator.' })).toBeVisible()
+		expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
+	} finally {
+		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	}
+})

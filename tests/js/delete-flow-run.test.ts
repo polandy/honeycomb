@@ -1,11 +1,15 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { ListingEntry } from '../../src/logic/listing.ts'
+import type { Picture } from '../../src/logic/pairing.ts'
 import type { DeleteFlowContext } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { UNDECIDED } from '../../src/logic/decision.ts'
 import { flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
+import { listingEntry, picturesOf } from './logic/listing-entries.ts'
 import { answeredError, setup } from './trash/delete-job-fixtures.ts'
 import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
@@ -67,6 +71,27 @@ describe('a delete from the grid on the server run', () => {
 		expect([job.phase.value, deleting.markOf(OTHER!), deleting.markOf(SINGLE!)]).toEqual(['partial', 'failed', null])
 		job.close()
 		expect(deleting.markOf(OTHER!)).toBeNull()
+	})
+
+	// spec: DELETE-003.7
+	it('keeps a pair whole whose RAW failed, names the file and removes the other RAWs', async () => {
+		const [LOCKED, FREE] = picturesOf([
+			listingEntry(11, '/Trip/IMG_4.NEF', { mime: 'image/x-dcraw' }),
+			listingEntry(12, '/Trip/IMG_4.JPG'),
+			listingEntry(13, '/Trip/IMG_4.NEF.xmp', { mime: 'application/octet-stream' }),
+			listingEntry(21, '/Trip/IMG_5.NEF', { mime: 'image/x-dcraw' }),
+			listingEntry(22, '/Trip/IMG_5.JPG'),
+		]) as Picture<ListingEntry>[]
+		const { deleting, pictures, job } = gridRun(fakeRejectsRun(1, { 11: 'locked', 13: 'skipped' }), { decisionOf: () => UNDECIDED })
+		pictures.value = [LOCKED!, FREE!]
+
+		deleting.removeRaws()
+		await deleting.confirm()
+
+		expect(pictures.value[0]).toEqual(LOCKED)
+		expect(pictures.value[1]).toMatchObject({ rendered: { fileId: 22 }, raw: null })
+		expect(job.lines.value[0]).toBe('Moved 1 of 2 · 1 failed')
+		expect(job.panel.value.problems).toEqual([expect.stringMatching(/^IMG_4\.NEF: /)])
 	})
 
 	// spec: DELETE-002.11

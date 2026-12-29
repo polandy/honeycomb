@@ -167,7 +167,7 @@ describe('a grid delete that cannot start', () => {
 		expect([job.lines.value[1], job.actions.value]).toEqual(['Deleting and moving is turned off by the administrator.', ['close']])
 	})
 
-	// spec: DELETE-002.41, DELETE-005.52
+	// spec: DELETE-002.29, DELETE-005.52
 	it('a start whose answer was lost is sent again and doubles nothing', async () => {
 		const server = fakeRejectsRun(1)
 		const { job } = setup(server)
@@ -183,7 +183,7 @@ describe('a grid delete that cannot start', () => {
 		expect([job.phase.value, server.state.log, job.progress.value.total]).toEqual(['done', [1, 2], 2])
 	})
 
-	// spec: DELETE-002.14, DELETE-002.33
+	// spec: DELETE-002.33, DELETE-002.10
 	it('while a run is on, keeps the photos that could not join as failed, and Try again joins them to it', async () => {
 		const server = fakeRejectsRun(1)
 		const { job } = setup(server)
@@ -204,6 +204,27 @@ describe('a grid delete that cannot start', () => {
 })
 
 describe('a grid delete under way', () => {
+	// spec: DELETE-002.11, DELETE-002.33
+	it('says why a start was refused once per folder, not once per photo', async () => {
+		const server = fakeRejectsRun(1)
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+		const { job } = setup(server)
+		await job.startPlanned(pictures('Rome', 3, 1), planOf(pictures('Rome', 3, 1)))
+
+		expect(job.panel.value.problems).toEqual([])
+		expect(job.panel.value.folders.map(({ cause }) => cause)).toEqual([expect.stringMatching(/^3 photos: The server did not take the delete, so nothing moved/)])
+	})
+
+	// spec: DELETE-002.9, DELETE-002.18
+	it('names the sidecar another program changed, not the photo it kept in place', async () => {
+		const { job } = setup(fakeRejectsRun(1, { 2: 'changed' }))
+		const [photo] = pictures('Rome', 1, 1)
+		const pair = { ...photo!, files: [{ fileId: 1, etag: 'etag-1' }, { fileId: 2, etag: 'etag-2' }] }
+		await job.startPlanned([pair], async () => ({ ...await planOf([pair])(), names: new Map([[1, 'IMG_1.jpg'], [2, 'IMG_1.jpg.xmp']]) }))
+
+		expect(job.panel.value.problems).toEqual([expect.stringMatching(/^IMG_1\.jpg\.xmp: File changed since the folder was listed/)])
+	})
+
 	// spec: DELETE-002.42, DELETE-002.49
 	it('a photo rescued while its run is on stays, is told as no longer rejected and is never told as gone', async () => {
 		const results: Record<number, string> = {}
@@ -307,6 +328,31 @@ describe('a grid delete under way', () => {
 
 		expect(server.api.permanent).toHaveBeenCalledTimes(1)
 		expect([job.asking.value, job.panel.value.problems]).toEqual([null, ['IMG_2.JPG: Larger than the trash bin allows']])
+	})
+
+	// spec: DELETE-002.21
+	it('counts a file deleted for good apart, and never offers or asks to restore it', async () => {
+		const { job, hooks } = setup(fakeRejectsRun(10, { 2: 'tooLarge' }))
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+		job.answerPermanent(true)
+		await flushPromises()
+
+		expect(job.lines.value).toEqual(['Moved 1 photo to trash', expect.stringMatching(/Restore possible · 1 file deleted permanently$/)])
+		expect(job.restoreLabel.value).toBe('Restore 1')
+		await job.restore()
+		expect(hooks.restore).toHaveBeenCalledWith([[1]])
+	})
+
+	// spec: DELETE-002.21
+	it('says Deleted permanently without Restore when nothing went to the trash bin', async () => {
+		const { job } = setup(fakeRejectsRun(10, { 1: 'noTrashBin' }))
+		await job.startPlanned(pictures('Rome', 1, 1), planOf(pictures('Rome', 1, 1)))
+		job.answerPermanent(true)
+		await flushPromises()
+
+		expect(job.lines.value[0]).toBe('Deleted 1 photo permanently')
+		expect(job.lines.value[1]).not.toContain('Restore')
+		expect([job.actions.value, job.panel.value.title]).toEqual([['close'], 'Deleted permanently'])
 	})
 
 	// spec: DELETE-002.43, DELETE-002.46
