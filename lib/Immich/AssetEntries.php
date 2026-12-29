@@ -12,7 +12,7 @@ use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 
 /**
  * Maps Immich's assets to listing entries; an asset of another shape is the version state (IMMICH-002.4, IMMICH-001.16).
- * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}, inNextcloud: bool}
+ * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, kindRule: ?string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}, inNextcloud: bool}
  */
 final class AssetEntries {
 	private const float MILLISECONDS = 1000.0;
@@ -20,6 +20,7 @@ final class AssetEntries {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private CopyRecordStore $copies,
+		private ClassifiedKinds $kinds,
 	) {
 	}
 
@@ -43,11 +44,13 @@ final class AssetEntries {
 	 * One entry per picture with its decision, undecided without one: a stack shows as its primary asset only.
 	 * @param list<mixed> $assets
 	 * @param array<string, AssetDecision> $decisions by asset id
-	 * @param ?Connection $connection whose copy records mark the assets in Nextcloud (IMMICH-009.17)
+	 * @param Connection $connection whose copy records mark the assets in Nextcloud (IMMICH-009.17)
+	 * @param bool $classified whether the connection's assets are classified; until then a screenshot is a photo (IMMICH-006)
 	 * @return list<Entry>
 	 */
-	public function of(array $assets, array $decisions = [], ?Connection $connection = null): array {
-		$inNextcloud = $connection === null ? [] : $this->inNextcloud($connection, $assets);
+	public function of(array $assets, array $decisions, Connection $connection, bool $classified): array {
+		$inNextcloud = $this->inNextcloud($connection, $assets);
+		$kinds = $classified ? $this->kinds->of($connection, $assets) : [];
 		$entries = [];
 		foreach ($assets as $asset) {
 			if (!is_array($asset)) {
@@ -66,6 +69,11 @@ final class AssetEntries {
 				$entry['flag'] = $decision->flag->value;
 				$entry['keepRaw'] = $decision->keepRaw;
 				$entry['written'] = $decision->written?->toArray();
+			}
+			$kind = $kinds[$entry['assetId']] ?? null;
+			if ($kind !== null) {
+				$entry['kind'] = $kind['kind']->value;
+				$entry['kindRule'] = $kind['rule'];
 			}
 			$entry['inNextcloud'] = isset($inNextcloud[$entry['assetId']]);
 			$entries[] = $entry;
@@ -90,6 +98,7 @@ final class AssetEntries {
 			'takenAt' => $facets->takenAt,
 			'cameraModel' => $facets->cameraModel,
 			'kind' => $facets->kind->value,
+			'kindRule' => null,
 			'width' => $asset['width'] ?? null,
 			'height' => $asset['height'] ?? null,
 			'duration' => is_int($duration) || is_float($duration) ? (float)$duration / self::MILLISECONDS : $duration,

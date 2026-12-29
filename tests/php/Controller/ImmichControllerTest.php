@@ -28,6 +28,7 @@ use OCA\Honeycomb\Immich\ImmichWriteCandidates;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
 use OCA\Honeycomb\Tests\FakeHmac;
+use OCA\Honeycomb\Tests\Immich\ClassifiesKinds;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
@@ -55,6 +56,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 final class ImmichControllerTest extends TestCase {
+	use ClassifiesKinds;
 	use FakeImmichServer;
 	use ProtectsOriginals;
 	use FakesWriteStats;
@@ -163,9 +165,9 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->decisions('alice-phone'));
 	}
 
-	// spec: IMMICH-002.25
+	// spec: IMMICH-002.25, IMMICH-006.14
 	public function testAMalformedCountsRequestIsABadRequest(): void {
-		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->counts('alice-phone', ['kinds' => ['screenshot']]));
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->counts('alice-phone', ['kinds' => ['panorama']]));
 		$this->assertSame([], $this->immichRequests);
 	}
 
@@ -178,9 +180,9 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_OK, ['state' => 'unreachable', 'account' => null, 'version' => null, 'total' => null], $this->controller()->status('alice-phone'));
 	}
 
-	// spec: IMMICH-002.5
+	// spec: IMMICH-002.5, IMMICH-006.14
 	public function testAMalformedListingIsABadRequest(): void {
-		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', ['kinds' => ['screenshot']]));
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', ['kinds' => ['panorama']]));
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 251));
 	}
 
@@ -427,7 +429,7 @@ final class ImmichControllerTest extends TestCase {
 		$client = new ImmichClient($this->immichClients(), $this->files, $logger, new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
-		$entries = new AssetEntries(new FakeCopyRecordStore());
+		$entries = new AssetEntries(new FakeCopyRecordStore(), $this->classifiedKinds());
 		return new ImmichController(
 			'honeycomb',
 			$this->createStub(IRequest::class),
@@ -435,8 +437,8 @@ final class ImmichControllerTest extends TestCase {
 			new Connections($config, $this->files, new ConnectionsFileShape(), $logger),
 			new ImmichStatus($client, $filter),
 			new ImmichPictureSource(
-				new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions)),
-				new ImmichCounts($client, $filter, $this->decisions, $time, new FakeCacheFactory()),
+				new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions, $this->kindStore()), $this->classifiedKinds()),
+				new ImmichCounts($client, $filter, $this->decisions, $time, $this->classifiedKinds(), new FakeCacheFactory()),
 				new ImmichImages($client),
 				new ImmichDecisions($this->decisions, $time),
 			),
@@ -444,7 +446,7 @@ final class ImmichControllerTest extends TestCase {
 			new ImmichWriteCandidates($this->decisions),
 			new ImmichWrite($client, $this->decisions, $time, $this->writeStats($time, 1_795_000_000), $this->originalsGuard()),
 			new ImmichAlbums($client, new AlbumCursors($crypto)),
-			new ImmichAlbumDone($client, new ImmichCounts($client, $filter, $this->decisions, $time, new FakeCacheFactory()), $this->albumDone, $time),
+			new ImmichAlbumDone($client, new ImmichCounts($client, $filter, $this->decisions, $time, $this->classifiedKinds(), new FakeCacheFactory()), $this->albumDone, $time),
 		);
 	}
 }

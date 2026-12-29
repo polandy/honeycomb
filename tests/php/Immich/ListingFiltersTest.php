@@ -29,7 +29,7 @@ final class ListingFiltersTest extends TestCase {
 			'an empty device' => [['devices' => ['']]],
 			'a device not a string' => [['devices' => [7]]],
 			'more than 20 devices' => [['devices' => array_map(static fn (int $n): string => "Model $n", range(1, 21))]],
-			'an unknown kind' => [['kinds' => ['screenshot']]],
+			'an unknown kind' => [['kinds' => ['panorama']]],
 			'an unknown flag' => [['flags' => ['maybe']]],
 			'an unknown rating op' => [['rating' => ['op' => 'above', 'value' => 3]]],
 			'a rating out of range' => [['rating' => ['op' => 'atLeast', 'value' => 6]]],
@@ -94,6 +94,31 @@ final class ListingFiltersTest extends TestCase {
 		$this->assertSame([['model' => ['in' => ['Pixel 9']]]], $this->search(['devices' => ['Pixel 9']])['or']);
 		$this->assertSame([['model' => ['eq' => null]]], $this->search(['devices' => [null]])['or']);
 		$this->assertArrayNotHasKey('or', $this->search(['devices' => [], 'kinds' => []]));
+	}
+
+	// spec: IMMICH-006.7
+	public function testPhotosAndTheKindsImmichHoldsAsPhotosAreOneBranch(): void {
+		$photos = ['type' => ['eq' => 'IMAGE'], 'isMotion' => ['eq' => false]];
+
+		$this->assertSame([$photos, ['type' => ['eq' => 'VIDEO']]], $this->search(['kinds' => ['photo', 'screenshot', 'video', 'messenger']])['or']);
+	}
+
+	/** @return array<string, array{array<string, mixed>, bool}> */
+	public static function tableFilters(): array {
+		return [
+			'no filter' => [[], false],
+			'photos beside screenshots' => [['kinds' => ['photo', 'screenshot']], false],
+			'kinds Immich tells itself' => [['kinds' => ['live', 'video']], false],
+			'screenshots alone' => [['kinds' => ['screenshot']], true],
+			'messenger images beside videos' => [['kinds' => ['video', 'messenger']], true],
+			'picked photos' => [['kinds' => ['photo'], 'flags' => ['picked']], true],
+		];
+	}
+
+	/** @param array<string, mixed> $raw */
+	#[DataProvider('tableFilters')]
+	public function testOnlyFiltersImmichCannotPageNeedTheTable(array $raw, bool $needs): void {
+		$this->assertSame($needs, (new ListingFilters($raw))->needsTable());
 	}
 
 	/** @return array<string, array{array<string, mixed>, bool}> */

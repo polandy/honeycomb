@@ -112,12 +112,86 @@ final class ClassificationMapperTest extends DbTestCase {
 		$this->assertSame(1, $this->kinds->count('alice', 'alice-phone'));
 	}
 
-	public function testUntilTheFacetOffersThemClassifiedAssetsCountAsPhotos(): void {
+	// spec: IMMICH-006.8
+	public function testUntilTheFirstPassHasFinishedClassifiedAssetsCountAsPhotos(): void {
 		$this->decisions->save('alice', 'alice-phone', [self::decision(1), self::decision(2)], 100);
 		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name'), self::asset(2, AssetKind::Video)], 200);
 
-		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters(['kinds' => ['photo']])), 'count'));
+		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', (new ListingFilters(['kinds' => ['photo']]))->unclassified()), 'count'));
+		$this->assertSame([], $this->decisions->groups('alice', 'alice-phone', new ListingFilters(['kinds' => ['photo']])));
 		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters(['kinds' => ['video']])), 'count'));
+	}
+
+	// spec: IMMICH-006.7
+	public function testAPageHoldsTheChosenKindsUndecidedOnesTooNewestFirst(): void {
+		$this->kinds->record('alice', 'alice-phone', [
+			self::asset(1, AssetKind::Screenshot, 'screenshot-name', null, 1_000),
+			self::asset(2, AssetKind::Messenger, 'signal-name', null, 3_000),
+			self::asset(3, AssetKind::Screenshot, 'screenshot-name', 'Pixel 7', 2_000),
+			self::asset(4, AssetKind::Screenshot, 'screenshot-name', null, 2_000),
+			self::asset(5, AssetKind::Photo, null, null, 4_000),
+		], 100);
+		$this->kinds->record('bob', 'bob-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 100);
+		$this->decisions->save('alice', 'alice-phone', [self::decision(4, 2_000)], 200);
+		/** @param ?array{takenAt: int, assetId: string} $after */
+		$page = fn (array $raw, ?array $after = null, int $limit = 9): array => $this->kinds->page('alice', 'alice-phone', new ListingFilters($raw), $after, $limit);
+		$screenshots = ['kinds' => ['screenshot']];
+
+		$this->assertSame([self::id(4) => 2_000, self::id(3) => 2_000, self::id(1) => 1_000], $page($screenshots));
+		$this->assertSame([self::id(4)], array_keys($page($screenshots, null, 1)));
+		$this->assertSame([self::id(3), self::id(1)], array_keys($page($screenshots, ['takenAt' => 2_000, 'assetId' => self::id(4)])));
+		$this->assertSame([self::id(2), self::id(4), self::id(3), self::id(1)], array_keys($page(['kinds' => ['screenshot', 'messenger']])));
+		$this->assertSame([self::id(3), self::id(1)], array_keys($page([...$screenshots, 'flags' => ['unflagged']])), 'The picked one is refused, the undecided ones pass.');
+		$this->assertSame([self::id(4), self::id(3), self::id(1)], array_keys($page([...$screenshots, 'flags' => ['picked', 'unflagged'], 'rating' => ['op' => 'atLeast', 'value' => 0]])));
+		$this->assertSame([self::id(3)], array_keys($page([...$screenshots, 'devices' => ['Pixel 7'], 'takenAfter' => 1_500])));
+	}
+
+	// spec: IMMICH-006.6, IMMICH-006.13
+	public function testTheCountsAreTheConnectionsVisibleAssetsOfTheChosenKindsUnderTheTimeAndDeviceFilters(): void {
+		$assets = [self::asset(1, AssetKind::Screenshot, 'screenshot-name', 'Pixel 7'), self::asset(2, AssetKind::Screenshot, 'screenshot-name', null, 2_000), self::asset(3, AssetKind::Messenger, 'signal-name'), self::asset(4)];
+		$this->kinds->record('alice', 'alice-phone', $assets, 100);
+		$this->kinds->record('bob', 'bob-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 100);
+		$counts = fn (array $raw): array => $this->kinds->counts('alice', 'alice-phone', new ListingFilters($raw + ['kinds' => ['screenshot', 'messenger']]));
+
+		$this->assertEquals(['screenshot' => 2, 'messenger' => 1], $counts([]));
+		$this->assertSame(['photo' => 1], $counts(['kinds' => ['photo', 'video']]));
+		$this->assertSame(['screenshot' => 1], $counts(['takenAfter' => 1_500]));
+		$this->assertSame(['screenshot' => 1], $counts(['devices' => ['Pixel 7']]));
+
+		$this->decisions->markHidden('alice', 'alice-phone', [self::id(2) => true]);
+
+		$this->assertEquals(['screenshot' => 1, 'messenger' => 1], $counts([]));
+		$this->assertSame([self::id(1)], array_keys($this->kinds->page('alice', 'alice-phone', new ListingFilters(['kinds' => ['screenshot']]), null, 9)));
+		$this->assertSame([self::id(1), self::id(3)], array_keys($this->kinds->find('alice', 'alice-phone', array_map(self::id(...), [1, 2, 3, 9]))));
+		$this->assertSame([], $this->kinds->find('alice', 'bob-phone', [self::id(1)]));
+	}
+
+	// spec: IMMICH-006.10
+	public function testADecidedScreenshotNoPassHasSeenStaysAPhotoUntilOneHas(): void {
+		$everyKind = new ListingFilters(['kinds' => ['photo', 'screenshot', 'messenger']]);
+		$screenshots = new ListingFilters(['kinds' => ['screenshot']]);
+		$request = ['assetId' => self::id(1), 'rating' => 4, 'colourLabel' => null, 'flag' => 'picked', 'keepRaw' => false, 'takenAt' => 1_000, 'cameraModel' => null, 'kind' => 'screenshot', 'assetUpdatedAt' => 'decided-on'];
+
+		$this->decisions->save('alice', 'alice-phone', [AssetDecision::fromRequest($request)], 100);
+
+		$this->assertSame(['photo' => 1], $this->kinds->counts('alice', 'alice-phone', $everyKind));
+		$this->assertSame([], $this->kinds->page('alice', 'alice-phone', $screenshots, null, 9));
+		$this->assertSame([], $this->decisions->groups('alice', 'alice-phone', $screenshots));
+		$this->assertSame([], $this->kinds->find('alice', 'alice-phone', [self::id(1)]), 'Nothing classified it, so its entry is classified on its page.');
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 200);
+		$this->decisions->save('alice', 'alice-phone', [AssetDecision::fromRequest(['rating' => 5] + $request)], 300);
+
+		$this->assertSame(['screenshot' => 1], $this->kinds->counts('alice', 'alice-phone', $everyKind));
+		$this->assertSame(AssetKind::Screenshot, $this->kinds->find('alice', 'alice-phone', [self::id(1)])[self::id(1)]->kind);
+		$this->assertSame(5, $this->decisions->find('alice', 'alice-phone', [self::id(1)])[self::id(1)]->rating);
+	}
+
+	public function testAFoundAssetNamesTheVersionItsDecisionWasMadeOn(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1)], 100);
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 200);
+
+		$this->assertEquals([self::id(1) => new ClassifiedAsset(self::id(1), 1_000, null, AssetKind::Photo, null, 'decided-on')], $this->kinds->find('alice', 'alice-phone', [self::id(1)]));
 	}
 
 	public function testConnectionsAndUsersAreApart(): void {
@@ -210,12 +284,12 @@ final class ClassificationMapperTest extends DbTestCase {
 		return sprintf('00000000-0000-4000-8000-%012d', $n);
 	}
 
-	private static function asset(int $n, AssetKind $kind = AssetKind::Photo, ?string $rule = null, ?string $model = null): ClassifiedAsset {
-		return new ClassifiedAsset(self::id($n), 1_000, $model, $kind, $rule, 'in-immich');
+	private static function asset(int $n, AssetKind $kind = AssetKind::Photo, ?string $rule = null, ?string $model = null, int $takenAt = 1_000): ClassifiedAsset {
+		return new ClassifiedAsset(self::id($n), $takenAt, $model, $kind, $rule, 'in-immich');
 	}
 
-	private static function decision(int $n): AssetDecision {
-		return new AssetDecision(self::id($n), 4, null, Flag::Picked, false, 1_000, null, AssetKind::Photo, 'decided-on');
+	private static function decision(int $n, int $takenAt = 1_000): AssetDecision {
+		return new AssetDecision(self::id($n), 4, null, Flag::Picked, false, $takenAt, null, AssetKind::Photo, 'decided-on');
 	}
 
 	/** @return list<array{string, string, ?string, ?string, ?int}> the id, kind, rule, camera model and last pass of each asset of the connection */

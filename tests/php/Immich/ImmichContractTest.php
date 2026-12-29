@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 /** The client against the pinned Immich schema (ADR 0044): what it sends, and the answers it reads. */
 final class ImmichContractTest extends TestCase {
+	use ClassifiesKinds;
 	use FakeImmichServer;
 	use ProtectsOriginals;
 	use FakesWriteStats;
@@ -189,11 +190,11 @@ final class ImmichContractTest extends TestCase {
 		$crypto = $this->createStub(ICrypto::class);
 		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message));
 		$cursors = new ListingCursors($crypto);
-		return new ImmichListing($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $this->time(), $decisions, new DecidedPages($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $decisions));
+		return new ImmichListing($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore(), $this->classifiedKinds()), $this->time(), $decisions, new DecidedPages($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore(), $this->classifiedKinds()), $decisions, $this->kindStore()), $this->classifiedKinds());
 	}
 
 	private function counts(): ImmichCounts {
-		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time(), new FakeCacheFactory());
+		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time(), $this->classifiedKinds(), new FakeCacheFactory());
 	}
 
 	private function time(): ITimeFactory {

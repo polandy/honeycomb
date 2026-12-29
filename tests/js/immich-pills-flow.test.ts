@@ -15,12 +15,14 @@ describe('immichBadges', () => {
 
 	// spec: IMMICH-002.37
 	it('words each kind\'s pills and names the kind and the stack in the label', () => {
-		expect(badgesOf({}, { kind: 'live' }, { kind: 'video', duration: 12.5 }, { stackSize: 3 }, { kind: 'video' })).toEqual([
+		expect(badgesOf({}, { kind: 'live' }, { kind: 'video', duration: 12.5 }, { stackSize: 3 }, { kind: 'video' }, { kind: 'screenshot' }, { kind: 'messenger' })).toEqual([
 			{ label: `${MARK}Photo`, pills: [], mark: null },
 			{ label: `${MARK}Motion photo`, pills: [{ icon: 'live', text: `${MARK}LIVE` }], mark: null },
 			{ label: `${MARK}Video, 0:12`, pills: [{ icon: 'play', text: '0:12' }], mark: null },
 			{ label: `${MARK}Photo, ${MARK}${MARK}Stack of 3 photos`, pills: [{ icon: 'stack', text: '3' }], mark: null },
 			{ label: `${MARK}Video`, pills: [{ icon: 'play', text: '' }], mark: null },
+			{ label: `${MARK}Screenshot`, pills: [], mark: null },
+			{ label: `${MARK}Messenger image`, pills: [], mark: null },
 		])
 	})
 

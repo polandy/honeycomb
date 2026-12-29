@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Db;
 
+use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ClassificationStore;
 use OCA\Honeycomb\Immich\ClassifiedAsset;
+use OCA\Honeycomb\Immich\ListingFilters;
 use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -103,6 +105,52 @@ final class ClassificationMapper implements ClassificationStore {
 	}
 
 	#[\Override]
+	public function find(string $userId, string $connectionId, array $assetIds): array {
+		$found = [];
+		foreach (array_chunk($assetIds, self::CHUNK) as $chunk) {
+			$query = $this->visible($userId, $connectionId);
+			$query->select('a.asset_id', 'a.taken_at', 'a.camera_model', 'a.kind', 'a.kind_rule', 'a.asset_updated_at')
+				->andWhere($query->expr()->isNotNull('a.seen_at'))
+				->andWhere($query->expr()->in('a.asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
+			$result = $query->executeQuery();
+			/** @var array<string, int|string|null> $row */
+			foreach ($result->fetchAll() as $row) {
+				$found[(string)$row['asset_id']] = new ClassifiedAsset((string)$row['asset_id'], (int)$row['taken_at'], $row['camera_model'] === null ? null : (string)$row['camera_model'], AssetKind::from((string)$row['kind']), $row['kind_rule'] === null ? null : (string)$row['kind_rule'], (string)$row['asset_updated_at']);
+			}
+			$result->closeCursor();
+		}
+		return $found;
+	}
+
+	#[\Override]
+	public function page(string $userId, string $connectionId, ListingFilters $filters, ?array $after, int $limit): array {
+		$query = $this->visible($userId, $connectionId);
+		$expr = $query->expr();
+		$query->select('a.asset_id', 'a.taken_at')
+			->leftJoin('a', self::DECISIONS, 'd', $expr->andX($expr->eq('d.connection_id', 'a.connection_id'), $expr->eq('d.asset_id', 'a.asset_id'), $expr->eq('d.source', $query->createNamedParameter(self::SOURCE))));
+		ImmichListingQuery::whereFacets($query, $filters);
+		ImmichListingQuery::whereDecisions($query, $filters->decisions, true);
+		ImmichListingQuery::pageAfter($query, $after, $limit, 'a');
+		$result = $query->executeQuery();
+		/** @var list<array{asset_id: string, taken_at: int|string}> $rows */
+		$rows = $result->fetchAll();
+		$result->closeCursor();
+		return array_map(intval(...), array_column($rows, 'taken_at', 'asset_id'));
+	}
+
+	#[\Override]
+	public function counts(string $userId, string $connectionId, ListingFilters $filters): array {
+		$query = $this->visible($userId, $connectionId);
+		$query->select('a.kind')->selectAlias($query->func()->count('*'), 'count')->groupBy('a.kind');
+		ImmichListingQuery::whereFacets($query, $filters);
+		$result = $query->executeQuery();
+		/** @var list<array{kind: string, count: int|string}> $rows */
+		$rows = $result->fetchAll();
+		$result->closeCursor();
+		return array_map(intval(...), array_column($rows, 'count', 'kind'));
+	}
+
+	#[\Override]
 	public function holds(string $connectionId): bool {
 		$query = $this->db->getQueryBuilder();
 		$query->select('asset_id')->from(self::ASSETS)
@@ -186,6 +234,16 @@ final class ClassificationMapper implements ClassificationStore {
 	private function ofAssets(IQueryBuilder $query, string $connectionId, array $ids): IQueryBuilder {
 		return $query->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
 			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($ids, IQueryBuilder::PARAM_STR_ARRAY)));
+	}
+
+	/** A query of the user's visible assets under the connection, `a`. */
+	private function visible(string $userId, string $connectionId): IQueryBuilder {
+		$query = $this->db->getQueryBuilder();
+		$query->from(self::ASSETS, 'a')
+			->where($query->expr()->eq('a.connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->eq('a.user_id', $query->createNamedParameter($userId)));
+		ImmichListingQuery::whereVisible($query);
+		return $query;
 	}
 
 	/** Narrows the query to the user's assets under the connection. */

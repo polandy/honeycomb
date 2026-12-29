@@ -29,7 +29,9 @@ jump, and leaves a phone's screen to the photos.
   disclosure motion of `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and
   the grid keeps its first photo.
   The panel has its final height before the counts arrive: the year row, *Kind* and *Device* are one
-  line each that scrolls sideways, and *Device* keeps its place while counting.
+  line each that scrolls sideways, and *Device* keeps its place while counting. While counting
+  again a *Kind* or *Device* chip keeps the space of its last number, so a scrolled line stays
+  where it is.
 - **Below 900 px:** *Filters* opens a bottom sheet and a summary row sits over the grid
   (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed; *Done*, `Esc`, a swipe
   down on its handle or scrolling the grid by 24 px closes it. A tap on the grid does not close
@@ -86,7 +88,10 @@ jump, and leaves a phone's screen to the photos.
 - **Given** a screen 900 px wide or more, an opened library or album whose photos arrive before
   its counts
 - **When** the counts arrive, with any number of years and devices
-- **Then** the photos stay where they were, and a ticked device is scrolled into view
+- **Then** the photos stay where they were, and a ticked device or kind is scrolled into
+  view; ticking a kind in the scrolled line slides no chip of that line, neither while the numbers
+  are counted again nor when they bring another device, unless the first numbers push the ticked
+  chip out of view; after an untick another device brings the first kind still ticked into view
 
 ## Out of scope
 
@@ -102,3 +107,4 @@ jump, and leaves a phone's screen to the photos.
 | 2026-12-12 | Accepted with A + B1 + P1 (owner); a tap on the grid does not close the sheet |
 | 2026-12-28 | The concept document is folded in: from 900 px the panel starts open. |
 | 2026-12-29 | .7: the panel's height no longer depends on the counts, which pushed the grid down after it was shown |
+| 2026-12-29 | .7: the chips keep the space of their numbers while counting again; the five kinds overflow the line at 1280 px |
