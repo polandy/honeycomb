@@ -3,6 +3,7 @@
 import type { CopyItem, CopyItemState, CopyQueue, CopyReason } from './immich-copy-queue.ts'
 import type { RemovalItem, RemovalReason, RemovalRun, RemovalState } from './immich-remove-queue.ts'
 
+import { COPY_REASONS } from './immich-copy-queue.ts'
 import { REMOVAL_REASONS } from './immich-remove-queue.ts'
 
 /** The version of the stored run; version 1 has no removal, another version is dropped (IMMICH-008.23, IMMICH-009.14). */
@@ -11,8 +12,7 @@ const WITHOUT_REMOVAL = 1
 
 const KEY_PREFIX = 'honeycomb.immichCopy.'
 const STATES: readonly CopyItemState[] = ['waiting', 'copying', 'verified', 'identical', 'skipped', 'failed', 'notCopied']
-const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
-const REMOVAL_STATES: readonly RemovalState[] = ['waiting', 'removing', 'removed', 'kept', 'notRemoved']
+const REMOVAL_STATES: readonly RemovalState[] = ['waiting', 'removing', 'removed', 'kept', 'notRemoved', 'restored']
 
 /** Thrown when a stored run cannot be read: not JSON, another version, or the wrong shape. */
 export class StoredCopyError extends Error {}
@@ -24,7 +24,7 @@ export function storedCopyKey(userId: string): string {
 
 /** The run as stored, every picture with its state, so a reload resumes where it was. */
 export function serialiseCopy(queue: CopyQueue): string {
-	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept })
+	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept, restored: queue.restored === true, restoring: queue.removal?.restoring === true })
 }
 
 /** The stored run; throws `StoredCopyError` for one it cannot read. */
@@ -42,8 +42,8 @@ export function restoreCopy(text: string): CopyQueue {
 	if ((removal !== null && !Array.isArray(removal)) || (stored.kept !== undefined && typeof stored.kept !== 'boolean')) {
 		throw new StoredCopyError('The stored copy run has a broken removal.')
 	}
-	const run: RemovalRun | null = removal === null ? null : { items: removal.map(storedRemoval), stopping: false }
-	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false, removal: run, kept: stored.kept === true }
+	const run: RemovalRun | null = removal === null ? null : { items: removal.map(storedRemoval), stopping: false, ...(stored.restoring === true ? { restoring: true } : {}) }
+	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false, removal: run, kept: stored.kept === true, ...(stored.restored === true ? { restored: true } : {}) }
 }
 
 /** One stored picture of the removal, checked field by field. */
@@ -72,7 +72,7 @@ function storedItem(value: unknown): CopyItem {
 		throw new StoredCopyError('A stored picture has a broken sidecar.')
 	}
 	const known = STATES.find((each) => each === state)
-	if (known === undefined || (reason !== null && !REASONS.includes(reason as CopyReason)) || (path !== null && typeof path !== 'string')) { // cast: includes checks it
+	if (known === undefined || (reason !== null && !COPY_REASONS.includes(reason as CopyReason)) || (path !== null && typeof path !== 'string')) { // cast: includes checks it
 		throw new StoredCopyError('A stored picture has an unknown state.')
 	}
 	return {
@@ -83,9 +83,10 @@ function storedItem(value: unknown): CopyItem {
 		members: members.map((member) => ({ assetId: String(member.assetId), extension: String(member.extension) })),
 		sidecar: sidecar === null ? null : { extension: String(sidecar.extension), bytes: String(sidecar.bytes) },
 		conflict: value.conflict,
+		...(value.before === true ? { before: true } : {}),
 		bytes: value.bytes as number, // cast: Number.isInteger checked it
 		state: known,
-		reason: reason as CopyReason | null, // cast: checked against REASONS above
+		reason: reason as CopyReason | null, // cast: checked against COPY_REASONS above
 		path: path as string | null, // cast: checked above
 	}
 }

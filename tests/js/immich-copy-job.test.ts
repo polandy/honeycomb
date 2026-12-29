@@ -16,6 +16,11 @@ import { queued } from './logic/immich-copy-fixtures.ts'
 
 const KEY = 'honeycomb.immichCopy.alice'
 
+/** A restore endpoint no copy reaches. */
+async function noRestore(): Promise<never> {
+	throw new Error('no restore here')
+}
+
 /** A removal endpoint the copy tests never reach. */
 async function noRemoval(): Promise<never> {
 	throw new Error('The copy sent a removal')
@@ -49,7 +54,7 @@ describe('the copy job', () => {
 	it('copies picture by picture, keeps the run for a reload and ends done in the job list', async () => {
 		const stored: Record<string, string> = {}
 		const { requests, copy } = endpoint(VERIFIED)
-		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(stored), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(stored), user: 'alice' })
 
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a', { extension: 'jpg.xmp', bytes: 'PHg+' }), queued('b')]))
 		expect(job.job.row()).toMatchObject({ title: 'Copying 0 of 2 photos to Nextcloud…', status: 'running', done: 0, total: 2 })
@@ -65,7 +70,7 @@ describe('the copy job', () => {
 	// spec: IMMICH-008.19, IMMICH-008.22
 	it('marks a request without answer as no answer, and ends failed after three failures in a row without a copy', async () => {
 		const { requests, copy } = endpoint((request) => (request.picture.name === 'name-a' ? new RequestTimeoutError(1) : new Error('500')))
-		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(), user: 'alice' })
 
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd'].map((key) => queued(key))))
 		await settled(job)
@@ -73,6 +78,50 @@ describe('the copy job', () => {
 		expect(requests).toHaveLength(3)
 		expect(job.queue.value!.items.map(({ state, reason }) => [state, reason])).toEqual([['failed', 'noAnswer'], ['failed', 'failed'], ['failed', 'failed'], ['notCopied', null]])
 		expect(job.status.value).toBe('failed')
+	})
+
+	// spec: IMMICH-008.31
+	it('copies two photos at a time once the folder has its first, and Stop lets both finish', async () => {
+		const waiting: (() => void)[] = []
+		let most = 0
+		const { requests, copy } = endpoint(async (request) => {
+			await new Promise<void>((resolve) => {
+				waiting.push(resolve)
+				most = Math.max(most, waiting.length)
+			})
+			return VERIFIED(request)
+		})
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(), user: 'alice' })
+		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd', 'e'].map((key) => queued(key))))
+		await flushPromises()
+		expect(requests).toHaveLength(1)
+
+		waiting.pop()!()
+		await flushPromises()
+		expect(requests.map(({ picture }) => picture.name)).toEqual(['name-a', 'name-b', 'name-c'])
+		expect(job.queue.value!.items.map(({ state }) => state)).toEqual(['verified', 'copying', 'copying', 'waiting', 'waiting'])
+		waiting.pop()!()
+		await flushPromises()
+		expect(requests).toHaveLength(4)
+		job.stop()
+		waiting.splice(0).forEach((answer) => answer())
+		await settled(job)
+
+		expect([most, requests.length, job.status.value]).toEqual([2, 4, 'stopped'])
+		expect(job.queue.value!.items.map(({ state }) => state)).toEqual(['verified', 'verified', 'verified', 'verified', 'notCopied'])
+	})
+
+	// spec: IMMICH-008.32
+	it('sends a picture copied before as such, also after a reload', async () => {
+		const paused = createCopyQueue('copy-1', 'family', '/Photos', [{ ...queued('a'), before: true }, queued('b')])
+		const { requests, copy } = endpoint(VERIFIED)
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage({ [KEY]: serialiseCopy(paused) }), user: 'alice' })
+		job.offerStored()
+
+		job.resume()
+		await settled(job)
+
+		expect(requests.map(({ before }) => before)).toEqual([true, undefined])
 	})
 
 	// spec: IMMICH-008.21
@@ -84,7 +133,7 @@ describe('the copy job', () => {
 			})
 			return VERIFIED(request)
 		})
-		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a'), queued('b')]))
 		await nextTick()
 
@@ -103,7 +152,7 @@ describe('the copy job', () => {
 		const before = markCopying(createCopyQueue('copy-1', 'family', '/Photos', [queued('a'), queued('b')]), 'a')
 		const stored = { [KEY]: serialiseCopy({ ...before, items: [{ ...before.items[0]!, state: 'verified', path: 'Photos/a.jpg' }, { ...before.items[1]!, state: 'copying' }] }) }
 		const { requests, copy } = endpoint(VERIFIED)
-		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(stored), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(stored), user: 'alice' })
 
 		job.offerStored()
 		expect([job.status.value, job.headline.value, job.panelOpen.value]).toEqual(['paused', 'Paused: copied 1 of 2 photos to Nextcloud', true])
@@ -116,23 +165,23 @@ describe('the copy job', () => {
 
 	it('shows an ended stored run as it ended, and Stop on a paused run ends it stopped', () => {
 		const ended = failItem(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')]), 'a', 'checksum')
-		const endedJob = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, storage: fakeStorage({ [KEY]: serialiseCopy(ended) }), user: 'alice' })
+		const endedJob = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, restore: noRestore, storage: fakeStorage({ [KEY]: serialiseCopy(ended) }), user: 'alice' })
 		endedJob.offerStored()
-		const paused = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, storage: fakeStorage({ [KEY]: serialiseCopy(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')])) }), user: 'alice' })
+		const paused = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, restore: noRestore, storage: fakeStorage({ [KEY]: serialiseCopy(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')])) }), user: 'alice' })
 		paused.offerStored()
 
 		paused.stop()
 
 		expect(endedJob.status.value).toBe('failed')
-		expect(endedJob.headline.value).toBe('Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+		expect(endedJob.headline.value).toBe('Could not copy the photos. Nothing left Immich. Try again.')
 		expect(paused.status.value).toBe('stopped')
 	})
 
 	it('drops a stored run it cannot read, and stores nothing without a user', () => {
 		const stored: Record<string, string> = { [KEY]: '{' }
-		const job = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, storage: fakeStorage(stored), user: 'alice' })
+		const job = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(stored), user: 'alice' })
 		job.offerStored()
-		const nobody = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, storage: fakeStorage(stored), user: null })
+		const nobody = useImmichCopyJob({ copy: endpoint(VERIFIED).copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(stored), user: null })
 		nobody.offerStored()
 
 		expect([job.queue.value, stored[KEY], nobody.job.row()]).toEqual([null, undefined, null])
@@ -143,10 +192,10 @@ describe('the copy job', () => {
 		const stored: Record<string, string> = {}
 		let fail = true
 		const { requests, copy } = endpoint((request) => (fail ? { status: 'failed', folder: '', files: [], reason: 'checksum' } : VERIFIED(request)))
-		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(stored), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: noRemoval, restore: noRestore, storage: fakeStorage(stored), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')]))
 		await settled(job)
-		expect(job.headline.value).toBe('Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+		expect(job.headline.value).toBe('Could not copy the photos. Nothing left Immich. Try again.')
 
 		fail = false
 		job.again('failed')

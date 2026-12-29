@@ -59,4 +59,5 @@ delete for good. ADR 0102 left the record to this phase.
   recheck and stays in Immich.
 - A copy made before this table exists has no row; copying it again answers `identical` and writes
   the row, so it can then be removed.
-- *Copied before* (a record of the asset at another path) and parallel downloads stay open items.
+- *Copied before* reads the same record: a picture whose recorded copy still holds at another path is
+  not copied again (IMMICH-008.32).

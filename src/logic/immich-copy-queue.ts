@@ -9,8 +9,8 @@ export type CopyEnd = 'done' | 'partial' | 'stopped' | 'failed'
 /** Where one picture of a copy run is (IMMICH-008.21); `identical` is in Nextcloud already and counts as verified. */
 export type CopyItemState = 'waiting' | 'copying' | 'verified' | 'identical' | 'skipped' | 'failed' | 'notCopied'
 
-/** Why a picture was not copied: the server's reasons, a request without answer, or another failure. */
-export type CopyReason = 'gone' | 'noAnswer' | 'checksum' | 'size' | 'noSpace' | 'noPermission' | 'name' | 'failed'
+/** Why a picture was not copied: the server's reasons, a sidecar that could not follow the copy (IMMICH-008.29), a request without answer, or another failure. */
+export type CopyReason = 'gone' | 'noAnswer' | 'checksum' | 'size' | 'noSpace' | 'noPermission' | 'name' | 'sidecar' | 'failed'
 
 /** One picture of the run: what the copy request sends, how it shows, and where it is. */
 export interface CopyItem {
@@ -22,6 +22,8 @@ export interface CopyItem {
 	readonly members: readonly { readonly assetId: string, readonly extension: string }[]
 	readonly sidecar: { readonly extension: string, readonly bytes: string } | null
 	readonly conflict: ConflictChoice
+	/** Whether an earlier copy at another path counts while it holds (IMMICH-008.32). */
+	readonly before?: boolean
 	readonly bytes: number
 	readonly state: CopyItemState
 	readonly reason: CopyReason | null
@@ -40,6 +42,8 @@ export interface CopyQueue {
 	readonly removal: RemovalRun | null
 	/** Whether the user chose *Keep in Immich* (IMMICH-009.6). */
 	readonly kept: boolean
+	/** Whether *Restore in Immich* took the run's photos back (IMMICH-009.22). */
+	readonly restored?: boolean
 }
 
 /** What the copy endpoint answered for one picture (IMMICH-008.12). */
@@ -48,9 +52,24 @@ export interface CopyAnswer {
 	readonly folder: string
 	readonly files: readonly string[]
 	readonly reason?: string
+	/** The placed file whose sidecar is still to be written; the copy is not recorded before it is there (IMMICH-008.28). */
+	readonly awaitsSidecar?: number
+	/** The sidecar a broken write cut short, which the awaited one replaces (IMMICH-008.29). */
+	readonly replacesSidecar?: { readonly fileId: number, readonly etag: string, readonly size: number }
 }
 
-const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
+/** The answer for a picture whose files are in Nextcloud already. */
+export const IDENTICAL = 'identical'
+/** The reason of a picture placed without the sidecar that should have followed it (IMMICH-008.29). */
+export const NO_SIDECAR = 'sidecar'
+/** The state of a picture that was not copied, and the server's answer for it. */
+export const PICTURE_FAILED = 'failed'
+const WAITING = 'waiting'
+const VERIFIED = 'verified'
+const IN_FLIGHT = 'copying'
+
+/** Every reason a picture may fail for. */
+export const COPY_REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', NO_SIDECAR, 'failed']
 const DONE: readonly CopyItemState[] = ['verified', 'identical', 'skipped']
 
 /** A new run with every picture waiting. */
@@ -58,9 +77,14 @@ export function createCopyQueue(runId: string, connectionId: string, target: str
 	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false, removal: null, kept: false }
 }
 
-/** The next waiting picture, none once Stop was asked. */
+/** The next waiting picture beside those in flight, none once Stop was asked; one whose folder this run found or placed nothing in yet waits for another such one, as each creates the folders it needs and removes them when it fails (IMMICH-008.31). */
 export function nextItem(queue: CopyQueue): CopyItem | null {
-	return queue.stopping ? null : queue.items.find(({ state }) => state === 'waiting') ?? null
+	if (queue.stopping) {
+		return null
+	}
+	const settled = new Set(queue.items.filter(({ state, before }) => state === VERIFIED || (state === IDENTICAL && before !== true)).map(({ folder }) => folder))
+	const isCreating = queue.items.some(({ state, folder }) => state === IN_FLIGHT && !settled.has(folder))
+	return queue.items.find(({ state, folder }) => state === WAITING && !(isCreating && !settled.has(folder))) ?? null
 }
 
 /** The queue with the picture in flight. */
@@ -73,8 +97,8 @@ export function answerItem(queue: CopyQueue, key: string, answer: CopyAnswer): C
 	return withItem(queue, key, (item) => ({
 		...item,
 		state: answer.status,
-		reason: answer.status === 'failed' ? REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
-		path: answer.status === 'verified' || answer.status === 'identical' ? `${answer.folder}/${answer.files[0] ?? ''}` : null,
+		reason: answer.status === 'failed' ? COPY_REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
+		path: answer.status === 'verified' || answer.status === 'identical' ? [answer.folder, answer.files[0] ?? ''].filter((part) => part !== '').join('/') : null,
 	}))
 }
 
@@ -83,7 +107,7 @@ export function failItem(queue: CopyQueue, key: string, reason: CopyReason): Cop
 	return withItem(queue, key, (item) => ({ ...item, state: 'failed', reason }))
 }
 
-/** The queue asked to stop: the picture in flight finishes, no other starts (IMMICH-008.21). */
+/** The queue asked to stop: the pictures in flight finish, no other starts (IMMICH-008.21). */
 export function stopQueue(queue: CopyQueue): CopyQueue {
 	return { ...queue, stopping: true }
 }
@@ -116,9 +140,14 @@ export function copyProgress(queue: CopyQueue) {
 		skipped: count(['skipped']),
 		failed: count(['failed']),
 		notCopied: count(['notCopied', 'waiting']),
-		bytesDone: settled.filter(({ state }) => state === 'verified').reduce((sum, { bytes }) => sum + bytes, 0),
+		bytesDone: settled.filter(({ state }) => state === VERIFIED).reduce((sum, { bytes }) => sum + bytes, 0),
 		bytesTotal: queue.items.reduce((sum, { bytes }) => sum + bytes, 0),
 	}
+}
+
+/** How many pictures were placed without the sidecar that should have followed (IMMICH-008.29). */
+export function withoutSidecar(queue: CopyQueue): number {
+	return queue.items.filter(({ state, reason }) => state === PICTURE_FAILED && reason === NO_SIDECAR).length
 }
 
 /** How a settled run ended: failed when nothing was verified and something failed, stopped when pictures were left, partial when some failed, else done (APP-005). */

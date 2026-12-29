@@ -475,7 +475,10 @@ jobs:
           key: node-modules-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - run: npx vite build
+      # SECONDS is the shell's own clock; a failed build ends the step before the check.
+      - run: |
+          npx vite build
+          scripts/slow-machine.sh "$SECONDS"
       - id: webkit
         env:
           RUNNER: ${{ matrix.runner }}

@@ -129,6 +129,7 @@ trait FakeCopyTree {
 		$file->method('getEtag')->willReturnCallback(fn (): string => $this->etags[$path] ?? self::etagOf($this->bytes[$path] ?? ''));
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->bytes[$path] ?? ''));
 		$file->method('hash')->willReturnCallback(fn (string $type, bool $raw = false): string => hash($type, $this->bytes[$path] ?? '', $raw));
+		$file->method('getContent')->willReturnCallback(fn (): string => $this->bytes[$path] ?? throw new NotFoundException($path));
 		$file->method('putContent')->willReturnCallback(function (mixed $data) use ($path): void {
 			$bytes = is_resource($data) ? (string)stream_get_contents($data) : (string)$data;
 			if (is_resource($data)) {

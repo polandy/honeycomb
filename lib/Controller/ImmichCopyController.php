@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichRestore;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -34,6 +35,7 @@ final class ImmichCopyController extends Controller {
 		private ImmichCopyCheck $check,
 		private ImmichCopy $copy,
 		private ImmichRemoval $removal,
+		private ImmichRestore $restoring,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -63,8 +65,8 @@ final class ImmichCopyController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy/check')]
 	public function check(string $connectionId, mixed $target = null, mixed $pictures = null): Response {
 		return $this->api->forUser(function (IUser $user) use ($connectionId, $target, $pictures): Response {
-			$this->connections->find($user->getUID(), $connectionId);
-			return new JSONResponse($this->check->check($user, ['target' => $target, 'pictures' => $pictures]));
+			$connection = $this->connections->find($user->getUID(), $connectionId);
+			return new JSONResponse($this->check->check($user, $connection, ['target' => $target, 'pictures' => $pictures]));
 		});
 	}
 
@@ -76,11 +78,11 @@ final class ImmichCopyController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy')]
-	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null): Response {
+	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null, mixed $before = null, mixed $sidecarWritten = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copy->copyPicture(
 			$user,
 			$this->connections->find($user->getUID(), $connectionId),
-			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict],
+			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict, 'before' => $before, 'sidecarWritten' => $sidecarWritten],
 		)));
 	}
 
@@ -95,6 +97,21 @@ final class ImmichCopyController extends Controller {
 	public function remove(string $connectionId, mixed $assetIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->removal->remove(
 			$user,
+			$this->connections->find($user->getUID(), $connectionId),
+			$assetIds,
+		)));
+	}
+
+	/**
+	 * Takes up to 100 assets the removal moved to Immich's trash back out, each picture whole (IMMICH-009.22).
+	 *
+	 * @return Response<*, *>
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/restore')]
+	public function restore(string $connectionId, mixed $assetIds = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->restoring->restore(
 			$this->connections->find($user->getUID(), $connectionId),
 			$assetIds,
 		)));

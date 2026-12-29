@@ -20,6 +20,45 @@ describe('the copy queue', () => {
 		expect(copyProgress(queue)).toEqual({ total: 2, settled: 1, verified: 1, copied: 1, identical: 0, skipped: 0, failed: 0, notCopied: 1, bytesDone: 100, bytesTotal: 300 })
 	})
 
+	// spec: IMMICH-008.31
+	it('sends the first photo of a folder alone, and never two first photos of new folders at once', () => {
+		const items = [['a', 'x'], ['b', 'x'], ['c', 'y']].map(([key, folder]) => ({ ...queued(key!), folder: folder! }))
+		let queue = createCopyQueue('copy-1', 'family', '/Photos', items)
+
+		queue = markCopying(queue, nextItem(queue)!.key)
+		expect(nextItem(queue)).toBeNull()
+		queue = answerItem(queue, 'a', verified)
+		queue = markCopying(queue, 'b')
+		expect(nextItem(queue)?.key).toBe('c')
+		queue = markCopying(queue, 'c')
+		expect(nextItem(queue)).toBeNull()
+	})
+
+	// spec: IMMICH-008.32
+	it('names an earlier copy at the root of the files without an empty folder', () => {
+		const queue = answerItem(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')]), 'a', { status: 'identical', folder: '', files: ['a.jpg'] })
+
+		expect(queue.items[0]!.path).toBe('a.jpg')
+	})
+
+	// spec: IMMICH-008.31, IMMICH-008.32
+	it('takes a folder as new still after a photo copied before, which lies elsewhere, but not after an identical one', () => {
+		const run = (before: boolean) => {
+			const queue = createCopyQueue('copy-1', 'family', '/Photos', [{ ...queued('a'), before }, queued('b'), queued('c')])
+			return markCopying(answerItem(queue, 'a', { status: 'identical', folder: 'Old', files: ['a.jpg'] }), 'b')
+		}
+
+		expect(nextItem(run(true))).toBeNull()
+		expect(nextItem(run(false))?.key).toBe('c')
+	})
+
+	// spec: IMMICH-008.31
+	it('takes a folder whose first photo failed as new still', () => {
+		const queue = failItem(run('a', 'b', 'c'), 'a', 'checksum')
+
+		expect(nextItem(markCopying(queue, 'b'))).toBeNull()
+	})
+
 	// spec: IMMICH-008.22
 	it('ends done when every picture was verified, identical or skipped', () => {
 		let queue = run('a', 'b', 'c')

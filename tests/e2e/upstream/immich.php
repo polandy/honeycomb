@@ -29,6 +29,9 @@ const VIDEO_INDEX = 2;
 const CHANGED_INDEX = 6;
 const CHANGED_RATING = 2;
 const CHANGED_AT = '2026-11-29T10:00:00.000Z';
+/** The upload whose original embeds XMP, a title and tags among it (IMMICH-008.28). */
+const EMBEDDING_INDEX = 8;
+const EMBEDDED_XMP = __DIR__ . '/../../fixtures/tag-writer/sidecars/embedded-everything.xmp';
 /** The fixture's own album, which holds the newest uploads; its shared album holds those the control route put in one. */
 const OWN_ALBUM = '8e3f5d7b-9a1c-4d4e-8f6a-8b0c2d4e6f8a';
 const OWN_ALBUM_SIZE = 12;
@@ -184,10 +187,14 @@ function takenWithin(array $bounds, int $taken): bool {
 	return !(($bounds['gte'] ?? $taken) > $taken || ($bounds['lt'] ?? $taken + 1) <= $taken || ($bounds['lte'] ?? $taken) < $taken);
 }
 
-/** The original of the upload at the index: the thumbnail fixture with the index appended, so each upload's checksum differs. */
+/** The original of the upload at the index: the thumbnail fixture with the index appended, so each upload's checksum differs; one embeds XMP right after its start of image. */
 function originalBytes(int $index): string {
 	static $thumbnail = null;
 	$thumbnail ??= (string)file_get_contents(THUMBNAIL);
+	if ($index === EMBEDDING_INDEX) {
+		$xmp = "http://ns.adobe.com/xap/1.0/\0" . (string)file_get_contents(EMBEDDED_XMP);
+		return substr($thumbnail, 0, 2) . "\xFF\xE1" . pack('n', strlen($xmp) + 2) . $xmp . substr($thumbnail, 2) . sprintf('E2E%04d', $index);
+	}
 	return $thumbnail . sprintf('E2E%04d', $index);
 }
 

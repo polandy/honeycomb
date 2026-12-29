@@ -23,7 +23,7 @@ afterEach(() => {
 async function mounted(options: Parameters<typeof fakeCopy>[0] = {}, album: string | null = 'Summer trip') {
 	const faked = fakeCopy(options)
 	const openFolder = vi.fn()
-	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } } })
+	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	const panel = mount(ImmichCopyPanel, { props: { job: faked.copy.job, openFolder, removeAllowed: faked.copy.confirm.allowed, remove: faked.copy.removeVerified } })
 	const confirm = mount(ImmichRemoveConfirm, { props: { confirm: faked.copy.confirm }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	wrappers.push(dialog, panel, confirm)
@@ -100,6 +100,22 @@ describe('the move to Nextcloud dialog', () => {
 
 		expect(copies.map(({ conflict }) => conflict)).toEqual(['suffix', 'skip', 'suffix'])
 		expect(dialog.find('.immich-copy').exists()).toBe(false)
+	})
+
+	// spec: IMMICH-008.32, IMMICH-008.33
+	it('says where a photo was copied before and takes it in on Copy again', async () => {
+		const { dialog } = await mounted({ answers: (pictures) => pictures.map((_, index) => (index === 0 ? { state: 'new', suffix: null, before: 'Old/zoo.jpg' } : { state: 'new', suffix: null })) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		const row = () => dialog.findAll('.immich-copy-names__row')[0]!
+
+		expect(row().text()).toContain('Copied before')
+		expect(row().find('.immich-copy-names__before code').text()).toBe('/Old/zoo.jpg')
+		expect(button(dialog, 'Not copied 1').exists()).toBe(true)
+		await button(dialog, 'Copy again').trigger('click')
+
+		expect([row().attributes('data-state'), row().find('.immich-copy-names__before').exists()]).toEqual(['new', false])
+		expect(document.activeElement).toBe(row().element)
 	})
 
 	it('refuses to go on into a target that takes no new file', async () => {
@@ -197,6 +213,82 @@ describe('the copy panel', () => {
 		expect(removals).toEqual([['p1', 'r', 'j']])
 		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Moved 2 photos to Nextcloud · removed from Immich')
 		expect(panel.findAll('li[data-removal]').map((row) => row.attributes('data-removal'))).toEqual(['removed', 'removed'])
+	})
+
+	// spec: IMMICH-009.23
+	it('says while a restore runs that a reload ends it, not that it resumes', async () => {
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal: [{ key: 'x', label: 'X.jpg', assetIds: ['x'], state: 'removed', reason: null }], kept: false }) }
+		const { copy } = fakeCopy({ stored, restore: () => new Promise(() => {}) })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {} } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+
+		expect(panel.find('.immich-copy-panel__hint').text()).toBe('You can go on culling. A reload stops the restore; Restore in Immich then takes back the rest.')
+	})
+
+	// spec: IMMICH-009.22
+	it('restores also while the admin protects the originals', async () => {
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal: [{ key: 'x', label: 'X.jpg', assetIds: ['x'], state: 'removed', reason: null }], kept: false }) }
+		const { copy, restores } = fakeCopy({ stored, protect: true })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {}, removeAllowed: copy.confirm.allowed } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect([copy.confirm.allowed, restores]).toEqual([false, [['x']]])
+	})
+
+	// spec: IMMICH-009.23
+	it('does not count a photo gone from Immich\'s trash as in it, and still lets the next try look for it', async () => {
+		const removal = ['x', 'y'].map((key) => ({ key, label: `${key}.jpg`, assetIds: [key], state: 'removed', reason: null }))
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal, kept: false }) }
+		const gone = new Set(['x'])
+		const { copy } = fakeCopy({ stored, restore: (assetIds) => assetIds.map((assetId) => ({ assetId, state: 'removed', reason: gone.has(assetId) ? 'gone' : 'failed' })) })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {} } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Could not restore the photos in Immich')
+		expect(panel.find('.immich-copy-panel__restore').text()).toContain('Removed 1 photo from Immich. It is in Immich’s trash for 30 days.')
+		gone.add('y')
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+		expect(panel.find('.immich-copy-panel__restore').text()).toBe('Restore in Immich')
+		expect(panel.findAll('li[data-removal="removed"]').map((row) => row.findAll('span').map((part) => part.text()))).toEqual(['x', 'y'].map((key) => [`${key}.jpg`, 'Not restored', 'Immich no longer holds this photo in its trash.']))
+	})
+
+	// spec: IMMICH-009.22, IMMICH-009.23
+	it('offers Restore in Immich once photos left, names one that did not come back, then offers the removal again', async () => {
+		let gone = true
+		const { dialog, panel, confirm, restores } = await mounted({ restore: (assetIds) => assetIds.map((assetId) => (assetId === 'p1' && gone ? { assetId, state: 'removed', reason: 'noAnswer' } : { assetId, state: 'restored' })) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(dialog, 'Next: confirm').trigger('click')
+		await button(dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+		expect(panel.text()).not.toContain('Restore in Immich')
+		await button(panel, 'Remove 3 from Immich…').trigger('click')
+		await flushed()
+		await button(confirm, 'Remove 3 from Immich').trigger('click')
+		await flushed()
+
+		expect(panel.find('.immich-copy-panel__restore').text()).toContain('Removed 3 photos from Immich. They are in Immich’s trash for 30 days.')
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+		expect(panel.find('li[data-removal="removed"]').text()).toContain('No answer in time: the photo may be back in Immich; the next try checks it.')
+		gone = false
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect(restores.map((ids) => ids.length)).toEqual([5, 1])
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Copied 3 photos to Nextcloud · restored in Immich')
+		expect(button(panel, 'Remove 3 from Immich…').exists()).toBe(true)
+		expect(panel.text()).not.toContain('Restore in Immich')
+		expect(panel.text()).not.toContain('Keep in Immich')
 	})
 
 	// spec: IMMICH-009.5

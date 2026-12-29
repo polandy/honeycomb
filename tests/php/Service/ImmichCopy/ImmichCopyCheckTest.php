@@ -35,7 +35,7 @@ final class ImmichCopyCheckTest extends TestCase {
 		$this->putFile('Photos/2026/Trip/again-2.JPG', 'the photo');
 		$this->putFile('Photos/2026/Trip/side.JPG.xmp', '<x:xmpmeta/>');
 
-		$answer = $this->checker()->check($this->alice(), ['target' => '/Photos', 'pictures' => [
+		$answer = $this->checker()->check($this->alice(), $this->connection(), ['target' => '/Photos', 'pictures' => [
 			self::picture('fresh', 'the photo'),
 			self::picture('same', 'the photo'),
 			self::picture('other', 'the photo'),
@@ -57,8 +57,8 @@ final class ImmichCopyCheckTest extends TestCase {
 		$this->dirs['Shared'] = true;
 		$this->lockedDirs['Shared'] = true;
 
-		$open = $this->checker()->check($this->alice(), ['target' => '/Photos/New', 'pictures' => [self::picture('fresh', 'x')]]);
-		$shared = $this->checker()->check($this->alice(), ['target' => '/Shared/Family', 'pictures' => []]);
+		$open = $this->checker()->check($this->alice(), $this->connection(), ['target' => '/Photos/New', 'pictures' => [self::picture('fresh', 'x')]]);
+		$shared = $this->checker()->check($this->alice(), $this->connection(), ['target' => '/Shared/Family', 'pictures' => []]);
 
 		$this->assertSame(['writable' => true, 'pictures' => [['state' => 'new', 'suffix' => null, 'suffixState' => null]]], $open);
 		$this->assertFalse($shared['writable']);
@@ -67,7 +67,7 @@ final class ImmichCopyCheckTest extends TestCase {
 	// spec: IMMICH-008.25
 	public function testAMemberWithoutItsChecksumIsRefused(): void {
 		try {
-			$this->checker()->check($this->alice(), ['target' => '/Photos', 'pictures' => [['folder' => '', 'name' => 'a', 'files' => [['extension' => 'JPG', 'size' => 1, 'checksum' => 'short']]]]]);
+			$this->checker()->check($this->alice(), $this->connection(), ['target' => '/Photos', 'pictures' => [['folder' => '', 'name' => 'a', 'files' => [['extension' => 'JPG', 'size' => 1, 'checksum' => 'short']]]]]);
 			$this->fail('A member without a checksum was taken');
 		} catch (InvalidRequestException $refused) {
 			$this->assertSame(Reason::BadValue, $refused->reason);

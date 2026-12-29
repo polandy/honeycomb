@@ -33,7 +33,7 @@ final class AssetEntries {
 		$ids = array_values(array_filter(array_map(static fn (mixed $asset): mixed => is_array($asset) ? ($asset['id'] ?? null) : null, $assets), is_string(...)));
 		$found = [];
 		foreach ($ids === [] ? [] : $this->copies->find($connection->user, $connection->id, $ids) as $id => $record) {
-			if ($record->removedAt === null) {
+			if ($record->removedAt === null && !$record->awaitsSidecar()) {
 				$found[$id] = true;
 			}
 		}

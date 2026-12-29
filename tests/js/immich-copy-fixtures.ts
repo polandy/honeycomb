@@ -4,7 +4,7 @@ import type { CopyPictureRequest, CopyRequest } from '../../src/api/immich-copy.
 import type { CopyAssetFacts } from '../../src/logic/immich-copy-pictures.ts'
 import type { CheckAnswer } from '../../src/logic/immich-copy-plan.ts'
 import type { CopyAnswer } from '../../src/logic/immich-copy-queue.ts'
-import type { RemovalResult } from '../../src/logic/immich-remove-queue.ts'
+import type { RemovalResult, RestoreResult } from '../../src/logic/immich-remove-queue.ts'
 import type { WriteCheck } from '../../src/logic/immich-write-run.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -26,10 +26,11 @@ export const TRIP: readonly CopyAssetFacts[] = [
 ]
 
 /** The copy over fake endpoints that answer the trip's facts, `answers` for the check, `copy` per picture, Immich's check and `remove` per block. */
-export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean, writeCheck?: (assetIds: readonly string[]) => WriteCheck, remove?: (assetIds: readonly string[]) => RemovalResult[], protect?: boolean } = {}) {
+export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean, writeCheck?: (assetIds: readonly string[]) => WriteCheck, remove?: (assetIds: readonly string[]) => RemovalResult[], restore?: (assetIds: readonly string[]) => RestoreResult[] | Promise<RestoreResult[]>, protect?: boolean } = {}) {
 	const checks: { target: string, pictures: readonly CopyPictureRequest[] }[] = []
 	const copies: CopyRequest[] = []
 	const removals: string[][] = []
+	const restores: string[][] = []
 	const registered: string[] = []
 	const copy = useImmichCopy({
 		api: {
@@ -47,10 +48,16 @@ export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureReq
 				copies.push(request)
 				return options.copy?.(request) ?? { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.${request.picture.files[0]!.extension}`] }
 			},
+			lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' })),
+			saveSidecars: async (items) => items.map(() => ({ result: 'saved', fileId: 1, etag: 'e', size: 1, mtime: 1 })),
 			writeCheck: async (_connectionId, assetIds) => options.writeCheck?.(assetIds) ?? { assets: [], canDelete: true },
 			remove: async (_connectionId, assetIds) => {
 				removals.push([...assetIds])
 				return options.remove?.(assetIds) ?? assetIds.map((assetId) => ({ assetId, state: 'removed' as const }))
+			},
+			restore: async (_connectionId, assetIds) => {
+				restores.push([...assetIds])
+				return await options.restore?.(assetIds) ?? assetIds.map((assetId) => ({ assetId, state: 'restored' as const }))
 			},
 		},
 		originalsProtected: options.protect ?? false,
@@ -60,7 +67,7 @@ export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureReq
 		listFolders: async () => [],
 		register: (job) => registered.push(job.kind),
 	})
-	return { copy, checks, copies, removals, registered }
+	return { copy, checks, copies, removals, restores, registered }
 }
 
 /** The trip's assets as selected in the grid, `x` rejected and the RAW picked with 4 stars. */

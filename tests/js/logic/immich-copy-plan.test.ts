@@ -115,6 +115,16 @@ describe('planCopies', () => {
 		expect(copyCounts(plan)).toEqual({ photos: 3, files: 3, bytes: 3000, conflicts: 2, notCopied: 2, identical: 1 })
 	})
 
+	// spec: IMMICH-008.32, IMMICH-008.33
+	it('leaves out a picture copied before unless it is copied again, then as its new name says', () => {
+		const answers = [{ state: 'new', suffix: null, before: 'Old/a.jpg' }, { state: 'conflict', suffix: 2, before: 'Old/b.RAF' }, { state: 'new', suffix: null }] as const
+		const states = (again: string[]) => planCopies(trip(), answers, () => 'suffix', (key) => again.includes(key)).map(({ state, copies, before }) => [state, copies, before])
+
+		expect(states([])).toEqual([['before', false, 'Old/a.jpg'], ['before', false, 'Old/b.RAF'], ['new', true, null]])
+		expect(states(trip().slice(0, 2).map(({ source }) => source.key))).toEqual([['new', true, null], ['conflict', true, null], ['new', true, null]])
+		expect(copyCounts(planCopies(trip(), answers, () => 'suffix'))).toMatchObject({ photos: 1, notCopied: 2, conflicts: 0 })
+	})
+
 	it('takes a picture without an answer yet as new', () => {
 		const plan = planCopies(trip(), [], () => 'suffix')
 

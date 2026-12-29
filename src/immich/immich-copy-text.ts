@@ -4,8 +4,10 @@ import type { CopyRowState } from '../logic/immich-copy-plan.ts'
 import type { CopyItem, CopyQueue, CopyReason } from '../logic/immich-copy-queue.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 
-import { copyProgress } from '../logic/immich-copy-queue.ts'
+import { COPIED_BEFORE } from '../logic/immich-copy-plan.ts'
+import { copyProgress, withoutSidecar } from '../logic/immich-copy-queue.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
+import { allBack } from './immich-restore-text.ts'
 
 /** The strip's and panel's headline for the run in its status (IMMICH-008.21, IMMICH-008.22). */
 export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
@@ -18,6 +20,9 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'paused':
 			return n('honeycomb', 'Paused: copied {done} of {total} photo to Nextcloud', 'Paused: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.settled, total: progress.total })
 		case 'done':
+			if (queue.restored === true) {
+				return n('honeycomb', 'Copied {count} photo to Nextcloud · restored in Immich', 'Copied {count} photos to Nextcloud · restored in Immich', progress.verified, { count: progress.verified })
+			}
 			if (queue.kept) {
 				return n('honeycomb', 'Copied {count} photo to Nextcloud · kept in Immich', 'Copied {count} photos to Nextcloud · kept in Immich', progress.verified, { count: progress.verified })
 			}
@@ -27,7 +32,13 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'stopped':
 			return n('honeycomb', 'Stopped: copied {done} of {total} photo to Nextcloud', 'Stopped: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.verified, total: progress.total })
 		case 'failed':
-			return t('honeycomb', 'Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+			if (withoutSidecar(queue) === progress.failed && progress.notCopied === 0) {
+				return n('honeycomb', 'Copied, but could not write {count} sidecar. Nothing left Immich. Try again.', 'Copied, but could not write {count} sidecars. Nothing left Immich. Try again.', withoutSidecar(queue), { count: withoutSidecar(queue) })
+			}
+			if (withoutSidecar(queue) > 0) {
+				return n('honeycomb', 'Could not finish copying {count} photo. Nothing left Immich. Try again.', 'Could not finish copying {count} photos. Nothing left Immich. Try again.', progress.failed + progress.notCopied, { count: progress.failed + progress.notCopied })
+			}
+			return t('honeycomb', 'Could not copy the photos. Nothing left Immich. Try again.')
 	}
 }
 
@@ -39,6 +50,9 @@ export function copyDetail(queue: CopyQueue, status: JobStatus): string {
 	}
 	if (status === 'failed') {
 		return ''
+	}
+	if (queue.restored === true) {
+		return allBack()
 	}
 	return n('honeycomb', '{count} verified · nothing has left Immich', '{count} verified · nothing has left Immich', progress.verified, { count: progress.verified })
 }
@@ -73,6 +87,7 @@ export function copyReasonText(reason: CopyReason): string {
 		noSpace: t('honeycomb', 'No space left in Nextcloud.'),
 		noPermission: t('honeycomb', 'No permission to create files in the target folder.'),
 		name: t('honeycomb', 'No free name was left for it.'),
+		sidecar: t('honeycomb', 'Copied, but its sidecar could not be written; the next try writes it.'),
 		failed: t('honeycomb', 'Could not copy it.'),
 	}
 	return `${texts[reason]} ${t('honeycomb', 'Stays in Immich.')}`
@@ -91,5 +106,7 @@ export function copyRowText(state: CopyRowState): string {
 			return t('honeycomb', 'Skipped: a different file has this name')
 		case 'identical':
 			return t('honeycomb', 'Already in Nextcloud · identical')
+		case COPIED_BEFORE:
+			return t('honeycomb', 'Copied before')
 	}
 }

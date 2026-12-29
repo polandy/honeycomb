@@ -1,25 +1,31 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyRequest } from '../api/immich-copy.ts'
-import type { CopyAnswer, CopyItem, CopyQueue } from '../logic/immich-copy-queue.ts'
+import type { CopyAnswer, CopyItem, CopyQueue, CopyReason } from '../logic/immich-copy-queue.ts'
 import type { RemovalItem, RemovalResult, RemovalRun } from '../logic/immich-remove-queue.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
+import type { RestoreRunContext } from './immich-restore-run.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
+import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, NO_SIDECAR, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
 import { restoreCopy, serialiseCopy, StoredCopyError, storedCopyKey } from '../logic/immich-copy-storage.ts'
+import { isRestore, restoreProgress } from '../logic/immich-restore-queue.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
+import { SidecarNotWrittenError } from './immich-copy-sidecar.ts'
 import { copyDetail, copyHeadline } from './immich-copy-text.ts'
 import { useRemovalRun } from './immich-remove-run.ts'
 import { removalDetail, removalHeadline } from './immich-remove-text.ts'
+import { useRestoreRun } from './immich-restore-run.ts'
 
 /** After this many requests in a row without an answer no further picture is sent. */
 const FAILURES_IN_ROW = 3
+/** The most originals read from Immich at once. */
+const PARALLEL_COPIES = 2
 
 /** What the copy job asks of the server: one picture copied and verified (IMMICH-008.12). */
 export type CopyPicture = (connectionId: string, request: CopyRequest) => Promise<CopyAnswer>
@@ -27,15 +33,19 @@ export type CopyPicture = (connectionId: string, request: CopyRequest) => Promis
 /** What the removal asks of the server: one block moved to Immich's trash (IMMICH-009). */
 export type RemovePictures = (connectionId: string, assetIds: readonly string[]) => Promise<RemovalResult[]>
 
-/** The job's seams: the copy and removal requests, the browser's storage and the user whose run it keeps. */
+/** What *Restore in Immich* asks of the server: one block taken back out of Immich's trash (IMMICH-009.22). */
+export type RestorePictures = RestoreRunContext['restore']
+
+/** The job's seams: the copy, removal and restore requests, the browser's storage and the user whose run it keeps. */
 export interface CopyJobContext {
 	readonly copy: CopyPicture
 	readonly remove: RemovePictures
+	readonly restore: RestorePictures
 	readonly storage: BrowserStorage
 	readonly user: string | null
 }
 
-/** The move to Nextcloud's copy run in the job strip: one picture per request, Stop between pictures, kept for a resume after a reload (IMMICH-008.21, ADR 0093). */
+/** The move to Nextcloud's copy run in the job strip: one picture per request, two at a time, Stop between pictures, kept for a resume after a reload (IMMICH-008.21, ADR 0093). */
 export function useImmichCopyJob(context: CopyJobContext) {
 	const queue = shallowRef<CopyQueue | null>(null)
 	const status = ref<JobStatus | null>(null)
@@ -58,22 +68,24 @@ export function useImmichCopyJob(context: CopyJobContext) {
 			picture: { folder: item.folder, name: item.name, files: item.members, sidecar: item.sidecar?.extension ?? null },
 			sidecar: item.sidecar?.bytes ?? null,
 			conflict: item.conflict,
+			...(item.before === true ? { before: true } : {}),
 		}
 	}
 
 	const removal = useRemovalRun({ remove: context.remove, queue, set, status })
+	const { restore } = useRestoreRun({ restore: context.restore, queue, set, status })
 
 	/** Runs what waits: the removal once it started, else the copy. */
 	async function drive() {
 		await (queue.value!.removal === null ? driveCopy() : removal.drive())
 	}
 
-	/** Copies picture after picture until none waits, Stop, or too many failures in a row. */
+	/** Copies the pictures, two at a time, until none waits, Stop, or too many failures in a row (IMMICH-008.31). */
 	async function driveCopy() {
 		status.value = 'running'
 		let failures = 0
-		for (let item = nextItem(queue.value!); item !== null; item = nextItem(queue.value!)) {
-			set(markCopying(queue.value!, item.key))
+		const inFlight = new Set<Promise<void>>()
+		const copyOne = async (item: CopyItem) => {
 			try {
 				const answer = await context.copy(queue.value!.connectionId, request(queue.value!, item))
 				// The queue is read after the answer, so a Stop asked meanwhile holds.
@@ -81,11 +93,21 @@ export function useImmichCopyJob(context: CopyJobContext) {
 				failures = 0
 			} catch (error) {
 				logger.warn('A picture of the copy to Nextcloud failed', { error })
-				set(failItem(queue.value!, item.key, error instanceof RequestTimeoutError ? 'noAnswer' : 'failed'))
+				set(failItem(queue.value!, item.key, reasonOf(error)))
 				if (++failures >= FAILURES_IN_ROW) {
 					set(stopQueue(queue.value!))
 				}
 			}
+		}
+		const fill = () => {
+			for (let item = nextItem(queue.value!); item !== null && inFlight.size < PARALLEL_COPIES; item = nextItem(queue.value!)) {
+				set(markCopying(queue.value!, item.key))
+				const running = copyOne(item).finally(() => inFlight.delete(running))
+				inFlight.add(running)
+			}
+		}
+		for (fill(); inFlight.size > 0; fill()) {
+			await Promise.race(inFlight)
 		}
 		set(settleQueue(queue.value!))
 		status.value = copyEnd(queue.value!)
@@ -105,7 +127,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		}
 	}
 
-	/** Lets the picture in flight finish and starts no other (IMMICH-008.21). */
+	/** Lets the pictures in flight finish and starts no other (IMMICH-008.21). */
 	function stop() {
 		if (queue.value !== null && queue.value.removal !== null) {
 			removal.stop()
@@ -151,7 +173,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	/** Copies the failed pictures again, or those Stop left (IMMICH-008.22). */
 	function again(which: 'failed' | 'notCopied') {
 		if (queue.value !== null && queue.value.removal === null && status.value !== 'running' && status.value !== 'stopping') {
-			set(requeue(queue.value, [which]))
+			set({ ...requeue(queue.value, [which]), kept: false, restored: false })
 			fireAndLog(drive(), 'Could not copy the photos to Nextcloud')
 		}
 	}
@@ -209,11 +231,19 @@ export function useImmichCopyJob(context: CopyJobContext) {
 
 	/** The done and total photos of the stage that runs. */
 	function counts() {
-		const shown = run.value === null ? progress.value! : removal.progress.value!
+		const shown = run.value === null ? progress.value! : isRestore(run.value) ? restoreProgress(run.value) : removal.progress.value!
 		return { done: shown.settled, total: shown.total }
 	}
 
-	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, keep, dismiss, offerStored, busy }
+	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, restore, keep, dismiss, offerStored, busy }
+}
+
+/** Why a picture whose copy threw failed. */
+function reasonOf(error: unknown): CopyReason {
+	if (error instanceof SidecarNotWrittenError) {
+		return NO_SIDECAR
+	}
+	return error instanceof RequestTimeoutError ? 'noAnswer' : 'failed'
 }
 
 /** The copy job of the app. */
