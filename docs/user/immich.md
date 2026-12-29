@@ -57,9 +57,15 @@ Rating, Kind and Device.
   month without uploads is greyed out. To jump far back, tap the year, then the month: three
   taps from anywhere. One time at a time; the current month is the default.
 - **Device:** the camera models that took the uploads, and *No camera data* for uploads without
-  one. Tick any number; none ticked shows every device. A device shows only while it has uploads
-  under the other filters, or while you have ticked it.
-- **Kind:** *Photos*, *Motion photos* and *Videos*. Tick any number; none ticked shows every kind.
+  one. Tick any number; none ticked shows every device. A device appears once it has uploads under
+  the other filters and then stays, with 0 when none pass.
+- **Kind:** *Photos*, *Motion photos*, *Videos*, *Screenshots* and *Messenger images*. Tick any
+  number; none ticked shows every kind. honeycomb tells screenshots and messenger images by the file
+  name and the missing camera data; the info panel (**I** in the loupe) names the rule that matched.
+  It is a hint and is never written to Immich. Right after a connection is set up both kinds say *Not
+  available yet*: honeycomb first reads the library in the background, and until then they count as
+  photos. A new upload joins its kind within an hour, unless your administrator chose a longer
+  interval.
 - **Flag:** *Picked*, *Unflagged* and *Rejected* in the toolbar, as for folders.
 
 Chips in one group add up, the groups narrow each other: *Videos* with two devices shows the

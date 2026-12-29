@@ -27,6 +27,7 @@ final class ImmichListing {
 		private ITimeFactory $time,
 		private ImmichDecisionStore $decisions,
 		private DecidedPages $decided,
+		private ClassifiedKinds $kinds,
 	) {
 	}
 
@@ -42,6 +43,12 @@ final class ImmichListing {
 			throw new ImmichException(ImmichError::Request);
 		}
 		$checked = new ListingFilters($filters, $albumId);
+		if (!$this->kinds->areReady($connection)) {
+			if ($checked->choosesClassified()) {
+				throw new ImmichException(ImmichError::Request);
+			}
+			$checked = $checked->unclassified();
+		}
 		$opened = $cursor === null ? null : $this->cursors->open($cursor, $connection->id, $checked);
 		$anchor = $from === null ? $opened['anchor'] ?? null : ListingAnchor::fromRequest($from);
 		if ($checked->albumId !== null) {
@@ -49,8 +56,8 @@ final class ImmichListing {
 		}
 		$newer = $opened['newer'] ?? false;
 		$receivedBefore = $opened === null ? $this->time->getTime() : $opened['receivedBefore'];
-		// Immich knows no decisions, so a filter no undecided picture passes pages the decision table instead (ADR 0044).
-		if (!$checked->admitsUndecided()) {
+		// Immich knows no decisions and no classified kinds, so such filters page honeycomb's own tables instead (ADR 0044, ADR 0077).
+		if ($checked->needsTable()) {
 			if ($anchor !== null) {
 				throw new ImmichException(ImmichError::Request);
 			}
@@ -93,15 +100,22 @@ final class ImmichListing {
 	}
 
 	/**
-	 * The entries with their decisions, without the decided ones the filters refuse (IMMICH-002.23).
+	 * The entries with their decisions, without the decided ones and the classified photos the filters refuse (IMMICH-002.23, IMMICH-006.7).
 	 * @param list<mixed> $items
 	 * @return list<Entry>
 	 */
 	private function decide(Connection $connection, ListingFilters $filters, array $items): array {
 		$assetIds = array_values(array_filter(array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $items), is_string(...)));
 		$decisions = $assetIds === [] ? [] : $this->decisions->find($connection->user, $connection->id, $assetIds);
-		$entries = $this->entries->of($items, $decisions, $connection);
-		return array_values(array_filter($entries, static function (array $entry) use ($decisions, $filters): bool {
+		$entries = $this->entries->of($items, $decisions, $connection, $filters->classified);
+		$stored = $filters->kinds === [] || !$filters->classified ? [] : array_column($this->kinds->among($connection, $assetIds), 'kind', 'assetId');
+		return array_values(array_filter($entries, static function (array $entry) use ($decisions, $filters, $stored): bool {
+			$kind = AssetKind::from($entry['kind']);
+			// One no pass has seen counts as a photo still, so it shows among them (IMMICH-006.10).
+			$counted = $stored[$entry['assetId']] ?? (in_array($kind, AssetKind::CLASSIFIED, true) ? AssetKind::Photo : $kind);
+			if ($filters->kinds !== [] && !in_array($counted, $filters->kinds, true)) {
+				return false;
+			}
 			$decision = $decisions[$entry['assetId']] ?? null;
 			return $decision === null || $filters->admits($decision->flag, $decision->rating, $decision->colourLabel);
 		}));

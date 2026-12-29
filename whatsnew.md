@@ -11,11 +11,11 @@ since: 0.22.0
 
 ### en
 
-- **Save a failed change again.** When the card after the last photo says a change was not saved, tap Try again. `Loupe`
+- **Finish up from the last card.** After the last photo, tap Try again for a change that was not saved, or open the first series that is not done. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 - **Duplicates you cannot delete are left alone.** Copies in a read-only folder, or that the trash bin would not keep, are no longer offered for removal and say why. `Duplicates`
 - **digiKam versions are kept.** A photo you edited in digiKam is no longer offered for removal, nor is one whose edit history cannot be read. `Duplicates`
-- **Open the series still to do.** The card after the last photo says how many series are not done and opens the first one. `Loupe`
+- **Cull screenshots and messenger images apart.** Two new kinds filter an Immich library, and the info panel says why a photo counts as one. `Immich > Filters`
 
 ## 0.22.0
 

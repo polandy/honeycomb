@@ -14,7 +14,7 @@ import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel } from '../immich/immich-filter-text.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { blockedTip, tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	filters: ImmichFilters
@@ -37,19 +37,25 @@ interface Chip {
 	readonly label: string
 	readonly count: number | null
 	readonly pressed: boolean
+	/** Why the chip cannot be chosen, `null` when it can. */
+	readonly blocked: string | null
 	readonly choose: () => void
 }
 
 const groups = computed(() => {
 	const { filters, choices } = props
-	const shown: { label: string, chips: Chip[] }[] = [{
+	const shown: { label: string, chips: Chip[], note: string | null }[] = [{
 		label: t('honeycomb', 'Kind'),
-		chips: choices.kinds.map(({ value, count }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
+		note: choices.kinds.every(({ available }) => available)
+			? null
+			: t('honeycomb', 'Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.'),
+		chips: choices.kinds.map(({ value, count, available }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), blocked: available ? null : t('honeycomb', 'Not available yet'), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
 	}]
 	if (choices.devices.length > 0) {
 		shown.push({
 			label: t('honeycomb', 'Device'),
-			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, pressed: filters.devices.has(value), choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
+			note: null,
+			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, pressed: filters.devices.has(value), blocked: null, choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
 		})
 	}
 	return shown
@@ -97,12 +103,16 @@ function update(changes: Partial<ImmichFilters>) {
 					class="filter-bar__chip"
 					:aria-label="chip.label"
 					:aria-pressed="chip.pressed"
-					v-bind="tip(chip.label)"
-					@click="chip.choose()">
+					v-bind="blockedTip(chip.label, chip.blocked)"
+					@click="chip.blocked === null && chip.choose()">
 					{{ chip.label }}
-					<span v-if="chip.count !== null" class="immich-filter-bar__count">{{ formatNumber(chip.count) }}</span>
+					<span v-if="chip.blocked !== null" class="immich-filter-bar__count">{{ chip.blocked }}</span>
+					<span v-else-if="chip.count !== null" class="immich-filter-bar__count">{{ formatNumber(chip.count) }}</span>
 				</button>
 			</div>
+			<p v-if="group.note !== null" class="immich-filter-bar__note" role="status">
+				{{ group.note }}
+			</p>
 		</div>
 		<div class="filter-bar__end">
 			<NcButton v-bind="blockedTip(t('honeycomb', 'Clear filters'), props.changed ? null : t('honeycomb', 'No filter is set'))" @click="emit('clear')">
@@ -136,5 +146,11 @@ function update(changes: Partial<ImmichFilters>) {
 
 .immich-filter-bar__count {
 	font-weight: normal;
+}
+
+.immich-filter-bar__note {
+	margin: var(--default-grid-baseline) 0 0;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
 }
 </style>

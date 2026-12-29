@@ -3,6 +3,7 @@
 import type { Calendar, ImmichFilters } from './immich-filters.ts'
 
 import { UNDECIDED } from './decision.ts'
+import { CLASSIFIED_KINDS, PHOTO_KIND } from './immich-asset.ts'
 import { defaultAlbumFilters, timeRange } from './immich-filters.ts'
 import { matchesDecision } from './picture-filter.ts'
 
@@ -38,11 +39,13 @@ export function parseImmichPositions(answer: unknown): ImmichPosition[] {
 	})
 }
 
-/** The filters a resume opens under: these if their time covers the asset and an undecided picture passes, else the defaults over the whole time. */
+/** The filters a resume opens under: these if their time covers the asset and Immich can page them from it, else the defaults over the whole time. */
 export function resumeFilters(filters: ImmichFilters, takenAt: number, now: number, calendar: Calendar): ImmichFilters {
 	const { takenAfter, takenBefore } = timeRange(filters.time, now, calendar)
 	const covers = (takenAfter === null || takenAfter <= takenAt) && (takenBefore === null || takenAt < takenBefore)
-	if (covers && matchesDecision(UNDECIDED, filters)) {
+	// Honeycomb's own table pages the classified kinds, and only from the start, unless the photos are chosen too (IMMICH-006.7).
+	const fromTable = !filters.kinds.has(PHOTO_KIND) && [...filters.kinds].some((kind) => CLASSIFIED_KINDS.has(kind))
+	if (covers && matchesDecision(UNDECIDED, filters) && !fromTable) {
 		return filters
 	}
 	return defaultAlbumFilters(now, calendar)

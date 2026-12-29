@@ -1,6 +1,6 @@
 # IMMICH-006 – Immich kinds
 
-- Status: accepted
+- Status: implemented
 - Area: immich
 - Origin: ADR 0077 (`0077-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044,
   ADR 0041; `TODO.md` item *Immich kinds*
@@ -13,9 +13,8 @@ which Immich cannot filter itself. A server-side classification makes them count
 can cull the phone's clutter apart from its photos. Further kinds are proposed here for the owner
 to pick.
 
-Accepted by the owner on 2026-12-07 (ADR 0077); its criteria are marked `(gap)` until each is
-built and tested, after IMMICH-005 (ADR 0077, order of work). Criteria 1 to 14 are the chosen
-scope (ADR 0077, item 4). The owner picked no further kind for now; the best later candidate is
+Accepted by the owner on 2026-12-07 (ADR 0077). Criteria 1 to 14 are the chosen scope (ADR 0077,
+item 4). The owner picked no further kind for now; the best later candidate is
 *RAW and other formats* (2026-12-07).
 
 ## Behaviour
@@ -59,21 +58,39 @@ scope (ADR 0077, item 4). The owner picked no further kind for now; the best lat
   *not available yet* in the counts (`null`, never `0`) and are not selectable. An asset the grid
   lists before the job reaches it is classified when its page is joined; the grid never shows an
   unclassified asset as a kind of its own.
+- **While they are not available,** such an asset is listed and counted as a photo, and the *Kind*
+  group says when the two kinds come. A stored filter that names one drops it when the counts
+  arrive, or without counts when the listing refuses it, and the listing starts over. The kinds are
+  available again only after a finished pass that still has its rows.
+- **Where a listing pages:** kinds with `photo` among them page from Immich, and an entry whose
+  kind is not chosen is left out, so a page can be short. Classified kinds without `photo` page
+  from honeycomb's table, together with `live` and `video` when chosen; such a listing cannot start
+  `from` an asset (`400` `request`), so *Resume* there opens on the default filters over the whole
+  time. In an album they page from Immich too, as the table knows no albums, and the album's other
+  photos are left out. A motion photo or video new since the last pass is not in such a table page
+  before the next one, so the total of those kinds together counts the table's as well. Any other
+  asset new since the last pass is still counted as a photo until the next one, so it shows among
+  the photos, already named by its own kind.
+- **Leaving Immich through honeycomb** (*Write to Immich*, *Move to Nextcloud*) takes an asset out of
+  the classified counts at once, not at the next pass.
 - **Counts** for `screenshot` and `messenger` come from the database joined with the user's
   decisions, with no Immich call per option; the other facets keep their source (IMMICH-002).
 - **A classification is a hint,** never a decision: it moves no decision and is never written to
-  Immich (IMMICH-004). The info panel shows the matched rule.
+  Immich (IMMICH-004). The info panel shows the *Kind* of every asset and the matched *Rule* of a
+  classified one, in words (*Name IMG-YYYYMMDD-WA…, no camera data*).
 - **API changes to ADR 0044's body shape,** all additive:
   `filters.kinds` accepts `screenshot` and `messenger`; the answer's `kinds` of the counts gains
   the same two keys, each a number or `null` for *not available yet*; an entry's `kind` can be
   one of them and the entry gains `kindRule` (the matched rule's name, or `null`). The listing
-  body, cursor and paging modes are unchanged. **ADR amendment:** the enumeration of `kinds`, the
+  body and the cursor are unchanged, and honeycomb's own paging mode now also serves the classified
+  kinds without photos. **ADR amendment:** the enumeration of `kinds`, the
   counts example and the entry fields in ADR 0044 change, and the nullable count is new; ADR 0077
   already decides the classification, so a short amendment to ADR 0044 pointing to ADR 0077 and
   this spec is enough, no new ADR. The owner approved the amendment on 2026-12-07.
+- **Chips stay in place:** a camera model once listed keeps its chip, counted 0, while the connection
+  is open, as choosing *Screenshots* leaves only *No camera data* with uploads (IMMICH-002.33).
 - **UI words:** *Screenshots* and *Messenger images* are the mockup's labels, and *Not available
-  yet* is new; all to add to `docs/dev/04-glossary.md` in the growth PR that builds the kind filter
-  (growth 4).
+  yet* is new; all are in `docs/dev/04-glossary.md`.
 
 ## Proposed further kinds
 
@@ -136,7 +153,8 @@ the classification job above; accuracy is how often the rule is right without a 
 
 - **Given** the assets of IMMICH-006.6 and `kinds: ["screenshot"]`
 - **When** the listing is paged
-- **Then** only the 3 screenshots arrive, newest first, in pages of at most `size`; with
+- **Then** only the 3 screenshots arrive, newest first, in pages of at most `size` (in an album only
+  its own, with counts of its own); with
   `["screenshot", "messenger"]` all 5 arrive in one capture-time order, and an empty `kinds` list
   filters nothing
 
@@ -158,6 +176,7 @@ the classification job above; accuracy is how often the rule is right without a 
 - **Given** an asset uploaded after the last run, and an asset renamed in Immich to `Screenshot 1.png`
 - **When** the grid lists the new one, and the next run has not yet seen the rename
 - **Then** the new one is classified from its own page when joined and never shows as unclassified;
+  until the next run it counts as a photo and shows among the *Photos*;
   the renamed one keeps its old kind until the next run and then changes, and its decision is kept
 
 ### IMMICH-006.11 – The matched rule is visible and never written
@@ -237,6 +256,13 @@ the classification job above; accuracy is how often the rule is right without a 
   counted as moved nor as skipped, their kind and rule stay with the moved decision, and a connection
   with nothing else is not listed as retired
 
+### IMMICH-006.21 – *Resume* onto a classified kind
+
+- **Given** stored filters that choose *Screenshots* without *Photos*, and a stored position
+- **When** the user taps *Resume*
+- **Then** the listing opens at the asset on the default filters over the whole time; a library
+  listing of such kinds posted with `from` answers `400` `request`
+
 ## Out of scope
 
 - The further kinds of *Proposed further kinds*: none picked for now (owner, 2026-12-07).
@@ -252,3 +278,4 @@ the classification job above; accuracy is how often the rule is right without a 
 | 2026-12-05 | Draft from ADR 0077 |
 | 2026-12-07 | Accepted by the owner; no further kind picked for now, the ADR 0044 amendment approved |
 | 2026-12-29 | The classification job is built: passes ordered by capture time as Immich cannot order by `updatedAt`, deletions found by the count, criteria 15 to 20; a connection given to another user hands over its undecided assets (.13); the facet follows |
+| 2026-12-29 | The facet is built (criteria 1, 4, 6 to 11, 13, 14, 21): where a listing pages, a stored kind that is not available, assets that leave Immich through honeycomb; implemented |

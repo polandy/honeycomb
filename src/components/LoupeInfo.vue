@@ -17,9 +17,11 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import EditChips from '../edit/EditChips.vue'
 import { colourLabelName } from '../cull/colour-labels.ts'
 import { measureById } from '../hashes/quality-measures.ts'
+import { kindName, kindRuleText } from '../immich/immich-kind-text.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { parseFileName } from '../logic/file-name.ts'
 import { imageMember } from '../logic/image-tiers.ts'
+import { assetOf } from '../logic/immich-asset.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { exposureText, exposureTimeText, pictureExposure, shakeRisk } from '../logic/shake-risk.ts'
@@ -96,6 +98,16 @@ const riskReason = computed(() => {
 		: t('honeycomb', '{time} at {length} mm; slower than {limit}', params)
 })
 const sidecarNames = computed(() => props.picture.sidecars.map(({ path }) => parseFileName(path).name).join(', '))
+/** An Immich asset's kind and the rule that classified it, no rows for a file (IMMICH-006.11). */
+const kindRows = computed(() => {
+	const asset = assetOf(member.value)
+	return asset === null
+		? []
+		: [
+				{ term: t('honeycomb', 'Kind'), value: kindName(asset.kind) },
+				...((asset.kindRule ?? null) === null ? [] : [{ term: t('honeycomb', 'Rule'), value: kindRuleText(asset.kindRule!) }]),
+			]
+})
 /** A row of the File section; a file name's value breaks after dots. */
 interface FileRow { term: string, value: string, fileName?: boolean }
 const rows = computed((): FileRow[] => {
@@ -105,6 +117,7 @@ const rows = computed((): FileRow[] => {
 		{ term: t('honeycomb', 'Name'), value: props.picture.baseName, fileName: true },
 		...(props.folderSet === undefined ? [] : [{ term: t('honeycomb', 'Folder'), value: folderLabel(props.picture.folder, props.folderSet) }]),
 		...(captureTime === null ? [] : [{ term: t('honeycomb', 'Captured'), value: formatDateTime(captureTime) }]),
+		...kindRows.value,
 		...exposureRows.value,
 		...(width === null || height === null ? [] : [{ term: t('honeycomb', 'Size'), value: `${formatNumber(width)} × ${formatNumber(height)}` }]),
 		...(rendered === null ? [] : [{ term: badgeExtension(rendered), value: formatFileSize(rendered.size) }]),
