@@ -153,18 +153,16 @@ watch(() => zoomed.value && edited.value === null && sources.value.full, (full) 
 
 const gestures = loupeGestures(() => ({ ...size.value, zoomed: zoomed.value }))
 let panFrom: Zoom = FIT
-let pinchFrom: { zoom: Zoom, centre: PinchCentre } = { zoom: FIT, centre: { x: 0, y: 0, distance: 0 } }
+let pinchFrom: { zoom: Zoom, on: typeof zoomedOn, centre: PinchCentre } = { zoom: FIT, on: null, centre: { x: 0, y: 0, distance: 0 } }
 
 /** A centre relative to the stage's middle, as zooming counts it. */
 function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
 }
 
-/** Zooms the shown photo; a zoom that starts from fit is made on it. */
+/** Zooms the shown photo, on which the zoom is then made; a pan only moves the spot. */
 function zoomTo(next: Zoom) {
-	if (!zoomed.value) {
-		zoomedOn = props.pictures[props.index]!
-	}
+	zoomedOn = props.pictures[props.index]!
 	zoom.value = next
 }
 
@@ -191,6 +189,7 @@ function stepInfoOverlay() {
 const plainReactions: { readonly [Kind in GestureAction['kind']]?: () => void } = {
 	'two-finger-tap': () => {
 		zoom.value = pinchFrom.zoom
+		zoomedOn = pinchFrom.on
 		stepInfoOverlay()
 	},
 }
@@ -235,7 +234,7 @@ function act(action: GestureAction | null) {
 			zoom.value = panBy(panFrom, action.dx, action.dy, fitted.value, size.value)
 			break
 		case 'pinch-start':
-			pinchFrom = { zoom: zoom.value, centre: action.centre }
+			pinchFrom = { zoom: zoom.value, on: zoomedOn, centre: action.centre }
 			break
 		case 'pinch':
 			zoomTo(pinchZoom(pinchFrom.zoom, centred(pinchFrom.centre), centred(action.centre), maxScale.value, fitted.value, size.value))
