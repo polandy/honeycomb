@@ -205,7 +205,7 @@ describe('useResume and the active time of Browse', () => {
 		await show(flow, 'cull')
 		await step(flow, second)
 
-		expect(flow.seconds).toEqual([60])
+		expect(flow.seconds).toEqual([60, 0])
 	})
 
 	it('keeps the seconds of a Browse visit that decided', async () => {

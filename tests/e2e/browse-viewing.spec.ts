@@ -102,7 +102,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 	test.describe(name, () => {
 		test.use(device)
 
-		// spec: BROWSE-002.13, DECISIONS-002.21, BROWSE-004.2
+		// spec: BROWSE-002.13, DECISIONS-002.21
 		test('looking through 20 photos writes no sidecar, decision, active time or resume position; a decision does', async ({ page }) => {
 			await openBrowse(page)
 			const before = { counters: await counters(page), sidecar: await textOf(page, SIDECAR) }
