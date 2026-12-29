@@ -163,7 +163,8 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
   presses the filmstrip toggle
 - **Then** the info panel opens beside the photo with the file facts, decision and tags, at the
   dragged width within its limits; open state and width are kept for the
-  next visit; the filmstrip shows the pictures around the shown one, all at full opacity with
+  next visit (not for the bottom sheet,
+  LOUPE-001.50); the filmstrip shows the pictures around the shown one, all at full opacity with
   the shown one marked by its border, or hides
 
 ### LOUPE-001.14 – Nextcloud navigation
@@ -248,6 +249,7 @@ IMAGES-001.
 | 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
 | 2026-12-26 | LOUPE-001.3, .37: the end card shows at once while the folder tree is read (BROWSE-003.29) |
 | 2026-12-29 | LOUPE-001.48: the info sheet gives way to the end card |
+| 2026-12-29 | LOUPE-001.50: the info sheet starts closed and leaves the remembered state alone (0.23.0 acceptance) |
 | 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
 
 ### LOUPE-001.18 – One photo in view
@@ -624,3 +626,16 @@ IMAGES-001.
   changes nothing
 - **When** the zoomed photo leaves the list and another one takes its place (.22)
 - **Then** that one is shown fitted (.8), in the series viewer at the same zoom (SERIES-002.3)
+
+### LOUPE-001.50 – The info sheet starts closed
+
+- **Given** the info panel shows as a bottom sheet (LOUPE-001.21) and the remembered open state is
+  *open*
+- **When** the loupe opens
+- **Then** the sheet is closed and the action bar is free
+- **When** the user opens or closes the sheet (`I`, the info toggle)
+- **Then** it opens or closes, stays so while paging, and the remembered state does not change
+- **When** the viewport turns from the side panel to the sheet while the loupe is open
+- **Then** the sheet is closed
+- **When** the viewport turns from the sheet to the side panel
+- **Then** the side panel shows as remembered (LOUPE-001.13)
