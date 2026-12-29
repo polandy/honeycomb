@@ -153,6 +153,30 @@ describe('LoupeStage zoom while the stage settles', () => {
 	})
 
 	// spec: LOUPE-001.49
+	it.each([
+		['loads with another aspect than listed', async (image: ReturnType<ReturnType<typeof mountUnmeasured>['shown']>) => {
+			Object.defineProperties(image.element, { naturalWidth: { value: 2000 }, naturalHeight: { value: 3000 } })
+			await image.trigger('load')
+		}, 'scale(2)'],
+		['shows while the stage changes its size', async (_image: unknown, resize: (width: number, height: number) => Promise<void>) => resize(1500, 500), 'scale(4)'],
+	])('keeps the zoom of the photo it was made on when a photo paged to %s', async (_title, change, scale) => {
+		const pictures = picturesOf([
+			listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 }),
+			listingEntry(2, '/P/IMG_2.JPG', { width: 6000, height: 1500 }),
+		])
+		const { wrapper, resize, shown, percent } = mountUnmeasured({ pictures, keepZoom: true })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.setProps({ index: 1 })
+
+		await change(shown('IMG_2'), resize)
+		await wrapper.setProps({ index: 0 })
+
+		expect(shown().attributes('style')).toContain(scale)
+		expect(percent()).toBe(100)
+	})
+
+	// spec: LOUPE-001.49
 	it('goes on with a drag at the new size when the stage changes under it', async () => {
 		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
 		await resize(1500, 1000)
