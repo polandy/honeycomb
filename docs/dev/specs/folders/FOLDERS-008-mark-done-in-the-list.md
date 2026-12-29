@@ -80,8 +80,6 @@ cull just those.
   as *Cull* in the list does. A failed write leaves the grid as it was and shows the error toast of
   the list. On a phone the button is 44 px high in the progress row, the banner is a card at the
   bottom with 48 px buttons and the band is a card with a 44 px *Open next folder*.
-- **Browse (ADR 0092).** *Mark done* and *Reopen* stand at the right of the cull page's second
-  toolbar row in both views for a folder without subfolders; on a phone they are in the ⋯ menu.
 
 ## Acceptance criteria
 
@@ -254,11 +252,9 @@ cull just those.
 - **When** their rows show
 - **Then** none shows *Mark done*, not even disabled
 
-### FOLDERS-008.25 – Mark done in both views (gap)
+### FOLDERS-008.25 – Mark done in both views (removed)
 
-- **Given** a folder without subfolders open in *Browse*
-- **When** the user presses *Mark done* in the second toolbar row
-- **Then** the folder is done as from the list, and on a 390 px phone the same entry is in the ⋯ menu
+Never built: *Browse* offers no *Mark done* (FOLDERS-008.35, 2026-12-21).
 
 ### FOLDERS-008.26 – The card's RAW section counts what the removal takes
 
@@ -347,6 +343,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | *Mark done* in both views is removed: FOLDERS-008.35 replaced it (FOLDERS-008.25) |
 | 2026-12-21 | No *Mark done* offer in Browse (FOLDERS-008.35, honeycomb-597) |
 | 2026-12-17 | The card asks about the RAWs before a folder counts as done (FOLDERS-008.26 to .34, honeycomb-504) |
 | 2026-12-08 | The grid's banner counts the cull's progress total; the primary button takes Nextcloud's colour (#664) |

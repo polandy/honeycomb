@@ -10,6 +10,8 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 	let history: UndoHistory<E> = NO_HISTORY
 	/** Whether a step is left to take back, for the loupe's *Undo* (LOUPE-002.25). */
 	const undoable = shallowRef(false)
+	/** How many decisions were recorded, which reset keeps counting (DECISIONS-002.22). */
+	const recorded = shallowRef(0)
 	const keep = (next: UndoHistory<E>) => {
 		history = next
 		undoable.value = next.done.length > 0
@@ -25,6 +27,7 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 		if (entry !== null) {
 			keep(recordStep(history, entry))
 			apply(entry, false)
+			recorded.value++
 		}
 		return entry
 	}
@@ -64,5 +67,5 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 		return step.entry
 	}
 
-	return { reset, record, note, undo, redo, undoable: readonly(undoable) }
+	return { reset, record, note, undo, redo, undoable: readonly(undoable), recorded: readonly(recorded) }
 }
