@@ -49,7 +49,7 @@ desktop, a bottom sheet on a phone): *X of N photos*, a bar, files and space mov
 one row per folder with its own count and bar, a note that culling can go on and that the server
 goes on without the page, and *Stop* and *Hide*. *Hide* hides the strip; the run then shows only
 under *Background jobs* (APP-001.32, .33), from where it opens again. The grid delete of DELETE-002
-keeps its own run in the same strip (DELETE-002.49).
+and *Remove RAWs…* of DELETE-003 join the same run (DELETE-002.49).
 
 | State | Strip, first line | Panel actions | Leaves by |
 |---|---|---|---|
@@ -314,7 +314,8 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Then** the strip turns amber with `Moved X of N · 3 failed` and comes back if it was hidden,
   the folder's row names the cause (`3 photos: File is locked (another process is writing to it).
   Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again* has
-  the server send only those 3 photos again, with the files and ETags of the start
+  the server send only those 3 photos again, with the files and ETags of the start; a run in which
+  every photo failed offers it too
 
 ### DELETE-005.30 – One request in flight, the first with one picture (removed)
 
@@ -502,7 +503,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   started ends its photos and those of the parts after it failed with the reason of DELETE-005.50
   (`Could not reach the server, so the delete did not start`, or the server's refusal), while the
   run moves what reached it; the panel shows them per folder, they stay rejected in their
-  folders, and a new *Delete rejected…* picks them up
+  folders, and *Try again* sends them again with the files confirmed at the start
 - Why: the owner's prod run of 640 pictures never reached Nextcloud while one of 57 did; a
   limit on the request body in front of Apache dropped the large start without a trace in
   Nextcloud's logs (2026-12-17). 16 KiB is above the 57-picture start that went through; the
@@ -601,3 +602,6 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   added: shares that cannot be read fail it.
 - 2026-12-29: .45: a step takes at most 3 s instead of 10, so the counts and the grid follow; a run
   picture may carry the flag of a chosen photo and the subfolder names of a RAW (ADR 0138).
+- 2026-12-29: .27 covers the grid: *Review rejects*, *Delete…* and *Remove RAWs…* join the run (ADR
+  0138); .29 and .53: *Try again* also after a run that moved nothing, and for the photos of a part
+  that did not start.

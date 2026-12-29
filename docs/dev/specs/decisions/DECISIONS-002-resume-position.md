@@ -217,8 +217,7 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 ### DECISIONS-002.18 – Reload folder
 
-- **Given** a move or delete that failed or skipped pictures because the folder changed since it
-  was listed
+- **Given** a move that failed or skipped pictures because the folder changed since it was listed
 - **When** the user presses *Reload folder* on the message
 - **Then** the open folder set is listed again and opened, the loupe at the same picture when one
   was open and the picture is still there; a failed listing keeps the open cull

@@ -9,8 +9,8 @@ An admin can turn deleting and moving photos off for everyone
 honeycomb shows no command that deletes: no **Review rejects**, no **Delete…** in the action bar or
 the loupe, no **Remove RAWs**, no move of orphaned sidecars to the trash, and `Delete` and
 `Ctrl+Backspace` do nothing. Rejecting still works.
-The settings say *Deleting and moving is turned off by the administrator.*, and so does the message
-when the admin turns it off while you have honeycomb open; **Reload folder** then hides the commands.
+The settings say *Deleting and moving is turned off by the administrator.*, and so does the job
+strip when the admin turns it off while you have honeycomb open; reload the page to hide the commands.
 
 A photo restored from the trash bin comes back without a decision of its own. If a sidecar of its
 files states a pick, reject or *Keep RAW*, honeycomb takes it over again the next time it sees the
@@ -34,28 +34,20 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    rejected, as after *Pick this, reject the rest*.
 2. **Continue** opens the summary: how many photos and files go, from which folders, and the list
    of every file.
-3. **Move … files to trash** sends them. Before that honeycomb lists the folders afresh, and the
-   server moves a photo, as a whole or not at all, only while it is still rejected there. A photo
-   someone picked in between stays, and the report says *No longer rejected*. When a folder cannot
-   be listed just then, nothing of it is deleted and the report lists its photos as skipped; when
-   the request fails, nothing is deleted and the toast says so.
-   The moment you press it, the dialog turns into a progress view: *Moving 340 photos to trash*,
-   a bar and *0 of 340 photos*. It counts as each answer arrives, with the files moved, the space
-   freed and the time left (from 30 photos on). Each moved photo leaves the grid at once, the
-   photos still waiting are dimmed, and one that could not move stays with a red *Not moved*
-   badge. After 10 seconds without an answer a calm note says it is still working and nothing is
-   lost.
-   **Stop** ends the run after the photo in progress: *Stopped after 12 of 340*,
-   with *Move the remaining 328*. **Run in background** (or the ✕) closes the dialog and lets the run
-   go on as the job *Moving to trash* in the navigation, where *Open* brings the dialog back;
-   keep the tab open until it ends (the delete of rejected photos across folders and the move of
-   orphaned sidecars run on the server and go on with the tab closed, see
-   [below](#delete-rejected-photos-across-folders) and
-   [Clean up orphaned sidecars](sidecars.md#clean-up-orphaned-sidecars)).
-   At the end a toast offers **Open trash bin** or **Show
-   report**. There is no undo: restore photos from the trash bin.
-   Each file takes the server a moment, so a large delete takes a while; the toast says how many
-   photos moved, and the report lists every file that could not move, with the reason.
+3. **Move … files to trash** closes the dialog and hands the photos to the server. Before that
+   honeycomb lists the folders afresh, and the server moves a photo, as a whole or not at all, only
+   while it is still rejected there. The job strip at the bottom counts along, and you go on
+   culling: a waiting photo is dimmed and marked *queued*, a moved one leaves the grid at once, and
+   one that could not move stays with a red *Not moved* badge. Unflag or pick a waiting photo and it
+   stays.
+   Tap the strip for the folders, the space freed, the time left and **Stop**, which ends the run
+   after the photos in progress. Once the server has the photos you may close the tab; before that
+   the browser asks. A second delete joins the running one.
+4. The strip keeps the result until you press **Close**: how many photos moved, which stayed or
+   failed and why. **Restore N** brings the moved photos back with their flag, **Try again** sends
+   the failed ones once more. When a folder cannot be listed just then, nothing of it is deleted;
+   when the server does not take the delete, the strip says *Not moved* and why.
+   `Ctrl+Z` does not bring a deleted photo back.
 
 ## Delete rejected photos across folders
 
@@ -94,7 +86,7 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    honeycomb sends a large delete, and a large move of orphaned sidecars, in parts of at most
    16 KiB, so a limit on the request size in a proxy in front of Nextcloud does not stop it. A part
    that does not reach the server is named in the result (*Could not reach the server, so the
-   delete did not start*); those photos stay rejected in their folders for a next delete.
+   delete did not start*); those photos stay rejected in their folders, and **Try again** sends them.
 
 While your admin protects the originals, the card shows a lock line instead and no menu offers
 the delete. Immich photos are not part of it.
@@ -126,7 +118,7 @@ rejected…*.
    N** brings the RAWs back with the decision of their JPEG.
 
 **⋯ → Remove RAWs…** inside a folder keeps such a RAW too
-([Culling photos](culling.md)), and the delete report lists it as skipped.
+([Culling photos](culling.md)), and the strip's result lists it as skipped.
 
 While your admin protects the originals, none of this shows.
 
@@ -139,8 +131,8 @@ with its reason. The focus is on **Cancel**: it sends nothing more, the files st
 report lists them with the same reasons.
 No key confirms the warning: `Enter` acts on the focused **Cancel**.
 **Delete permanently** deletes them for good, with the other files of their photos; they cannot be
-restored. The toast then also counts the files deleted permanently. Team folders have their own
-trash bin and keep every file.
+restored. The result then counts the files deleted permanently apart, and **Restore** leaves
+them out. Team folders have their own trash bin and keep every file.
 
 If your administrator turned permanent deletion off, the dialog is *N files cannot be deleted*:
 it lists the files with their reasons, says *Permanent deletion is turned off by the
@@ -150,4 +142,5 @@ the trash bin cannot keep is refused the same way.
 ## Delete the photos you choose
 
 Select photos and choose **Delete…** in the action bar, or press `Delete` on the focused photo or
-in the loupe. The same summary opens, without the review.
+in the loupe. The same summary opens, without the review, and the photos go whatever their flag.
+One you flag anew while it waits stays, unless you reject it.

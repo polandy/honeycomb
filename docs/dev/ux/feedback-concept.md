@@ -50,9 +50,8 @@ one constant each in `src/shared/feedback.ts`; code never compares a literal.
    Stop, not Pause. **Cancel** is the dialog's word before anything started and means "do not
    begin"; once running the word is **Stop**.
 8. **No Undo for bulk file moves.** Their end state offers the way back that exists: **Open trash bin**
-   (Nextcloud's trash app); a delete of rejected photos from the *Library* screen offers **Restore**
-   instead (ADR 0091). Single decisions keep their Undo toast (ux-review). A permanent delete
-   says so before and after.
+   (Nextcloud's trash app); a delete offers **Restore** instead (ADR 0091, ADR 0138). Single
+   decisions keep their Undo toast (ux-review). A permanent delete says so before and after.
 9. **What may block.** Only the confirm step blocks (modal). A running F2 may hold its dialog open
    but MUST offer *Run in background*; after that nothing blocks except the same items (see 10).
    An F3 never blocks. Nothing waits on a timer of ours.
@@ -109,7 +108,7 @@ only in the file report. "Sent" is a transport word and leaves the UI ("photos s
   browser. The next open of the page offers **Resume** with the saved position ("The scan stopped at
   4,200 of 9,800. Resume"). A job that runs on the server goes on, and its page says that the window
   may be closed (ADR 0133).
-- The trash run is a job from its start, shown in the job strip; the *Library* delete runs on the
+- The trash run is a job from its start, shown in the job strip; every delete runs on the
   server and goes on past a reload or a closed tab (ADR 0108, DELETE-005 *Background run*); its row
   says "Moving to trash". *Remove RAWs…* from the *Library* joins the same server run and strip
   (ADR 0115); it is no new level.
@@ -117,16 +116,9 @@ only in the file report. "Sent" is a transport word and leaves the UI ("photos s
 
 ## Trash run (reference decision 1, honeycomb-228)
 
-Replaced by ADR 0093: the dialog closes on confirm and the run lives in the job strip
-(DELETE-005 *Background run*); the steps below describe the merged code until that is built.
-
-1. Click *Move N files to trash*: the same frame, the dialog footer shows "Moving 0 of N photos to
-   trash…", the full-width bar, **Run in background** and **Stop**; the confirm button is busy and
-   inert.
-2. Counts move with every answered request (chunks 5, doubling to 50).
-3. *Run in background* closes the dialog; the run is a job; the grid dims the photos in flight.
-4. End: toast "Moved N photos to trash · size freed" with **Open trash bin**; no Undo; partial and
-   stopped as rule 11 with **Try again**.
+The dialog closes on confirm and the run lives in the job strip (ADR 0093, ADR 0138; DELETE-005
+*Background run*): counts from the first frame, *Stop* in its panel, and an end that stays until
+*Close* with **Restore** and, after failures, **Try again**. No toast and no *Run in background*.
 
 The orphaned-sidecar trash and *Remove RAWs* use the identical component and text patterns with
 their own nouns.
@@ -179,10 +171,8 @@ in the footer, bar 160 px or more.
 
 | Action | Today | Gap | Rule |
 |---|---|---|---|
-| Trash selected / Delete rejects (`DeleteSummary`) | Confirm button "Checking the photos…" then "Moving to trash…"; 80 px bar and "N of M photos sent" in the dialog footer; dialog locked | Counts only after the first request; tiny bar, hard to see on a phone; no Stop, no background; no trash link at the end; "sent" wording | 1, 3, 6, 9, 11, Trash run |
-| Remove RAWs (`RawRemovalSummary`) | Same dialog and footer | Same | same as trash |
+| Trash selected / Delete rejects (`DeleteSummary`), Remove RAWs (`RawRemovalSummary`) | The dialog closes at once; the job strip counts, its panel has Stop and Hide, ends done, partial, stopped, failed; *Restore* and *Try again* in the panel | The server runs the job, so closing or reloading the page never stops it | 1, 3, 6, 9, 11 |
 | Download (`DownloadButton`, loupe More menu) | "Preparing the download…" on the trigger while the files are counted; then "Downloading N photos · size · M left out"; the browser shows the transfer | No Stop once the browser has it; a file lost mid-ZIP is named only inside the ZIP | 1, 3, 9, 11 |
-| Try again (`DeleteReport`) | Same busy label and footer | Same | same as trash |
 | Move (`MoveDialogs`, move report) | "Checking the target folder…", then footer progress; permanent replace "Replacing permanently…" | Same footer limits; no Stop; no background | 1, 3, 6, 9, 11 |
 | Copy (`CopyDialogs`, `CopyStrip`; MOVE-006) | Confirm "Copying…" for fewer than 20 files (busy, toast at the end); from 20 files the job strip with counts, panel with Stop and Hide, ends done, partial, stopped, failed; *Open folder* and *Undo* in the toast and the panel; *Try again* for failed photos | The server runs the job, so closing or reloading the page never stops it; a reopened page shows the job again | 1, 3, 6, 9, 11 |
 | Orphaned sidecar scan | Line "Looking for orphaned sidecars …", buttons disabled | No count while pages arrive, no Stop, lost when navigating away, inconsistent "…" | 3, 6, 7, F3 |

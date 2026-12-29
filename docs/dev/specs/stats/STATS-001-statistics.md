@@ -303,10 +303,10 @@ while the period holds a removed copy; it is no part of the bar and no row of th
 - **Then** *Cull finished* opens with the session's numbers; it does not open again until a picture
   becomes undecided and is decided again
 
-### STATS-001.20 – Cull finished after the delete report
+### STATS-001.20 – Cull finished after the delete
 
 - **Given** a delete from the reject review
-- **When** the user closes the delete report
+- **When** its run ends in the job strip
 - **Then** *Cull finished* opens with the session's numbers, the delete included
 
 ### STATS-001.32 – Cull finished counts the session net
@@ -903,7 +903,7 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 ### STATS-001.90 – Cull finished opens only when nothing is undecided
 
 - **Given** a delete from the reject review that leaves a photo undecided in the folder set
-- **When** the user closes the delete report
+- **When** its run ends in the job strip
 - **Then** *Cull finished* does not open; with every photo decided it opens, and counts the whole
   session: a deleted photo decided before the session counts as decided and rejected, so the card
   never says *0 photos decided* after a delete of rejected photos
