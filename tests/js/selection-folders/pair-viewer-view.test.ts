@@ -13,6 +13,7 @@ import GestureGuide from '../../../src/components/GestureGuide.vue'
 import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import PairViewer from '../../../src/selection-folders/components/PairViewer.vue'
+import { NO_SWIPES } from '../../../src/logic/loupe-gesture.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { usePairViewer } from '../../../src/selection-folders/pair-viewer.ts'
 import { previewOf } from '../../../src/selection-folders/preview-model.ts'
@@ -38,16 +39,29 @@ const ENTRIES: ListingEntry[] = [
 ]
 
 /** The viewer opened on the fixture's copy `copyId`, mounted as the page mounts it. */
-async function opened(copyId: number) {
+async function opened(copyId: number, from: HTMLElement | null = null, stored: Record<string, unknown> = {}) {
 	const viewer = usePairViewer({ photos: async (ids) => ENTRIES.filter((entry) => ids.includes(entry.fileId as number)), pairing: () => DEFAULT_PAIRING_SETTINGS, showError: () => undefined, log: () => undefined })
 	const fake = await fakeCullContext()
+	Object.assign(fake.context, stored)
 	const wrapper = mountInCullContext(defineComponent({ setup: () => () => h(PairViewer, { viewer }) }), fake.context, { NcDialog: DialogStub })
-	await viewer.open(previewOf(latest()).folders.flatMap((folder) => folder.verdicts).find((verdict) => verdict.facts.fileId === copyId)!)
+	await viewer.open(previewOf(latest()).folders.flatMap((folder) => folder.verdicts).find((verdict) => verdict.facts.fileId === copyId)!, from)
 	await flushPromises()
 	return { viewer, wrapper, calls: fake.calls }
 }
 
 describe('PairViewer', () => {
+	// spec: SELFOLDERS-003.6
+	it('gives the pressed thumbnails the focus again on leaving, whatever held it meanwhile', async () => {
+		const pressed = document.body.appendChild(document.createElement('button'))
+		const { viewer } = await opened(5, pressed)
+
+		viewer.close()
+		await flushPromises()
+
+		expect(document.activeElement).toBe(pressed)
+		pressed.remove()
+	})
+
 	// spec: SELFOLDERS-003.6, SELFOLDERS-003.15
 	it('shows a pair in the two-photo compare that only looks, and closes', async () => {
 		const { viewer, wrapper } = await opened(1)
@@ -77,6 +91,8 @@ describe('PairViewer', () => {
 		expect(wrapper.findComponent(ActionBar).exists()).toBe(false)
 		expect(wrapper.findComponent(LoupeMoreMenu).props('flagButtonsShown')).toBeNull()
 		expect(wrapper.findComponent(GestureGuide).exists()).toBe(false)
+		expect(document.activeElement).toBe(loupe)
+		expect(wrapper.findComponent(PhotoLoupe).props('settings')).toMatchObject({ swipes: NO_SWIPES, flagButtonsShown: false })
 		for (const key of ['p', 'x', 'u']) {
 			loupe.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 		}

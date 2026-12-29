@@ -241,6 +241,7 @@ const VIEWING = [{ width: 390, height: 844 }, { width: 744, height: 1133 }, { wi
 // spec: SELFOLDERS-003.6, SELFOLDERS-003.14, SELFOLDERS-003.15
 test('a pair opens in the compare and a copy without original in the loupe, both leaving the page as it was', async ({ page }, testInfo) => {
 	const etag = await etagOf(page, ORIGINAL)
+	const selectionEtag = await etagOf(page, SELECTION)
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await tickScope(page)
 	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
@@ -282,7 +283,11 @@ test('a pair opens in the compare and a copy without original in the loupe, both
 		expect(await alone.boundingBox()).toEqual(place)
 		await expectNoOverflow(page, '.selection-folders')
 	}
-	expect(await etagOf(page, ORIGINAL)).toBe(etag)
+	// Nothing was decided: no file or sidecar of the selection folder changed, and no photo carries a flag.
+	expect([await etagOf(page, ORIGINAL), await etagOf(page, SELECTION)]).toEqual([etag, selectionEtag])
+	const listing = await page.request.get('/index.php/apps/honeycomb/api/v1/entries', { params: { path: SELECTION }, headers: await apiHeaders(page, {}) })
+	const { entries } = await listing.json() as { entries: { flag: string | null }[] }
+	expect(entries.map((entry) => entry.flag)).toEqual([null, null, null, null, null])
 
 	await page.request.fetch(`/remote.php/dav/files/${user.username}/${ORIGINAL}`, { method: 'DELETE', headers: await apiHeaders(page, {}) })
 	await pair.click()

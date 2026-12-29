@@ -134,7 +134,10 @@ describe('FolderDetail', () => {
 		expect(open.attributes('aria-label')).toBe('Compare 016-IMG_3107.jpg with IMG_3107.jpg')
 		expect(open.findAll('img')).toHaveLength(2)
 		await open.trigger('click')
-		expect(wrapper.emitted('openPair')).toEqual([[firstFolder().verdicts[0]]])
+		expect(wrapper.emitted('openPair')).toEqual([[firstFolder().verdicts[0], open.element]])
+		expect(open.attributes('aria-busy')).toBeUndefined()
+		await wrapper.setProps({ opening: firstFolder().verdicts[0]!.facts.fileId })
+		expect(wrapper.find('button.pair-card__open').attributes('aria-busy')).toBe('true')
 
 		const none = mount(PairCard, { props: { verdict: classify(copyFacts({ rule: null, originals: [] })) } })
 		expect(none.find('button.pair-card__open').attributes('aria-label')).toBe('Open 016-IMG_3107.jpg')

@@ -4,7 +4,7 @@ import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { CopyVerdict } from '../../../src/selection-folders/copy-class.ts'
 
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
+import { DEFAULT_PAIRING_SETTINGS, SEPARATE_SUBFOLDERS } from '../../../src/logic/pairing.ts'
 import { usePairViewer, VIEWED } from '../../../src/selection-folders/pair-viewer.ts'
 import { previewOf } from '../../../src/selection-folders/preview-model.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
@@ -17,7 +17,7 @@ function verdict(copyId: number, copy = latest().copies.find((each) => each.file
 }
 
 /** A viewer over a server that knows `entries`, keeping what was asked and said. */
-function viewerOf(entries: readonly ListingEntry[], photos?: (ids: readonly number[]) => Promise<ListingEntry[]>) {
+function viewerOf(entries: readonly ListingEntry[], photos?: (ids: readonly number[]) => Promise<ListingEntry[]>, pairing = DEFAULT_PAIRING_SETTINGS) {
 	const asked: number[][] = []
 	const errors: string[] = []
 	const logged: unknown[] = []
@@ -26,7 +26,7 @@ function viewerOf(entries: readonly ListingEntry[], photos?: (ids: readonly numb
 			asked.push([...ids])
 			return entries.filter((entry) => ids.includes(entry.fileId as number))
 		}),
-		pairing: () => DEFAULT_PAIRING_SETTINGS,
+		pairing: () => pairing,
 		showError: (text) => errors.push(text),
 		log: (error) => logged.push(error),
 	})
@@ -119,11 +119,59 @@ describe('a pair opened from the preview', () => {
 		expect(viewer.shown.value).toBeNull()
 
 		const first = viewer.open(verdict(1))
-		const second = viewer.open(verdict(1, copyFacts({ originals: [], rule: null })))
+		const second = viewer.open(verdict(1, copyFacts({ fileId: 2, originals: [], rule: null })))
 		answers[2]!([COPY])
 		answers[1]!([])
 		await Promise.all([first, second])
 		expect(shownOf(viewer)).toEqual([VIEWED.LOUPE, [1, null, []]])
 		expect(errors).toEqual([])
+	})
+
+	// spec: SELFOLDERS-003.6
+	it.each([
+		['the same folder', DEFAULT_PAIRING_SETTINGS, '/Photos/01/IMG_1.jpg', '/Photos/01/IMG_1.dng'],
+		['separate subfolders', { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: SEPARATE_SUBFOLDERS, rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' } }, '/Photos/01/JPEG/IMG_1.jpg', '/Photos/01/RAW/IMG_1.dng'],
+	])('keeps a RAW and JPEG original in %s one picture', async (_name, pairing, jpeg, raw) => {
+		const facts = copyFacts({ originals: [{ members: [member(10, jpeg, 'same'), member(11, raw, 'r', true)] }] })
+		const { viewer } = viewerOf([COPY, listingEntry(10, jpeg), listingEntry(11, raw, { mime: 'image/x-dcraw' })], undefined, pairing)
+
+		await viewer.open(verdict(1, facts))
+
+		expect(shownOf(viewer)).toEqual([VIEWED.COMPARE, [1, null, []], [10, 11, []]])
+	})
+
+	// spec: SELFOLDERS-003.6, SELFOLDERS-003.14
+	it('compares a RAW-only original and leaves a missing sidecar out', async () => {
+		const facts = copyFacts({ originals: [{ members: [member(13, '/Photos/03/IMG_3410.dng', 'raw', true)], sidecars: [{ fileId: 31, etag: 's' }] } as never] })
+		const { viewer, errors } = viewerOf([COPY, listingEntry(13, '/Photos/03/IMG_3410.dng', { mime: 'image/x-dcraw' })])
+
+		await viewer.open(verdict(1, facts))
+
+		expect([shownOf(viewer), errors]).toEqual([[VIEWED.COMPARE, [1, null, []], [null, 13, []]], []])
+	})
+
+	// spec: SELFOLDERS-003.14
+	it('does not call an answered file gone when the settings no longer list its type', async () => {
+		const { viewer, errors } = viewerOf([COPY, ORIGINAL], undefined, { ...DEFAULT_PAIRING_SETTINGS, renderedExtensions: ['png'] })
+
+		await viewer.open(verdict(1))
+
+		expect(errors).toEqual(['016-IMG_3107.jpg is not a photo type in your settings. Check the file extensions in Settings.'])
+	})
+
+	// spec: SELFOLDERS-003.16
+	it('says which pair is opening, asks once for a repeated press and drops the answer when the page moved on', async () => {
+		const answers: ((entries: ListingEntry[]) => void)[] = []
+		const { viewer, errors } = viewerOf([], () => new Promise((resolve) => answers.push(resolve)))
+
+		const first = viewer.open(verdict(1))
+		await viewer.open(verdict(1))
+		expect([viewer.opening.value, answers.length]).toEqual([1, 1])
+
+		viewer.drop()
+		expect(viewer.opening.value).toBeNull()
+		answers[0]!([COPY, ORIGINAL])
+		await first
+		expect([viewer.shown.value, errors]).toEqual([null, []])
 	})
 })

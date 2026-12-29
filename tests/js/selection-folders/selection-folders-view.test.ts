@@ -388,6 +388,23 @@ describe('the preview', () => {
 		expect(wrapper.findComponent(FolderDetail).exists()).toBe(true)
 	})
 
+	// spec: SELFOLDERS-003.16
+	it('opens nothing over the list the user went back to while the files were asked', async () => {
+		let answer!: (entries: never[]) => void
+		const { api } = fakeApi({ latest: async () => latest(), photos: () => new Promise((resolve) => (answer = resolve)) })
+		const { wrapper, module } = await mountView(api)
+		await wrapper.find('.folder-list__open').trigger('click')
+		await wrapper.find('button.pair-card__open').trigger('click')
+		expect(module.viewer.opening.value).toBe(1)
+
+		await wrapper.find('.folder-detail__back').trigger('click')
+
+		expect(module.viewer.opening.value).toBeNull()
+		answer([])
+		await flushPromises()
+		expect(module.viewer.shown.value).toBeNull()
+	})
+
 	// spec: SELFOLDERS-002.15
 	it('goes back to the cull', async () => {
 		const { wrapper } = await mountView(fakeApi().api)
