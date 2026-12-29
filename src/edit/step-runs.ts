@@ -24,10 +24,12 @@ export function stepRuns() {
 	function begin({ changes }: EditStep, back: boolean) {
 		const run: Run = { photos: new Set(changes.map(({ picture }) => imageMember(picture).fileId)), hasFailed: false, close: () => undefined }
 		const replaced = new Set(changes.flatMap((change) => latest.get(change) ?? []))
-		replaced.forEach(({ close }) => close())
-		const ahead = back ? [...undos].filter((undo) => !replaced.has(undo) && [...undo.photos].some((photo) => run.photos.has(photo))) : []
+		replaced.forEach((earlier) => {
+			earlier.close()
+			undos.delete(earlier)
+		})
+		const ahead = back ? [...undos].filter((undo) => [...undo.photos].some((photo) => run.photos.has(photo))) : []
 		changes.forEach((change) => latest.set(change, run))
-		replaced.forEach((undo) => undos.delete(undo))
 		if (back) {
 			undos.add(run)
 		}

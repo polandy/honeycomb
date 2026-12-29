@@ -56,11 +56,6 @@ export function takenBack(sidecar: ReadSidecar, { trace, to, turns }: Reversal, 
 	return { bytes, packet: readXmp(bytes) }
 }
 
-/** The sidecar a save may have created, as its undo leaves it: a save to its path writes it, or answers with the file that is there (EDIT-004.22). */
-export function createdTakenBack({ trace, to, turns }: Reversal, isPair: boolean, time: XmpTime): Uint8Array {
-	return checkedSidecar(withoutEdit(readXmp(trace.after), to, turns), isPair, time)
-}
-
 /** A sidecar the save created, with the edit from before it. */
 function withoutEdit(created: XmpPacket, to: EditWrite, turns: boolean): XmpPacket {
 	const properties = new Map([...created.properties].filter(([key]) => !EDIT_KEYS.has(key)))

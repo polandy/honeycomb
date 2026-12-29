@@ -25,7 +25,7 @@ import { holdsForeignData } from './stats-counts.ts'
 import { withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
-import { createdTakenBack, takenBack } from './xmp/edit-take-back.ts'
+import { takenBack } from './xmp/edit-take-back.ts'
 import { startFromEmbedded } from './xmp/embedded-start.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
 import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
@@ -173,15 +173,16 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			failed.push({ path, picture, reason: (answer?.result ?? 'unreachable') as SidecarFailureReason })
 			continue
 		}
-		const unsure = fileId === null ? edit.takesBack?.find(({ trace }) => trace.path === path && trace.isUnsure === true) : undefined
-		if (fileId === null && unsure === undefined && (!mayCreate || (!creates && path !== replacesEmbedded))) {
+		// A failed save may have created it: a save to its path answers with the file that is there.
+		const mayExist = fileId === null && edit.takesBack?.some(({ trace }) => trace.path === path && trace.isUnsure === true) === true
+		if (mayExist && !mayCreate) {
+			failed.push({ path, picture, reason: failed.at(-1)?.reason ?? UNREACHABLE })
+			continue
+		}
+		if (fileId === null && !mayExist && (!mayCreate || (!creates && path !== replacesEmbedded))) {
 			continue
 		}
 		try {
-			if (unsure !== undefined) {
-				saves.push({ picture, path, before: null, item: { path, bytes: createdTakenBack(unsure, isPair(picture), time) } })
-				continue
-			}
 			const packet = source === null ? startOf(path) : readXmp(source.bytes)
 			const states = sidecarDecision(packet, isPair(picture))
 			if (source !== null && fileId !== null) {

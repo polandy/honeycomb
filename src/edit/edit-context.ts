@@ -246,7 +246,11 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		step.changes.forEach(({ picture, before, after }) => edits.put(picture, back ? before : after))
 		await Promise.allSettled(earlier)
 		if (run.isHeldBack()) {
-			step.changes.forEach(({ picture, before }) => edits.takeBack(picture, before))
+			step.changes.forEach((change) => {
+				edits.takeBack(change.picture, change.before)
+				// Nothing undone, so a redo changes nothing either.
+				traces.note(change, back, [], false)
+			})
 			run.end(false)
 			return false
 		}
