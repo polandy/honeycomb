@@ -132,6 +132,20 @@ final class ChosenPhotosRunTest extends TestCase {
 		$this->assertSame([1, 2], $this->trashed);
 	}
 
+	// spec: DELETE-002.49, DELETE-005.27
+	public function testAPhotoConfirmedAgainDuringItsOwnMoveIsAnsweredAsMoved(): void {
+		$this->rejectedFiles(1);
+		$this->setRow(1, Flag::Unflagged);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function (): void {
+			$this->setRow(1, Flag::Picked);
+			$this->job()->start($this->user(), [self::chosen(1, 'picked')]);
+		});
+		$this->job()->start($this->user(), [self::chosen(1, 'unflagged')]);
+
+		$this->assertSame([1 => ['trashed']], $this->stepped());
+		$this->assertSame([1], $this->trashed);
+	}
+
 	// spec: DELETE-002.49, DELETE-005.13
 	public function testASecondConfirmBringsTheVersionTheUserSawThen(): void {
 		$this->rejectedFiles(1, 2);
