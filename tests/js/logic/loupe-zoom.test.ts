@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom, zoomAt, zoomPercent } from '../../../src/logic/loupe-zoom.ts'
+import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, refitZoom, spotOf, toggleZoom, zoomAt, zoomPercent } from '../../../src/logic/loupe-zoom.ts'
 
 const STAGE = { width: 1000, height: 800 }
 const FITTED = { width: 1000, height: 500 }
@@ -94,6 +94,45 @@ describe('toggleZoom', () => {
 
 	it('treats a scale barely above fit as fit', () => {
 		expect(isZoomed({ scale: 1.01, x: 0, y: 0 })).toBe(false)
+	})
+})
+
+describe('refitZoom', () => {
+	const from = { fitted: FITTED, maxScale: 3, stage: STAGE }
+
+	// spec: LOUPE-001.49
+	it('keeps the percentage and the spot of the photo at the new size', () => {
+		const half = { fitted: { width: 500, height: 250 }, maxScale: 6, stage: { width: 500, height: 400 } }
+
+		expect(refitZoom({ scale: 1.5, x: 90, y: -30 }, from, half)).toEqual({ scale: 3, x: 90, y: -30 })
+	})
+
+	// spec: LOUPE-001.49
+	it('moves no edge of the photo into the larger stage', () => {
+		const double = { fitted: { width: 2000, height: 1000 }, maxScale: 1.5, stage: { width: 2000, height: 1600 } }
+
+		expect(refitZoom({ scale: 3, x: 1000, y: 350 }, from, double)).toEqual({ scale: 1.5, x: 500, y: 0 })
+	})
+
+	// spec: LOUPE-001.49
+	it('leaves a spot carried from another photo beyond the edges as it is', () => {
+		expect(refitZoom({ scale: 3, x: 1200, y: 350 }, from, from)).toEqual({ scale: 3, x: 1200, y: 350 })
+	})
+
+	// spec: LOUPE-001.49
+	it.each([
+		['within the edges', 0],
+		['carried beyond them', 1200],
+	])('fits a photo whose percentage the new stage shows smaller than fit, its spot %s', (_title, x) => {
+		const double = { fitted: { width: 2000, height: 1000 }, maxScale: 1.5, stage: { width: 2000, height: 1600 } }
+
+		expect(refitZoom({ scale: 1.5, x, y: 0 }, from, double)).toEqual(FIT)
+	})
+
+	// spec: LOUPE-001.49
+	it('leaves a fitted photo fitted, and fits one the new stage shows at 100 %', () => {
+		expect(refitZoom(FIT, from, { fitted: FITTED, maxScale: 6, stage: STAGE })).toEqual(FIT)
+		expect(refitZoom({ scale: 3, x: 10, y: 10 }, from, { fitted: { width: 3000, height: 1500 }, maxScale: 1, stage: { width: 3000, height: 2400 } })).toEqual(FIT)
 	})
 })
 

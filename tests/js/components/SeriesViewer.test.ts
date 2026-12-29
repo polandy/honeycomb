@@ -140,6 +140,22 @@ describe('SeriesViewer', () => {
 		expect(indices(wrapper)).toEqual([2])
 	})
 
+	// spec: LOUPE-001.49
+	it('zooms by Z pressed before the stage has a size, once it has one', async () => {
+		let report = (_width: number, _height: number) => undefined as void
+		const observeSize = (_element: Element, onSize: (width: number, height: number) => void) => {
+			report = onSize
+			return () => undefined
+		}
+		const { wrapper, press } = await mountViewer(1, {}, SERIES, { observeSize })
+
+		await press('z')
+		report(1500, 1000)
+		await flushPromises()
+
+		expect(wrapper.find('img[alt="IMG_2"]').attributes('style')).toContain('translate(0px, 0px) scale(2)')
+	})
+
 	// spec: SERIES-002.3
 	it('zooms by Z, the button and a double-tap, keeps the zoom across paging and says it is synced', async () => {
 		const { wrapper, stage, press } = await mountViewer(0)
