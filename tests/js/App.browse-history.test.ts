@@ -11,6 +11,7 @@ import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import { PICTURE_CAP } from '../../src/logic/picture-order.ts'
 import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
+import { fakeHistory } from './fake-history.ts'
 import { row } from './logic/folder-fixtures.ts'
 
 const START = '#/browse/Photos/Start?v=1'
@@ -19,41 +20,6 @@ const B = '#/browse/Photos/B?v=1'
 const LARGE = '#/browse/Photos/Large?v=1&sub=1'
 const B_PHOTO = `${B}&photo=4`
 const LISTING: Listing = { entries: ENTRIES, truncated: false, folders: [] }
-
-/** A browser history that records what is pushed and tells each step as the browser does: popstate, then hashchange. */
-function fakeHistory(start: string) {
-	const entries = [start]
-	const pushed: string[] = []
-	let at = 0
-	let changed = () => {}
-	function go(delta: 1 | -1) {
-		if (entries[at + delta] === undefined) {
-			throw new Error(`No history entry at ${at + delta}`)
-		}
-		at += delta
-		changed()
-		changed()
-	}
-	return {
-		entries,
-		pushed,
-		shown: () => entries[at],
-		back: () => go(-1),
-		forward: () => go(1),
-		onHashChange: (run: () => void) => {
-			changed = run
-			return () => undefined
-		},
-		location: {
-			read: () => entries[at]!,
-			write: (hash: string) => void (entries[at] = hash),
-			push: (hash: string) => {
-				pushed.push(hash)
-				entries.splice(++at, entries.length, hash)
-			},
-		},
-	}
-}
 
 /** The app on B, reached from Start over A, with a history that has recorded nothing yet; `hold` keeps the next listings waiting. */
 async function openOnB() {

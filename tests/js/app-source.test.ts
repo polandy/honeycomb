@@ -18,7 +18,7 @@ const TRIP: FolderSet = { paths: ['/Trip'], subfolders: false }
 function opening(open: FolderSet | null = null, shown: number | null = null, hash = '') {
 	const steps: string[] = []
 	const written: string[] = []
-	const location: HistoryApi = { read: () => hash, write: (next) => written.push(next), push: (next) => written.push(next) }
+	const location: HistoryApi = { read: () => hash, write: (next) => written.push(next), push: (next) => written.push(next), entry: () => 0, back: () => undefined }
 	const cull: FolderSetOpeningCull = {
 		folderSet: () => open,
 		shownFileId: () => shown,

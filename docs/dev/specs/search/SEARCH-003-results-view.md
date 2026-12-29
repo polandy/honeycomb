@@ -47,7 +47,7 @@ every result opens and comes back to the same place.
   chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
   While the folder shows, the results and the search strip are hidden and the field keeps its
   text; the chip stays until the search closes. The chip returns to the results at the same
-  scroll position; browser Back does the same once the search has its address (BROWSE-006).
+  scroll position, and browser Back does the same (BROWSE-006.6).
 - **Keys.** Down in the field moves the focus to the first result; Down and Up step between the
   folder rows, and Up on the first result returns it to the field. Esc stops a running search
   first (SEARCH-002); outside the field an open filter bar and selection mode close before that
@@ -238,3 +238,4 @@ every result opens and comes back to the same place.
 | 2026-12-09 | On a phone a folder row keeps its count and *Open* at its end, with the parent path on a line below the name (.17), checked on the reference devices. |
 | 2026-12-13 | .6 the folder path moves from the subtitle into the loupe's context line (LOUPE-001.41). |
 | 2026-12-29 | The flag chips and the filter bar over the photo results are implemented (.5, .15); new: the count line (.18), the loupe over filtered results (.19), the held place (.20) and no *Hints* group (.21). |
+| 2026-12-29 | Browser Back returns from a found folder to the results where they were left (BROWSE-006.6); the place is kept however fast the folder opens (.9). |

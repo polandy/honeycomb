@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
 import { useCullBack } from '../../src/cull/cull-back.ts'
-import { browseHash } from '../../src/logic/browse-address.ts'
+import { browseHash, searchHash } from '../../src/logic/browse-address.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 
 const SET = { paths: ['/Trip'], subfolders: false }
@@ -16,11 +16,15 @@ function setup(open: boolean, restoring = false) {
 	const stay = vi.fn()
 	const enter = vi.fn()
 	const enterBrowse = vi.fn()
+	const enterSearch = vi.fn()
+	const calls: unknown[] = []
+	const reenter = vi.fn((place: unknown) => void calls.push(place))
+	const show = vi.fn((view: unknown) => void calls.push(view))
 	useCullBack({ listen: (run) => {
 		fire = run
 		return stop
-	}, hash: () => hash, current: () => (open ? SET : null), restoring: () => restoring, leave, stay, enter, enterBrowse })
-	return { leave, stay, stop, enter, enterBrowse, back: (to: string) => {
+	}, hash: () => hash, current: () => (open ? SET : null), restoring: () => restoring, leave, stay, enter, enterBrowse, enterSearch, reenter, show })
+	return { leave, stay, stop, enter, enterBrowse, enterSearch, reenter, calls, back: (to: string) => {
 		hash = to
 		fire()
 	} }
@@ -108,6 +112,31 @@ describe('useCullBack', () => {
 
 		expect(enterBrowse).not.toHaveBeenCalled()
 		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.6
+	it('opens the search a search address names, and shows the open folder of one reached again', () => {
+		const { enterSearch, enterBrowse, reenter, leave, back } = setup(true)
+		const address = { path: '/Trip', subfolders: false, view: 'browse', fileId: 4 } as const
+
+		back(searchHash({ query: 'dolo', folder: '/Trip' }))
+		expect(enterSearch.mock.calls).toEqual([[{ query: 'dolo', folder: '/Trip' }]])
+		back(browseHash(address))
+
+		expect(reenter.mock.calls).toEqual([[address]])
+		expect(enterBrowse).not.toHaveBeenCalled()
+		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.5, DECISIONS-002.28
+	it('shows the open folder before it switches the view, since the view cannot switch over results', () => {
+		const { calls, back } = setup(true)
+		const address = { path: '/Trip', subfolders: false, view: 'browse', fileId: null } as const
+
+		back(browseHash(address))
+		back(locationHash(SET, 5))
+
+		expect(calls).toEqual([address, 'browse', expect.objectContaining({ fileId: 5 }), 'cull'])
 	})
 
 	// spec: BROWSE-006.14

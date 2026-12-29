@@ -37,6 +37,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { onceTrue } from '../shared/once-true.ts'
 
 const props = withDefaults(defineProps<PhotoGridProps>(), {
 	observeSize: observeElementSize,
@@ -70,6 +71,8 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const start = useTemplateRef<HTMLElement>('start')
 /** The height of the start slot above the photos, which scrolls with them. */
 const startHeight = ref(0)
+/** Whether the start slot's height is known, at once without one. */
+const startSized = ref(false)
 const spacer = useTemplateRef<HTMLElement>('spacer')
 const width = ref(0)
 const height = ref(0)
@@ -241,6 +244,7 @@ onMounted(() => {
 	if (start.value !== null) {
 		stopObservingStart = props.observeSize(start.value, (_width, newHeight) => {
 			startHeight.value = newHeight
+			startSized.value = true
 		})
 	}
 })
@@ -307,14 +311,7 @@ async function restorePlace(kept: GridPlace) {
 	if (kept === null) {
 		return
 	}
-	if (width.value === 0) {
-		await new Promise<void>((resolve) => {
-			const stop = watch(width, () => {
-				stop()
-				resolve()
-			})
-		})
-	}
+	await onceTrue(() => width.value !== 0 && (start.value === null || startSized.value))
 	const anchor = order.value.indexOf(kept.anchor)
 	if (anchor < 0) {
 		return

@@ -19,7 +19,7 @@ function openApp(positions: unknown[] = [POSITION], hash = '') {
 	const mounted = mountApp({
 		library: NO_LIBRARY,
 		positions: { loadPositions: async () => positions, savePosition: async () => {} },
-		location: { read: () => hash, write: () => {}, push: () => {} },
+		location: { read: () => hash, write: () => {}, push: () => {}, entry: () => 0, back: () => {} },
 		listEntries: async (path: string) => {
 			listed.push(path)
 			return { entries: ENTRIES, truncated: false, folders: [] }

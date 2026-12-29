@@ -28,7 +28,7 @@ describe('useCullLocation', () => {
 		const fileId = ref<number | null>(7)
 
 		effectScope().run(() => useCullLocation(
-			{ read: () => locationHash(SET, 7), write: (hash) => written.push(hash), push: vi.fn() },
+			{ read: () => locationHash(SET, 7), write: (hash) => written.push(hash), push: vi.fn(), entry: () => 0, back: () => undefined },
 			{ folderSet: () => SET, pageView: () => 'cull', shownFileId: () => fileId.value },
 			{ cull: () => Promise.reject(failure), browse: NO_BROWSE },
 		))
@@ -44,7 +44,7 @@ describe('useCullLocation', () => {
 		const hidden = ref(true)
 
 		effectScope().run(() => useCullLocation(
-			{ read: () => '', write: (hash) => written.push(hash), push: vi.fn() },
+			{ read: () => '', write: (hash) => written.push(hash), push: vi.fn(), entry: () => 0, back: () => undefined },
 			{ folderSet: () => SET, pageView: () => 'cull', shownFileId: () => null, hidden: () => hidden.value },
 			{ cull: () => Promise.resolve(), browse: NO_BROWSE },
 		))
@@ -60,6 +60,8 @@ describe('useCullLocation', () => {
 			read: () => entries.at(-1)!,
 			write: (hash: string) => (entries[entries.length - 1] = hash),
 			push: (hash: string) => entries.push(hash),
+			entry: () => entries.length - 1,
+			back: () => undefined,
 		}
 		return { api, entries }
 	}
