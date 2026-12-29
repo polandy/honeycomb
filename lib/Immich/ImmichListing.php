@@ -111,7 +111,7 @@ final class ImmichListing {
 		$stored = $filters->kinds === [] || !$filters->classified ? [] : array_column($this->kinds->among($connection, $assetIds), 'kind', 'assetId');
 		return array_values(array_filter($entries, static function (array $entry) use ($decisions, $filters, $stored): bool {
 			$kind = AssetKind::from($entry['kind']);
-			// One no pass has seen counts as a photo still, so it shows among them (IMMICH-006.10).
+			// One neither seen by a pass nor decided counts as a photo still, so it shows among them (IMMICH-006.10).
 			$counted = $stored[$entry['assetId']] ?? (in_array($kind, AssetKind::CLASSIFIED, true) ? AssetKind::Photo : $kind);
 			if ($filters->kinds !== [] && !in_array($counted, $filters->kinds, true)) {
 				return false;

@@ -70,7 +70,9 @@ item 4). The owner picked no further kind for now; the best later candidate is
   photos are left out. A motion photo or video new since the last pass is not in such a table page
   before the next one, so the total of those kinds together counts the table's as well. Any other
   asset new since the last pass is still counted as a photo until the next one, so it shows among
-  the photos, already named by its own kind.
+  the photos, already named by its own kind. A decision stores the kind its entry showed, so a
+  decided one moves to its own kind at once. No pass reads what others added to a shared album, so
+  their screenshots stay among the album's photos until decided.
 - **Leaving Immich through honeycomb** (*Write to Immich*, *Move to Nextcloud*) takes an asset out of
   the classified counts at once, not at the next pass.
 - **Counts** for `screenshot` and `messenger` come from the database joined with the user's
@@ -176,7 +178,7 @@ the classification job above; accuracy is how often the rule is right without a 
 - **Given** an asset uploaded after the last run, and an asset renamed in Immich to `Screenshot 1.png`
 - **When** the grid lists the new one, and the next run has not yet seen the rename
 - **Then** the new one is classified from its own page when joined and never shows as unclassified;
-  until the next run it counts as a photo and shows among the *Photos*;
+  until the next run or its first decision it counts as a photo and shows among the *Photos*;
   the renamed one keeps its old kind until the next run and then changes, and its decision is kept
 
 ### IMMICH-006.11 – The matched rule is visible and never written

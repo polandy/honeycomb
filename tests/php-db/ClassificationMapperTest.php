@@ -166,6 +166,18 @@ final class ClassificationMapperTest extends DbTestCase {
 		$this->assertSame([], $this->kinds->find('alice', 'bob-phone', [self::id(1)]));
 	}
 
+	// spec: IMMICH-006.10
+	public function testADecisionMovesAnAssetNoPassHasSeenToItsOwnKindAtOnce(): void {
+		$screenshots = new ListingFilters(['kinds' => ['photo', 'screenshot']]);
+		$this->assertSame([], $this->kinds->counts('alice', 'alice-phone', $screenshots));
+
+		$this->decisions->save('alice', 'alice-phone', [new AssetDecision(self::id(1), 4, null, Flag::Picked, false, 1_000, null, AssetKind::Screenshot, 'decided-on')], 100);
+
+		$this->assertSame(['screenshot' => 1], $this->kinds->counts('alice', 'alice-phone', $screenshots));
+		$this->assertSame(AssetKind::Screenshot, $this->kinds->find('alice', 'alice-phone', [self::id(1)])[self::id(1)]->kind);
+		$this->assertSame([self::id(1)], array_keys($this->kinds->page('alice', 'alice-phone', new ListingFilters(['kinds' => ['screenshot']]), null, 9)));
+	}
+
 	public function testAFoundAssetNamesTheVersionItsDecisionWasMadeOn(): void {
 		$this->decisions->save('alice', 'alice-phone', [self::decision(1)], 100);
 		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 200);
