@@ -169,7 +169,7 @@ describe('a lookup the server is too slow for', () => {
 		const { answers, timeouts } = await timeOut(lookupSidecars(range(1, 500), new Map(), schedule)) as { answers: { result: string }[], timeouts: number }
 
 		expect(timeouts).toBe(3)
-		expect(answers.map(({ result }) => result)).toEqual([...range(1, 32).map(() => 'failed'), ...range(33, 468).map(() => 'notFound')])
+		expect(answers.map(({ result }) => result)).toEqual([...range(1, 32).map(() => 'unreachable'), ...range(33, 468).map(() => 'notFound')])
 	})
 
 	// spec: XMP-003.66
@@ -200,7 +200,7 @@ describe('a lookup the server is too slow for', () => {
 		const { answers, timeouts } = await timeOut(lookupSidecars(range(1, 500), new Map(), schedule)) as { answers: { result: string }[], timeouts: number }
 
 		expect(timeouts).toBe(9)
-		expect(answers.filter(({ result }) => result === 'failed')).toHaveLength(4 * 32)
+		expect(answers.filter(({ result }) => result === 'unreachable')).toHaveLength(4 * 32)
 	})
 
 	// spec: XMP-003.66
@@ -223,7 +223,7 @@ describe('a lookup the server is too slow for', () => {
 		post.mockResolvedValueOnce({ sidecars: [{ fileId: 1, result: 'notFound' }, { fileId: 2, result: 'deferred' }] })
 		post.mockRejectedValueOnce(new Error('offline'))
 
-		expect(await lookupSidecars([1, 2])).toEqual([{ result: 'notFound' }, { result: 'failed' }])
+		expect(await lookupSidecars([1, 2])).toEqual([{ result: 'notFound' }, { result: 'unreachable' }])
 	})
 
 	// spec: XMP-003.66
@@ -240,7 +240,7 @@ describe('a lookup the server is too slow for', () => {
 		await flushPromises()
 
 		expect(asked().map((batch) => batch.length)).toEqual([500, 100, 32, 32, 32])
-		expect((await lookup).slice(498, 501).map(({ result }) => result)).toEqual(['notFound', 'failed', 'failed'])
+		expect((await lookup).slice(498, 501).map(({ result }) => result)).toEqual(['notFound', 'unreachable', 'unreachable'])
 	})
 
 	// spec: XMP-003.66
@@ -266,8 +266,8 @@ describe('a lookup the server is too slow for', () => {
 
 		const answers = await lookupSidecars(range(1, 1001))
 
-		expect(answers.map(({ result }) => result)).toEqual([...range(1, 500).map(() => 'notFound'), ...range(501, 500).map(() => 'failed'), 'notFound'])
-		expect(warn).toHaveBeenCalledExactlyOnceWith('Could not look up some files; they answer failed', { files: 500, error: new Error('offline') })
+		expect(answers.map(({ result }) => result)).toEqual([...range(1, 500).map(() => 'notFound'), ...range(501, 500).map(() => 'unreachable'), 'notFound'])
+		expect(warn).toHaveBeenCalledExactlyOnceWith('Could not look up some files; they answer unreachable', { files: 500, error: new Error('offline') })
 	})
 
 	// spec: XMP-003.66
