@@ -463,6 +463,7 @@ after that are red without being asked. An image without a URL to check is red: 
 `![alt](url)`, without brackets in the alt text, or `<img src="url">` on one line. The first `src`
 of a tag, in any case, is the one a browser shows: it must be a URL in double quotes. What the
 check asked before is still asked, so a broken later `src="url"` can turn it red too.
+A line of the section that holds an `<img` tag and is longer than 2000 characters is red.
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
