@@ -60,7 +60,6 @@ trait UserFiles {
 	/**
 	 * Shares the other user's `$node` with the user at `$permissions` and moves its mount to `$target` in the user's files.
 	 * @param int<0, 31> $permissions
-	 * @psalm-suppress UndefinedClass the server's own class, which the OCP stubs leave out
 	 */
 	private function share(Node $node, int $permissions, string $target): void {
 		$shares = Server::get(IShareManager::class);
@@ -68,10 +67,18 @@ trait UserFiles {
 		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
 			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions($permissions);
 		$shares->createShare($share);
-		// The user's mounts were set up before the share existed.
-		\OC_Util::tearDownFS();
-		\OC_Util::setupFS($this->uid);
+		$this->nextRequest();
 		$home = $this->home($this->uid);
 		$home->get($node->getName())->move($home->getPath() . $target);
+		$this->nextRequest();
+	}
+
+	/**
+	 * Sets the user's mounts up anew: from 3 s after a process's first share event on, Nextcloud leaves a changed share to the user's next setup.
+	 * @psalm-suppress UndefinedClass the server's own class, which the OCP stubs leave out
+	 */
+	private function nextRequest(): void {
+		\OC_Util::tearDownFS();
+		\OC_Util::setupFS($this->uid);
 	}
 }
