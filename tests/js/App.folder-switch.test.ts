@@ -241,7 +241,7 @@ describe('App: a folder switch writes waiting sidecars', () => {
 				changed = run
 				return () => undefined
 			},
-			location: { read: () => shown, write: (hash: string) => (shown = hash), push: (hash: string) => pushed.push(shown = hash) },
+			location: { read: () => shown, write: (hash: string) => (shown = hash), push: (hash: string) => pushed.push(shown = hash), entry: () => 0, back: () => undefined },
 		})
 		await press('ArrowRight')
 		await press('3')

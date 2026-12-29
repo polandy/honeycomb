@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import PhotoGrid from '../../../src/components/PhotoGrid.vue'
 import { NO_SELECTION } from '../../../src/logic/selection.ts'
@@ -29,9 +29,12 @@ function mountWithStart(props: Record<string, unknown> = {}) {
 		slots: { start: '<p class="above">Folders (2)</p><button class="folder">Day 1</button>' },
 		attachTo: document.body,
 	})
-	/** Sizes the scroller and the start slot. */
-	const resize = async (width: number, height: number) => {
+	/** Sizes the scroller and then the start slot, which the browser may tell apart. */
+	const resize = async (width: number, height: number, apart = false) => {
 		observers.get(wrapper.find('[role="grid"]').element)!(width, height)
+		if (apart) {
+			await flushPromises()
+		}
 		observers.get(wrapper.find('.photo-grid__start').element)!(width, START_HEIGHT)
 		await wrapper.vm.$nextTick()
 		await wrapper.vm.$nextTick()
@@ -50,8 +53,8 @@ describe('PhotoGrid start slot and place', () => {
 		expect(first.attributes('style')).toContain(`top: ${START_HEIGHT + 8}px`)
 	})
 
-	// spec: SEARCH-003.9
-	it('tells its place below the start slot and takes it back when it shows again', async () => {
+	// spec: SEARCH-003.9, BROWSE-006.6
+	it.each([false, true])('tells its place below the start slot and takes it back when it shows again, its sizes told apart: %s', async (apart) => {
 		const first = mountWithStart()
 		await first.resize(432, 600)
 		const scroller = first.wrapper.find('[role="grid"]')
@@ -61,7 +64,7 @@ describe('PhotoGrid start slot and place', () => {
 
 		const second = mountWithStart()
 		const restored = second.wrapper.vm.restorePlace(kept)
-		await second.resize(432, 600)
+		await second.resize(432, 600, apart)
 		await restored
 
 		expect(second.wrapper.find('[role="grid"]').element.scrollTop).toBe(330)

@@ -66,6 +66,7 @@ Rating, Kind and Device.
   available yet*: honeycomb first reads the library in the background, and until then they count as
   photos. A new upload joins its kind within an hour, unless your administrator chose a longer
   interval.
+  On a wide screen *Device* and *Kind* are one line each; scroll it sideways for more.
 - **Flag:** *Picked*, *Unflagged* and *Rejected* in the toolbar, as for folders.
 
 Chips in one group add up, the groups narrow each other: *Videos* with two devices shows the

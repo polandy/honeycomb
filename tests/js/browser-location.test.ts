@@ -29,3 +29,35 @@ describe('browserLocation.push', () => {
 		expect(window.history.length).toBe(entries + 1)
 	})
 })
+
+describe('browserLocation entry numbers', () => {
+	it('numbers an added entry after the one it follows and keeps the number of one written in place', () => {
+		window.history.replaceState(null, '', '#/browse/Photos/A?v=1')
+		expect(browserLocation.entry()).toBe(0)
+
+		browserLocation.push('#/browse/search?v=1&q=do')
+		browserLocation.write('#/browse/search?v=1&q=dolo')
+		expect(browserLocation.entry()).toBe(1)
+		browserLocation.push('#/browse/Photos/B?v=1')
+
+		expect(browserLocation.entry()).toBe(2)
+	})
+
+	it('numbers an entry the browser added, as for a pasted address, after every other once it is written', () => {
+		window.history.replaceState(null, '', '#/browse/Photos/A?v=1')
+		browserLocation.push('#/browse/Photos/B?v=1')
+		const before = browserLocation.entry()
+		window.history.pushState(null, '', '#/browse/search?v=1&q=do')
+		expect(browserLocation.entry()).toBe(0)
+
+		browserLocation.write('#/browse/search?v=1&q=do')
+
+		expect(browserLocation.entry()).toBeGreaterThan(before)
+	})
+
+	it('reads an entry whose state is not its own as the first', () => {
+		window.history.replaceState({ other: true }, '', '#/browse/Photos/A?v=1')
+
+		expect(browserLocation.entry()).toBe(0)
+	})
+})

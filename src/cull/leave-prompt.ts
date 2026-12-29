@@ -40,14 +40,19 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		asking.value = true
 	}
 
-	/** Runs `go` once an open edit is saved, at once without one, or after the user confirmed while a save is pending; `onStay` runs on cancel and when the edit could not be saved. */
-	function request(go: () => void, onStay?: () => void) {
+	/** Runs `go` once an open edit is saved, at once without one; `onStay` runs when it could not be saved. */
+	function afterEdit(go: () => void, onStay?: () => void) {
 		const finishing = writes.finishOpen?.() ?? null
 		if (finishing === null) {
-			leaveOrAsk(go, onStay)
+			go()
 			return
 		}
-		fireAndLog(finishing.then((finished) => (finished ? leaveOrAsk(go, onStay) : onStay?.())), 'Could not leave after saving the open edit')
+		fireAndLog(finishing.then((finished) => (finished ? go() : onStay?.())), 'Could not leave after saving the open edit')
+	}
+
+	/** Runs `go` as `afterEdit` does, or after the user confirmed while a save is pending; `onStay` also runs on cancel. */
+	function request(go: () => void, onStay?: () => void) {
+		afterEdit(() => leaveOrAsk(go, onStay), onStay)
 	}
 
 	/** Runs `go` at once, or asks while a save is pending. */
@@ -120,6 +125,7 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		asking,
 		failed,
 		request,
+		afterEdit,
 		switchFolder,
 		/** Whether a folder switch is on its way. */
 		switching: () => switching.value > 0,

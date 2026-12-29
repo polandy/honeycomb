@@ -22,10 +22,7 @@ sections() {
 }
 # The opening of an image, the tag in any case and however its name ends.
 image_start='!\[|<img([[:space:]/>]|$)'
-has_image() {
-  local text
-  text=$(sections "$1") && grep -qiE "$image_start" <<<"$text"
-}
+has_image() { grep -qiE "$image_start" <<<"$1"; }
 
 if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
   SCREENSHOT_COMMENTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body') || {
@@ -39,14 +36,40 @@ if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -z "${PULL_REQUEST_BODY+x}" ]; then
 fi
 # Markdown `![alt](url)` and `<img src="url">`, up to the end of the URL.
 with_url='!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+'
-# The URL of every image in the sections.
-image_urls() {
-  sections "$1" | grep -oiE "$with_url" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//I'
+# The src of every <img> as a browser reads the tag, the first such attribute: its URL, or ! when that is not in double quotes.
+first_sources() {
+  awk '{
+    rest = $0
+    while (match(tolower(rest), /<img[[:space:]\/]/)) {
+      rest = substr(rest, RSTART + RLENGTH)
+      tag = rest
+      for (;;) {
+        sub(/^[[:space:]\/]+/, "", tag)
+        if (!match(tag, /^[^[:space:]\/>][^[:space:]\/>=]*/)) break
+        name = tolower(substr(tag, 1, RLENGTH))
+        tag = substr(tag, RLENGTH + 1)
+        value = "!"
+        if (match(tag, /^[[:space:]]*=[[:space:]]*/)) {
+          tag = substr(tag, RLENGTH + 1)
+          if (match(tag, /^"[^"]*"/)) value = RLENGTH > 2 ? substr(tag, 2, RLENGTH - 2) : "!"
+          else if (!match(tag, /^\047[^\047]*\047/)) match(tag, /^[^[:space:]>]*/)
+          tag = substr(tag, RLENGTH + 1)
+        }
+        if (name == "src") { print value; break }
+      }
+    }
+  }' <<<"$1"
 }
-# Whether an image in the sections has no URL to check: the longest match at its start is then the bare opening.
+# The URL of every image: what each match ends in, and the first src of each tag.
+image_urls() {
+  grep -oiE "$with_url" <<<"$1" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//I'
+  printf '%s\n' "$2"
+}
+# Whether an image has no URL to check: the longest match at its start is then the bare opening, or its first src is unusable.
 lacks_url() {
   local found
-  found=$(sections "$1" | grep -oiE "$with_url|$image_start") && grep -qixE "$image_start" <<<"$found"
+  grep -qx '!' <<<"$2" && return 0
+  found=$(grep -oiE "$with_url|$image_start" <<<"$1") && grep -qixE "$image_start" <<<"$found"
 }
 # Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
 own_type() {
@@ -112,12 +135,18 @@ broken_urls() {
     echo "$url ($answer)"
   done
 }
-if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then
-  if lacks_url "${PULL_REQUEST_BODY-}" || lacks_url "${SCREENSHOT_COMMENTS-}"; then
+# Each text is read once: a failed read must not pass for a section without images.
+if ! { body=$(sections "${PULL_REQUEST_BODY-}") && comments=$(sections "${SCREENSHOT_COMMENTS-}") &&
+  text=$body$'\n'$comments && sources=$(first_sources "$text"); }; then
+  echo "Could not read the ## Screenshots sections."
+  exit 2
+fi
+if has_image "$text"; then
+  if lacks_url "$text" "$sources"; then
     echo "A '## Screenshots' image has no URL to check: write ![alt](url) or <img src=\"url\">."
     exit 1
   fi
-  broken=$({ image_urls "${PULL_REQUEST_BODY-}"; image_urls "${SCREENSHOT_COMMENTS-}"; } | sort -u | broken_urls)
+  broken=$(image_urls "$text" "$sources" | sort -u | broken_urls)
   [ -z "$broken" ] && exit 0
   echo "A '## Screenshots' image does not answer 200 with an image content type (push it or fix the URL, unless the host did not answer):"
   printf '  %s\n' "$broken"

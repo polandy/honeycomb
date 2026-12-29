@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
-import type { ListingEntry } from '../logic/listing.ts'
+import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
 import { computed } from 'vue'
@@ -24,8 +24,10 @@ const props = withDefaults(defineProps<{
 	folderSet: FolderSet
 	/** How many folders the cull shows; a tile names its folder when there is more than one. */
 	folders: number
+	/** The pictures rejected with their series; a tile says *Series* for them. */
+	seriesRejects?: ReadonlySet<Picture<SourceEntry>> | undefined
 	imageUrl?: ImageUrlFor
-}>(), { imageUrl: apiImageUrl })
+}>(), { seriesRejects: undefined, imageUrl: apiImageUrl })
 
 const emit = defineEmits<{
 	rescue: [picture: Picture<ListingEntry>]
@@ -42,7 +44,8 @@ const stats = computed(() => [
 
 /** The tile's caption: its folder when the cull has several, why it is here and the kinds of its files. */
 function caption(picture: Picture<ListingEntry>): string {
-	const text = `${t('honeycomb', 'Rejected')} · ${fileKinds(picture)}`
+	const reason = props.seriesRejects?.has(picture) ? t('honeycomb', 'Series') : t('honeycomb', 'Rejected')
+	const text = `${reason} · ${fileKinds(picture)}`
 	return props.folders > 1 ? `${folderLabel(picture.folder, props.folderSet)} · ${text}` : text
 }
 </script>
