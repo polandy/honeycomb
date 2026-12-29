@@ -15,7 +15,7 @@ import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel } from '../immich/immich-filter-text.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { revealPressed } from '../shared/reveal-chip.ts'
+import { revealChip, revealPressed } from '../shared/reveal-chip.ts'
 import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
@@ -46,8 +46,6 @@ interface Chip {
 	readonly choose: () => void
 }
 
-const KIND_LABEL = t('honeycomb', 'Kind')
-
 /** The chips as last counted: without their numbers a line would narrow and its scrolled chips slide. */
 const counted = shallowRef<ImmichFilterChoices | null>(null)
 watch(() => props.choices, (choices) => {
@@ -64,7 +62,7 @@ function heldCount<T>(choices: readonly { readonly value: T, readonly count: num
 const groups = computed(() => {
 	const { filters, choices } = props
 	const shown: { label: string, chips: Chip[], note: string | null }[] = [{
-		label: KIND_LABEL,
+		label: t('honeycomb', 'Kind'),
 		note: choices.kinds.every(({ available }) => available)
 			? null
 			: t('honeycomb', 'Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.'),
@@ -92,14 +90,29 @@ const summaryRest = computed(() => {
 
 const lines = useTemplateRef<HTMLElement[]>('lines')
 
-/** The kinds the user last ticked here; kinds from elsewhere, as an album's stored ones, are others. */
-let tickedKinds: ImmichFilters['kinds'] | null = null
+/** The kind the user ticked or unticked last here, with the choice it left; a choice from elsewhere, as an album's stored one, is another. */
+let lastKind: { readonly kind: ImmichKind, readonly chosen: ImmichFilters['kinds'] } | null = null
 
-/** Brings the first ticked chip of each line into view, so no filter applies unseen; a kind line the user ticked in stays where they scrolled it. */
+/** The chip of the kind line the user used last, while its choice still applies. */
+function usedKindChip(line: HTMLElement): Element | null {
+	const { kinds } = props.filters
+	if (lastKind === null || lastKind.chosen.size !== kinds.size || ![...lastKind.chosen].every((kind) => kinds.has(kind))) {
+		return null
+	}
+	return line.querySelector(`[aria-label="${kindLabel(lastKind.kind)}"]`)
+}
+
+/** Brings the chip the user used last, else the first ticked one, of each line into view, so no filter applies unseen and no line moves without need. */
 async function revealTicked() {
 	await nextTick()
-	const kindsTickedHere = tickedKinds !== null && tickedKinds.size === props.filters.kinds.size && [...tickedKinds].every((kind) => props.filters.kinds.has(kind))
-	lines.value?.filter((line) => !kindsTickedHere || line.parentElement?.getAttribute('aria-label') !== KIND_LABEL).forEach(revealPressed)
+	lines.value?.forEach((line) => {
+		const used = usedKindChip(line)
+		if (used === null) {
+			revealPressed(line)
+		} else {
+			revealChip(line, used)
+		}
+	})
 }
 
 onMounted(revealTicked)
@@ -108,8 +121,9 @@ watch(() => JSON.stringify(props.choices.devices.map(({ value }) => value)), rev
 
 /** Ticks or unticks a kind and remembers that it was done here. */
 function toggleKind(kind: ImmichKind) {
-	tickedKinds = toggleChip(props.filters.kinds, kind)
-	update({ kinds: tickedKinds })
+	const chosen = toggleChip(props.filters.kinds, kind)
+	lastKind = { kind, chosen }
+	update({ kinds: chosen })
 }
 
 /** Emits the filters with the changes applied. */

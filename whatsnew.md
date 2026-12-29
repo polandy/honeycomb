@@ -12,7 +12,7 @@ since: 0.22.0
 ### en
 
 - **Finish what is left over.** The card after the last photo, clear of the info panel, has Try again for failed saves, counts series not done and opens the first. `Loupe`
-- **Libraries, search and Immich.** Big libraries first open faster; search has flags, filters, Back and bookmarks; Immich filters Screenshots and Messenger images. `everywhere`
+- **Libraries, search, Immich.** Big libraries show ratings sooner; search has flags, filters, Back, bookmarks; Immich can show only Screenshots or Messenger images. `everywhere`
 - **Duplicates spares some copies.** digiKam-edited or unreadable-history photos stay, as do copies in read-only folders or ones the trash bin won't keep, saying why. `Duplicates`
 - **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
 - **See which rejects were a series.** In Review rejects, a tile reads Series for a photo rejected in favour of one pick of its series. `Cull > Review rejects`

@@ -90,7 +90,8 @@ jump, and leaves a phone's screen to the photos.
 - **When** the counts arrive, with any number of years and devices
 - **Then** the photos stay where they were, and a ticked device or kind is scrolled into
   view; ticking a kind in the scrolled line slides no chip of that line, neither while the numbers
-  are counted again nor when they bring another device
+  are counted again nor when they bring another device, unless the first numbers push the ticked
+  chip out of view
 
 ## Out of scope
 
