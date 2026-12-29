@@ -96,17 +96,24 @@ just before, the last copy is never removed and everything can be restored.
 
   | `kept` | When | Verdict in the group detail |
   |---|---|---|
+  | `version` | A file of it is a digiKam version (DUPLICATES-002.21) | *Version, kept* |
+  | `unreadable` | Whether it is one cannot be read (DUPLICATES-002.22) | *Kept: its edit history could not be read* |
   | `notPermitted` | The user may not delete a file of it (its permissions, or a folder read-only on the server), or does not reach one; a share is never listed (DUPLICATES-001), and would answer the same | *Kept: you may not delete it* |
   | `noTrashBin` | The trash bin is off, the storage has none, or the check failed | *Kept: the trash bin would not keep it* |
   | `tooLarge` | A file is not below the trash bin's size limit or the free quota (ADR 0030) | *Kept: too large for the trash bin* |
 
   Its verdict stands in place of *Remove*, as for a locked copy, which reads *Locked* whatever else
   holds. The removal, the batch and `savedBytes` leave it out; the other copies of the group go as
-  before. It can still be chosen with *Keep this one instead* or *Keep this one too* (*Keep this
-  one* while nothing is kept), and a suggested keeper that stays is still the keeper; it has no
-  *Remove this copy*. A group of which no copy may go shows no saving, its tick is off with "No copy
-  is marked Remove", and it offers no removal. The trash endpoint checks each file again right
-  before the move and leaves the copy whole when one is refused (DELETE-001).
+  before. A copy that is `version` or `unreadable` has no choice, and reads so even as the kept one
+  of a group of versions; every other copy that stays can be chosen with *Keep this one instead* or
+  *Keep this one too* (*Keep this one* while nothing is kept), and a suggested keeper that stays is
+  still the keeper; it has no *Remove this copy*. A group of which no copy may go shows no saving,
+  its tick is off with "No copy is marked Remove", and it offers no removal. The trash endpoint
+  checks each file again right before the move and leaves the copy whole when one is refused
+  (DELETE-001). It also reads each copy and the kept one for a digiKam history, with every
+  photo and sidecar of their pictures (LISTING-002) also when the request leaves them out, from the
+  files and not from what the listing remembers: a version or an unreadable copy stays whole with
+  the result `version`, and a group whose kept copy is one answers `keeperChanged` and stays whole.
 - **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
   `trashed` copy for it, SELFOLDERS-006) and no copy in it waits any more, its remaining copies are
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
@@ -390,7 +397,8 @@ just before, the last copy is never removed and everything can be restored.
 - **Then** the listing names the reason in the copy's `kept` and leaves it out of `savedBytes`; the
   group detail and the loupe show the reason in place of *Remove*; no removal and no batch holds the
   copy, while another copy of the group still goes; a group with nothing else to remove cannot be
-  ticked
+  ticked; while such a copy is the kept one it reads *Keep*, but a digiKam version or an unreadable
+  copy reads its reason even then
 - **Given** a copy that cannot be checked, or of which the user does not reach a file
 - **Then** it stays the same way
 
@@ -400,6 +408,10 @@ just before, the last copy is never removed and everything can be restored.
   or whose storage or size the trash bin does not take, since the page was built
 - **Then** no file of the copy is moved, the refused file answers `notPermitted`, `noTrashBin` or
   `tooLarge` and the others `skipped`, and the other groups go
+- **Given** a removed copy that is a digiKam version, or whose history cannot be read
+- **Then** each of its files answers `version` and none is moved, while the other copies go; when the
+  kept copy is one, every file of the group answers `keeperChanged` and none is moved; a history
+  only in a photo or sidecar of the picture the request does not name counts too
 - **Given** the trash bin was switched off since
 - **Then** the whole request is refused with `409` and nothing is moved (DELETE-001)
 
@@ -425,3 +437,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
 | 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |
 | 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0136) |
+| 2026-12-29 | digiKam versions stay too, read again at the removal (.27, .28, ADR 0137) |
