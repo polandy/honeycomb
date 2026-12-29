@@ -43,7 +43,7 @@ async function opened(copyId: number, from: HTMLElement | null = null, stored: R
 	const viewer = usePairViewer({ photos: async (ids) => ENTRIES.filter((entry) => ids.includes(entry.fileId as number)), pairing: () => DEFAULT_PAIRING_SETTINGS, showError: () => undefined, log: () => undefined })
 	const fake = await fakeCullContext()
 	Object.assign(fake.context, stored)
-	const wrapper = mountInCullContext(defineComponent({ setup: () => () => h(PairViewer, { viewer }) }), fake.context, { NcDialog: DialogStub })
+	const wrapper = mountInCullContext(defineComponent({ setup: () => () => (viewer.shown.value === null ? null : h(PairViewer, { viewer })) }), fake.context, { NcDialog: DialogStub })
 	await viewer.open(previewOf(latest()).folders.flatMap((folder) => folder.verdicts).find((verdict) => verdict.facts.fileId === copyId)!, from)
 	await flushPromises()
 	return { viewer, wrapper, calls: fake.calls }

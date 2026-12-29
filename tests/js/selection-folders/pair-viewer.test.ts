@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry } from '../../../src/logic/listing.ts'
+import type { PairingSettings } from '../../../src/logic/pairing.ts'
 import type { CopyVerdict } from '../../../src/selection-folders/copy-class.ts'
 
 import { describe, expect, it } from 'vitest'
@@ -33,6 +34,7 @@ function viewerOf(entries: readonly ListingEntry[], photos?: (ids: readonly numb
 	return { viewer, asked, errors, logged }
 }
 
+const SEPARATE: PairingSettings = { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: SEPARATE_SUBFOLDERS, rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' } }
 const COPY = listingEntry(1, '/Photos/selektion-trip-a-2010/016-IMG_3107.jpg')
 const ORIGINAL = listingEntry(10, '/Photos/01-city-a/IMG_3107.jpg')
 /** What the viewer shows, as its kind and the file ids of each picture. */
@@ -130,7 +132,7 @@ describe('a pair opened from the preview', () => {
 	// spec: SELFOLDERS-003.6
 	it.each([
 		['the same folder', DEFAULT_PAIRING_SETTINGS, '/Photos/01/IMG_1.jpg', '/Photos/01/IMG_1.dng'],
-		['separate subfolders', { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: SEPARATE_SUBFOLDERS, rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' } }, '/Photos/01/JPEG/IMG_1.jpg', '/Photos/01/RAW/IMG_1.dng'],
+		['separate subfolders', SEPARATE, '/Photos/01/JPEG/IMG_1.jpg', '/Photos/01/RAW/IMG_1.dng'],
 	])('keeps a RAW and JPEG original in %s one picture', async (_name, pairing, jpeg, raw) => {
 		const facts = copyFacts({ originals: [{ members: [member(10, jpeg, 'same'), member(11, raw, 'r', true)] }] })
 		const { viewer } = viewerOf([COPY, listingEntry(10, jpeg), listingEntry(11, raw, { mime: 'image/x-dcraw' })], undefined, pairing)
