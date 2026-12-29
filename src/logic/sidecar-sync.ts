@@ -269,11 +269,15 @@ function editorOf(write: ChangedFields, pair: boolean, sources: readonly XmpPack
 	return { change, creates }
 }
 
-/** What the saves did to each picture's sidecars; one the server refused did nothing, one without an answer may have. */
+/** The answer for a sidecar the server failed on or did not answer for in time, which it may have written. */
+const SAVE_FAILED: SidecarSaveFailure = 'failed'
+
+/** What the saves did to each picture's sidecars; one the server refused did nothing, one that failed or has no answer may have. */
 export function sidecarTraces(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[] | null): ReadonlyMap<Picture<ListingEntry>, readonly SidecarTrace[]> {
 	const traces = new Map<Picture<ListingEntry>, readonly SidecarTrace[]>()
 	saves.forEach(({ picture, path, before, item }, index) => {
-		if (answers === null || answers[index]?.result === SAVED) {
+		const result = answers?.[index]?.result
+		if (answers === null || result === SAVED || result === SAVE_FAILED) {
 			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes }])
 		}
 	})

@@ -18,6 +18,7 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DecisionStep, EditStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { Settled } from './cull-history.ts'
 import type { CullApi } from './cull-seams.ts'
 import type { FlagTakenBack } from './cull-writes.ts'
 
@@ -66,7 +67,7 @@ import { useWaitingSteps } from './waiting-steps.ts'
 export type CullStep = UndoStep<Picture<ListingEntry>>
 
 /** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos; `onEditStep` puts a saved edit into effect again, or takes it back when `back` (EDIT-004.13). */
-export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined, onEditStep: (step: EditStep, back: boolean) => void = () => undefined) {
+export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined, onEditStep: (step: EditStep, back: boolean, settled?: Settled) => void = () => undefined) {
 	const compareNames = nameComparer()
 	const source = shallowRef<OpenedSource | null>(null)
 	const folderSet = computed(() => folderSetOf(source.value))
@@ -99,9 +100,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep | EditStep>({
 		storedOf: () => UNDECIDED,
 		write: ({ to, before, back }) => store(to, before, back ? -1 : 1),
-		effects: (step, back) => (step.kind === 'tags'
+		effects: (step, back, settled) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
-			: step.kind === EDIT_STEP ? onEditStep(step, back) : fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
+			: step.kind === EDIT_STEP ? onEditStep(step, back, settled) : fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
 		gone: (step) => stepGone(step, liveIds()),
 	})
 

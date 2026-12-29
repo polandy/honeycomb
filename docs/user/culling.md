@@ -159,7 +159,8 @@ Tap a tile to open the **loupe**: one photo full screen.
 - **Edit** (`Shift+E`) opens the photo's settings: Light, Colour, Effects and Detail sliders, and
   **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the
   loupe, which then shows the edited photo; **Cancel** drops the changes. The message after *Done*
-  has **Undo**. The photo file itself never changes: the settings are written to its sidecar. **Copy
+  has **Undo**; if a sidecar cannot be written back, a message names it and `Ctrl+Z` tries it again.
+  The photo file itself never changes: the settings are written to its sidecar. **Copy
   settings** asks which settings to take along, **Paste settings** applies them to another photo,
   and **Copy to next** carries them to the next photo at once; they are in the ⋯ menu (on a phone in
   that of *Edit*) and beside the photo in *Edit*. In the grid, *Paste settings* in the selection's

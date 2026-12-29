@@ -3,12 +3,13 @@ import type { CropHandle } from '../logic/edit/crop-keys.ts'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ParamSpec } from '../logic/edit/schema.ts'
 import type { SidecarFailure } from '../logic/sidecar-sync.ts'
+import type { DetailedToast } from '../shared/toast.ts'
 import type { AspectId } from './crop-shape.ts'
 import type { PanelTab } from './edit-rows.ts'
 
 import { TEMPERATURE_ID } from '../logic/edit/schema.ts'
 import { UNREACHABLE } from '../logic/sidecar-sync.ts'
-import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 import { FREE, ORIGINAL, STRAIGHTEN } from './crop-shape.ts'
 
@@ -184,6 +185,19 @@ export function notSavedText(failed: readonly SidecarFailure[]): string {
 		? t('honeycomb', 'Could not save the edit to {file}', { file: path.slice(path.lastIndexOf('/') + 1) }, undefined, PLAIN_TEXT)
 		: t('honeycomb', 'Could not save the edit')
 	return t('honeycomb', '{message}. {reason}', { message, reason: sidecarFailureReason(reason) }, undefined, PLAIN_TEXT)
+}
+
+/** Which sidecars an undo left with the edit and why: the only one in the message, several in the details (EDIT-004.22). */
+export function notTakenBack(failed: readonly SidecarFailure[]): DetailedToast {
+	const named = failed.map(({ path, reason }) => ({ file: path.slice(path.lastIndexOf('/') + 1), reason: sidecarFailureReason(reason) }))
+	const [only] = named
+	if (only !== undefined && named.length === 1) {
+		return { message: t('honeycomb', 'Could not undo the edit in {file}. {reason}', only, undefined, PLAIN_TEXT), details: [] }
+	}
+	return {
+		message: n('honeycomb', 'Could not undo the edit in {count} sidecar', 'Could not undo the edit in {count} sidecars', named.length, { count: formatNumber(named.length) }, PLAIN_TEXT),
+		details: named.map((each) => t('honeycomb', '{file}: {reason}', each, undefined, PLAIN_TEXT)),
+	}
 }
 
 /** What an open edit says of a failed save; only a device without a connection is told so, a server that refuses is not. */

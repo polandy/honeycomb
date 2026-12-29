@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { InjectionKey, Ref, ShallowRef } from 'vue'
 import type { listEntries as apiListEntries, Folder } from '../api/index.ts'
+import type { Settled } from '../cull/cull-history.ts'
 import type { Listing } from '../logic/cull.ts'
 import type { RenderLimit } from '../logic/edit/export-size.ts'
 import type { KeymapGroup } from '../logic/hotkeys.ts'
@@ -41,8 +42,8 @@ import { useCachedEdits } from './cached-edits.ts'
 import { canvasLimit } from './canvas-limit.ts'
 import { useEditClipboard } from './edit-clipboard.ts'
 import { createEditPainter } from './edit-painter.ts'
-import { writeEdits } from './edit-save.ts'
-import { notSavedText, notShownText } from './edit-text.ts'
+import { lockPause, writeTakingBack } from './edit-save.ts'
+import { notSavedText, notShownText, notTakenBack } from './edit-text.ts'
 import { useLastExportFolder } from './export-folder.ts'
 import { useExportJob } from './export-job.ts'
 import { usePasteJob } from './paste-job.ts'
@@ -99,6 +100,8 @@ interface EditSeams extends EditAppSeams {
 	readonly loads: LoadQueue
 	/** The background jobs, where the paste onto a selection and its export are listed (EDIT-006.12, EDIT-008.16). */
 	readonly jobs: Pick<Jobs, 'register'>
+	/** The wait before a locked sidecar is tried again; a test replaces it. */
+	readonly pause?: EditContext['pause']
 }
 
 /** What the screens that show or change an edit share: App provides it once. */
@@ -137,8 +140,10 @@ export interface EditContext {
 	readonly pending: Readonly<Ref<number>>
 	/** Resolves once no write runs. */
 	flush(): Promise<void>
-	/** Writes a saved step's edits again, or those before it when `back` (EDIT-004.13). */
-	effect(step: EditStep, back: boolean): void
+	/** Waits before a locked sidecar is tried again. */
+	pause(): Promise<void>
+	/** Writes a saved step's edits again, or those before it when `back` (EDIT-004.13); `settled` hears after each try whether every sidecar was written. */
+	effect(step: EditStep, back: boolean, settled?: Settled): void
 	/** The open edit screen, null while there is none. */
 	readonly open: ShallowRef<OpenEdit | null>
 	/** Saves and closes the open edit; null without one (EDIT-004.11). */
@@ -170,7 +175,7 @@ export function reversalsOf({ edit, orientation, takesBack }: PictureEdit): read
 }
 
 /** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
-export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientation, loads, jobs, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
+export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientation, loads, jobs, pause = lockPause, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
 	const photos = photoSources({ imageUrl, turnOf })
 	const painter = createEditPainter()
 	const pending = shallowRef(0)
@@ -234,11 +239,11 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 	}
 
 	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back; takes a failed one back and says why, with another try for those alone. */
-	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: (left: EditStep) => void) {
+	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: (left: EditStep) => void): Promise<boolean> {
 		step.changes.forEach(({ picture, before, after }) => edits.put(picture, back ? before : after))
 		await Promise.allSettled(earlier)
 		const changes = step.changes.map((change) => changeOf(change, back, traces.toTakeBack(change, back)))
-		const { failed, traces: done } = await writeEdits(send, changes)
+		const { failed, traces: done } = await writeTakingBack(send, changes, pause)
 		const failedPictures = new Set(failed.map(({ picture }) => picture))
 		step.changes.forEach((change) => traces.note(change, back, done.get(change.picture) ?? [], !failedPictures.has(change.picture)))
 		for (const { picture, edit } of changes) {
@@ -253,12 +258,14 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 			}
 		}
 		if (failed.length > 0) {
-			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) })
+			const { message, details } = back ? notTakenBack(failed) : { message: notSavedText(failed), details: [] }
+			toast.showError(message, { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) }, details)
 		}
+		return failed.length === 0
 	}
 
-	const effect: EditContext['effect'] = (step, back) => fireAndLog(counted(apply(step, back, [...running], (left) => effect(left, back))), 'write the edit of an undo step')
-	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
+	const effect: EditContext['effect'] = (step, back, settled) => fireAndLog(counted(apply(step, back, [...running], (left) => effect(left, back, settled))).then(settled), 'write the edit of an undo step')
+	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending, pause }, announce: statusRegion.announce, say: toast.show })
 
 	const base: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {
 		app: { ...app, createFolder },
@@ -281,6 +288,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		write,
 		pending,
 		flush,
+		pause,
 		effect,
 		open: shallowRef(null),
 		finishOpen: () => base.open.value?.finish() ?? null,

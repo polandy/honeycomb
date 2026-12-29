@@ -16,10 +16,10 @@ import { inOrientation, mergeEdit } from '../logic/xmp/edit-merge.ts'
 import { EMPTY_PACKET } from '../logic/xmp/model.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { writeEdits } from './edit-save.ts'
+import { LOCK_RETRIES, LOCKED, writeEdits } from './edit-save.ts'
 
 /** The editing a paste and its undo write through. */
-export type PasteContext = Pick<EditContext, 'read' | 'write' | 'edits' | 'flush' | 'pending'>
+export type PasteContext = Pick<EditContext, 'read' | 'write' | 'edits' | 'flush' | 'pending' | 'pause'>
 
 /** Why an undo leaves a picture as it is: it was edited after the paste. */
 export const CHANGED = 'changed'
@@ -60,7 +60,7 @@ export function formerEdit(change: EditChange, current: EditWrite): EditWrite | 
 }
 
 /** The picture's saved edit once no save of it runs, or its failure; `fresh` asks the server. */
-export async function readSaved(context: PasteContext, picture: Picture<ListingEntry>, fresh?: FreshRead): Promise<EditWrite | SidecarFailure> {
+export async function readSaved(context: Omit<PasteContext, 'pause'>, picture: Picture<ListingEntry>, fresh?: FreshRead): Promise<EditWrite | SidecarFailure> {
 	const failure = (reason: SidecarFailureReason): SidecarFailure => ({ picture, path: (picture.sidecars[0] ?? imageMember(picture)).path, reason })
 	try {
 		let answer: Awaited<ReturnType<PasteContext['read']>>
@@ -104,7 +104,7 @@ export async function takeBack(changes: readonly EditChange[], { context, onAnsw
 /** How often an undo writes a picture that changes under it. */
 const UNDO_WRITES = 2
 
-/** The answer with one more picture: judged by what the server holds, and again by the sidecars that changed under the write. */
+/** The answer with one more picture: judged by what the server holds, and again by the sidecars that changed under the write or were locked. */
 async function takenBack(change: EditChange, answer: TakenBack, context: PasteContext): Promise<TakenBack> {
 	const { picture } = change
 	const turns = isTurned(change)
@@ -112,9 +112,14 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 	let undone = change.undone ?? []
 	/** The change for another try, with what this one did already. */
 	const left = () => (undone.length === 0 ? change : { ...change, undone })
-	for (let write = 1; ; write++) {
+	let [changes, locks] = [0, 0]
+	while (true) {
 		const current = await readSaved(context, picture, fresh)
 		if ('reason' in current) {
+			if (current.reason === LOCKED && locks++ < LOCK_RETRIES) {
+				await context.pause()
+				continue
+			}
 			return { ...answer, failed: [...answer.failed, current], left: [...answer.left, left()] }
 		}
 		const former = formerEdit(change, current)
@@ -127,10 +132,15 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 		if (failed.length === 0) {
 			return { ...answer, taken: [...answer.taken, { picture, before: turns ? change.after : inOrientation(change.after, current.orientation), after: former, traces: undone }] }
 		}
-		const changed = failed.filter(({ reason }) => reason === CHANGED_MEANWHILE)
-		if (changed.length < failed.length || write === UNDO_WRITES) {
+		const isLocked = failed.some(({ reason }) => reason === LOCKED)
+		changes += failed.some(({ reason }) => reason === CHANGED_MEANWHILE) ? 1 : 0
+		locks += isLocked ? 1 : 0
+		if (failed.some(({ reason }) => reason !== CHANGED_MEANWHILE && reason !== LOCKED) || changes === UNDO_WRITES || locks > LOCK_RETRIES) {
 			return { ...answer, failed: [...answer.failed, ...failed], left: [...answer.left, left()] }
 		}
-		fresh = { paths: new Set(changed.map(({ path }) => path)) }
+		if (isLocked) {
+			await context.pause()
+		}
+		fresh = { paths: new Set(failed.map(({ path }) => path)) }
 	}
 }
