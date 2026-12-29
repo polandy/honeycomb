@@ -242,6 +242,21 @@ describe('ImmichFilterBar', () => {
 		expect(wrapper.find('[role="status"]').exists()).toBe(false)
 	})
 
+	// spec: IMMICH-007.7
+	it('keeps the space of the last numbers while counting again, unseen, so no chip slides in its line', async () => {
+		const uncounted: ImmichFilterChoices = { ...CHOICES, kinds: CHOICES.kinds.map((choice) => ({ ...choice, count: null })), devices: CHOICES.devices.map((choice) => ({ ...choice, count: null })) }
+		const numbers = (bar: Bar, label: string) => group(bar, label).findAll('.immich-filter-bar__count').map((number) => [number.text(), number.classes().includes('immich-filter-bar__count--held')])
+		expect(numbers(mountBar({}, uncounted), 'Kind')).toEqual([])
+
+		const wrapper = mountBar({}, CHOICES, false, COUNTS)
+		await wrapper.setProps({ choices: uncounted, counts: null })
+		expect(numbers(wrapper, 'Kind')).toEqual([['100', true], ['15', true], ['5', true], ['8', true], ['0', true]])
+		expect(numbers(wrapper, 'Device')).toEqual([['90', true], ['20', true], ['10', true]])
+
+		await wrapper.setProps({ choices: { ...CHOICES, devices: [{ value: 'Pixel 9 Pro', count: 7 }] }, counts: COUNTS })
+		expect(numbers(wrapper, 'Device')).toEqual([['7', false]])
+	})
+
 	// spec: IMMICH-006.8
 	it('shows the kinds not classified yet as Not available yet, which no click chooses, and says when they come', async () => {
 		const kinds = CHOICES.kinds.map((choice) => choice.value === 'screenshot' || choice.value === 'messenger' ? { ...choice, count: null, available: false } : choice)
