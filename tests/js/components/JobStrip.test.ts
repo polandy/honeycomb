@@ -114,6 +114,16 @@ describe('JobStrip', () => {
 		release.forEach((each) => each())
 	})
 
+	it('has its visible words in its accessible name, in the same order', async () => { // spec: DELETE-005.23
+		const { job, wrapper } = setup()
+		await job.start(pictures('/Alps', 3, 0), NAMES)
+		await flushPromises()
+
+		const words = (text: string) => text.replace(/[.·]/g, '').replace(/\s+/g, ' ').trim()
+		expect(words(strip(wrapper).element.textContent!)).toMatch(/^Moved 3 photos to trash \d/)
+		expect(words(strip(wrapper).attributes('aria-label')!)).toContain(words(strip(wrapper).element.textContent!))
+	})
+
 	it('collapses the panel back to the strip', async () => { // spec: DELETE-005.24
 		const { job, wrapper } = setup({}, { held: true })
 		void job.start(pictures('/Alps', 1, 0), NAMES)
