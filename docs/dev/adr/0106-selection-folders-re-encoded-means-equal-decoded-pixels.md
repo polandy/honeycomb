@@ -69,4 +69,4 @@ The pixel buffer GD wrote was collected in full before it was hashed, so a photo
 memory up to three times, and one of 45 megapixels ended the process at a limit of 512 MB. The output
 is now hashed as GD writes it. The hash is the same, so the stored ones stay valid. A photo that does
 not fit the memory left gets no pixel hash, like one above 60 megapixels, and the try is stored before
-the decode, so a photo that still ends the process is not decoded again (SELFOLDERS-002.46).
+the decode, so the run a photo still ends goes on without it (SELFOLDERS-002.46).

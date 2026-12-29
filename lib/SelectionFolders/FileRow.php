@@ -88,8 +88,13 @@ final readonly class FileRow {
 
 	/** The row without a failed read, a missing pixel hash or an open try, so a scan tries those itself (ADR 0131). */
 	public function withoutFailures(): self {
-		$pixelHash = $this->isPixelTryOpen() ? null : $this->pixelHash;
-		return new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->unreadable ? null : $this->readEtag, false, $this->documentIds, $this->exif, $this->contentHash, $pixelHash, $pixelHash === null ? null : $this->pixelEtag);
+		$row = $this->isPixelTryOpen() ? $this->withPixelHash(null) : $this;
+		return new self($row->fileId, $row->kind, $row->pictureId, $row->folderId, $row->path, $row->size, $row->etag, $row->role, $row->unreadable ? null : $row->readEtag, false, $row->documentIds, $row->exif, $row->contentHash, $row->pixelHash, $row->pixelHash === null ? null : $row->pixelEtag);
+	}
+
+	/** The row that takes a missing pixel hash as not tried, so a new scan tries it with the memory there is then. */
+	public function withoutMissingPixels(): self {
+		return $this->pixelHash !== null ? $this : new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->readEtag, $this->unreadable, $this->documentIds, $this->exif, $this->contentHash);
 	}
 
 	/** The listed row of the current listing, keeping the values read when the etag is the same. */

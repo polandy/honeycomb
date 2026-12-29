@@ -32,6 +32,7 @@ final readonly class PixelHash {
 		private int $maxPixels = self::MAX_PIXELS,
 		private ExifReader $exif = new ExifReader(),
 		private MemoryRoom $room = new MemoryRoom(),
+		private int $maxBytes = self::MAX_BYTES,
 	) {
 	}
 
@@ -53,7 +54,7 @@ final readonly class PixelHash {
 		}
 		$perPixel = $size[2] === IMAGETYPE_JPEG ? self::BYTES_PER_PIXEL : self::BYTES_PER_PIXEL_BUFFERED;
 		$decoded = $size[0] * $size[1] * $perPixel;
-		if ($decoded + strlen($bytes) > self::MAX_BYTES || $decoded > $this->room->bytes()) {
+		if ($decoded + strlen($bytes) > $this->maxBytes || $decoded > $this->room->bytes()) {
 			return null;
 		}
 		$image = @imagecreatefromstring($bytes);
@@ -77,6 +78,6 @@ final readonly class PixelHash {
 	}
 
 	private function budget(): int {
-		return min(self::MAX_BYTES, $this->room->bytes());
+		return min($this->maxBytes, $this->room->bytes());
 	}
 }

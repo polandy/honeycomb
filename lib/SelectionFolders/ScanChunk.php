@@ -16,6 +16,8 @@ final class ScanChunk {
 	private int $started;
 	/** @var list<FileRow> every copy row, updated with what is read */
 	private array $copies = [];
+	/** @var array<int, FileRow> the rows whose pixels this chunk looked at; the loaded ones stay as they were */
+	private array $hashed = [];
 	/** @var array<int, string> the scan's folders by id, in folder order */
 	private array $folders = [];
 
@@ -172,6 +174,7 @@ final class ScanChunk {
 	}
 
 	private function pixelHash(FileRow $row): FileRow {
+		$row = $this->hashed[$row->fileId] ?? $row;
 		if ($row->hasPixelHash() && !$row->isPixelTryOpen()) {
 			return $row;
 		}
@@ -183,6 +186,6 @@ final class ScanChunk {
 			$this->taken++;
 		}
 		$this->store->saveFiles($userId, [$hashed]);
-		return $hashed;
+		return $this->hashed[$row->fileId] = $hashed;
 	}
 }
