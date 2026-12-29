@@ -465,6 +465,39 @@ describe('undo of an edit whose RAW sidecar the failed save created', () => {
 		expect(at.property(CREATED, 'xmp:Rating')).toBe('3')
 	})
 
+	// spec: EDIT-004.22
+	it('takes the decision as it is now into one that was not written', async () => {
+		const { at, run, change } = await created(false)
+		await at.sync.write([jpgOnly], () => ({ ...UNDECIDED, rating: 5 }), ['rating'], new Map([[jpgOnly, new Set(['/P/IMG_1.JPG.xmp'])]]))
+		expect(at.property(JPG, 'xmp:Rating')).toBe('5')
+
+		await run(editStep([change]), true)
+
+		expect([at.property(JPG, 'xmp:Rating'), at.property(CREATED, 'xmp:Rating')]).toEqual(['5', '5'])
+		expect(at.text(CREATED)).not.toContain('camera-raw-settings')
+	})
+
+	// spec: EDIT-004.22
+	it('is named with the other sidecar that cannot be read, and taken back by Try again', async () => {
+		const { at, context, run, errors } = app({ [JPG]: RATED })
+		at.failsBeforeWrite.add(JPG)
+		at.failsAfterWrite.add(CREATED)
+		const { traces } = await context.write([{ picture: jpgOnly, edit: writeOf(exposed(1)) }])
+		at.failsBeforeWrite.clear()
+		at.failsAfterWrite.clear()
+		at.hooks.unreachable = true
+
+		await run(editStep([{ picture: jpgOnly, before: writeOf(null), after: writeOf(exposed(1)), traces: traces.get(jpgOnly)! }]), true)
+
+		expect(errors.map(({ details }) => details)).toEqual([['IMG_1.JPG.xmp: Could not reach the server', 'IMG_1.CR3.xmp: Could not reach the server']])
+		expect(at.text(CREATED)).toContain('camera-raw-settings')
+		at.hooks.unreachable = false
+		errors[0]!.again()
+		await flushPromises()
+		expect(at.text(JPG)).toBe(RATED)
+		expect(at.text(CREATED)).not.toContain('camera-raw-settings')
+	})
+
 	// spec: EDIT-006.12
 	it('leaves nothing of the edit in it when a paste is undone', async () => {
 		const { at, context, change } = await created(true)
@@ -518,7 +551,42 @@ describe('undo steps that wait behind one another', () => {
 	})
 
 	// spec: EDIT-004.22
-	it('takes the older edit back when the newer one was free in time, or belongs to another photo', async () => {
+	it('keeps the newer edit when the older one, which waited behind it, is redone', async () => {
+		const { at, context, older, newer } = await twoEdits()
+		const saved = at.text(CR3)
+
+		context.effect(newer, true)
+		context.effect(older, true, () => at.locked.clear())
+		context.effect(older, false)
+		await flushPromises()
+
+		expect(at.text(CR3)).toBe(saved)
+		expect(at.property(JPG, 'crs:Exposure2012')).toBe('+1.00')
+		context.effect(newer, true)
+		context.effect(older, true)
+		await flushPromises()
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
+	})
+
+	// spec: EDIT-004.22
+	it('is not held back by a failed undo of the same step that was redone since', async () => {
+		const { at, context, newer, pauses } = await twoEdits()
+		pauses.during = () => {
+			if (pauses.count > 3) {
+				at.locked.clear()
+			}
+		}
+
+		context.effect(newer, true)
+		context.effect(newer, false)
+		context.effect(newer, true)
+		await flushPromises()
+
+		expect([at.property(JPG, 'crs:Exposure2012'), at.property(CR3, 'crs:Exposure2012')]).toEqual(['+1.00', '+1.00'])
+	})
+
+	// spec: EDIT-004.22
+	it('takes the older edit back when the newer one was free in time', async () => {
 		const { at, context, errors, older, newer, pauses } = await twoEdits()
 		pauses.during = () => at.locked.clear()
 
