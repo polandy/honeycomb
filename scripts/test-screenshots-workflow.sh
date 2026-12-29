@@ -135,5 +135,13 @@ rm -f "$work"/answers*
 echo '0|429 text/plain' >"$work/answers"
 CURL_ANSWERS="$work/answers" SCREENSHOT_WAIT=$work/wait check later-images-asked-once 'https://example.org/a.png) ![b](https://example.org/b.png' 1 "b.png (the host did not answer, asked 1 time(s): 429 text/plain)"
 [ "$(wc -l <"$work/answers.asks")" = 4 ] || { echo "FAIL later-images-asked-once: $(wc -l <"$work/answers.asks") asks"; failed=1; }
+# The whole run has one allowance of unanswered asks: images that answer late must not add up past the job limit.
+many=https://example.org/0.png
+for i in 1 2 3 4 5; do many+=") ![b](https://example.org/$i.png"; done
+rm -f "$work"/answers*
+printf '%s\n' '28|000 ' '28|000 ' '0|200 image/png' '28|000 ' '28|000 ' '0|200 image/png' '28|000 ' '28|000 ' '0|200 image/png' '28|000 ' '28|000 ' '0|200 image/png' >"$work/answers"
+CURL_ANSWERS="$work/answers" SCREENSHOT_WAIT=$work/wait check many-slow-images "$many" 1 '5.png (not asked, the host left 8 asks unanswered)'
+got="$(wc -l <"$work/answers.asks") $(wc -l <"$work/answers.waits")"
+[ "$got" = "11 7" ] || { echo "FAIL many-slow-images: asks and waits $got"; failed=1; }
 WAIT=exit asks wait-that-fails 1 "a.png ($gave_up 429 text/plain)" 3 0 '0|429 text/plain'
 exit $failed

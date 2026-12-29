@@ -168,6 +168,28 @@ shots ts-logic-ignored pass '' src/logic/cull.ts
 HEAD_REF=release-please--branches--main--components--honeycomb shots release-exempt pass '' src/components/Grid.vue
 HEAD_REF=dependabot/npm_and_yarn/vite-7 shots dependabot-exempt pass '' src/components/Grid.vue
 
+# An image without a URL is red, also next to a good one.
+for image in '![x]()' '![x]( )' '<img src="">' '<img alt="x">' '![x][ref]'; do
+  shots "ui-image-without-url $image" fail $'## Screenshots\n'"$image" src/components/Grid.vue
+  shots "ui-image-without-url-beside-a-good-one $image" fail $'## Screenshots\n![a](https://example.org/a.png) '"$image" src/components/Grid.vue
+done
+SHOTS_BODY=$'## Screenshots\n![x]()' shots ui-body-image-without-url fail $'## Screenshots\n![a](https://example.org/a.png)' src/components/Grid.vue
+shots ui-linked-image pass $'## Screenshots\n[![a](https://example.org/a.png)](https://example.org/page)' src/components/Grid.vue
+
+# An HTML tag is an image in any case and however its name ends.
+for image in '<IMG SRC="">' $'<img\nsrc="">' $'<img\tsrc="">' '<img/src="">' '<Img>'; do
+  shots "ui-image-tag-without-url $image" fail $'## Screenshots\n![a](https://example.org/a.png)\n'"$image" src/components/Grid.vue
+done
+shots ui-upper-case-image-tag pass $'## Screenshots\n<IMG SRC="https://example.org/a.png">' src/components/Grid.vue
+shots ui-upper-case-image-tag-404 fail $'## Screenshots\n<IMG SRC="https://example.org/missing.png">' src/components/Grid.vue
+
+# A section reader that fails proves no image, whatever it printed first.
+broken=$(mktemp -d)
+printf '#!/usr/bin/env bash\necho "![a](https://example.org/a.png)"\nexit 1\n' >"$broken/awk"
+chmod +x "$broken/awk"
+PATH="$broken:$PATH" shots section-reader-fails fail $'## Screenshots\n![a](https://example.org/a.png)' src/components/Grid.vue
+rm -rf "${broken:?}"
+
 # A long section must not read as one without an image.
 long=$'## Screenshots\n![a](https://example.org/x.png)\n'$(seq 1 22000)
 SHOTS_BODY=$long shots long-section-with-image pass '' src/components/Grid.vue

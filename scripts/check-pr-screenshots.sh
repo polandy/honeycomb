@@ -20,7 +20,12 @@ $ui || exit 0
 sections() {
   awk '/^## Screenshots/ { on = 1; next } /^#/ { on = 0 } on' <<<"${1//$'\r'/}"
 }
-has_image() { grep -qE '!\[|<img[ >]' <<<"$(sections "$1")"; }
+# The opening of an image, the tag in any case and however its name ends.
+image_start='!\[|<img([[:space:]/>]|$)'
+has_image() {
+  local text
+  text=$(sections "$1") && grep -qiE "$image_start" <<<"$text"
+}
 
 if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
   SCREENSHOT_COMMENTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body') || {
@@ -32,9 +37,16 @@ if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -z "${PULL_REQUEST_BODY+x}" ]; then
   echo "UI paths changed: post a '## Screenshots' section with an image in a PR comment (§2.7)."
   exit 0
 fi
-# The URL of every image in the sections: Markdown `![alt](url)` and `<img src="url">`.
+# Markdown `![alt](url)` and `<img src="url">`, up to the end of the URL.
+with_url='!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+'
+# The URL of every image in the sections.
 image_urls() {
-  sections "$1" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
+  sections "$1" | grep -oiE "$with_url" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//I'
+}
+# Whether an image in the sections has no URL to check: the longest match at its start is then the bare opening.
+lacks_url() {
+  local found
+  found=$(sections "$1" | grep -oiE "$with_url|$image_start") && grep -qixE "$image_start" <<<"$found"
 }
 # Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
 own_type() {
@@ -67,18 +79,26 @@ ask_host() {
 unanswered() { [[ $1 =~ ^(no\ answer|(408|429|5[0-9][0-9])\ ) ]]; }
 ASKS=3
 WAIT_SECONDS=5
+# For the whole run: each costs up to 25 seconds, and the job ends after 5 minutes without posting an answer.
+UNANSWERED_ALLOWED=8
 # Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
-  local url answer asked asks=$ASKS
+  local url answer asked asks=$ASKS unanswered_left=$UNANSWERED_ALLOWED
   while IFS= read -r url; do
     [ -n "$url" ] || continue
     own_image "$url" && continue
     answer='no web address'
     case $url in
       http://* | https://*)
+        if [ "$unanswered_left" -eq 0 ]; then
+          echo "$url (not asked, the host left $UNANSWERED_ALLOWED asks unanswered)"
+          continue
+        fi
         for ((asked = 1; ; asked++)); do
           answer=$(ask_host "$url")
-          unanswered "$answer" && [ "$asked" -lt "$asks" ] || break
+          unanswered "$answer" || break
+          unanswered_left=$((unanswered_left - 1))
+          [ "$asked" -lt "$asks" ] && [ "$unanswered_left" -gt 0 ] || break
           # A subshell, and no stdin: the injected wait can neither end this loop nor eat its URLs.
           ("${SCREENSHOT_WAIT:-sleep}" "$WAIT_SECONDS" </dev/null)
         done
@@ -93,6 +113,10 @@ broken_urls() {
   done
 }
 if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then
+  if lacks_url "${PULL_REQUEST_BODY-}" || lacks_url "${SCREENSHOT_COMMENTS-}"; then
+    echo "A '## Screenshots' image has no URL to check: write ![alt](url) or <img src=\"url\">."
+    exit 1
+  fi
   broken=$({ image_urls "${PULL_REQUEST_BODY-}"; image_urls "${SCREENSHOT_COMMENTS-}"; } | sort -u | broken_urls)
   [ -z "$broken" ] && exit 0
   echo "A '## Screenshots' image does not answer 200 with an image content type (push it or fix the URL, unless the host did not answer):"
