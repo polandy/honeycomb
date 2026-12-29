@@ -83,23 +83,23 @@ wanted=$(grep -vxE 'gate|full-set|nightly-issue' <<<"$jobs" | sort | xargs)
 [ "$needed" = "$wanted" ] || fail "full-set needs '$needed', want '$wanted'"
 [ "$(field gate name)" = "CI gate" ] || fail "gate: the name is '$(field gate name)', want CI gate in every run"
 [ "$(field full-set if)" = "always()" ] || fail "full-set: if is '$(field full-set if)', want always()"
-for name in full-set $COSTLY; do ! job "$name" | grep -q continue-on-error || fail "$name has continue-on-error"; done
+for name in full-set $COSTLY; do ! grep -q continue-on-error <<<"$(job "$name")" || fail "$name has continue-on-error"; done
 grep -qxF '    branches: [main, fanin/full, fanin/train]' "$WORKFLOW" || fail "ci.yml does not run on pushes to main, fanin/full and fanin/train"
 # shellcheck disable=SC2016
 {
   grep -qxF '  group: ci-${{ github.ref }}${{ github.event_name == '"'schedule'"' && '"'-nightly'"' || '"''"' }}' "$WORKFLOW" || fail "the runs are not grouped by ref"
   grep -qxF "  cancel-in-progress: \${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full' || github.ref == 'refs/heads/fanin/train' }}" "$WORKFLOW" ||
     fail "a newer push does not cancel exactly the runs of a pull request, fanin/full and fanin/train"
-  job changes | grep -qxF '          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}' || fail "changes does not read the variable FULL_AT_TURN"
-  job changes | grep -qxF '          HEAD_AUTHOR: ${{ github.event.pull_request.user.login }}' || fail "changes does not read the author of the pull request"
+  grep -qxF '          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}' <<<"$(job changes)" || fail "changes does not read the variable FULL_AT_TURN"
+  grep -qxF '          HEAD_AUTHOR: ${{ github.event.pull_request.user.login }}' <<<"$(job changes)" || fail "changes does not read the author of the pull request"
   # `Convention gates` on fanin/full replaces the one of the pull request run on this commit, so it must run the same steps.
   for script in assertion-baseline commit-order release-fixture-pr; do
     step=$(job conventions | grep -A2 "run: scripts/$script.sh" -B1)
     grep -qF "if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'" <<<"$step" || fail "conventions: $script.sh does not run on fanin/full"
     grep -qF "BASE_REF: origin/\${{ github.base_ref || 'main' }}" <<<"$step" || fail "conventions: $script.sh has no base on fanin/full"
   done
-  job changes | grep -qxF '      actions: read' || fail "changes may not list the runs of fanin/train"
-  job changes | grep -qxF '          REF: ${{ github.ref }}' || fail "changes does not read the ref"
+  grep -qxF '      actions: read' <<<"$(job changes)" || fail "changes may not list the runs of fanin/train"
+  grep -qxF '          REF: ${{ github.ref }}' <<<"$(job changes)" || fail "changes does not read the ref"
 }
 
 work=$(mktemp -d)

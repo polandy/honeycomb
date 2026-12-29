@@ -39,7 +39,7 @@ body() {
 shots() {
   local name=$1 want=$2 comments=$3 got
   shift 3
-  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments PULL_REQUEST_BODY=${SHOTS_BODY-} ./check-pr-screenshots.sh >/dev/null 2>&1
+  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments SCREENSHOT_WAIT=true PULL_REQUEST_BODY=${SHOTS_BODY-} ./check-pr-screenshots.sh >/dev/null 2>&1
   then got=pass; else got=fail; fi
   check "screenshots $name" "$want" "$got"
 }
@@ -167,6 +167,10 @@ shots test-vue-ignored pass '' tests/js/components/Grid.test.ts
 shots ts-logic-ignored pass '' src/logic/cull.ts
 HEAD_REF=release-please--branches--main--components--honeycomb shots release-exempt pass '' src/components/Grid.vue
 HEAD_REF=dependabot/npm_and_yarn/vite-7 shots dependabot-exempt pass '' src/components/Grid.vue
+
+# A long section must not read as one without an image.
+long=$'## Screenshots\n![a](https://example.org/x.png)\n'$(seq 1 22000)
+SHOTS_BODY=$long shots long-section-with-image pass '' src/components/Grid.vue
 
 # With PR set the check lists the comments through gh itself; a stub stands in for the API.
 stub=$(mktemp -d)
