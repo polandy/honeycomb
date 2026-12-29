@@ -229,7 +229,7 @@ describe('the copy job with a sidecar that fails', () => {
 	// spec: IMMICH-008.29
 	it('does not call the photos copied that were never sent after three failures', async () => {
 		const { copy } = server({ save: () => ({ result: 'noSpace' }) })
-		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage(), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd'].map((key) => queued(key, { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! }))))
 		await ended(job)
 
