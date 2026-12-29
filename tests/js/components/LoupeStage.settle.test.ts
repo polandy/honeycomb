@@ -177,6 +177,20 @@ describe('LoupeStage zoom while the stage settles', () => {
 	})
 
 	// spec: LOUPE-001.49
+	it('counts the zoom against the shown photo in the loupe after the zoomed one left the list', async () => {
+		const { wrapper, resize, shown, percent } = mountUnmeasured({ qualityOf: () => null })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.setProps({ pictures: picturesOf([listingEntry(2, '/P/IMG_2.JPG', { width: 2000, height: 3000 })]) })
+		expect(percent()).toBe(67)
+
+		await resize(750, 1000)
+
+		expect(shown('IMG_2').attributes('style')).toContain('scale(2)')
+		expect(percent()).toBe(67)
+	})
+
+	// spec: LOUPE-001.49
 	it('goes on with a drag at the new size when the stage changes under it', async () => {
 		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
 		await resize(1500, 1000)
