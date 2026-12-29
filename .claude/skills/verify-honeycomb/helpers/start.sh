@@ -9,7 +9,7 @@ npm run build >"$EVIDENCE_DIR/build.log" 2>&1
 git rev-parse HEAD >"$EVIDENCE_DIR/head.txt"
 # A free port whose stub port (+10000) is free too; the run owns both.
 for port in $(shuf -i 20000-45000 -n 50); do
-  ! ss -ltnH "sport = :$port or sport = :$((port + 10000))" | grep -q . && break
+  [ -z "$(ss -ltnH "sport = :$port or sport = :$((port + 10000))")" ] && break
 done
 echo "$port" >"$EVIDENCE_DIR/port.txt"
 echo admin >"$EVIDENCE_DIR/admin-user.txt"

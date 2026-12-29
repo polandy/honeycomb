@@ -23,7 +23,7 @@ seen=false
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   seen=true
-  case $path in scripts/* | .github/workflows/ci.yml | .github/actions/*) scripts=true ;; esac
+  case $path in scripts/* | *.sh | .githooks/* | .github/workflows/ci.yml | .github/actions/*) scripts=true ;; esac
   case $path in
     lib/Service/Sidecar/* | lib/Service/Trash/* | lib/Service/Move/* | lib/Service/Safety/* | lib/Service/Export/*) safety=true ;;
     tests/php/Service/Sidecar/* | tests/php/Service/Trash/* | tests/php/Service/Move/* | tests/php/Service/Safety/* | tests/php/Service/Export/*) safety=true ;;
