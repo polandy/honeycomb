@@ -147,7 +147,7 @@ describe('a grid delete that cannot start', () => {
 	// spec: DELETE-002.31
 	it('sends nothing when the flags do not save in time, and Try again sends the same photos', async () => {
 		const { job, server } = setup()
-		await job.startPlanned(pictures('Rome', 2, 1), () => Promise.reject(new FlagsStillSavingError()))
+		await job.startPlanned(pictures('Rome', 2, 1), vi.fn(planOf(pictures('Rome', 2, 1))).mockRejectedValueOnce(new FlagsStillSavingError()))
 
 		expect(server.api.start).not.toHaveBeenCalled()
 		expect(job.lines.value[1]).toBe('2 photos failed: Your flags are still saving, so nothing was deleted. Try again in a moment')
