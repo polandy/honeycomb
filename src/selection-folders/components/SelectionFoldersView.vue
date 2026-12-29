@@ -16,6 +16,7 @@ import PageTitleRow from '../../components/PageTitleRow.vue'
 import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
+import PairViewer from './PairViewer.vue'
 import ResultCard from './ResultCard.vue'
 import ScanRunPanel from './ScanRunPanel.vue'
 import ScopeScreen from './ScopeScreen.vue'
@@ -100,6 +101,8 @@ const states = computed(() => new Map(folders.value.map((one) => [one.folder.fol
 const stayed = computed(() => (stayedOnly.value ? new Set(folders.value.filter((one) => resolved.value.has(one.folder.folderId) && one.verdicts.length > 0).map((one) => one.folder.folderId)) : null))
 const removingFolder = computed(() => preview.value?.folders.find((one) => one.folder.folderId === removing.value) ?? null)
 const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
+// A pair asked for must not open over another folder, screen or confirm (SELFOLDERS-003.16).
+watch([openFolderId, showScope, confirming, confirmingTrash, removing, tripMove.confirming], () => props.module.viewer.drop())
 const stepBusy = computed(() => active.value || taggingBusy.value || trashBusy.value || moveBusy.value)
 /** Why *Remove these tags* cannot start; null when it can. */
 const untagBlocked = computed(() => (stepBusy.value ? stillRunningText() : removable.value ? null : noTagsToRemoveText()))
@@ -184,6 +187,7 @@ async function saved(apply: () => void, undo: () => void, save: () => Promise<vo
 
 /** Keeps what the user said about a copy. */
 function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) {
+	props.module.viewer.drop()
 	const before = scan.latest.value
 	if (before !== null) {
 		saved(() => (scan.latest.value = withPairFlags(before, copyId, flags)), () => (scan.latest.value = before), () => api.savePair(copyId, flags)).catch(logSaveError)
@@ -278,7 +282,9 @@ function folderChange(folderId: number, changes: FolderChanges) {
 						:preview="openFolder"
 						:tagFixed="tagging.written(openFolder.folder.folderId)"
 						:moving="trashing.inFlight.value"
+						:opening="props.module.viewer.opening.value"
 						@back="openFolderId = null"
+						@openPair="props.module.viewer.open"
 						@pairFlags="pairFlags"
 						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })"
 						@kind="(kind) => folderChange(openFolder!.folder.folderId, { kind })" />
@@ -333,6 +339,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			:plan="trashList"
 			@cancel="confirmingTrash = false"
 			@confirm="confirmTrash" />
+		<PairViewer v-if="props.module.viewer.shown.value !== null" :viewer="props.module.viewer" />
 	</div>
 </template>
 

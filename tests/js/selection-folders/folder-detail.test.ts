@@ -117,12 +117,30 @@ describe('FolderDetail', () => {
 		expect(first.find('.pair-card__chip').text()).toBe('Identical')
 		expect(first.find('.pair-card__names').text()).toBe('016-IMG_3107 ↔ 01-city-a/IMG_3107')
 		expect(first.find('.pair-card__note').text()).toBe('DocumentID')
-		expect(first.find('a').attributes('href')).toMatch(/\/f\/1$/)
 
 		const none = mount(PairCard, { props: { verdict: classify(copyFacts({ rule: null, originals: [] })) } })
 		expect(none.findAll('img')).toHaveLength(1)
 		expect(none.find('.pair-card__none').text()).toBe('none')
 		expect(none.find('.pair-card__names').text()).toBe('016-IMG_3107')
+	})
+
+	// spec: SELFOLDERS-003.6
+	it('opens a pair by one button over its thumbnails, named for what it opens, and no link to Files', async () => {
+		const wrapper = mountDetail()
+		const card = wrapper.findAllComponents(PairCard)[0]!
+		const open = card.find('button.pair-card__open')
+
+		expect(wrapper.find('a').exists()).toBe(false)
+		expect(open.attributes('aria-label')).toBe('Compare 016-IMG_3107.jpg with IMG_3107.jpg')
+		expect(open.findAll('img')).toHaveLength(2)
+		await open.trigger('click')
+		expect(wrapper.emitted('openPair')).toEqual([[firstFolder().verdicts[0], open.element]])
+		expect(open.attributes('aria-busy')).toBeUndefined()
+		await wrapper.setProps({ opening: firstFolder().verdicts[0]!.facts.fileId })
+		expect(wrapper.find('button.pair-card__open').attributes('aria-busy')).toBe('true')
+
+		const none = mount(PairCard, { props: { verdict: classify(copyFacts({ rule: null, originals: [] })) } })
+		expect(none.find('button.pair-card__open').attributes('aria-label')).toBe('Open 016-IMG_3107.jpg')
 	})
 
 	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8

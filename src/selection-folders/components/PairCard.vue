@@ -5,22 +5,27 @@
 <script setup lang="ts">
 import type { CopyVerdict, MemberFacts } from '../copy-class.ts'
 
-import { generateUrl } from '@nextcloud/router'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SmallPicture from '../../components/SmallPicture.vue'
 import { useCachedThumbs } from '../../edit/thumb-edits.ts'
-import { PLAIN_TEXT, t } from '../../shared/l10n.ts'
 import { tip } from '../../shared/tooltip-flow.ts'
 import { thumbnailUrl, thumbPhoto } from '../copy-picture.ts'
 import { className, excludedText, excludeText, includeText, moreText, noneText, notACopyText, pairNamesText, pairNote, undoNotACopyText } from '../selection-folders-text.ts'
+import { compareText, openCopyText } from '../selection-folders-viewer-text.ts'
 
 const props = defineProps<{
 	verdict: CopyVerdict
+	/** The pair's files are being read (SELFOLDERS-003.16). */
+	opening?: boolean
 }>()
 
 const emit = defineEmits<{
+	/** Opens the pair in the compare, or its copy in the loupe, from the pressed thumbnails (SELFOLDERS-003.6). */
+	look: [from: HTMLElement]
 	/** Sets *Exclude* or *Not a copy* of the pair (SELFOLDERS-003.7, 003.8). */
 	flags: [flags: { excluded?: boolean, notACopy?: boolean }]
 }>()
@@ -37,9 +42,15 @@ const thumbOf = useCachedThumbs(() => {
 	const matching = props.verdict.facts.originals.find(({ members }) => members.some((member) => member.fileId === original.value?.fileId))
 	return [thumbPhoto(copy.value, props.verdict.facts.sidecars), ...(original.value === null ? [] : [thumbPhoto(original.value, matching?.sidecars)])]
 })
-/** What a photo's link does: open the file in a new tab. */
-const openText = ({ path }: MemberFacts) => t('honeycomb', 'Open {name} in Files', { name: path.slice(path.lastIndexOf('/') + 1) }, undefined, PLAIN_TEXT)
-const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fileId })
+const nameOf = ({ path }: MemberFacts) => path.slice(path.lastIndexOf('/') + 1)
+/** Asks to open the pair, once until its files are read. */
+function press({ currentTarget }: MouseEvent) {
+	if (!props.opening && currentTarget instanceof HTMLElement) {
+		emit('look', currentTarget)
+	}
+}
+/** What pressing the thumbnails opens: the compare, or the copy alone. */
+const openLabel = computed(() => (original.value === null || matched.value ? openCopyText(nameOf(copy.value)) : compareText(nameOf(copy.value), nameOf(original.value))))
 </script>
 
 <template>
@@ -48,33 +59,31 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 		:class="{ 'pair-card--excluded': props.verdict.facts.excluded }"
 		:data-copy="props.verdict.facts.fileId"
 		:data-class="props.verdict.copyClass">
-		<div class="pair-card__photos">
-			<a
-				:href="fileUrl(copy)"
-				target="_blank"
-				rel="noopener"
-				v-bind="tip(openText(copy))">
+		<NcButton
+			variant="tertiary"
+			wide
+			class="pair-card__open"
+			:aria-label="openLabel"
+			v-bind="tip(openLabel)"
+			:aria-busy="props.opening ? 'true' : undefined"
+			@click="press">
+			<span class="pair-card__photos">
+				<NcLoadingIcon v-if="props.opening" class="pair-card__busy" />
 				<SmallPicture
 					class="pair-card__thumb"
 					loading="lazy"
 					:src="thumbnailUrl(copy)"
 					:thumb="thumbOf(copy.fileId)" />
-			</a>
-			<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
-			<a
-				v-if="original !== null && !matched"
-				:href="fileUrl(original)"
-				target="_blank"
-				rel="noopener"
-				v-bind="tip(openText(original))">
+				<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
 				<SmallPicture
+					v-if="original !== null && !matched"
 					class="pair-card__thumb"
 					loading="lazy"
 					:src="thumbnailUrl(original)"
 					:thumb="thumbOf(original.fileId)" />
-			</a>
-			<span v-else class="pair-card__none">{{ noneText() }}</span>
-		</div>
+				<span v-else class="pair-card__none">{{ noneText() }}</span>
+			</span>
+		</NcButton>
 		<div class="pair-card__facts">
 			<span :class="`pair-card__chip pair-card__chip--${props.verdict.copyClass}`">{{ className(props.verdict.copyClass) }}</span>
 			<NcActions
@@ -127,6 +136,34 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 	grid-template-columns: 1fr 22px 1fr;
 	align-items: center;
 	gap: 4px;
+}
+
+/* The thumbnails fill the button, so nothing of its text layout applies. */
+.pair-card__open :deep(.button-vue__wrapper),
+.pair-card__open :deep(.button-vue__text) {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+}
+
+.pair-card__open.button-vue {
+	padding: 2px;
+}
+
+.pair-card__photos {
+	position: relative;
+}
+
+.pair-card__open[aria-busy='true'] .pair-card__arrow {
+	visibility: hidden;
+}
+
+/* Over the thumbnails, so the card keeps its height. */
+.pair-card__busy {
+	position: absolute;
+	inset: 0;
+	margin: auto;
 }
 
 .pair-card__thumb,

@@ -48,6 +48,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	const started: number[][] = []
 	let reads = 0
 	const api: SelectionFoldersApi = {
+		photos: async () => Promise.reject(new Error('unused')),
 		candidates: async () => [],
 		readAhead: async () => null,
 		folder: async () => Promise.reject(new Error('unused')),
@@ -155,6 +156,34 @@ describe('the result card', () => {
 		await buttonIn(wrapper.find('[data-result-card]').element, 'Show what stayed')!.click()
 
 		expect(wrapper.findAll('[data-folder]').map((row) => row.attributes('data-folder'))).toEqual(['/Photos/selektion-trip-a-2010'])
+	})
+})
+
+/** Each confirm of the page: what the fixture needs for it and the button that opens it. */
+const BEFORE_CONFIRMS: [string, Parameters<typeof setup>[0], string][] = [
+	['move', {}, 'Move into trip folders…'],
+	['remove-folder', { empty: [200], scan: scanned(false) }, 'Remove empty folder…'],
+	['trash', { run: runOf(true, true) }, '[data-step-trash]'],
+]
+
+describe('a pair asked for before a confirm', () => {
+	// spec: SELFOLDERS-003.16
+	it.each(BEFORE_CONFIRMS)('does not open once the %s confirm is shown', async (_name, options, opener) => {
+		let answer!: (entries: never[]) => void
+		const fixture = setup(options)
+		const { wrapper, module } = await mountView({ ...fixture, api: { ...fixture.api, photos: () => new Promise((resolve) => (answer = resolve)) } })
+		await wrapper.find('.folder-list__open').trigger('click')
+		await wrapper.find('button.pair-card__open').trigger('click')
+		expect(module.viewer.opening.value).not.toBeNull()
+
+		const button = opener.startsWith('[') ? wrapper.find(opener).element as HTMLElement : buttonIn(wrapper.element, opener)!
+		button.click()
+		await flushPromises()
+
+		expect([document.body.querySelector('[role="dialog"]') !== null, module.viewer.opening.value]).toEqual([true, null])
+		answer([])
+		await flushPromises()
+		expect(module.viewer.shown.value).toBeNull()
 	})
 })
 

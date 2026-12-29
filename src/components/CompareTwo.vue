@@ -27,10 +27,12 @@ import ModalPanel from './ModalPanel.vue'
 import { useShownEdits } from '../edit/shown-edits.ts'
 import { cropMap } from '../logic/compare-crop.ts'
 import { exifRows, pictureFacts } from '../logic/compare-exif.ts'
-import { compareCommand } from '../logic/compare-keys.ts'
+import { compareCommand, decides } from '../logic/compare-keys.ts'
 import { activeSide, otherSide } from '../logic/compare-pair.ts'
 import { imageSize, zoomLevel } from '../logic/compare-view.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
+import { useCompareHelp } from '../series/compare-help.ts'
+import { compareOriginText } from '../series/compare-origin.ts'
 import { useCompareStage } from '../series/compare-stage.ts'
 import { useCompareTools } from '../series/compare-tools.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -58,6 +60,8 @@ const props = defineProps<{
 	loadFaces: (picture: Picture<ListingEntry>) => Promise<LoadedFaces>
 	/** Where it mounts: inside the loupe when opened from it. */
 	container?: string
+	/** Decides nothing: no flags, winner mode or undo (SELFOLDERS-003.15). */
+	viewOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -82,17 +86,7 @@ const previews = shallowRef(new Map<string, Size>())
 const analyses = shallowRef(new Map<string, PreviewAnalysis>())
 const requested = new Set<string>()
 const status = shallowRef('')
-const helpOpen = shallowRef(false)
-/** The key press the list was open for, which the list or its dialog may have closed before the view sees it. */
-let helpKey: KeyboardEvent | null = null
-/**
- *
- */
-function noteHelpKey(event: KeyboardEvent) {
-	helpKey = helpOpen.value ? event : null
-}
-onMounted(() => window.addEventListener('keydown', noteHelpKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', noteHelpKey, true))
+const help = useCompareHelp()
 const overlays = shallowRef({ info: true, histogram: false, clipping: false, peaking: false, hint: false })
 
 const sources = computed(() => [loupeSources(imageMember(props.pictures[0]), props.imageUrl), loupeSources(imageMember(props.pictures[1]), props.imageUrl)] as const)
@@ -134,11 +128,7 @@ watch(() => props.pictures, (now, before) => {
 	}
 })
 
-const originText = computed(() => ({
-	selection: t('honeycomb', 'From a selection of 2'),
-	series: t('honeycomb', 'From the series compare · series {position} of {count}', { position: (props.place?.position ?? 0) + 1, count: props.place?.count ?? 0 }),
-	loupe: t('honeycomb', 'From the loupe'),
-})[props.origin])
+const originText = computed(() => compareOriginText(props.origin, props.place))
 
 /** The zoom chip on a side's photo: "Fit · 23 %", "100 %", or "Preview 100 %" from a RAW's embedded preview. */
 function zoomTextOf(side: Side): string {
@@ -222,12 +212,15 @@ const OWN_COMMANDS: Partial<Record<CompareCommand['kind'], () => void>> = {
 	peaking: () => toggle('peaking'),
 	face: () => tools.jump('face'),
 	eyes: () => tools.jump('eyes'),
-	help: () => { helpOpen.value = true },
+	help: () => { help.open.value = true },
 	undo: () => emit('undo'),
 }
 
 /** Runs a key's or button's command. */
 function run(command: CompareCommand) {
+	if (props.viewOnly && decides(command)) {
+		return
+	}
 	if (command.kind === 'flag') {
 		emit('decide', active.value, command.flag)
 		return
@@ -250,7 +243,7 @@ function run(command: CompareCommand) {
 /** The view's keys; a focused button keeps Space and Enter, and Tab moves the active photo only from a photo. */
 function onKeydown(event: KeyboardEvent) {
 	const target = event.target instanceof HTMLElement ? event.target : null
-	if (helpOpen.value || event === helpKey) {
+	if (help.takes(event)) {
 		return
 	}
 	if ((event.key === ' ' || event.key === 'Enter') && (target?.closest('button') ?? null) !== null) {
@@ -292,12 +285,13 @@ function paneLabel(pane: Side): string {
 				:title="t('honeycomb', 'Compare 2 photos')"
 				:origin="originText"
 				:noFaces="tools.noFaces.value"
+				:viewOnly="props.viewOnly"
 				@close="emit('close')"
 				@mode="stage.mode"
 				@flip="run({ kind: 'blink' })"
 				@zoomStep="run({ kind: 'zoom-cycle' })"
 				@toggle="toggle"
-				@help="helpOpen = true"
+				@help="help.open.value = true"
 				@jump="tools.jump" />
 			<div class="compare-two__stage-wrap">
 				<div ref="stageElement" class="compare-two__stage" :class="{ 'compare-two__stage--stacked': stacked }">
@@ -339,12 +333,17 @@ function paneLabel(pane: Side): string {
 				:winnerOn="props.winnerOn"
 				:next="props.next"
 				:canUndo="props.canUndo"
+				:viewOnly="props.viewOnly"
 				@decide="(side, flag) => emit('decide', side, flag)"
 				@swap="emit('swap')"
 				@nextCandidate="emit('nextCandidate', active)"
 				@undo="emit('undo')" />
 			<CompareInfo v-if="overlays.info" :rows="exif" />
-			<CompareHelp v-if="helpOpen" :container="props.container ?? 'body'" @close="helpOpen = false" />
+			<CompareHelp
+				v-if="help.open.value"
+				:viewOnly="props.viewOnly"
+				:container="props.container ?? 'body'"
+				@close="help.open.value = false" />
 		</div>
 	</ModalPanel>
 </template>

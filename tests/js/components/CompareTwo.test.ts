@@ -14,6 +14,7 @@ import CompareHelp from '../../../src/components/CompareHelp.vue'
 import ComparePane from '../../../src/components/ComparePane.vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FileKindChip from '../../../src/components/FileKindChip.vue'
+import FlagButtons from '../../../src/components/FlagButtons.vue'
 import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
@@ -442,6 +443,38 @@ describe('CompareTwo', () => {
 		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
 		await press(wrapper, 'j')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('Fit · 20 %')
+	})
+})
+
+describe('the compare that only looks', () => {
+	// spec: SELFOLDERS-003.15
+	it('offers no flag, no winner mode and no undo, and names where it came from', async () => {
+		const wrapper = mountTwo({ viewOnly: true, origin: 'folders', place: null })
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('From Selection folders')
+		expect(wrapper.findAllComponents(FlagButtons)).toHaveLength(0)
+		expect(wrapper.text()).not.toContain('Winner mode')
+		expect(wrapper.text()).not.toContain('Undo')
+		expect(wrapper.text()).toContain('Swap')
+		for (const key of ['p', 'u', 'x', 'w', 'n']) {
+			await wrapper.find('.compare-two').trigger('keydown', { key })
+		}
+		await wrapper.find('.compare-two').trigger('keydown', { key: 'z', ctrlKey: true })
+		expect(Object.keys(wrapper.emitted()).filter((name) => ['decide', 'winner', 'nextCandidate', 'undo'].includes(name))).toEqual([])
+		await wrapper.find('.compare-two').trigger('keydown', { key: 's' })
+		expect(wrapper.emitted('swap')).toHaveLength(1)
+	})
+
+	// spec: SELFOLDERS-003.15
+	it('leaves the deciding keys out of its list of keys', async () => {
+		const wrapper = mountTwo({ viewOnly: true, origin: 'folders', place: null })
+		await flushPromises()
+		await wrapper.find('.compare-two').trigger('keydown', { key: '?' })
+
+		const listed = wrapper.findComponent(CompareHelp).findAll('dt').map((each) => each.text())
+		expect(listed).toContain('S')
+		expect(listed.filter((each) => ['P U X', 'W', 'N', 'Ctrl+Z'].includes(each))).toEqual([])
 	})
 })
 

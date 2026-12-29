@@ -40,6 +40,8 @@ const props = defineProps<{
 	origin: string
 	/** Why Face and Eyes are disabled, or null when they can jump. */
 	noFaces: string | null
+	/** Offers no winner mode. */
+	viewOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -62,8 +64,8 @@ const TOOLS: readonly { toggle: keyof ToolbarToggles, label: string, key: string
 	{ toggle: 'clipping', label: t('honeycomb', 'Clipping'), key: 'C' },
 	{ toggle: 'peaking', label: t('honeycomb', 'Peaking'), key: 'Shift F' },
 ]
-const MORE_TOOLS: readonly { toggle: keyof ToolbarToggles, label: string, key: string }[] = [
-	{ toggle: 'winner', label: t('honeycomb', 'Winner mode'), key: 'W' },
+const MORE_TOOLS: readonly { toggle: keyof ToolbarToggles, label: string, key: string, decides?: true }[] = [
+	{ toggle: 'winner', label: t('honeycomb', 'Winner mode'), key: 'W', decides: true },
 	{ toggle: 'info', label: t('honeycomb', 'Info'), key: 'I' },
 ]
 const JUMPS: readonly { kind: JumpKind, label: string, title: string, key: string }[] = [
@@ -153,7 +155,7 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string, key: strin
 				{{ t('honeycomb', 'Sharper hint') }}
 			</NcActionButton>
 			<NcActionButton
-				v-for="each in MORE_TOOLS"
+				v-for="each in MORE_TOOLS.filter((tool) => !props.viewOnly || !tool.decides)"
 				:key="each.toggle"
 				v-entry="{ tip: tip(each.label, each.key) }"
 				type="checkbox"
