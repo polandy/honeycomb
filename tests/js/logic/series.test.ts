@@ -7,7 +7,7 @@ import type { Series } from '../../../src/logic/series.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { allSeries, findSeries, hashablePictures, openSeries, SERIES_GAP_SECONDS, SERIES_SPAN_SECONDS, seriesCandidates, seriesMembers, seriesNeighbours, visibleMembers, VISUAL_DISTANCE_LIMIT, VISUAL_SERIES_GAP_SECONDS } from '../../../src/logic/series.ts'
+import { allSeries, findSeries, hashablePictures, openSeries, rejectedWithSeries, SERIES_GAP_SECONDS, SERIES_SPAN_SECONDS, seriesCandidates, seriesMembers, seriesNeighbours, visibleMembers, VISUAL_DISTANCE_LIMIT, VISUAL_SERIES_GAP_SECONDS } from '../../../src/logic/series.ts'
 import { listingEntry, picturesOf } from './listing-entries.ts'
 
 /** Pictures named `/<folder>/<name>.JPG`, shot at `time` by `camera`. */
@@ -269,5 +269,31 @@ describe('a video among shots', () => {
 
 		expect(seriesCandidates(pictures).map((run) => run.map((picture) => picture.baseName))).toEqual([['A', 'B']])
 		expect(hashablePictures(pictures).map((picture) => picture.baseName)).toEqual(['A', 'B'])
+	})
+})
+
+describe('rejectedWithSeries', () => {
+	const pictures = shots(['A', 100], ['B', 101], ['C', 102], ['L', 500])
+
+	/** The names that read as rejected with their series under the flags, undecided otherwise. */
+	function rejected(flags: Record<string, Flag>) {
+		const decisionOf = (picture: Picture<ListingEntry>): Decision => ({ ...UNDECIDED, flag: flags[picture.baseName] ?? 'unflagged' })
+		const whole = allSeries(seriesCandidates(pictures), () => UNDECIDED)
+		return [...rejectedWithSeries(whole, decisionOf)].map((picture) => picture.baseName)
+	}
+
+	// spec: DELETE-002.52
+	it('names the rejects of a series with one picked photo and every other rejected', () => {
+		expect(rejected({ A: 'rejected', B: 'picked', C: 'rejected', L: 'rejected' })).toEqual(['A', 'C'])
+	})
+
+	it.each<[string, Record<string, Flag>]>([
+		['a member is unflagged', { A: 'rejected', B: 'picked' }],
+		['no member is picked', { A: 'rejected', B: 'rejected', C: 'rejected' }],
+		['two members are picked', { A: 'rejected', B: 'picked', C: 'picked' }],
+		['the picture is in no series', { L: 'rejected', B: 'picked' }],
+		['nothing is decided', {}],
+	])('names nothing when %s', (_, flags) => {
+		expect(rejected(flags)).toEqual([])
 	})
 })

@@ -4,6 +4,7 @@
 import type { Decision } from '../../src/logic/decision.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
+import type { StoredRows } from '../../src/logic/stored-series.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
@@ -18,11 +19,11 @@ import { listingEntry, picturesOf } from './logic/listing-entries.ts'
 import { fakeHasher } from './visual-hash-fakes.ts'
 
 /** The series state over `entries`, with a hasher the test settles and decisions it changes. */
-function setUp(entries: ListingEntry[]) {
+function setUp(entries: ListingEntry[], rows: StoredRows = NO_STORED_ROWS) {
 	const hasher = fakeHasher()
 	const pictures = shallowRef<Picture<ListingEntry>[]>(picturesOf(entries))
 	const decisions = shallowRef<ReadonlyMap<Picture<ListingEntry>, Decision>>(new Map())
-	const series = useSeries({ hashImage: hasher.hashImage, saveVisualHashes: async () => undefined, measureImage: async () => ({ sharpness: 0, focusTile: 0 }), saveQualityValues: async () => undefined, wait: async () => {} }, fakeStorage(), () => pictures.value, (picture) => decisions.value.get(picture) ?? UNDECIDED, () => NO_STORED_ROWS)
+	const series = useSeries({ hashImage: hasher.hashImage, saveVisualHashes: async () => undefined, measureImage: async () => ({ sharpness: 0, focusTile: 0 }), saveQualityValues: async () => undefined, wait: async () => {} }, fakeStorage(), () => pictures.value, (picture) => decisions.value.get(picture) ?? UNDECIDED, () => rows)
 	const byName = (name: string) => pictures.value.find((picture) => picture.baseName === name)!
 	const names = () => series.series.value.map((each) => each.members.map((member) => member.baseName))
 	return { ...hasher, series, decisions, byName, names }
@@ -92,6 +93,19 @@ describe('useSeries', () => {
 		expect(names()).toEqual([])
 		series.holdHashes(false)
 		expect(names()).toEqual([['A', 'B']])
+	})
+
+	// spec: DELETE-002.52
+	it('counts a stored series as rejected from, and a picture kept out of every series not', () => {
+		const stored = { id: 7, status: 'open', elsewhere: false } as const
+		const { series, decisions, byName } = setUp([
+			listingEntry(1, '/Trip/A.JPG', { captureTime: 0 }),
+			listingEntry(2, '/Trip/B.JPG', { captureTime: 500 }),
+			listingEntry(3, '/Trip/C.JPG', { captureTime: 1 }),
+		], new Map([[1, stored], [2, stored], [3, null]]))
+		decisions.value = new Map([[byName('A'), { ...UNDECIDED, flag: 'picked' }], [byName('B'), { ...UNDECIDED, flag: 'rejected' }], [byName('C'), { ...UNDECIDED, flag: 'rejected' }]])
+
+		expect([...series.rejectedWithSeries.value].map((each) => each.baseName)).toEqual(['B'])
 	})
 
 	// spec: SERIES-006.1
