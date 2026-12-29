@@ -416,6 +416,33 @@ final class ReadAheadTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-002.45
+	public function testALevelIsTheNearestOneOfAnySelectionFolder(): void {
+		// /Trips is searched at level 1 of the first folder and at level 3 of the second.
+		$this->candidates->paths = [200 => '/Trips/Auswahl', 100 => self::TRIP . '/Selektion'];
+		$this->readAhead(blockFiles: 1)->run($this->user(), self::BUDGET);
+
+		$this->assertSame([40, 41, 42, 20, 30, 31, 5], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testFilesThatArriveAfterTheCountNeverMakeMoreDoneThanThereAre(): void {
+		foreach (range(303, 299 + ReadAhead::BATCH) as $id) {
+			$this->listing->addCopy(100, $id, self::TRIP . "/Selektion/$id.jpg", "c$id");
+		}
+		$this->reader->onRead = function (): void {
+			$this->reader->onRead = null;
+			foreach (range(500, 499 + 2 * ReadAhead::BATCH) as $id) {
+				$this->listing->addLibrary($id, "/Archive/IMG_$id.jpg", "h$id");
+			}
+		};
+		$this->work->quietFor = 2;
+		$this->readAhead(blockFiles: 1)->run($this->user(), self::BUDGET);
+
+		$this->assertCount(2 * ReadAhead::BATCH, $this->reader->reads);
+		$this->assertSame(['done' => 24, 'total' => 24], $this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.45
 	public function testOnlyThePicturesACopyMayMatchCountForTheMatch(): void {
 		// 3 copies, a block of 1 and the 2 matched originals; the library holds 4.
 		$this->readAhead(blockFiles: 1, maxHeld: 6)->run($this->user(), self::BUDGET);

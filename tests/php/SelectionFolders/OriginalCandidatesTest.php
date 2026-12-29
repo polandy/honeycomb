@@ -38,6 +38,7 @@ final class OriginalCandidatesTest extends TestCase {
 	}
 
 	/** @param list<int> $kept */
+	// spec: SELFOLDERS-002.45
 	#[DataProvider('values')]
 	public function testAPictureIsKeptWholeWhenOneOfItsFilesSharesAValueWithACopy(DocumentIds $ids, ?ExifKey $exif, ?string $hash, array $kept): void {
 		$copy = self::row(9, 9, FileRow::RENDERED, new DocumentIds(['did:copy'], ['did:source'], ['did:first']), self::key('12'), 'same');
@@ -46,6 +47,7 @@ final class OriginalCandidatesTest extends TestCase {
 		$this->assertSame($kept, array_map(static fn (FileRow $row): int => $row->fileId, (new OriginalCandidates([$copy]))->of($rows)));
 	}
 
+	// spec: SELFOLDERS-002.45
 	public function testCopiesWithoutAnyValueKeepNothing(): void {
 		$this->assertSame([], (new OriginalCandidates([self::row(9, 9, FileRow::RENDERED)]))->of([self::row(1, 1, FileRow::RENDERED)]));
 	}
