@@ -461,8 +461,8 @@ transfer, 408, 429 or 5xx) is asked three times, five seconds apart, and then re
 later images of that run are then asked once. A run takes at most eight unanswered asks; images
 after that are red without being asked. An image without a URL to check is red: write
 `![alt](url)`, without brackets in the alt text, or `<img src="url">` on one line. The first `src`
-of a tag, in any case, is the one a browser shows: it must be a URL in double quotes, and a later
-one is still asked.
+of a tag, in any case, is the one a browser shows: it must be a URL in double quotes. What the
+check asked before is still asked, so a broken later `src="url"` can turn it red too.
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
