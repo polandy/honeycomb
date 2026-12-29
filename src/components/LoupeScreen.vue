@@ -61,7 +61,10 @@ const facts = computed(() => endFacts(cull.pictures.value, (picture) => isReject
 /** The end card's summary; its attention line reads the save state and the photos not shown yet (BROWSE-003.22, .23). */
 const summary = computed<LoupeEndSummary | null>(() => {
 	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
-	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }), retry: cull.retrySave.value }
+	const open = cull.seriesSettled.value ? cull.series.value : null
+	const series = open === null ? null : { total: cull.everySeries.value.length, done: cull.everySeries.value.length - open.length }
+	const attention = attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown, openSeries: open?.length ?? 0 })
+	return { facts: facts.value, attention, retry: cull.retrySave.value, series, openSeries: openFirstSeries }
 })
 /** The cull's progress and whether its decided count can be shown (DECISIONS-002.26). */
 const counted = computed(() => ({ ...cull.progress.value, count: cull.countState.value }))
@@ -213,6 +216,14 @@ function editSaved(step: EditStep, stepped: boolean) {
 function compareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>) {
 	assertListedSeries(series)
 	seriesCompare.startOn(series, listedPicture(picture), loupe.land, 'loupe')
+}
+
+/** Opens the compare on the first series not done (BROWSE-003.33). */
+function openFirstSeries() {
+	const first = cull.series.value[0]
+	if (first !== undefined) {
+		compareSeries(first, first.members[0]!)
+	}
 }
 
 /** Opens the two-photo compare on the shown picture and another of its series, landing the loupe on A. */
