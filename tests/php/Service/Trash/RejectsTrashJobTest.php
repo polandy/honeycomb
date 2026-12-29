@@ -286,6 +286,26 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame(['stopped', 10], [$this->current()['state'], $this->current()['answered']]);
 	}
 
+	// spec: DELETE-005.12, DELETE-005.27
+	public function testADeleteConfirmedWhileTheRunStopsMovesOnlyItsOwnPhotos(): void {
+		$this->rejectedFiles(...range(1, 13));
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function (): void {
+			$this->assertSame('stopping', self::runOf($this->job()->stop($this->user(), 0))['state']);
+			$this->assertSame('running', self::runOf($this->job()->start($this->user(), self::pictures(13)))['state']);
+		});
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([...range(1, 10), 13], $this->trashed);
+		$this->assertSame(['done', 13], [$run['state'], $run['total']]);
+		$this->assertSame([[11, ['skipped']], [12, ['skipped']]], array_values(array_filter(self::answers($run), static fn (array $answer): bool => $answer[1] !== ['trashed'])));
+
+		$this->assertSame('done', self::runOf($this->job()->retry($this->user(), 0))['state']);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([...range(1, 10), 13], $this->trashed);
+	}
+
 	// spec: DELETE-005.33
 	public function testProtectedOriginalsRefuseTheStartAndEndARunningRunFailed(): void {
 		$this->rejectedFiles(1);
