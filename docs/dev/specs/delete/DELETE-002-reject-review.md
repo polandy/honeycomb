@@ -15,8 +15,9 @@ chosen pictures — into the Nextcloud trash bin after a summary of what goes.
 *Review rejects* opens a grid of every rejected picture in the cull, whatever the filters show,
 from the toolbar, the ⋯ menu at every width (which shows its key), `Ctrl+Backspace`, the empty
 grid and after the loupe decided the last photo. Tapping a tile rescues it: its flag is cleared
-like any decision. *Continue* opens the delete summary. *Delete…* on the selection and the
-`Delete` key on the focused tile or the loupe's photo go straight to the summary.
+like any decision. A tile says why its picture is here: *Series* for one rejected with its series,
+*Rejected* for any other (DELETE-002.52). *Continue* opens the delete summary. *Delete…* on the
+selection and the `Delete` key on the focused tile or the loupe's photo go straight to the summary.
 
 The summary counts photos, files, bytes, pairs and singles, lists the folders and every file, and
 says the files go to the Nextcloud trash bin, that the trash bin empties itself after its retention
@@ -315,7 +316,8 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Given** a reject whose files are a JPEG, a NEF and two XMP sidecars
 - **When** the review draws its tile
 - **Then** the caption reads *Rejected · JPG + NEF + 2 XMP*: each kind once, with a count where
-  there is more than one; a single JPEG reads *Rejected · JPG*
+  there is more than one; a single JPEG reads *Rejected · JPG*. For a picture of DELETE-002.52
+  *Series* stands in place of *Rejected*
 
 ### DELETE-002.36 – The destructive button reads as enabled
 
@@ -444,6 +446,18 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the new file gets no created sidecar: its preview shows no earlier turn and a delete
   sends none with it
 
+### DELETE-002.52 – A reject of a series says so
+
+- **Given** rejected pictures, some in a series, stored (SERIES-005) or automatic (SERIES-001)
+- **When** the review draws its tiles
+- **Then** the caption reads *Series* instead of *Rejected* for a picture whose series has exactly
+  one picked member and every other listed member rejected, the series formed as if no picture
+  were rejected; every other tile reads *Rejected*, at the same size. A series an earlier reject
+  had split, then decided as two, holds two picks and reads *Rejected*. No record says how a
+  picture was rejected, so this rule stands for *Pick this, reject the rest*: rejecting the members
+  one by one and picking the last reads the same, and after a rescue the series' other rejects read
+  *Rejected*. The review asks the server nothing for it: the cull has read the stored series.
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -482,3 +496,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-23 | *Delete…* also sends a shared `<base>.xmp` honeycomb created, with whichever file of the pair is left, in one folder or in subfolders (DELETE-002.17) |
 | 2026-12-26 | The delete report's note on skipped photos points to the listed reasons (.16) |
 | 2026-12-28 | A sidecar merged where one would have been created goes with its picture (.17) |
+| 2026-12-29 | A tile says *Series* for a picture rejected with its series, by the one-pick rule (.52) |

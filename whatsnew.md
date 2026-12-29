@@ -15,6 +15,7 @@ since: 0.22.0
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 - **Duplicates spares some copies.** digiKam-edited or unreadable-history photos stay, as do copies in read-only folders or ones the trash bin won't keep, saying why. `Duplicates`
 - **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
+- **See which rejects were a series.** In Review rejects, a tile reads Series for a photo rejected in favour of one pick of its series. `Cull > Review rejects`
 
 ## 0.22.0
 
