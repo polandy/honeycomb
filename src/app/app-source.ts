@@ -94,9 +94,10 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 			fireAndLog(openAt(shown, cull.shownFileId()), 'Could not open the picture of the address')
 		}
 	}
-	watch(() => cull.away?.() === true, (away) => {
+	// A folder set on its way to open covers the grid too: a reload would abort it.
+	watch(() => cull.away?.() === true || cull.opening?.() === true, (covered) => {
 		const shown = cull.folderSet()
-		if (!away && stale !== null && shown !== null && folderSetKey(stale) === folderSetKey(shown)) {
+		if (!covered && stale !== null && shown !== null && folderSetKey(stale) === folderSetKey(shown)) {
 			reload()
 		}
 	})
