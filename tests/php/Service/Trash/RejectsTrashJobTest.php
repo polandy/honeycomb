@@ -446,6 +446,25 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([[2, ['trashed']], [1, ['noTrashBin']]], self::answers($run));
 	}
 
+	// spec: DELETE-005.14, DELETE-005.27
+	public function testStopTakesBackAConfirmToDeleteForGoodAlsoOnAPartlyMovedPhoto(): void {
+		$this->rejectedFiles(1, 2);
+		$this->nodes[2] = $this->file(2, 'IMG_1.CR3', trashBin: false, onDelete: static fn () => throw new LockedException('IMG_1.CR3'));
+		$this->job()->start($this->user(), [['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0]]);
+		$this->job()->step($this->user(), 10);
+		$this->job()->permanently($this->user(), [2], 0);
+		$this->assertSame([[1, ['trashed', 'locked']]], self::answers(self::runOf($this->job()->step($this->user(), 10))));
+		$this->nodes[2] = $this->file(2, 'IMG_1.CR3', trashBin: false);
+
+		$this->job()->retry($this->user(), 0);
+		$this->job()->stop($this->user(), 0);
+		$this->job()->retry($this->user(), 0);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([[1, ['trashed', 'noTrashBin']]], self::answers($run));
+		$this->assertSame([1], $this->trashed);
+	}
+
 	// spec: DELETE-005.13, DELETE-005.27
 	public function testAPartlyMovedPhotoStopHeldBackKeepsWhatItsFilesAnswered(): void {
 		$this->rejectedFiles(1, 2, 3);

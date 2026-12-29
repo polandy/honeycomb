@@ -207,15 +207,25 @@ final class RejectsTrashRun {
 		return ($this->stop ? $this->withdrawn() : $this)->with(['stop' => false, 'end' => null, 'reason' => null]);
 	}
 
-	/** The run with its queued pictures answered `skipped`, as Stop left them, and their confirms to delete for good taken back; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
+	/** The run with its queued pictures held back, as Stop left them; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
 	private function withdrawn(): self {
+		return $this->holdingBack($this->queued);
+	}
+
+	/**
+	 * The run with these queued pictures answered, their files without an answer `skipped`, and their confirms to delete for good taken back.
+	 * @param list<int> $ids
+	 */
+	private function holdingBack(array $ids): self {
 		$byId = array_column($this->pictures, null, 'id');
 		$results = $this->results;
-		foreach ($this->queued as $id) {
-			$results[$id] = ($results[$id] ?? []) + array_fill_keys(array_column($byId[$id]['files'], 'fileId'), TrashResult::Skipped->value);
+		$held = [];
+		foreach ($ids as $id) {
+			$files = array_column($byId[$id]['files'], 'fileId');
+			$results[$id] = ($results[$id] ?? []) + array_fill_keys($files, TrashResult::Skipped->value);
+			$held = [...$held, ...$files];
 		}
-		$held = array_merge([], ...array_map(static fn (int $id): array => array_column($byId[$id]['files'], 'fileId'), $this->queued));
-		return $this->with(['results' => $results, 'queued' => [], 'permanent' => array_values(array_diff($this->permanent, $held)), 'log' => [...$this->log, ...$this->queued]]);
+		return $this->with(['results' => $results, 'queued' => array_values(array_diff($this->queued, $ids)), 'permanent' => array_values(array_diff($this->permanent, $held)), 'log' => [...$this->log, ...$ids]]);
 	}
 
 	/**
@@ -324,18 +334,9 @@ final class RejectsTrashRun {
 		return $run->with(['end' => $end, 'reason' => $reason, 'lease' => null]);
 	}
 
-	/** The run with its queued pictures of which a file went answered, the rest of their files `skipped`, so a Stop hides no moved file. */
+	/** The run with its queued pictures of which a file went held back, so a Stop hides no moved file. */
 	private function closingPartlyGone(): self {
-		$byId = array_column($this->pictures, null, 'id');
-		$results = $this->results;
-		$closed = [];
-		foreach ($this->queued as $id) {
-			if (array_intersect($results[$id] ?? [], self::GONE) !== []) {
-				$results[$id] += array_fill_keys(array_column($byId[$id]['files'], 'fileId'), TrashResult::Skipped->value);
-				$closed[] = $id;
-			}
-		}
-		return $this->with(['results' => $results, 'queued' => array_values(array_diff($this->queued, $closed)), 'log' => [...$this->log, ...$closed]]);
+		return $this->holdingBack(array_values(array_filter($this->queued, fn (int $id): bool => array_intersect($this->results[$id] ?? [], self::GONE) !== [])));
 	}
 
 	/** The run with a Stop asked for; one no worker holds at `$now` ends `stopped` at once. */
