@@ -124,7 +124,9 @@
 		min-height: 44px;
 		border-radius: 22px;
 	}
+}
 
+@media (min-width: 900px) and (pointer: coarse) {
 	.filter-bar__line {
 		min-height: 66px;
 	}
