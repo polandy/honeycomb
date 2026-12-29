@@ -87,7 +87,6 @@ final class ImmichCopyCheck {
 		if (!is_int($size) || $size < 0 || !is_string($checksum) || preg_match(self::CHECKSUM, $checksum) !== 1) {
 			throw InvalidRequestException::because(Reason::BadValue, 'a member needs its size and checksum');
 		}
-		$assetId = $file['assetId'] ?? null;
-		return new CopyMember($extension, $size, $checksum, $assetId === null ? null : ImmichCopyFacts::idsFromRequest([$assetId])[0]);
+		return new CopyMember($extension, $size, $checksum, isset($file['assetId']) ? ImmichCopyFacts::idsFromRequest([$file['assetId']])[0] : null);
 	}
 }
