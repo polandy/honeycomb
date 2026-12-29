@@ -35,18 +35,22 @@ export interface GridCoreTargets<P extends Picture<SourceEntry>> {
 	toggleFullscreen: () => void
 }
 
+/** What the keys of the filters and `Esc` act on, over a folder and over the search results. */
+export interface FilterKeyTargets {
+	toggleFiltersOff: () => void
+	filtersOpen: Ref<boolean>
+	/** The Browse search, whose Esc comes after the filter bar and selection mode (KEYS-001.16). */
+	search?: { escape: () => boolean }
+}
+
 /** What the folder grid's keys act on. */
-export interface GridHotkeyTargets extends GridCoreTargets<Picture<ListingEntry>> {
+export interface GridHotkeyTargets extends GridCoreTargets<Picture<ListingEntry>>, FilterKeyTargets {
 	seriesOf: () => ReadonlyMap<Picture<ListingEntry>, Series<Picture<ListingEntry>>>
 	pickRest: (picked: Picture<ListingEntry>, rest: Pictures) => void
 	/** Tells that the focused photo is in no series (KEYS-001.13). */
 	notInSeries: () => void
-	toggleFiltersOff: () => void
 	openTags: (chosen: Pictures) => boolean
 	headerShown: Ref<boolean>
-	filtersOpen: Ref<boolean>
-	/** The Browse search, whose Esc comes after the filter bar and selection mode (KEYS-001.16). */
-	search?: { escape: () => boolean }
 }
 
 /** The selection in selection mode, else the focused photo. */
@@ -124,9 +128,26 @@ export function gridCoreHotkeys<P extends Picture<SourceEntry>>(targets: GridCor
 	}
 }
 
+/** The keys of the filter bar, and `Esc`: the bar first, then `close`, then the search (KEYS-001.16). */
+export function filterHotkeys({ filtersOpen, toggleFiltersOff, search }: FilterKeyTargets, close: HotkeyHandlers['close']): HotkeyHandlers {
+	return {
+		close: () => {
+			if (filtersOpen.value) {
+				filtersOpen.value = false
+				return true
+			}
+			return close?.() === true || (search?.escape() ?? false)
+		},
+		'filter-bar': () => {
+			filtersOpen.value = !filtersOpen.value
+		},
+		'filters-off': toggleFiltersOff,
+	}
+}
+
 /** The folder grid's keys (`docs/dev/plan.md` Keyboard shortcuts). */
 export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
-	const { grid, view, headerShown, filtersOpen } = targets
+	const { grid, view, headerShown } = targets
 	const focusedIndex = () => focusedOf(targets)
 
 	/** Picks the focused photo and rejects the rest of its series, else tells it is in none (KEYS-001.13). */
@@ -144,16 +165,7 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 
 	return {
 		...core,
-		close: () => {
-			if (filtersOpen.value) {
-				filtersOpen.value = false
-				return true
-			}
-			if (core.close?.() === true) {
-				return true
-			}
-			return targets.search?.escape() ?? false
-		},
+		...filterHotkeys(targets, core.close),
 		'previous-series': () => {
 			grid()?.jumpSeries('previous')
 		},
@@ -163,10 +175,6 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 		header: () => {
 			headerShown.value = !headerShown.value
 		},
-		'filter-bar': () => {
-			filtersOpen.value = !filtersOpen.value
-		},
-		'filters-off': targets.toggleFiltersOff,
 		tag: () => targets.openTags(chosenAt(targets, focusedIndex())),
 		'pick-rest': pickRest,
 	}

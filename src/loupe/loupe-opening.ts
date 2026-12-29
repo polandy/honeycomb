@@ -5,8 +5,17 @@ import type { Picture } from '../logic/pairing.ts'
 import type { CompareLanding } from '../series/series-compare.ts'
 
 import { computed, nextTick, ref, shallowRef } from 'vue'
-import { landingTarget, narrowSnapshot, snapshotIndex, switchedSnapshot } from '../logic/loupe-pictures.ts'
+import { keptIndex, landingTarget, narrowSnapshot, snapshotIndex, switchedSnapshot } from '../logic/loupe-pictures.ts'
 import { notSavedLine, useLoupeStatus } from './loupe-status.ts'
+
+/** The search results the loupe pages through: every one found and those that pass their filters. */
+export interface PagedResults {
+	found(): readonly Picture<ListingEntry>[]
+	filtered(): readonly Picture<ListingEntry>[]
+}
+
+/** No search results. */
+const NO_RESULTS: PagedResults = { found: () => [], filtered: () => [] }
 
 /** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid; or the loupe over the search results, which grow while it shows them (SEARCH-003.6). */
 export function useLoupeOpening(reveal: (index: number) => Promise<void> | undefined, passes: (picture: Picture<ListingEntry>) => boolean) {
@@ -16,31 +25,39 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 	/** The status line of the loupe's bar (LOUPE-002.26). */
 	const status = useLoupeStatus()
 	/** The search results while the loupe shows them. */
-	let results: () => readonly Picture<ListingEntry>[] = () => []
+	let results = NO_RESULTS
 	const shown = computed(() => {
 		if (loupe.value === null) {
 			return null
 		}
+		const { index } = loupe.value
 		if (overResults.value) {
-			const pictures = results()
-			return loupe.value.index < pictures.length ? { pictures, index: loupe.value.index } : null
+			const found = results.found()
+			const filtered = results.filtered()
+			if (index >= found.length) {
+				return null
+			}
+			const passing = new Set(filtered)
+			return filtered === found ? { pictures: found, index } : narrowSnapshot(found, index, (picture) => passing.has(picture))
 		}
-		return narrowSnapshot(loupe.value.pictures, loupe.value.index, passes)
+		return narrowSnapshot(loupe.value.pictures, index, passes)
 	})
 
 	/** The cull's picture the loupe shows, null while the grid or the results show. */
 	const picture = () => (loupe.value === null || overResults.value ? null : loupe.value.pictures[loupe.value.index] ?? null)
 
-	/** Opens the loupe on the result at the index of the results, which may grow while it shows them. */
-	function openResults(index: number, found: () => readonly Picture<ListingEntry>[]) {
-		results = found
+	/** Opens the loupe on the result at the index of the filtered results, which may grow while it shows them. */
+	function openResults(index: number, paged: PagedResults) {
+		results = paged
 		overResults.value = true
-		loupe.value = { pictures: results(), index }
+		const found = paged.found()
+		loupe.value = { pictures: found, index: found.indexOf(paged.filtered()[index]!) }
 	}
 
 	/** Shows the picture at the index of the shown pictures. */
 	function page(index: number) {
-		loupe.value = { ...loupe.value!, index: overResults.value ? index : snapshotIndex(loupe.value!.pictures, shown.value!.pictures, index) }
+		const pictures = overResults.value ? results.found() : loupe.value!.pictures
+		loupe.value = { pictures, index: snapshotIndex(pictures, shown.value!.pictures, index) }
 	}
 
 	/** Shows where a compare opened from the loupe lands, if the loupe still shows it (SERIES-001.24). */
@@ -76,13 +93,15 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 
 	/** Closes the loupe and focuses its last picture in the grid. */
 	async function close() {
-		const { index } = loupe.value!
+		const index = overResults.value ? keptIndex(results.found(), results.filtered(), loupe.value!.index) : loupe.value!.index
 		loupe.value = null
 		status.clear()
 		status.barShown.value = false
 		overResults.value = false
 		await nextTick()
-		await reveal(index)
+		if (index >= 0) {
+			await reveal(index)
+		}
 	}
 
 	return { loupe, shown, overResults, picture, openResults, page, land, keepOn, close, status, notSaved }

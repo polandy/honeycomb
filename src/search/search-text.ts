@@ -121,6 +121,13 @@ export function tailText(state: SearchRunState): string {
 	}
 }
 
+/** The toolbar's count line over the results: "52 found photos", "3 of 52 found photos shown" while the filters hide some (SEARCH-003.18). */
+export function foundCountText(found: number, shown: number | null): string {
+	return shown === null
+		? n('honeycomb', '{count} found photo', '{count} found photos', found, { count: formatNumber(found) })
+		: n('honeycomb', '{shown} of {count} found photo shown', '{shown} of {count} found photos shown', found, { shown: formatNumber(shown), count: formatNumber(found) })
+}
+
 /** "50 % searched · 3 photos found": what a screen reader hears at each quarter (SEARCH-002.13). */
 export function quarterText(percent: number, photos: number, folders: number): string {
 	const found = foundText(photos, folders)

@@ -11,6 +11,7 @@ since: 0.22.0
 
 ### en
 
+- **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 - **Duplicates that must stay are left alone.** digiKam versions, and copies you cannot delete or the trash bin would not keep, are no longer offered and say why. `Duplicates`
 
 ## 0.22.0
