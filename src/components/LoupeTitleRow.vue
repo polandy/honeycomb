@@ -107,6 +107,8 @@ const emit = defineEmits<{
 	'update:flagButtonsShown': [shown: boolean]
 }>()
 
+/** Where the context line's filter segment leads, the one segment that names no folder. */
+const FILTER_TARGET: ContextTarget['kind'] = 'grid'
 /** Where the header folds its buttons into More; the series chip drops its word at the same width. */
 const PHONE_QUERY = '(max-width: 520px)'
 
@@ -175,12 +177,16 @@ watch([() => countText.value, () => flagsText.value, () => props.kind, () => pro
 const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
 const row = useTemplateRef<HTMLElement>('row')
 useRowFit(row, folded)
-const nameCut = computed(() => cutMiddle(props.name))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
 /** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
 const crowded = ref(false)
 const nameOpensSheet = computed(() => props.context !== null && (folded.value || crowded.value))
+/** The photo's name; on an empty view the folder's, where only the name opens the path (LOUPE-002.31). */
+const shownName = computed(() => (props.name === '' && nameOpensSheet.value
+	? props.context!.segments.findLast(({ to }) => to?.kind !== FILTER_TARGET)?.label ?? ''
+	: props.name))
+const nameCut = computed(() => cutMiddle(shownName.value))
 const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
 const chip = useTemplateRef<HTMLButtonElement>('chip')
 
@@ -206,12 +212,12 @@ const NAME_SEPARATOR = '·'
 			:view="props.mode.view"
 			:progress="props.mode.progress" />
 		<div class="loupe-title-row__source">
-			<h2 v-if="props.name !== ''" class="loupe-title-row__name" :aria-label="props.name">
+			<h2 v-if="shownName !== ''" class="loupe-title-row__name" :aria-label="shownName">
 				<button
 					v-if="nameOpensSheet"
 					type="button"
 					class="loupe-title-row__name-button"
-					:aria-label="props.name"
+					:aria-label="shownName"
 					:aria-expanded="sheetOpen"
 					v-bind="tip(t('honeycomb', 'Show the whole path'))"
 					@click="sheetOpen = !sheetOpen">
@@ -222,7 +228,7 @@ const NAME_SEPARATOR = '·'
 				</template>
 			</h2>
 			<EditChips v-if="props.picture !== null" :picture="props.picture" />
-			<span v-if="props.context !== null && !nameOpensSheet" class="loupe-title-row__dot" aria-hidden="true">{{ NAME_SEPARATOR }}</span>
+			<span v-if="props.context !== null && !nameOpensSheet && shownName !== ''" class="loupe-title-row__dot" aria-hidden="true">{{ NAME_SEPARATOR }}</span>
 			<LoupeContextLine
 				v-if="props.context !== null"
 				v-model:sheetOpen="sheetOpen"

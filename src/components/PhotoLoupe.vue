@@ -382,7 +382,7 @@ onMounted(() => {
 			:tags="props.capabilities.tags"
 			v-on="overlays.control"
 			@decide="decisions.decide"
-			@tag="emit('tag', picture)">
+			@tag="empty || emit('tag', picture)">
 			<template v-if="controls.rejectFirst" #end>
 				<span class="photo-loupe__series-slot" :aria-hidden="loupeSeries.series.value === null || undefined">
 					<PickRestButton
