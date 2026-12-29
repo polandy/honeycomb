@@ -129,8 +129,9 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 
 - **Given** a run that ended with failed photos
 - **When** the user taps *Try again* in the panel
-- **Then** only the failed photos go again, each whole and with the files confirmed at the start;
-  skipped photos are not sent again
+- **Then** only the failed photos go again, each whole; skipped photos are not sent again
+- Photos the server holds go with the files and flags of the start; photos whose start failed are
+  checked again first, so one rescued or decided anew since the confirm stays
 
 ### DELETE-002.11 – A refused start changes nothing
 
@@ -266,8 +267,10 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** the fresh listing of a folder does not answer within 30 s, or the start of the run gets
   no answer
 - **Then** the listing is aborted and its photos are skipped (DELETE-002.27); the start is sent
-  once more (DELETE-005.52) and then ends *failed* (DELETE-002.11); *Try again* is safe, since a
-  picture already in the run is not added twice
+  once more (DELETE-005.52), and then the server is asked for the run: when it took the start, the
+  strip goes on with it, else the run ends *failed* (DELETE-002.11), with *No answer in time: it may
+  have run on the server* when it cannot be asked either; *Try again* is safe, since a picture
+  already in the run is not added twice
 
 ### DELETE-002.30 – The frame of a reject stands out
 
@@ -382,6 +385,8 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
 - **Then** the strip reads `Stopping…` at once, the server finishes the chunk in flight and starts
   no other, and the run ends *stopped* as DELETE-005.12: `Stopped: moved X of N`, *Restore X* and
   *Close*; the photos not moved stay in the grid as they were, and what moved stays moved
+- A delete still being checked at that press is not sent and its photos count as not moved; one
+  confirmed after the press goes
 
 ### DELETE-002.45 – The run view counts
 

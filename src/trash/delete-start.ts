@@ -10,8 +10,9 @@ import type { PartedStart } from './start-in-parts.ts'
 
 import { computed, ref } from 'vue'
 import { PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, unsentEntry, withUnsent } from '../logic/delete-queue.ts'
+import { isUnanswered } from '../logic/flag-settle.ts'
 import { logger } from '../shared/logger.ts'
-import { startFailure } from './start-failure.ts'
+import { startFailure, StartUnknownError } from './start-failure.ts'
 import { startInParts } from './start-in-parts.ts'
 
 /** The run id of the pictures shown before the server answered the start, or after it refused it. */
@@ -53,19 +54,44 @@ export function isLocal(queue: DeleteQueue | null): boolean {
 	return queue?.runId === LOCAL_RUN
 }
 
+/** The check of a confirmed delete, run when its turn comes and again on *Try again*. */
+type Plan = () => Promise<PlannedDelete>
+
+/** `plan` for `pictures` alone, so a retry sends nothing beyond what failed. */
+function planOnly(plan: Plan, pictures: readonly QueuedPicture[]): Plan {
+	const wanted = new Set(pictures.flatMap(({ files }) => files.map(({ fileId }) => fileId)))
+	const isWanted = ({ files }: QueuedPicture) => files.some(({ fileId }) => wanted.has(fileId))
+	return async () => {
+		const planned = await plan()
+		return { ...planned, pictures: planned.pictures.filter(isWanted), skipped: planned.skipped.filter(({ picture }) => isWanted(picture)) }
+	}
+}
+
+/** Whether the server's run holds a file of one of the pictures. */
+function holds(run: ServerRun, pictures: readonly QueuedPicture[]): boolean {
+	const files = new Set((run.pictures ?? []).flatMap((picture) => picture.files.map(({ fileId }) => fileId)))
+	return pictures.some((picture) => picture.files.some(({ fileId }) => files.has(fileId)))
+}
+
 /** Checks confirmed deletes and hands them to the server's run one after the other, keeping the photos that never reached it (DELETE-002.13, DELETE-005.27, .53). */
 export function useDeleteStart(job: DeleteStartJob) {
-	/** The photos of this tab the server's run does not hold: left out by the check, or their start failed. */
+	/** The photos of this tab the server's run does not hold: left out by the check, held back by *Stop*, or their start failed. */
 	let unsent: QueueEntry[] = []
+	/** The check of each photo whose start failed. */
+	let plans = new Map<QueueEntry, Plan>()
 	/** The starts so far; one waits for the one before, so two confirms never race for the run. */
 	let posting: Promise<void> = Promise.resolve()
-	let stopAsked = false
+	/** How often *Stop* was pressed; it holds back the deletes confirmed before it, not those after. */
+	let stops = 0
+	/** The ended run this tab showed last, which a lost start is never taken for. */
+	let endedRun: string | null = null
 	const pending = ref(0)
 
-	/** Runs one start after those before it, counted as pending until it ended. */
-	async function inTurn(start: () => Promise<void>): Promise<void> {
+	/** Runs one start after those before it, counted as pending until it ended; `isStopped` tells whether *Stop* came since. */
+	async function inTurn(start: (isStopped: () => boolean) => Promise<void>): Promise<void> {
+		const before = stops
 		pending.value += 1
-		const posted = posting.then(start)
+		const posted = posting.then(() => start(() => stops !== before))
 		posting = posted.catch(() => undefined)
 		try {
 			await posted
@@ -74,17 +100,22 @@ export function useDeleteStart(job: DeleteStartJob) {
 		}
 	}
 
+	/** Shows `pictures` as a run of this tab until the server answers. */
+	function showLocal(pictures: readonly QueuedPicture[]) {
+		if (job.queue.value !== null && !isLocal(job.queue.value)) {
+			endedRun = job.queue.value.runId
+		}
+		job.fresh()
+		job.queue.value = queueOfRun(localRun(pictures))
+	}
+
 	/** Shows the run in the frame of the press, then checks the photos by `plan` and starts them, or adds them to the run that is on. */
-	async function start(shown: readonly QueuedPicture[], plan: () => Promise<PlannedDelete>): Promise<void> {
-		if (pending.value === 0) {
-			stopAsked = false
-		}
+	async function start(shown: readonly QueuedPicture[], plan: Plan): Promise<void> {
 		if (job.queue.value === null || job.ended()) {
-			job.fresh()
-			unsent = []
-			job.queue.value = queueOfRun(localRun(shown))
+			forgetUnsent()
+			showLocal(shown)
 		}
-		await inTurn(() => post(plan, shown, null))
+		await inTurn((isStopped) => post(plan, shown, null, isStopped))
 	}
 
 	/** The first request of a start: a run of its own, or a join to the run `joining`, which it opens again. */
@@ -97,20 +128,41 @@ export function useDeleteStart(job: DeleteStartJob) {
 			}
 	}
 
+	/** Sends the pictures; a start whose answers were all lost is looked up, since the server may have it (DELETE-002.29). */
+	async function send(pictures: readonly QueuedPicture[], joining: string | null): Promise<PartedStart<ServerRun, QueuedPicture>> {
+		const lost = (error: unknown) => logger.warn('The start of the delete run got no answer; sending it again', { error })
+		try {
+			return await startInParts(pictures, { first: firstPart(joining), later: (part, run) => job.run.add(part, run.id), reread: () => job.run.status(0, true), lost })
+		} catch (error) {
+			if (!isUnanswered(error)) {
+				throw error
+			}
+			let run: ServerRun | null
+			try {
+				run = await job.run.status(0, true)
+			} catch (unread) {
+				logger.warn('Could not ask whether the delete run started', { error: unread })
+				throw new StartUnknownError()
+			}
+			if (run === null || run.id === endedRun || !holds(run, pictures)) {
+				throw error
+			}
+			return { job: run, unsent: pictures.filter((picture) => !holds(run, [picture])), error }
+		}
+	}
+
 	/** Checks and sends one confirmed delete. */
-	async function post(plan: () => Promise<PlannedDelete>, shown: readonly QueuedPicture[], joining: string | null): Promise<void> {
+	async function post(plan: Plan, shown: readonly QueuedPicture[], joining: string | null, isStopped: () => boolean): Promise<void> {
 		let planned: PlannedDelete
 		try {
 			planned = await plan()
 		} catch (error) {
-			notStarted(shown, error)
+			notStarted(shown, plan, error)
 			return
 		}
 		job.named(planned.names)
-		if (stopAsked) {
-			if (isLocal(job.queue.value)) {
-				job.conclude(QUEUE_END.stopped, false, true)
-			}
+		if (isStopped()) {
+			holdBack(shown)
 			return
 		}
 		unsent.push(...planned.skipped.map(({ picture, reason }) => unsentEntry(picture, PICTURE_STATE.skipped, reason)))
@@ -120,28 +172,47 @@ export function useDeleteStart(job: DeleteStartJob) {
 		}
 		let started: PartedStart<ServerRun, QueuedPicture>
 		try {
-			const lost = (error: unknown) => logger.warn('The start of the delete run got no answer; sending it again', { error })
-			started = await startInParts(planned.pictures, { first: firstPart(joining), later: (part, run) => job.run.add(part, run.id), reread: () => job.run.status(0, true), lost })
+			started = await send(planned.pictures, joining)
 		} catch (error) {
-			notStarted(planned.pictures, error)
+			notStarted(planned.pictures, plan, error)
 			return
 		}
 		if (started.job === null) {
 			job.forget()
 			return
 		}
-		unsent.push(...started.unsent.map((picture) => unsentEntry(picture, PICTURE_STATE.failed, startFailure(started.error))))
+		keepFailed(started.unsent, plan, started.error)
 		job.show(started.job)
 		job.started()
-		if (stopAsked) {
+		if (isStopped()) {
 			await job.requestStop()
 		}
 	}
 
-	/** Keeps the photos of a start that failed, each with the reason; nothing of them moved. */
-	function notStarted(pictures: readonly QueuedPicture[], error: unknown) {
+	/** Keeps the photos *Stop* held back before they were sent, as not moved. */
+	function holdBack(pictures: readonly QueuedPicture[]) {
+		const queue = job.queue.value
+		if (queue === null || isLocal(queue)) {
+			if (queue !== null && !job.ended()) {
+				job.conclude(QUEUE_END.stopped, false, true)
+			}
+			return
+		}
+		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.queued, null)))
+		showUnsent(false)
+	}
+
+	/** Keeps photos whose start failed, each with the reason and its check for *Try again*. */
+	function keepFailed(pictures: readonly QueuedPicture[], plan: Plan, error: unknown) {
+		const failed = pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.failed, startFailure(error)))
+		failed.forEach((entry) => plans.set(entry, plan))
+		unsent.push(...failed)
+	}
+
+	/** Keeps the photos of a start that failed as a whole; nothing of them moved. */
+	function notStarted(pictures: readonly QueuedPicture[], plan: Plan, error: unknown) {
 		logger.error('Could not start the delete run', { error })
-		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.failed, startFailure(error))))
+		keepFailed(pictures, plan, error)
 		showUnsent(job.protectedError(error))
 	}
 
@@ -161,20 +232,30 @@ export function useDeleteStart(job: DeleteStartJob) {
 		return queue.entries.filter((entry) => !unsent.includes(entry))
 	}
 
-	/** Sends the photos whose start failed again, into the run `runId` or, when none started, as a run of their own; false when there are none. */
-	async function resend(runId: string | null, names: ReadonlyMap<PictureId, string>): Promise<boolean> {
-		const pictures = unsent.filter(({ state }) => state === PICTURE_STATE.failed).map(({ picture }) => picture)
-		if (pictures.length === 0) {
+	/** Checks the photos whose start failed again and sends them, into the run `runId` or, when none started, as a run of their own; false when there are none. */
+	async function resend(runId: string | null): Promise<boolean> {
+		const failed = unsent.filter(({ state }) => state === PICTURE_STATE.failed)
+		if (failed.length === 0) {
 			return false
 		}
+		const byPlan = new Map<Plan, QueuedPicture[]>()
+		failed.forEach((entry) => {
+			const plan = plans.get(entry)!
+			byPlan.set(plan, [...(byPlan.get(plan) ?? []), entry.picture])
+		})
 		unsent = unsent.filter(({ state }) => state !== PICTURE_STATE.failed)
-		stopAsked = false
+		plans = new Map()
 		if (runId === null) {
-			job.fresh()
-			job.queue.value = queueOfRun(localRun(pictures))
+			showLocal(failed.map(({ picture }) => picture))
 		}
-		await inTurn(() => post(async () => ({ pictures, names, skipped: [] }), pictures, runId))
+		await Promise.all([...byPlan].map(([plan, pictures]) => inTurn((isStopped) => post(planOnly(plan, pictures), pictures, runId, isStopped))))
 		return true
+	}
+
+	/** Forgets the photos of the run before. */
+	function forgetUnsent() {
+		unsent = []
+		plans = new Map()
 	}
 
 	return {
@@ -187,10 +268,8 @@ export function useDeleteStart(job: DeleteStartJob) {
 		withOwn: (queue: DeleteQueue) => withUnsent(queue, unsent),
 		/** Holds back what is still being checked. */
 		stop: () => {
-			stopAsked = pending.value > 0
+			stops += 1
 		},
-		reset: () => {
-			unsent = []
-		},
+		reset: forgetUnsent,
 	}
 }

@@ -292,7 +292,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 		problems.value = []
 		if (isLocal(queue.value)) {
-			await starts.resend(null, names)
+			await starts.resend(null)
 			await goOn()
 			return
 		}
@@ -300,7 +300,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			forget()
 			return
 		}
-		if (!await starts.resend(runId, names)) {
+		if (!await starts.resend(runId)) {
 			await reread()
 		}
 		await goOn()

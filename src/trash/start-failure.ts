@@ -20,10 +20,22 @@ export async function sendAgainIfUnanswered<T>(send: () => Promise<T>, lost: (er
 	}
 }
 
+/** Thrown when a start got no answer and the server could not be asked about it, so the run may be on. */
+export class StartUnknownError extends Error {
+	/** Names the state for the log. */
+	constructor() {
+		super('The start of the delete run got no answer and could not be looked up.')
+		this.name = 'StartUnknownError'
+	}
+}
+
 /** Why a start failed: flags still on their way, the trash bin off, protected originals, no answer, another answer the server gave, or an error of the app before it was sent (DELETE-005.50, .52). */
 export function startFailure(error: unknown): TrashFailure {
 	if (error instanceof FlagsStillSavingError) {
 		return TRASH_STOPS.flagsSaving
+	}
+	if (error instanceof StartUnknownError) {
+		return TRASH_STOPS.noAnswer
 	}
 	if (isOriginalsProtected(error)) {
 		return TRASH_STOPS.protected

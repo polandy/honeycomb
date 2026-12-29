@@ -168,9 +168,8 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		}
 	}
 
-	/** Writes what waits, checks the photos afresh when they go by decision, and leaves out those decided anew meanwhile. */
-	async function plan(pictures: Pictures, kind: DeleteKind): Promise<PlannedDelete> {
-		const flags = pictures.map((picture) => context.decisionOf(picture).flag)
+	/** Writes what waits, checks the photos afresh when they go by decision, and leaves out those decided anew since the confirm, which found `flags`. */
+	async function plan(pictures: Pictures, kind: DeleteKind, flags: readonly Decision['flag'][]): Promise<PlannedDelete> {
 		await context.flush()
 		const checked: FreshCheck = kind === DELETE_KIND.chosen
 			? { passed: pictures.filter((picture, index) => stillMeant(kind, picture, flags[index])).map(context.current), skipped: pictures.filter((picture, index) => !stillMeant(kind, picture, flags[index])).map((picture) => ({ picture, reason: SKIP_REASON.decided })) }
@@ -202,7 +201,9 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			return
 		}
 		dialog.value = null
-		await context.start(pictures.flatMap((picture) => queuedAs(kind, picture) ?? []), () => plan(pictures, kind))
+		// Read now: the check may wait for an earlier delete, or run again on *Try again*.
+		const flags = pictures.map((picture) => context.decisionOf(picture).flag)
+		await context.start(pictures.flatMap((picture) => queuedAs(kind, picture) ?? []), () => plan(pictures, kind, flags))
 	}
 
 	/** Takes the files an answer moved out of the listing and the loupe, which follows (DELETE-002.8, .42). */

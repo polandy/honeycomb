@@ -503,7 +503,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   started ends its photos and those of the parts after it failed with the reason of DELETE-005.50
   (`Could not reach the server, so the delete did not start`, or the server's refusal), while the
   run moves what reached it; the panel shows them per folder, they stay rejected in their
-  folders, and *Try again* sends them again with the files confirmed at the start
+  folders, and *Try again* checks and sends them again (DELETE-002.10)
 - Why: the owner's prod run of 640 pictures never reached Nextcloud while one of 57 did; a
   limit on the request body in front of Apache dropped the large start without a trace in
   Nextcloud's logs (2026-12-17). 16 KiB is above the 57-picture start that went through; the

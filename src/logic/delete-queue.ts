@@ -148,8 +148,8 @@ export function endRest(queue: DeleteQueue, reason: TrashFailure): DeleteQueue {
 	return { ...queue, entries: queue.entries.map((entry) => (entry.state === PICTURE_STATE.queued ? { ...entry, state: PICTURE_STATE.failed, reason } : entry)) }
 }
 
-/** A picture the server never got: failed when its start did, skipped when the fresh check left it out (DELETE-005.53, DELETE-002.16). */
-export function unsentEntry(picture: QueuedPicture, state: 'failed' | 'skipped', reason: StayReason): QueueEntry {
+/** A picture the server never got: failed when its start did, skipped when the fresh check left it out, still queued when *Stop* held it back (DELETE-005.53, DELETE-002.16, .44). */
+export function unsentEntry(picture: QueuedPicture, state: 'failed' | 'skipped' | 'queued', reason: StayReason | null): QueueEntry {
 	return { ...queued(picture), state, reason }
 }
 
@@ -167,7 +167,7 @@ export function goneFiles(queue: DeleteQueue): TrashResponseFile[] {
 /** How a run that is no longer running ended: stopped with pictures left, partial or failed with failures, else done. */
 export function queueEnd(queue: DeleteQueue): QueueEnd {
 	const count = (state: PictureState) => queue.entries.filter((entry) => entry.state === state).length
-	if (queue.stopping && count(PICTURE_STATE.queued) > 0) {
+	if (count(PICTURE_STATE.queued) > 0) {
 		return QUEUE_END.stopped
 	}
 	if (count(PICTURE_STATE.failed) === 0 && (count(PICTURE_STATE.moved) > 0 || queue.entries.length === 0)) {
