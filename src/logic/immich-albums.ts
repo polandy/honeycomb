@@ -26,6 +26,12 @@ export interface AlbumDone {
 	readonly assets: number
 }
 
+/** How many albums a connection holds and how many the user marked done (IMMICH-005.19). */
+export interface AlbumsDoneTally {
+	readonly done: number
+	readonly albums: number
+}
+
 /** An album's numbers, counted per request (IMMICH-005.8). */
 export interface AlbumSummary {
 	readonly assetCount: number

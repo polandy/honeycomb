@@ -8,17 +8,20 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Store\FolderChildrenUnreadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Trash\OrphanedSidecarCheck;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeFolderChildren;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\KeepsTrash;
@@ -36,6 +39,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class OrphanedSidecarTrashTest extends TestCase {
+	use FakeFolderChildren;
 	use FakeTree;
 	use KeepsTrash;
 	use RecordsAudit;
@@ -62,7 +66,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
 		$spacing = new TrashNameSpacing($time, $this->clock, $this->trashLocks, new FakeCacheFactory(), new LockWait($this->clock), $this->createStub(LoggerInterface::class));
-		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)), $this->trashArrival());
+		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)), $this->trashArrival(), new OrphanedSidecarCheck($this->treeChildren(), $this->treeMounts(), $logger ?? $this->createStub(LoggerInterface::class)));
 	}
 
 	/**
@@ -260,6 +264,88 @@ final class OrphanedSidecarTrashTest extends TestCase {
 
 		$this->assertSame([1 => 'trashed', 2 => 'notOrphaned', 3 => 'trashed'], self::byFile($results));
 		$this->assertSame([1, 3], $this->trashed);
+	}
+
+	// spec: XMP-009.24, XMP-009.37
+	public function testAPhotoBackBetweenTwoSidecarsKeepsItsSidecarWithOneReadPerSidecar(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/IMG.CR2.xmp']);
+		$this->afterDelete[1] = function (): void {
+			$this->addFilesLater([5 => '/P/IMG.CR2']);
+		};
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2));
+
+		$this->assertSame([1 => 'trashed', 2 => 'notOrphaned'], self::byFile($results));
+		$this->assertSame(['/P', '/P'], $this->childReads);
+	}
+
+	// spec: XMP-009.37
+	public function testAVideoARawAndAHiddenPhotoOwnTheirSidecarsAndAFolderOwnsNone(): void {
+		$this->addFiles([1 => '/P/clip.mov.xmp', 2 => '/P/clip.mov', 3 => '/P/r.srw.xmp', 4 => '/P/r.srw', 5 => '/P/.h.xmp', 6 => '/P/.h.jpg', 7 => '/P/IMG.jpg.xmp', 8 => '/P/IMG.jpg/x.txt', 9 => '/P/a.cr3.xmp', 10 => '/P/a.cr3/x.txt']);
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 3, 5, 7, 9));
+
+		$this->assertSame([1 => 'notOrphaned', 3 => 'notOrphaned', 5 => 'notOrphaned', 7 => 'trashed', 9 => 'trashed'], self::byFile($results));
+	}
+
+	// spec: XMP-009.38
+	public function testAFailedReadKeepsTheSidecarAndIsLogged(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		$this->childFailure = new FolderChildrenUnreadableException('database gone');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->exactly(2))->method('warning')->with('A folder could not be read, so its orphaned sidecar stays', $this->callback(fn (array $context): bool => $context['exception'] === $this->childFailure));
+
+		$results = $this->service(logger: $logger)->trash($this->treeUser(), self::sidecars(1, 2));
+
+		$this->assertSame([1 => 'failed', 2 => 'failed'], self::byFile($results));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: XMP-009.38
+	public function testAReadWithoutTheSidecarItselfKeepsItAndIsLogged(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+		$this->childrenLost = true;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('A folder was read without its orphaned sidecar, so it stays', ['fileId' => 1]);
+
+		$results = $this->service(logger: $logger)->trash($this->treeUser(), self::sidecars(1));
+
+		$this->assertSame([1 => 'notFound'], self::byFile($results));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: XMP-009.38
+	public function testASidecarInAFolderTheUserMayNotReadStays(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+		$this->unreadable['/P'] = true;
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1));
+
+		$this->assertSame([1 => 'notPermitted'], self::byFile($results));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame([], $this->childReads);
+	}
+
+	// spec: XMP-009.39
+	public function testAFolderHoldingASharedFileIsListedAsBeforeSoThePhotoKeepsItsSidecar(): void {
+		$this->addFiles([1 => '/P/IMG.CR2.xmp', 2 => '/P/IMG.CR2', 3 => '/P/lone.xmp']);
+		$this->mounts['/P/IMG.CR2'] = true;
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 3));
+
+		$this->assertSame([1 => 'notOrphaned', 3 => 'trashed'], self::byFile($results));
+		$this->assertSame([], $this->childReads);
+	}
+
+	// spec: XMP-009.39
+	public function testAMountDeeperDownLeavesTheOneRead(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/sub/shared/b.jpg']);
+		$this->mounts['/P/sub/shared'] = true;
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1));
+
+		$this->assertSame([1 => 'trashed'], self::byFile($results));
+		$this->assertSame(['/P'], $this->childReads);
 	}
 
 	// spec: XMP-009.32

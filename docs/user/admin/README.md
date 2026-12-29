@@ -4,7 +4,7 @@ For Nextcloud admins.
 
 | Page | Contents |
 |---|---|
-| [Installing](installing.md) | Requirements, recommended apps, App Store or tarball, signing |
+| [Installing](installing.md) | Requirements, memory, recommended apps, App Store or tarball, signing |
 | [Apps and commands](apps-and-commands.md) | The Versions and trash bin apps, the `occ` command, the background job |
 | [Troubleshooting](troubleshooting.md) | Which log lines mean what, and a delete that stopped half-way |
 | [Smoke test](smoke-test.md) | A read-only Playwright check of a fresh install, on a phone and a desktop window |

@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Service\Folder\LibraryFolderService;
+use OCA\Honeycomb\Service\Trash\RejectsListing;
 use OCP\Constants;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
@@ -23,7 +24,7 @@ use OCP\IUserManager;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
-/** Measures, without a time limit, the scan and the list of a large library (ADR 0049); `scripts/php-db-tests.sh --group bench` runs it. */
+/** Measures, without a time limit, the scan and the list of a large library (ADR 0049) and its rejects listing (ADR 0090); `scripts/php-db-tests.sh --group bench` runs it. */
 #[Group('bench')]
 final class LibraryFolderBenchTest extends DbTestCase {
 	private const string USER = 'honeycomb-bench';
@@ -32,6 +33,7 @@ final class LibraryFolderBenchTest extends DbTestCase {
 	private const int PHOTOS_PER_FOLDER = 100;
 	/** Every third photo carries a flag. */
 	private const int FLAG_EVERY = 3;
+	private const int REJECT_FOLDERS = 1_000;
 	private const int PHOTO_BYTES = 3_000_000;
 	private const int MTIME = 1_700_000_000;
 
@@ -55,7 +57,7 @@ final class LibraryFolderBenchTest extends DbTestCase {
 		$user = $this->users->get(self::USER);
 		assert($user instanceof IUser);
 		$root = Server::get(IRootFolder::class)->getUserFolder(self::USER)->newFolder('Photos');
-		$fileIds = $this->fill($root);
+		$fileIds = $this->fill($root, self::FOLDERS, self::PHOTOS_PER_FOLDER);
 		(new FlagMapper($this->db))->save(array_map(static fn (int $fileId): FileFlag => new FileFlag($fileId, Flag::Picked, false, 1), array_values(array_filter($fileIds, static fn (int $index): bool => $index % self::FLAG_EVERY === 0, ARRAY_FILTER_USE_KEY))));
 		$library = Server::get(LibraryFolderService::class);
 
@@ -85,6 +87,19 @@ final class LibraryFolderBenchTest extends DbTestCase {
 		$this->assertSame(self::FOLDERS, $folders);
 	}
 
+	public function testMeasuresTheRejectsListingOfAThousandFolders(): void {
+		$user = $this->users->get(self::USER);
+		assert($user instanceof IUser);
+		$fileIds = $this->fill(Server::get(IRootFolder::class)->getUserFolder(self::USER)->newFolder('Photos'), self::REJECT_FOLDERS, 1);
+		(new FlagMapper($this->db))->save(array_map(static fn (int $fileId): FileFlag => new FileFlag($fileId, Flag::Rejected, false, 1), $fileIds));
+		$rejects = Server::get(RejectsListing::class);
+
+		[$listing, $seconds] = self::timed(static fn (): array => $rejects->list($user, '/Photos', '', true));
+
+		fwrite(STDERR, sprintf("\n%s: rejects listing of %d folders %.3f s\n", $this->db->getDatabaseProvider(), count($listing['folders']), $seconds));
+		$this->assertCount(self::REJECT_FOLDERS, $listing['folders']);
+	}
+
 	/**
 	 * @template T
 	 * @param callable(): T $run
@@ -100,7 +115,7 @@ final class LibraryFolderBenchTest extends DbTestCase {
 	 * Writes the folders and photo pairs straight into the file cache, as a scan of the storage would.
 	 * @return list<int> the photo file ids
 	 */
-	private function fill(Folder $root): array {
+	private function fill(Folder $root, int $folders, int $photosPerFolder): array {
 		$location = $this->db->getQueryBuilder();
 		$location->select('storage', 'path')->from('filecache')->where($location->expr()->eq('fileid', $location->createNamedParameter($root->getId(), IQueryBuilder::PARAM_INT)));
 		$row = $location->executeQuery()->fetch();
@@ -110,10 +125,10 @@ final class LibraryFolderBenchTest extends DbTestCase {
 		$jpeg = [$mimeTypes->getId('image/jpeg'), $mimeTypes->getId('image')];
 		$fileIds = [];
 		$this->db->beginTransaction();
-		for ($folder = 0; $folder < self::FOLDERS; $folder++) {
+		for ($folder = 0; $folder < $folders; $folder++) {
 			$path = sprintf('%s/%04d', (string)$row['path'], $folder);
 			$folderId = $this->insertEntry((int)$row['storage'], $path, $root->getId(), $folderType, 0);
-			for ($photo = 0; $photo < self::PHOTOS_PER_FOLDER; $photo++) {
+			for ($photo = 0; $photo < $photosPerFolder; $photo++) {
 				$fileIds[] = $this->insertEntry((int)$row['storage'], sprintf('%s/IMG_%04d.jpg', $path, $photo), $folderId, $jpeg, self::PHOTO_BYTES);
 			}
 		}
@@ -121,13 +136,16 @@ final class LibraryFolderBenchTest extends DbTestCase {
 		return $fileIds;
 	}
 
-	/** @param array{int, int} $mimetype the type and its part */
+	/**
+	 * @param array{int, int} $mimetype the type and its part
+	 * @psalm-suppress WeakHash Nextcloud looks a path up by its MD5
+	 */
 	private function insertEntry(int $storage, string $path, int $parent, array $mimetype, int $size): int {
 		$insert = $this->db->getQueryBuilder();
 		$insert->insert('filecache')->values([
 			'storage' => $insert->createNamedParameter($storage, IQueryBuilder::PARAM_INT),
 			'path' => $insert->createNamedParameter($path),
-			'path_hash' => $insert->createNamedParameter(hash('xxh3', $path)),
+			'path_hash' => $insert->createNamedParameter(md5($path)),
 			'parent' => $insert->createNamedParameter($parent, IQueryBuilder::PARAM_INT),
 			'name' => $insert->createNamedParameter(basename($path)),
 			'mimetype' => $insert->createNamedParameter($mimetype[0], IQueryBuilder::PARAM_INT),

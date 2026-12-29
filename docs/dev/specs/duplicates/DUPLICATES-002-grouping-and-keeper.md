@@ -343,5 +343,5 @@ stored and nothing is changed.
 | 2026-12-15 | The index keys on pairs of bands (50,000 photos: 17 s to 1 s) and the answer comes in pages with `total` (D3, ADR 0110) |
 | 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |
 | 2026-12-26 | The rule `pair` counts photo files only; `other-larger` whichever rule chose the keeper; `exact` needs every removed photo file among the keeper's, else `raw-differs` (.19, .20) |
-| 2026-12-29 | Each copy says whether it stays (`kept`), and `savedBytes` leaves it out (DUPLICATES-006.27, ADR 0135) |
+| 2026-12-29 | Each copy says whether it stays (`kept`), and `savedBytes` leaves it out (DUPLICATES-006.27, ADR 0136) |
 | 2026-12-29 | digiKam versions are told by `digiKam:ImageHistory` and kept, checked in digiKam's source (.21, .22, .23, ADR 0137) |

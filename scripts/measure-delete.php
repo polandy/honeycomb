@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 // Usage (in the e2e container): php measure-delete.php <user> orphans|orphan-steps|orphan-job|rejects <fixture path> <count>
 
-use OCA\Honeycomb\Domain\OrphanedSidecarRule;
 use OCA\Honeycomb\Service\Decision\FlagService;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Trash\OrphanedSidecarCheck;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
@@ -85,11 +85,12 @@ switch ($action) {
 	case 'orphan-steps':
 		$photos = Server::get(UserPhotos::class);
 		$guard = Server::get(TrashBinGuard::class);
+		$check = Server::get(OrphanedSidecarCheck::class);
 		$ids = array_map(static fn (File $file): int => $file->getId(), filesBelow($base, '/^ORPHAN_.*\.xmp$/', $count));
 		$start = hrtime(true);
 		foreach ($ids as $id) {
 			$file = $timed('lookup by id', static fn () => $photos->sidecar($userFolder, $id));
-			$timed('orphan check (folder listing)', static fn () => OrphanedSidecarRule::isOrphan($file, $file->getParent()->getDirectoryListing()));
+			$timed('orphan check', static fn () => $check->check($file));
 			$timed('trash bin guard', static fn () => $guard->refusal($userId, $file));
 			$timed('File::delete', static fn () => $file->delete());
 			$items++;

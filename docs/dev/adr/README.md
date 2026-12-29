@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0135). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0136). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -59,7 +59,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | What's new after an update | [0132](0132-release-text-in-whatsnew-md.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
-| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
+| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md), [0135](0135-the-users-shares-read-once-per-listing.md) |
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
 | RAWs of done folders: the RAW decision per done folder, the removable-RAWs listing and RAW pictures in the run | [0114](0114-raw-decision-per-done-folder.md), [0115](0115-removable-raws-listing-and-raw-run.md) |
 | A late flag save of a page never overwrites its newer one: the save order | [0116](0116-save-order-of-a-page.md) |
@@ -76,7 +76,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 | Files that cannot be hashed are recorded per file version | [0111](0111-record-files-that-cannot-be-hashed.md) |
 | The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |
-| The duplicates cleanup: keeper re-check endpoint and client job; copies that stay, checked per page; digiKam versions | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md), [0135](0135-duplicate-copies-that-stay-checked-per-page.md), [0137](0137-digikam-versions-read-from-the-files.md) |
+| The duplicates cleanup: keeper re-check endpoint and client job; copies that stay, checked per page; digiKam versions | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md), [0136](0136-duplicate-copies-that-stay-checked-per-page.md), [0137](0137-digikam-versions-read-from-the-files.md) |
 | Move to Nextcloud: copy endpoint and verified hidden parts; copy record and the rechecked removal from Immich | [0102](0102-immich-copy-endpoint-and-part-verify.md), [0103](0103-immich-copy-record-and-removal.md) |
 | Selection folders (temporary): the removable module, the match order, re-encoded as equal pixels, the run log, the search outward by level, the match without the DocumentID, the log across runs and photos by file id, the reading ahead | [0104](0104-selection-folders-as-a-removable-module.md), [0105](0105-selection-folders-match-order.md), [0106](0106-selection-folders-re-encoded-means-equal-decoded-pixels.md), [0107](0107-selection-folders-run-log-for-tag-removal.md), [0113](0113-selection-folders-search-outward-by-level.md), [0117](0117-selection-folders-match-without-the-document-id.md), [0130](0130-selection-folders-log-across-runs.md), [0131](0131-selection-folders-read-ahead-in-a-background-job.md) |
 | The selection-folder scan as a server run: the stored run, its lease, pause and end; shared parts of the server runs | [0133](0133-selection-folder-scan-as-a-server-run.md) |

@@ -85,7 +85,9 @@ and the listing answers 403 `protected`. Immich is not part of it.
 
 - **Given** a done folder shared by the user and a done read-only folder, each with a pair
 - **When** the listing runs
-- **Then** both are listed, the first with `shared: true`, the second with `writable: false`
+- **Then** both are listed, the first with `shared: true`, the second with `writable: false`; the
+  shares are read once, after the folders, as in DELETE-005.5, and fail the listing when they cannot
+  be read (DELETE-005.58)
 
 ### DELETE-006.6 – The listing checks its root and caps its size
 
@@ -187,3 +189,4 @@ and the listing answers 403 `protected`. Immich is not part of it.
 | 2026-12-17 | Created with *RAWs to decide* and *Remove RAWs…* across folders (ADR 0114, ADR 0115). |
 | 2026-12-26 | A RAW whose JPEG is gone stays, at every step of the run (.14; data-safety review, finding 2) |
 | 2026-12-26 | A `keep` file the user does not reach or that is gone keeps the RAW whatever its row says; a restore takes no flag from it (.15) |
+| 2026-12-29 | The shares are read once per listing, after its folders (.5, ADR 0135) |

@@ -60,6 +60,11 @@ needed.
   trash bin app are checked per chunk, files of one name keep apart by a second (ADR 0037), and
   nothing is deleted for good. Protected originals or a trash bin turned off end the job
   `failed` with that reason; an unexpected failure answers its chunk `failed` and the job goes on.
+- **The re-check reads names, not nodes** (amended 2026-12-29, XMP-009.37–.39). One file cache
+  query of the folder's children (name and MIME type) replaces `getDirectoryListing()`, still once
+  per sidecar. At 1,500 files a folder the check took 14.1 ms a sidecar by listing and 1.8 ms by
+  query (`scripts/measure-delete.sh`, both on one machine). A folder that holds a mount is still
+  listed. A failed query, or one without the sidecar's own row, keeps the sidecar.
 - **Status and report.** `GET …/job` answers the counts while it runs; once it ended also each
   skipped sidecar with its reason and those left without an answer. `POST …/job/stop` stops it
   after the chunk in flight, at once when no worker holds it; `DELETE …/job` forgets an ended job.
@@ -77,9 +82,8 @@ needed.
 - The JSON file holds file ids, ETags, user paths and sizes of the user's own sidecars; it goes
   when the job is dismissed or replaced, or when the user no longer exists.
 - *Retry* starts a new job of the sidecars left, `locked` or `failed`; its report covers those.
-- Not done here: the per-sidecar folder listing (17 % at 1,500 files a folder) could become one
-  file cache query of the folder's child names, kept strict; and the delete of rejected pictures
-  stays a client job (ADR 0093) until it moves onto the same server job. Both are in `TODO.md`.
+- Not done here: the delete of rejected pictures stays a client job (ADR 0093) until it moves onto
+  the same server job (`TODO.md`).
 - Considered and rejected: a new table (a migration and schema fixture for state read and written
   whole by one worker), the job argument of `oc_jobs` (limited to 4,000 characters), a cron-only
   job (up to five minutes before anything moves while the page is open), and reusing a folder
