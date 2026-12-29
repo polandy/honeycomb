@@ -227,6 +227,23 @@ describe('a lookup the server is too slow for', () => {
 	})
 
 	// spec: XMP-003.66
+	it('asks no more for the deferred ones once four time-outs came in a row', async () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const { schedule, fire } = fakeScheduler()
+		post.mockImplementationOnce((_url, body) => Promise.resolve({ sidecars: body.fileIds.map((id) => ({ result: id === 500 ? 'deferred' : 'notFound' })) }))
+		post.mockImplementation(() => new Promise(() => undefined))
+		const lookup = lookupSidecars(range(1, 600), new Map(), schedule)
+		for (let timeouts = 0; timeouts < 4; timeouts++) {
+			await flushPromises()
+			fire()
+		}
+		await flushPromises()
+
+		expect(asked().map((batch) => batch.length)).toEqual([500, 100, 32, 32, 32])
+		expect((await lookup).slice(498, 501).map(({ result }) => result)).toEqual(['notFound', 'failed', 'failed'])
+	})
+
+	// spec: XMP-003.66
 	it('ends after four time-outs in a row when the server answers nothing, and rejects', async () => {
 		const { schedule, timeOut } = slowServer('sidecars', () => true)
 

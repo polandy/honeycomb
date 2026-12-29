@@ -30,7 +30,6 @@ final class SidecarLookupFilesTest extends DbTestCase {
 	private const string PASSWORD = 'honeycomb-lookup-Passw0rd-long!';
 	private const int FEW = 5;
 	private const int MANY = 60;
-	private const int MANY_ALONE = 15;
 
 	private static int $tests = 0;
 
@@ -115,12 +114,13 @@ final class SidecarLookupFilesTest extends DbTestCase {
 
 	// spec: XMP-002.25
 	public function testALookupOfManySidecarsSharedAloneRunsNoMoreQueriesOfItsOwnThanOneOfFew(): void {
-		$names = array_map(static fn (int $n): string => sprintf('IMG_%03d.NEF.xmp', $n), range(0, self::MANY_ALONE - 1));
+		$this->sidecars(self::MANY);
+		$names = array_map(static fn (int $n): string => sprintf('%d/Alone_%03d.NEF.xmp', intdiv($n, 10), $n), range(0, self::MANY - 1));
 		$other = $this->files($this->otherUid, array_map(static fn (string $name): string => "Private/$name", $names));
 		foreach ($names as $name) {
-			$this->share($other->get("Private/$name"), Constants::PERMISSION_READ, "/Alone_$name");
+			$this->share($other->get("Private/$name"), Constants::PERMISSION_READ, "/P/$name");
 		}
-		$files = array_map(fn (string $name): File => $this->fileOf("Alone_$name"), $names);
+		$files = array_map(fn (string $name): File => $this->fileOf("P/$name"), $names);
 		$this->ownQueries($files);
 
 		$few = $this->ownQueries(array_slice($files, 0, self::FEW));
