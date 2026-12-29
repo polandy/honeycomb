@@ -29,6 +29,7 @@ import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { pairFollowText, pairTotalsText } from '../duplicates/cleanup-run-text.ts'
 import { batchHeadText, batchTotalsText, removingOffText } from '../duplicates/cleanup-text.ts'
+import { selectAllBlockedText } from '../duplicates/duplicates-text.ts'
 import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/duplicates-batch.ts'
 import { removalOf } from '../logic/duplicates-cleanup.ts'
 import { pairReview } from '../logic/duplicates-review.ts'
@@ -300,7 +301,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							type="checkbox"
 							data-duplicate-select-all
 							:checked="allTicked"
-							v-bind="blockedTip(t('honeycomb', 'Select all suggested'), batchableIds.length === 0 ? t('honeycomb', 'Every group needs your decision first') : null)"
+							v-bind="blockedTip(t('honeycomb', 'Select all suggested'), selectAllBlockedText(shown, batchableIds.length))"
 							@change="tickAll(($event.target as HTMLInputElement).checked)">
 						{{ t('honeycomb', 'Select all suggested') }}
 					</label>

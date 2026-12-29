@@ -18,10 +18,17 @@ export interface FailedField {
 /** The failed fields by file and field, the newest failure of each. */
 export type FailedWrites = ReadonlyMap<string, FailedField>
 
+/** Files whose sidecars lag behind in the same fields. */
+export interface Rewrite {
+	readonly fields: readonly DecisionField[]
+	readonly fileIds: readonly PictureId[]
+}
+
 /** What a retry has left to do: values taken back to decide again, and sidecars that only lag behind. */
 export interface RetryPlan {
 	readonly redo: readonly { readonly field: DecisionField, readonly to: Decision[DecisionField], readonly fileIds: readonly PictureId[] }[]
-	readonly rewrite: { readonly fields: readonly DecisionField[], readonly fileIds: readonly PictureId[] }
+	/** The files by the fields each lags behind in. */
+	readonly rewrite: readonly Rewrite[]
 }
 
 /** The fields of the rows whose write failed, each with the value the file shows now. */
@@ -34,26 +41,36 @@ export function withFailed(failed: FailedWrites, newer: readonly FailedField[]):
 	return new Map([...failed, ...newer.map((each) => [`${each.fileId}:${each.field}`, each] as const)])
 }
 
-/** What a retry would do now, leaving values changed since and files not listed alone; null with nothing to do. */
-export function retryPlan(failed: FailedWrites, shown: (fileId: PictureId) => Decision | null): RetryPlan | null {
+/** What a retry would do now, leaving values changed since, files not listed and fields no sidecar takes alone; null with nothing to do. */
+export function retryPlan(failed: FailedWrites, shown: (fileId: PictureId) => Decision | null, inSidecar: (field: DecisionField) => boolean = () => true): RetryPlan | null {
 	const redo = new Map<string, { field: DecisionField, to: Decision[DecisionField], fileIds: PictureId[] }>()
-	const fields = new Set<DecisionField>()
-	const fileIds = new Set<PictureId>()
+	const lagging = new Map<PictureId, DecisionField[]>()
 	for (const { fileId, field, from, to } of failed.values()) {
 		if (shown(fileId)?.[field] !== from) {
 			continue
 		}
-		if (from === to) {
-			fields.add(field)
-			fileIds.add(fileId)
-			continue
+		if (from !== to) {
+			const key = `${field}:${String(to)}`
+			const group = redo.get(key) ?? { field, to, fileIds: [] }
+			group.fileIds.push(fileId)
+			redo.set(key, group)
+		} else if (inSidecar(field)) {
+			lagging.set(fileId, [...lagging.get(fileId) ?? [], field])
 		}
-		const key = `${field}:${String(to)}`
-		const group = redo.get(key) ?? { field, to, fileIds: [] }
-		group.fileIds.push(fileId)
-		redo.set(key, group)
 	}
-	return redo.size === 0 && fileIds.size === 0 ? null : { redo: [...redo.values()], rewrite: { fields: [...fields], fileIds: [...fileIds] } }
+	return redo.size === 0 && lagging.size === 0 ? null : { redo: [...redo.values()], rewrite: rewritesOf(lagging) }
+}
+
+/** The files grouped by their lagging fields. */
+function rewritesOf(lagging: ReadonlyMap<PictureId, readonly DecisionField[]>): Rewrite[] {
+	const groups = new Map<string, { fields: readonly DecisionField[], fileIds: PictureId[] }>()
+	for (const [fileId, fields] of lagging) {
+		const key = fields.join()
+		const group = groups.get(key) ?? { fields, fileIds: [] }
+		group.fileIds.push(fileId)
+		groups.set(key, group)
+	}
+	return [...groups.values()]
 }
 
 /** The decision that gives a picture showing another value the value `to` of the field. */

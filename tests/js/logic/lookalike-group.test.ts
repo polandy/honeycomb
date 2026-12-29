@@ -6,7 +6,7 @@ import { listStep } from '../../../src/logic/roving-keys.ts'
 import { closenessText, offsetText, scopeChipText, similarLine, similarMarks } from '../../../src/loupe/lookalike-group-text.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
-const COPY = { lead: 12, folder: 'Photos/Trip', files: [FILE], width: null, height: null, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kind: 'trip' }
+const COPY = { lead: 12, folder: 'Photos/Trip', files: [FILE], width: null, height: null, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kept: null, kind: 'trip' }
 const GROUP = { id: 'g', tier: 'exact', status: 'clear', reason: null, keeper: 0, rule: 'pair', savedBytes: 10, copies: [COPY, { ...COPY, lead: 13, files: [{ ...FILE, fileId: 13 }], kind: 'backup' }] }
 const SIMILAR = { fileId: 20, name: 'IMG_2.jpg', folder: 'Photos/Trip', bits: 3, offset: 4, series: true, kind: 'trip', locked: false, done: false, part: 'own', etag: 'e20', members: [20, 21] }
 const ANSWER = { fileId: 12, lead: 12, copies: GROUP, notChecked: 0, similar: [SIMILAR], notCompared: 2, unreadable: 1, scope: { own: { folders: 1, photos: 5 }, siblings: { folders: 2, photos: 9 }, parent: { folders: 1, photos: 3 } } }

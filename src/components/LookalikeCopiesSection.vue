@@ -49,7 +49,7 @@ const rows = computed(() => {
 	const kept = keptCopies(props.copies, undefined)
 	return props.copies.copies.map((copy, index) => {
 		const suggested = isSuggested(props.copies, index)
-		return { copy, index, suggested, verdict: verdictOf(kept, index, copy.locked), why: copyWhyText(props.copies, suggested), shown: copy.lead === props.lead }
+		return { copy, index, suggested, verdict: verdictOf(kept, index, copy.locked, copy.kept), why: copyWhyText(props.copies, suggested), shown: copy.lead === props.lead }
 	})
 })
 const removedCount = computed(() => suggestedRemoval(props.copies)?.removed.length ?? 0)

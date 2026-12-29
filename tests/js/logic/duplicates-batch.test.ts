@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../../../src/logic/duplicates-batch.ts'
-import { copy, file, group } from '../duplicates-fixtures.ts'
+import { copy, file, group, keptCopy } from '../duplicates-fixtures.ts'
 
 const kept = (map: Record<string, readonly number[]> = {}) => (each: { id: string, keeper: number | null }) => map[each.id] ?? (each.keeper === null ? [] : [each.keeper])
 
@@ -18,6 +18,22 @@ describe('isBatchable', () => {
 		expect(isBatchable(group('a', { status: 'check' }), [0])).toBe(false)
 		expect(isBatchable(group('a'), [0, 1])).toBe(false)
 		expect(isBatchable(group('a'), [])).toBe(false)
+	})
+})
+
+describe('a copy that stays', () => {
+	const only = group('a', { copies: [copy(1, file('a.jpg')), keptCopy(2, 'notPermitted', file('b.jpg'))] })
+	const beside = group('b', { copies: [copy(3, file('c.jpg')), keptCopy(4, 'noTrashBin', file('d.jpg')), copy(5, file('e.jpg'))] })
+
+	// spec: DUPLICATES-006.27, DUPLICATES-007.1
+	it('leaves its group out of a batch when nothing else would go', () => {
+		expect(isBatchable(only, [0])).toBe(false)
+		expect(suggestedIds([only, beside], kept())).toEqual(['b'])
+	})
+
+	// spec: DUPLICATES-006.27
+	it('is in no removal, also when its group is ticked', () => {
+		expect(batchRemovals([only, beside], new Set(['a', 'b']), kept()).map((each) => [each.group.id, each.removed])).toEqual([['b', [2]]])
 	})
 })
 

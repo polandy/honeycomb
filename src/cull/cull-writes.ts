@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionField, Flag, StoredDecision } from '../logic/decision.ts'
-import type { FailedField, FailedWrites, RetryPlan } from '../logic/failed-writes.ts'
+import type { FailedField, FailedWrites, Rewrite } from '../logic/failed-writes.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { GroupFlagAnswer, GroupFlagItem } from '../logic/lookalike-flags.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -75,7 +75,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	const failed = shallowRef<FailedWrites>(new Map())
 	/** The round of the retry whose writes are being started. */
 	let retryRound: Round | null = null
-	const planned = () => retryPlan(failed.value, (fileId) => (state.pictureOf(fileId) === undefined ? null : state.decisions.decided.value.get(fileId) ?? UNDECIDED))
+	const planned = () => retryPlan(failed.value, (fileId) => (state.pictureOf(fileId) === undefined ? null : state.decisions.decided.value.get(fileId) ?? UNDECIDED), (field) => state.writeFlags() || !FLAG_FIELDS.includes(field))
 	const retrySave = computed(() => (planned() === null ? null : retry))
 
 	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back: a flag to the server's state where it holds another, a field to what the sidecars last held (XMP-003.37, .38, .44, .61, XMP-008.15, .17, .28, STATS-001). */
@@ -120,6 +120,8 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	async function saveFlags(items: readonly GroupFlagItem[]): Promise<GroupFlagAnswer> {
 		const notSavedIds = [...(await flags.save(items, new Map(items.flatMap(({ fileId, counts }) => (counts === undefined ? [] : [[fileId, counts] as const]))))).keys()]
 		settled(notSavedIds.length > 0, notSavedIds.length > 0)
+		// The group keeps its own state, so after its failed save nothing here is the last change.
+		failed.value = new Map()
 		return { failed: notSavedIds.filter((fileId) => !flags.wasSkipped(fileId)), skipped: notSavedIds.filter(flags.wasSkipped) }
 	}
 
@@ -159,12 +161,14 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		for (const { field, to, fileIds } of plan.redo) {
 			state.redo(field, to, picturesOf(fileIds))
 		}
-		rewrite(plan.rewrite, answeredIn(retryRound))
+		for (const group of plan.rewrite) {
+			rewrite(group, answeredIn(retryRound))
+		}
 		retryRound = null
 	}
 
 	/** Writes the sidecars that only lag behind what is shown. */
-	function rewrite({ fields, fileIds }: RetryPlan['rewrite'], answered: (bad: boolean) => void) {
+	function rewrite({ fields, fileIds }: Rewrite, answered: (bad: boolean) => void) {
 		const pictures = picturesOf(fileIds).filter((picture) => state.writesThrough(picture))
 		if (pictures.length === 0) {
 			return

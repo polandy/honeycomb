@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Duplicates;
 
 use OCA\Honeycomb\Domain\FolderDone;
+use OCA\Honeycomb\Domain\KeptReason;
 use OCA\Honeycomb\Domain\LookalikeScope;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
@@ -58,6 +59,19 @@ final class LookalikesTest extends TestCase {
 	/** @param array<string, mixed> $values */
 	private function shotAt(int $fileId, int $time, array $values = []): void {
 		$this->metadata[$fileId] = $this->metadata([CaptureTimes::KEY => $time, 'photos-ifd0' => ['Make' => 'Canon', 'Model' => 'EOS R5']] + $values);
+	}
+
+	// spec: DUPLICATES-006.27
+	public function testACopyThatStaysNamesItsReasonAndFreesNothing(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', sha: self::SHA);
+		$this->photo(2, self::BACKUP, 'IMG_1.jpg', sha: self::SHA);
+		$this->kept->reasons = [2 => KeptReason::NoTrashBin];
+
+		/** @var array{savedBytes: int, copies: list<array{kept: ?string}>} $copies */
+		$copies = $this->lookUp()['copies'];
+
+		$this->assertSame([null, 'noTrashBin'], array_column($copies['copies'], 'kept'));
+		$this->assertSame(0, $copies['savedBytes']);
 	}
 
 	// spec: DUPLICATES-009.1

@@ -17,7 +17,7 @@ describe('failed writes', () => {
 
 		const plan = retryPlan(withFailed(withFailed(new Map(), taken), lagging), shown({ 1: UNDECIDED, 2: PICKED }))
 
-		expect(plan).toEqual({ redo: [{ field: 'flag', to: 'picked', fileIds: [1] }], rewrite: { fields: ['flag'], fileIds: [2] } })
+		expect(plan).toEqual({ redo: [{ field: 'flag', to: 'picked', fileIds: [1] }], rewrite: [{ fields: ['flag'], fileIds: [2] }] })
 	})
 
 	// spec: BROWSE-003.32
@@ -40,6 +40,24 @@ describe('failed writes', () => {
 		const plan = retryPlan(withFailed(withFailed(new Map(), first), newer), shown({ 1: UNDECIDED, 2: UNDECIDED }))
 
 		expect(plan?.redo).toEqual([{ field: 'rating', to: 4, fileIds: [1, 2] }])
+	})
+
+	// spec: BROWSE-003.32
+	it('writes each file only its own lagging fields', () => {
+		const rated: Decision = { ...PICKED, rating: 2 }
+		const failed = withFailed(new Map(), [
+			...failedFields([{ fileId: 1, ...rated }], ['flag'], new Map([[1, rated]])),
+			...failedFields([{ fileId: 2, ...rated }], ['rating'], new Map([[2, rated]])),
+		])
+
+		expect(retryPlan(failed, shown({ 1: rated, 2: rated }))?.rewrite).toEqual([{ fields: ['flag'], fileIds: [1] }, { fields: ['rating'], fileIds: [2] }])
+	})
+
+	// spec: BROWSE-003.32
+	it('writes no flag to a sidecar once flags are not written through', () => {
+		const failed = withFailed(new Map(), failedFields([{ fileId: 1, ...PICKED }], ['flag'], new Map([[1, PICKED]])))
+
+		expect(retryPlan(failed, shown({ 1: PICKED }), () => false)).toBeNull()
 	})
 
 	// spec: BROWSE-003.32

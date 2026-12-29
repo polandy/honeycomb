@@ -9,8 +9,8 @@
 ## Purpose
 
 *Duplicates* is a page of its own beside *Similarity*. It runs and shows the library hashing and
-lists the duplicate groups with their suggested keeper. Opening a group is DUPLICATES-005; the batch
-and the cleanup (X5, X6) are not part of it: the page removes nothing.
+lists the duplicate groups with their suggested keeper. Opening a group is DUPLICATES-005, moving
+copies to the trash bin DUPLICATES-006 and the batch DUPLICATES-007.
 
 ## Behaviour
 
@@ -63,7 +63,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   listing (the run changed, a cleanup ended) drops the pages still coming of the older one. A
   page that fails keeps the groups shown and says the list could not be loaded.
 - **Group list.** One row per group: the lead's thumbnail of the keeper (else the first copy), the
-  tier chip (icon and word), the copy count, "saves 18.4 MB" and one line: the keeper's file name
+  tier chip (icon and word), the copy count, "saves 18.4 MB" (not while nothing
+  would be freed) and one line: the keeper's file name
   with the reason ("Keeps IMG_2041.jpg: has a RAW"), or *Needs a decision* or *Check this one*.
   Reason words by rule: `folder` is in the folder your rule keeps, `pair` has a RAW, `original` is the
   original, `pixels` has the most pixels, `metadata` has the most metadata, `oldest` is the oldest.

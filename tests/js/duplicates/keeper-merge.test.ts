@@ -36,6 +36,7 @@ function keeper(withSidecar = true, over: Partial<DuplicateCopy> = {}): Duplicat
 		colourLabel: null,
 		tags: [],
 		locked: false,
+		kept: null,
 		...over,
 	}
 }
