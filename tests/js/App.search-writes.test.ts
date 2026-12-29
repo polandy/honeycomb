@@ -5,9 +5,11 @@ import type { SidecarSaveAnswer, SidecarSaveItem } from '../../src/logic/sidecar
 import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SearchField from '../../src/components/SearchField.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
+import { useSearch } from '../../src/search/search-flow.ts'
+import { logger } from '../../src/shared/logger.ts'
 import { mountApp, openCull, SEARCH_TOOLBAR, sidecarApi } from './app-cull.ts'
 
 /** What reached the server, in order. */
@@ -99,5 +101,42 @@ describe('App: starting a search writes waiting sidecars', () => {
 		await searchFor(wrapper, 'img')
 
 		expect(sent).toEqual(['search'])
+	})
+})
+
+/** A search of the library alone, whose writes end as `flush` says. */
+function search(flush: () => Promise<void>) {
+	return useSearch({ tree: () => [], selected: () => null, openFolder: () => undefined, roots: () => ['/Photos'], scanning: () => false, announce: () => undefined, flush, fetchPage: searchPage })
+}
+
+describe('useSearch: the writes before a run', () => {
+	// spec: XMP-008.25
+	it('logs writes that threw and searches all the same', async () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const broken = new Error('broken')
+		const flow = search(async () => Promise.reject(broken))
+
+		flow.setText('img')
+		flow.submit()
+		await flushPromises()
+
+		expect(sent).toEqual(['search'])
+		expect(error).toHaveBeenCalledExactlyOnceWith('Could not write the decisions before the search', { error: broken })
+		error.mockRestore()
+	})
+
+	// spec: XMP-008.25, SEARCH-002.5
+	it('asks nothing for a run stopped while the writes are still on their way', async () => {
+		let written = () => {}
+		const flow = search(() => new Promise((resolve) => (written = resolve)))
+		flow.setText('img')
+		flow.submit()
+
+		flow.stop()
+		written()
+		await flushPromises()
+
+		expect(sent).toEqual([])
+		expect(flow.status.value.state).toBe('stopped')
 	})
 })
