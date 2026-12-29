@@ -84,6 +84,8 @@ test.describe('the albums of an Immich connection', () => {
 			await expect(navigation).toContainText('Immich albums done: 0 of 2')
 			await album.click()
 			await expect(tile(page, 1)).toBeVisible()
+			// The counts bring the device chips, which move the grid down.
+			await expect(main).toContainText('12 of 12')
 			const grid = await tile(page, 1).boundingBox()
 
 			await main.getByRole('button', { name: 'Mark done' }).click()
