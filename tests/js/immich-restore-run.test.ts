@@ -158,7 +158,7 @@ describe('Restore in Immich', () => {
 		expect([made.status.value, made.headline.value, made.detail.value]).toEqual(['done', 'Restored 1 photo in Immich', 'The photos are back in Immich'])
 	})
 
-	// spec: IMMICH-009.15, IMMICH-009.23
+	// spec: IMMICH-009.23
 	it('keeps the restored photos as back and out of the count when a kept one is removed after a partial restore', async () => {
 		const { made, removals } = job(moved(['a', 'b', 'c'], ['c']), () => [{ assetId: 'id-a', state: 'restored' }, { assetId: 'id-b', state: 'removed', reason: 'noAnswer' }])
 		made.restore()
