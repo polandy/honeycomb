@@ -12,6 +12,7 @@ use OCA\Honeycomb\DbTests\AclFolder;
 use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\Candidates;
 use OCA\Honeycomb\SelectionFolders\CopyTrashService;
@@ -28,8 +29,11 @@ use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
+use OCA\Honeycomb\SelectionFolders\NodePhotoReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\PixelHash;
 use OCA\Honeycomb\SelectionFolders\QueuedPhoto;
+use OCA\Honeycomb\SelectionFolders\ReadAheadMapper;
 use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\SelectionFolders\RunState;
 use OCA\Honeycomb\SelectionFolders\ScanService;
@@ -42,6 +46,7 @@ use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Hash\HashSource;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
@@ -49,6 +54,7 @@ use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Fixture;
 use OCP\App\IAppManager;
 use OCP\Constants;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
 use OCP\Files\IRootFolder;
@@ -109,7 +115,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->startScan('anna', 'scan1', [100 => '/selektion-a', 200 => '/Auswahl'], 50);
 		$read = FileRow::listed(1, FileRow::COPY, 1, 100, '/selektion-a/a.jpg', 10, 'e1', FileRow::RENDERED)
 			->withRead(new DocumentIds(['did:a', 'did:b'], ['did:c'], ['did:o']), new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One'), str_repeat('a', 64))
-			->withPixelHash('2:' . str_repeat('b', 43) . '=');
+			->withPixelHash('3:' . str_repeat('b', 43) . '=');
 		$mapper->replaceFiles('anna', [$read]);
 		$mapper->saveFiles('anna', [$read]);
 		$mapper->savePair('anna', new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], PairRow::PIXELS_EQUAL));
@@ -152,7 +158,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 	public function testARowOfTheEarlierReadFormatIsReadAgain(): void {
 		$mapper = $this->mapper();
 		$listed = FileRow::listed(1, FileRow::LIBRARY, 1, null, '/P/a.jpg', 10, 'e1', FileRow::RENDERED);
-		$mapper->replaceFiles('anna', [$listed->withPixelHash('2:' . str_repeat('b', 43) . '=')]);
+		$mapper->replaceFiles('anna', [$listed->withPixelHash('3:' . str_repeat('b', 43) . '=')]);
 		$update = $this->db->getQueryBuilder();
 		$update->update('honeycomb_selfolders_files')
 			->set('read_etag', $update->createNamedParameter('e1'))
@@ -364,6 +370,10 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['Selektion/a'], $reader->tags($this->user(), $photo->getId()));
 		$this->assertSame([], $reader->tags($this->user(), $home->get('Photos/a/IMG_2.jpg')->getId()));
 		$this->assertNull($reader->pixelHash($this->user(), $photo->getId()));
+		$camera = Fixture::read(__DIR__ . '/../../fixtures/selection-folders/camera.jpg');
+		$photo->putContent($camera);
+		$this->assertNotNull((new PixelHash())->of($camera));
+		$this->assertSame((new PixelHash())->of($camera), $reader->pixelHash($this->user(), $photo->getId()));
 		$this->assertNull($reader->current($this->user(), 999_999_999));
 		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
@@ -487,6 +497,72 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame('trashed', Server::get(CopyTrashService::class)->trash($this->user(), $pair)['pairs'][0][0]['result']);
 		$this->assertFalse($home->nodeExists('selektion_a/c.jpg'));
 		$this->assertTrue($home->nodeExists('Photos/a.jpg'));
+	}
+
+	/** @return array{File, File, Folder} an original, its copy with one other pixel and the copy's selection folder */
+	private function editedCopy(): array {
+		Server::get(ISetupManager::class)->tearDown();
+		Server::get(ISetupManager::class)->setupForUser($this->user());
+		$bytes = static fn (string $name): string => Fixture::read(__DIR__ . '/../../fixtures/selection-folders/' . $name);
+		$home = $this->home($this->uid);
+		$folder = $this->folderAt($home, 'selektion_a');
+		return [$this->folderAt($home, 'Photos')->newFile('a.jpg', $bytes('camera.jpg')), $folder->newFile('a.jpg', $bytes('edited-one-pixel.jpg')), $folder];
+	}
+
+	/** Stores the pixel hash for each file, as the scan and the reading ahead of an earlier version left it. */
+	private function storePixelHash(string $hash, File ...$files): void {
+		$rows = array_map(static fn (FileRow $row): FileRow => $row->withPixelHash($hash), $this->mapper()->rows($this->uid, array_map(static fn (File $file): int => $file->getId(), array_values($files))));
+		$this->assertCount(count($files), $rows);
+		$this->mapper()->saveFiles($this->uid, $rows);
+		(new ReadAheadMapper($this->db))->save($this->uid, $rows);
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testEqualHashesOfTheEarlierFormatNeverMakeAnEditedCopyReEncodedInAScan(): void {
+		[$original, $copy, $folder] = $this->editedCopy();
+		$this->scanToEnd($folder);
+		$this->storePixelHash('2:' . str_repeat('b', 43) . '=', $original, $copy);
+
+		$this->scanToEnd($folder);
+
+		$pair = $this->mapper()->pairs($this->uid)[0];
+		$this->assertSame([[$original->getId()], PairRow::PIXELS_DIFFER], [$pair->originals, $pair->pixels]);
+	}
+
+	// spec: SELFOLDERS-002.47, SELFOLDERS-005.7
+	public function testACopyWithAHashOfTheEarlierFormatStaysAtTheCheckBeforeTheTrash(): void {
+		[$original, $copy, $folder] = $this->editedCopy();
+		$this->scanToEnd($folder);
+		$now = (string)(new PixelHash())->of($original->getContent());
+		$found = $this->mapper()->pairs($this->uid)[0];
+		$this->mapper()->savePair($this->uid, new PairRow($found->copyId, $found->folderId, $found->scanId, $found->rule, $found->originals, PairRow::PIXELS_EQUAL));
+		$this->mapper()->startRun($this->uid, 'run', [$folder->getId()], 20);
+		$this->mapper()->logTags($this->uid, 'run', [new LogEntry($folder->getId(), $original->getId(), [], LogEntry::TAGGED, 21, null)]);
+		$sent = [['copy' => [['fileId' => $copy->getId(), 'etag' => $copy->getEtag()]], 'original' => ['fileId' => $original->getId(), 'etag' => $original->getEtag()]]];
+		$trash = fn (): string => Server::get(CopyTrashService::class)->trash($this->user(), $sent)['pairs'][0][0]['result'];
+
+		$this->storePixelHash('2:' . substr($now, 2), $copy);
+		$this->assertSame('not-comparable', Server::get(ScanService::class)->latest($this->user())['copies'][0]['pixels']);
+		$this->assertSame('originalChanged', $trash());
+		$this->assertTrue($this->home($this->uid)->nodeExists('selektion_a/a.jpg'));
+
+		// The same hash in the current format passes, so the format alone kept the copy.
+		$this->storePixelHash($now, $copy);
+		$this->assertSame('trashed', $trash());
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAPhotoThatDoesNotArriveWholeIsStoredWithoutAHashInTheScanAndAtTheTrash(): void {
+		[$original] = $this->editedCopy();
+		$short = new PixelHash(arriving: static fn (string $picture): string => substr($picture, 0, -1));
+		$folders = Server::get(UserFolderResolver::class);
+		$photos = Server::get(UserPhotos::class);
+		$row = FileRow::listed($original->getId(), FileRow::LIBRARY, $original->getId(), null, '/Photos/a.jpg', 1, $original->getEtag(), FileRow::RENDERED);
+
+		$scanned = (new NodePhotoReader($folders, $photos, Server::get(HashSource::class), Server::get(ContentHashStore::class), new NullLogger(), pixels: $short))->withPixelHash($this->user(), $row);
+
+		$this->assertSame([true, null], [$scanned->hasPixelHash(), $scanned->pixelHash]);
+		$this->assertNull((new NodeOriginalReader($photos, Server::get(SettingsService::class), new NullLogger(), $short))->pixelHash($this->user(), $original->getId()));
 	}
 
 	/** @return array{?MatchRule, list<int>} the rule and originals a new scan finds for the folder's one copy */

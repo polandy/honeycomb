@@ -25,4 +25,13 @@ final readonly class PairRow {
 		public bool $notACopy = false,
 	) {
 	}
+
+	/**
+	 * The pixel comparison as far as its hashes still prove it: *equal* counts only while the copy has a pixel hash of the current format (SELFOLDERS-002.47).
+	 * @param list<FileRow> $copyRows the files of the copy picture
+	 */
+	public function provenPixels(array $copyRows): ?string {
+		$hashed = array_filter($copyRows, static fn (FileRow $row): bool => $row->pixelHash !== null && $row->hasPixelHash() && !$row->isPixelTryOpen());
+		return $this->pixels === self::PIXELS_EQUAL && $hashed === [] ? self::NOT_COMPARABLE : $this->pixels;
+	}
 }

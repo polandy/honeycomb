@@ -28,7 +28,8 @@ final readonly class KnownRows {
 			$fileIds = array_map(static fn (FileRow $row): int => $row->fileId, $chunk);
 			$scanned = [];
 			foreach ($this->scans->rows($this->userId, $fileIds) as $row) {
-				$scanned[$row->fileId] = $row;
+				// The scan closes its own open try and names the photo; closed here too, it would be named twice.
+				$scanned[$row->fileId] = $row->isPixelTryOpen() ? $row->withPixelHash(null) : $row;
 			}
 			$ahead = $this->ahead->find($this->userId, $fileIds);
 			foreach ($chunk as $row) {
