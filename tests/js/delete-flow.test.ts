@@ -325,7 +325,7 @@ describe('failureReason', () => {
 		notStarted: 'honeycomb could not send the delete, so nothing moved',
 		trashBinOff: 'The Nextcloud trash bin is off, and honeycomb deletes only into the trash bin',
 		flagsSaving: 'Your flags are still saving, so nothing was deleted. Try again in a moment',
-		heldBack: 'Stopped before it was sent',
+		stoppedFirst: 'Stopped before it was sent',
 		protected: 'Deleting and moving is turned off by the administrator',
 	}
 

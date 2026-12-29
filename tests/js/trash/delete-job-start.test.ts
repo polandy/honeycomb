@@ -355,6 +355,19 @@ describe('Stop while a delete is checked', () => {
 		expect([job.phase.value, job.lines.value]).toEqual(['stopped', ['Stopped: moved 0 of 3', '3 rejected photos not moved']])
 	})
 
+	// spec: DELETE-002.44, DELETE-002.10
+	it('still offers Try again for photos that failed before Stop held others back', async () => {
+		const { job } = setup()
+		let fail = () => {}
+		const failing = new Promise<PlannedDelete>((_, reject) => (fail = () => reject(new FlagsStillSavingError())))
+		const both = [job.startPlanned(pictures('Rome', 1, 1), () => failing), job.startPlanned(pictures('Milan', 1, 3), planOf(pictures('Milan', 1, 3)))]
+		await job.stop()
+		fail()
+		await Promise.all(both)
+
+		expect([job.phase.value, job.actions.value]).toEqual(['failed', ['retry', 'close']])
+	})
+
 	// spec: DELETE-002.44, DELETE-005.27
 	it('neither marks a held-back photo nor calls a later run stopped for it', async () => {
 		const server = fakeRejectsRun(1)
