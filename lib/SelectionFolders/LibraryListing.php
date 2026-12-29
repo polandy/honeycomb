@@ -51,23 +51,53 @@ final readonly class LibraryListing implements ScanListing {
 	}
 
 	#[\Override]
-	public function copies(IUser $user, array $folders): CopyListing {
+	public function copies(IUser $user, array $folders, ?int $limit = null): CopyListing {
 		$extensions = $this->settings->pairing($user->getUID());
+		$below = [];
+		$files = 0;
+		foreach ($folders as $folderId => $path) {
+			$below[$folderId] = self::paths($this->files->folders($this->userFolders->folder($user, $path)), $path);
+			$files += $limit === null ? 0 : array_sum($this->files->fileCounts(array_keys($below[$folderId])));
+		}
+		if ($limit !== null && $files > $limit) {
+			throw new LibraryTooLargeException("the selection folders hold $files files, at most $limit");
+		}
 		$rows = [];
 		$folderIds = [];
-		foreach ($folders as $folderId => $path) {
-			$below = $this->files->folders($this->userFolders->folder($user, $path));
-			array_push($folderIds, ...array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $below));
-			array_push($rows, ...$this->rows($below, $path, FileRow::COPY, $folderId, $extensions));
+		foreach ($below as $folderId => $paths) {
+			array_push($folderIds, ...array_keys($paths));
+			array_push($rows, ...$this->rows($paths, FileRow::COPY, $folderId, $extensions));
 		}
 		return new CopyListing($rows, array_values(array_unique($folderIds)));
 	}
 
 	#[\Override]
 	public function library(IUser $user, array $excludedFolderIds): array {
-		$excluded = array_flip($excludedFolderIds);
-		$extensions = $this->settings->pairing($user->getUID());
-		$rows = [];
+		return $this->rows($this->libraryFolders($user, $excludedFolderIds), FileRow::LIBRARY, null, $this->settings->pairing($user->getUID()));
+	}
+
+	#[\Override]
+	public function blocks(IUser $user, array $excludedFolderIds, array $folders, int $files): array {
+		$library = $this->libraryFolders($user, $excludedFolderIds);
+		return LibraryBlock::pack(SearchLevels::outward($library, $folders), $this->files->fileCounts(array_keys($library)), $files);
+	}
+
+	#[\Override]
+	public function blockRows(IUser $user, LibraryBlock $block): array {
+		$rows = $this->rows($block->folders, FileRow::LIBRARY, null, $this->settings->pairing($user->getUID()));
+		$order = array_flip(array_values($block->folders));
+		$folderOf = static fn (FileRow $row): int => $order[substr($row->path, 0, (int)strrpos($row->path, '/'))] ?? PHP_INT_MAX;
+		usort($rows, static fn (FileRow $a, FileRow $b): int => [$folderOf($a), $a->fileId] <=> [$folderOf($b), $b->fileId]);
+		return $rows;
+	}
+
+	/**
+	 * The folders below the library roots without the excluded ones.
+	 * @param list<int> $excludedFolderIds
+	 * @return array<int, string> path by folder id
+	 */
+	private function libraryFolders(IUser $user, array $excludedFolderIds): array {
+		$paths = [];
 		foreach ($this->rootPaths($user) as $root) {
 			try {
 				$below = $this->files->folders($this->roots->own($user, $root));
@@ -75,12 +105,21 @@ final readonly class LibraryListing implements ScanListing {
 				$this->logger->warning('A library root is left out of the selection-folders scan.', ['root' => $root, 'exception' => $skipped]);
 				continue;
 			}
-			$kept = array_values(array_filter($below, static fn (LibraryFolder $folder): bool => !isset($excluded[$folder->fileId])));
-			foreach ($this->rows($kept, LibraryRoot::path($root), FileRow::LIBRARY, null, $extensions) as $row) {
-				$rows[$row->fileId] = $row;
-			}
+			$paths = self::paths($below, LibraryRoot::path($root)) + $paths;
 		}
-		return array_values($rows);
+		return array_diff_key($paths, array_flip($excludedFolderIds));
+	}
+
+	/**
+	 * @param list<LibraryFolder> $folders
+	 * @return array<int, string> path by folder id, '' for the user root
+	 */
+	private static function paths(array $folders, string $base): array {
+		$paths = [];
+		foreach ($folders as $folder) {
+			$paths[$folder->fileId] = rtrim($base, '/') . $folder->path;
+		}
+		return $paths;
 	}
 
 	/** @return list<string> the user's library roots, the home folder without any */
@@ -99,14 +138,10 @@ final readonly class LibraryListing implements ScanListing {
 
 	/**
 	 * The photo files and sidecars of the folders, grouped into pictures (LISTING-002).
-	 * @param list<LibraryFolder> $folders
+	 * @param array<int, string> $folderPaths path by folder id
 	 * @return list<FileRow>
 	 */
-	private function rows(array $folders, string $base, string $kind, ?int $selectionFolder, PairingExtensions $extensions): array {
-		$folderPaths = [];
-		foreach ($folders as $folder) {
-			$folderPaths[$folder->fileId] = rtrim($base, '/') . $folder->path;
-		}
+	private function rows(array $folderPaths, string $kind, ?int $selectionFolder, PairingExtensions $extensions): array {
 		$ids = array_keys($folderPaths);
 		$entries = [];
 		$photos = $this->files->hashFiles($ids);

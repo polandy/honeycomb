@@ -175,6 +175,18 @@ final class FileCacheLibraryTest extends DbTestCase {
 		], $files);
 	}
 
+	// spec: SELFOLDERS-002.45
+	public function testCountsThePhotosAndSidecarsOfEachFolder(): void {
+		$this->files(['Photos/a.jpg', 'Photos/a.CR3', 'Photos/a.jpg.xmp', 'Photos/b.XMP', 'Photos/clip.mp4', 'Photos/notes.txt', 'Photos/.c.jpg', 'Photos/.d.xmp', 'Photos/Day/e.jpg', 'Empty/notes.txt', 'Other/f.jpg']);
+		[$photos, $day, $empty] = [$this->folderAt('Photos')->getId(), $this->folderAt('Photos/Day')->getId(), $this->folderAt('Empty')->getId()];
+
+		$counts = $this->library()->fileCounts([$photos, $day, $empty]);
+		ksort($counts);
+		$expected = [$photos => 4, $day => 1];
+		ksort($expected);
+		$this->assertSame($expected, $counts);
+	}
+
 	// spec: DUPLICATES-002.10
 	public function testAnswersTheSidecarsOfTheFoldersWithTheirSizeAndEtag(): void {
 		$ids = $this->files(['Photos/a.jpg', 'Photos/a.jpg.xmp', 'Photos/b.XMP', 'Photos/.c.xmp', 'Photos/notes.txt', 'Other/d.xmp']);

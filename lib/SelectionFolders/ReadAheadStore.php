@@ -11,11 +11,11 @@ use OCA\Honeycomb\Domain\Store\UserRowStore;
 
 /** What the background job read ahead, per user and file (ADR 0131); apart from the scan's rows, so the last scan's facts never change under it. */
 interface ReadAheadStore extends UserRowStore {
-	/** @return array<int, FileRow> every row of the user by file id, of which only the file id, the etag and the values read count */
-	public function all(string $userId): array;
+	/** @return list<int> the ids of the user's files after `$after`, the lowest first, at most `$limit` */
+	public function fileIds(string $userId, int $after, int $limit): array;
 
 	/**
-	 * The rows of the files.
+	 * The rows of the files, of which only the file id, the etag and the values read count.
 	 * @param list<int> $fileIds
 	 * @return array<int, FileRow> by file id
 	 */

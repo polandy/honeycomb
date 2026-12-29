@@ -41,8 +41,16 @@ final readonly class ReadAheadMapper implements ReadAheadStore {
 	}
 
 	#[\Override]
-	public function all(string $userId): array {
-		return self::fetch($this->select($userId));
+	public function fileIds(string $userId, int $after, int $limit): array {
+		$query = $this->select($userId, 'file_id');
+		$query->andWhere($query->expr()->gt('file_id', $query->createNamedParameter($after, IQueryBuilder::PARAM_INT)))->orderBy('file_id')->setMaxResults($limit);
+		$result = $query->executeQuery();
+		$fileIds = [];
+		while (is_array($row = $result->fetch())) {
+			$fileIds[] = (int)$row['file_id'];
+		}
+		$result->closeCursor();
+		return $fileIds;
 	}
 
 	#[\Override]
@@ -82,9 +90,9 @@ final readonly class ReadAheadMapper implements ReadAheadStore {
 		$this->deleteUserRows(self::TABLE, $userId);
 	}
 
-	private function select(string $userId): IQueryBuilder {
+	private function select(string $userId, string $columns = '*'): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
-		$query->select('*')->from(self::TABLE)->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)));
+		$query->select($columns)->from(self::TABLE)->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)));
 		return $query;
 	}
 

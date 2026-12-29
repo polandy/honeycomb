@@ -37,6 +37,11 @@ anyone scans. Every chunk of a scan also loaded every file row of the user.
   waiting, paused or for the next cron run, and the reading ahead goes on.
   Both locks hash the user id, as core keeps a lock's key in 64 characters.
 - **How far it is** is a small user value, written after each batch, so the page asks no table.
+- **It never holds the library** (2026-12-29). With 300,000 photos the rows of the whole library took
+  more than the usual 512 MB and ended the cron run. The job lists blocks of whole folders, outward
+  from the selection folders, three times: to count, to read, to match. For the match it keeps only
+  the pictures that share a value with a copy, as `CopyMatcher` can find no other. The most rows and
+  files it may hold are constants of `ReadAhead`; above them the run ends, logged once.
 - **A chunk loads the rows of its pass** by queries on the path below the folders of its level.
 
 ## Alternatives

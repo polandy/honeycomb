@@ -44,6 +44,33 @@ final class SearchLevels {
 	}
 
 	/**
+	 * The library folders level by level outward from the selection folders, by path within a level.
+	 * @param array<int, string> $library path by folder id
+	 * @param array<int, string> $folders the selection folders' paths
+	 * @return array<int, string>
+	 */
+	public static function outward(array $library, array $folders): array {
+		$levels = [];
+		foreach ($folders as $folder) {
+			for ($level = 1; ($ancestor = self::ancestor($folder, $level)) !== null; $level++) {
+				$levels[$ancestor] = min($level, $levels[$ancestor] ?? $level);
+			}
+		}
+		$ranked = [];
+		foreach ($library as $folderId => $path) {
+			$at = $path === '' ? self::ROOT : $path;
+			$level = $levels[$at] ?? PHP_INT_MAX;
+			while ($at !== self::ROOT) {
+				$at = self::parent($at);
+				$level = min($level, $levels[$at] ?? PHP_INT_MAX);
+			}
+			$ranked[$folderId] = [$level, $path];
+		}
+		asort($ranked);
+		return array_map(static fn (array $rank): string => $rank[1], $ranked);
+	}
+
+	/**
 	 * The library rows below any of the folders.
 	 * @param list<FileRow> $rows
 	 * @param list<string> $folders

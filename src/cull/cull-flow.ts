@@ -425,6 +425,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		redo: steps.redo,
 		/** Whether a step is left to take back (LOUPE-002.25). */
 		undoable: steps.undoable,
+		recorded: steps.recorded,
 		open,
 		removeFiles,
 		restoreFiles,

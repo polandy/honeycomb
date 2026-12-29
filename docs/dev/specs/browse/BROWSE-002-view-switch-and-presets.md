@@ -65,10 +65,11 @@ page's preset without leaving the folder, the photo or the place in the grid.
 - **Filters.** The flag chips, the *Filters* button and `\` work the same in both views
   (GRID-002).
 - **Viewing never writes.** Opening, stepping, zooming and switching views write no sidecar and count
-  no decision or active time; only a decision does (XMP-003, STATS-001). The Browse position
-  (BROWSE-004) is the one thing viewing stores.
-- **Mark done.** *Mark done* and *Reopen* stand right in the second row in both views for a
-  folder without subfolders (FOLDERS-008).
+  no decision or active time; only a decision does (XMP-003, STATS-001). In *Browse* the Browse
+  position (BROWSE-004) is the one thing viewing stores, never a resume position
+  (DECISIONS-002.21).
+- **Mark done.** *Mark done* and *Reopen* stand right in the second row in *Cull* for a folder
+  without subfolders; *Browse* offers neither (FOLDERS-008.35).
 - **Remembered.** The view is not a setting: *Browse* from elsewhere opens the *Browse* view, a
   cull opened from *Folders*, *Recent* or *Cull* opens the *Cull* view, also when its folder set
   is the one already open.
@@ -130,11 +131,11 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 - **Given** *Browse* with Caps Lock on, the loupe on the 4th of 10 photos
 - **When** the user presses `3`
-- **Then** the 4th is rated 3 and the loupe shows the 5th
+- **Then** the 4th is rated 3 and the loupe shows the 5th; in the grid the focus moves to the 5th
 
 ### BROWSE-002.10 – Shift+P keeps its meaning
 
-- **Given** *Browse* with a selection of 4 photos and the 2nd focused
+- **Given** *Browse* on a series of 4 photos with the 2nd focused
 - **When** the user presses Shift+P
 - **Then** the 2nd is picked and the other 3 rejected, as in *Cull* (KEYS-001.13)
 
@@ -155,7 +156,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 - **Given** *Browse* on a folder with sidecars
 - **When** the user opens the loupe, steps through 20 photos, zooms and switches views
-- **Then** no sidecar is written and no decision or active time is counted (STATS-001)
+- **Then** no sidecar is written, no resume position is stored and no decision or active time is
+  counted (STATS-001); the active time of a cull before the visit is kept
 
 ### BROWSE-002.14 – From elsewhere each entry opens its target
 
@@ -208,3 +210,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 | 2026-12-08 | .1: the phone switches by the ⋯ menu; .2: the grid keeps the place of the focused photo, or of the top row when the focus is out of view (#270). |
 | 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0127, honeycomb-603). |
 | 2026-12-25 | Below 390 px the toolbar hides the mode label while *Resume* is offered (.18, honeycomb-717). |
+| 2026-12-29 | .9 names the grid, .10 the series `Shift+P` acts on (KEYS-001.13), .13 the resume position and the active time of a cull before; *Mark done* only in *Cull* (FOLDERS-008.35). |

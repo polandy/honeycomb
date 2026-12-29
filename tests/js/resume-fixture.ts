@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PageView } from '../../src/logic/browse-preset.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
@@ -37,6 +38,9 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 	const shown = shallowRef<Picture<ListingEntry> | null>(null)
 	const reading = ref(false)
 	const unknown = ref(false)
+	const pageView = ref<PageView>('cull')
+	const focused = ref<number | null>(null)
+	const recorded = ref(0)
 	const resume = useResume({
 		loadPositions: positions,
 		savePosition: (position, activeSeconds) => {
@@ -52,6 +56,9 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 		decidedOf: () => false,
 		countState: () => (reading.value ? 'settling' : unknown.value ? 'unknown' : 'final'),
 		shown: () => shown.value,
+		pageView: () => pageView.value,
+		focused: () => focused.value,
+		recorded: () => recorded.value,
 		openLoupe: (index) => opened.push(index),
 		takeActiveSeconds: () => {
 			const taken = active
@@ -62,5 +69,5 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 			active += more
 		},
 	})
-	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading, unknown }
+	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading, unknown, pageView, focused, recorded }
 }

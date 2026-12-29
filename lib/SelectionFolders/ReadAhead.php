@@ -13,9 +13,10 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
+use Psr\Log\LoggerInterface;
 
 /**
- * Reads ahead, a bounded run at a time, what a scan of the user's candidate folders needs, in the order the scan searches (SELFOLDERS-002.29 to 002.34, ADR 0131).
+ * Reads ahead, a bounded run at a time, what a scan of the user's candidate folders needs, in the order the scan searches (SELFOLDERS-002.29 to 002.34, 002.45, ADR 0131).
  * It writes only its own table and the shared content hashes, never a photo and never the last scan's rows.
  */
 final readonly class ReadAhead {
@@ -23,6 +24,12 @@ final readonly class ReadAhead {
 	public const int BATCH = 20;
 	/** How long a user whose files are all read, or who has no candidate, is left alone. */
 	public const int IDLE_SECONDS = 3_600;
+	/** Library files listed at a time, whole folders only (SELFOLDERS-002.45). */
+	private const int BLOCK_FILES = 5_000;
+	/** The bound of the memory: the most files held as rows at once, about 3 KB each. */
+	private const int MAX_HELD = 120_000;
+	/** The most files of the library, whose ids are held for one look, about 40 bytes each. */
+	private const int MAX_FILES = 1_000_000;
 	private const string LOCK_PREFIX = 'honeycomb/selection-read-ahead/';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -37,6 +44,10 @@ final readonly class ReadAhead {
 		private UserWork $work,
 		private ILockingProvider $locks,
 		private ITimeFactory $time,
+		private LoggerInterface $logger,
+		private int $blockFiles = self::BLOCK_FILES,
+		private int $maxHeld = self::MAX_HELD,
+		private int $maxFiles = self::MAX_FILES,
 	) {
 	}
 
@@ -47,7 +58,7 @@ final readonly class ReadAhead {
 	}
 
 	/**
-	 * How far the reading ahead is, for the page; null once it is complete or without a candidate. A total of 0 says it has not begun.
+	 * How far the reading ahead is, for the page; null once it is complete, too large or without a candidate. A total of 0 says it has not begun.
 	 * @return ?array{done: int, total: int}
 	 */
 	public function progress(IUser $user): ?array {
@@ -55,7 +66,7 @@ final readonly class ReadAhead {
 		if ($state === null) {
 			return $this->candidates->paths($user) === [] ? null : ['done' => 0, 'total' => 0];
 		}
-		return $state->complete ? null : ['done' => $state->done, 'total' => $state->total];
+		return $state->complete || $state->tooLarge ? null : ['done' => $state->done, 'total' => $state->total];
 	}
 
 	/** Reads on for at most `$seconds`, but at least one file; nothing happens while the user's scan or another run works, or another reading ahead of the user runs. */
@@ -89,83 +100,95 @@ final readonly class ReadAhead {
 			$this->put($userId, 0, 0, true);
 			return;
 		}
-		$copies = $this->listing->copies($user, $folders);
-		$library = $this->listing->library($user, $copies->folderIds);
-		$rows = $this->known($userId, [...$library, ...$copies->rows]);
+		try {
+			$this->read($user, $until, $folders, $before);
+		} catch (LibraryTooLargeException $tooLarge) {
+			if ($before?->tooLarge !== true) {
+				$this->logger->warning('The library is too large to read ahead for the selection folders', ['user' => $userId, 'exception' => $tooLarge]);
+			}
+			$last = $this->states->get($userId);
+			$this->states->put($userId, new ReadAheadState($last->done ?? 0, $last->total ?? 0, false, $this->time->getTime() + self::IDLE_SECONDS, true));
+		}
+	}
+
+	/**
+	 * Lists the library a block at a time: once to count, then the blocks with an open file to read them, then all to match (SELFOLDERS-002.45).
+	 * @param array<int, string> $folders
+	 * @throws LibraryTooLargeException
+	 */
+	private function read(IUser $user, int $until, array $folders, ?ReadAheadState $before): void {
+		$userId = $user->getUID();
+		$copies = $this->listing->copies($user, $folders, $this->maxHeld);
+		$blocks = $this->listing->blocks($user, $copies->folderIds, $folders, $this->blockFiles);
+		$sizes = array_map(static fn (LibraryBlock $block): int => $block->files, $blocks);
+		$held = count($copies->rows) + max([0, ...$sizes]);
+		self::keepWithin($held, $this->maxHeld);
+		self::keepWithin(count($copies->rows) + array_sum($sizes), $this->maxFiles);
+
+		$known = new KnownRows($this->scans, $this->ahead, $userId);
+		$rowsOf = fn (?LibraryBlock $block): array => $known->of($block === null ? $copies->rows : $this->listing->blockRows($user, $block));
 		$need = new ReadNeed($copies->rows);
 		// A file the cache holds no etag of has no version to keep values for.
-		$open = array_values(array_filter(self::inSearchOrder($copies->rows, $library, $folders), static fn (int $fileId): bool => $rows[$fileId]->etag !== '' && $need->isOpen($rows[$fileId])));
-		$turn = new ReadAheadTurn($this->ahead, $this->work, $this->time, $userId, $until, $rows);
-		$report = fn (int $left, int $total): mixed => $this->put($userId, $total - $left, $total, false);
-		if ($open === [] && $before?->complete === true) {
-			$this->put($userId, count($rows), count($rows), true);
+		$isOpen = static fn (FileRow $row): bool => $row->etag !== '' && $need->isOpen($row);
+		$parts = [null, ...$blocks];
+		$listed = [];
+		$open = [];
+		foreach ($parts as $index => $part) {
+			$rows = $rowsOf($part);
+			$listed += array_fill_keys(array_keys($rows), true);
+			$open[$index] = count(array_filter($rows, $isOpen));
+			// Else the block stays held while the next one is loaded.
+			unset($rows);
+		}
+		$known->dropUnlisted($listed);
+		$total = count($listed);
+		unset($listed);
+		$left = array_sum($open);
+		if ($left === 0 && $before?->complete === true) {
+			$this->put($userId, $total, $total, true);
 			return;
 		}
-		if (!$turn->read($open, fn (FileRow $row): FileRow => $this->reader->read($user, $row, $need->wantsHash($row)), fn (int $left): mixed => $report($left, count($rows)))) {
+		$unread = static function () use ($parts, $open, $rowsOf, $isOpen): \Generator {
+			foreach ($parts as $index => $part) {
+				if ($open[$index] > 0) {
+					yield from array_filter($rowsOf($part), $isOpen);
+				}
+			}
+		};
+		$turn = new ReadAheadTurn($this->ahead, $this->work, $this->time, $userId, $until);
+		$report = fn (int $left): mixed => $this->put($userId, $total - $left, $total, false, $before?->tooLarge === true);
+		if (!$turn->read($unread(), $left, fn (FileRow $row): FileRow => $this->reader->read($user, $row, $need->wantsHash($row)), $report)) {
 			return;
 		}
-		$compared = $this->compared($turn->rows(), $copies->rows, $folders);
-		$pixels = array_values(array_filter($compared, static fn (int $fileId): bool => !$turn->rows()[$fileId]->hasPixelHash()));
-		$total = count($rows);
-		if ($turn->read($pixels, fn (FileRow $row): FileRow => $this->reader->withPixelHash($user, $row), fn (int $left): mixed => $report($left, $total))) {
+		$copyRows = $rowsOf(null);
+		$candidates = new OriginalCandidates($copyRows);
+		$library = [];
+		foreach ($blocks as $block) {
+			array_push($library, ...$candidates->of($rowsOf($block)));
+			self::keepWithin($held + count($library), $this->maxHeld);
+		}
+		$pixels = array_filter($this->compared($copyRows, $library, $folders), static fn (FileRow $row): bool => !$row->hasPixelHash());
+		if ($turn->read($pixels, count($pixels), fn (FileRow $row): FileRow => $this->reader->withPixelHash($user, $row), $report)) {
 			$this->put($userId, $total, $total, true);
 		}
 	}
 
-	/**
-	 * The listed rows by file id with what the scans and the earlier runs read of their etag; the rows read ahead of files no longer listed are dropped.
-	 * @param list<FileRow> $listed a later row of a file wins
-	 * @return array<int, FileRow>
-	 */
-	private function known(string $userId, array $listed): array {
-		$scanned = [];
-		foreach ($this->scans->files($userId) as $row) {
-			$scanned[$row->fileId] = $row;
+	/** @throws LibraryTooLargeException */
+	private static function keepWithin(int $files, int $limit): void {
+		if ($files > $limit) {
+			throw new LibraryTooLargeException("$files files, at most $limit");
 		}
-		$ahead = $this->ahead->all($userId);
-		$rows = [];
-		foreach ($listed as $row) {
-			$row = isset($scanned[$row->fileId]) ? $row->filledFrom($scanned[$row->fileId]) : $row;
-			$rows[$row->fileId] = isset($ahead[$row->fileId]) ? $row->filledFrom($ahead[$row->fileId]) : $row;
-		}
-		$this->ahead->drop($userId, array_keys(array_diff_key($ahead, $rows)));
-		return $rows;
-	}
-
-	/**
-	 * The file ids as the scan reads them: the copies, then the library level by level outward from the folders, then the rest.
-	 * @param list<FileRow> $copies
-	 * @param list<FileRow> $library
-	 * @param array<int, string> $folders
-	 * @return list<int>
-	 */
-	private static function inSearchOrder(array $copies, array $library, array $folders): array {
-		$order = [];
-		foreach ($copies as $row) {
-			$order[$row->fileId] = true;
-		}
-		$pending = array_fill_keys(array_keys($folders), true);
-		for ($level = 1; ($searched = SearchLevels::searched($folders, $pending, $level)) !== []; $level++) {
-			foreach (SearchLevels::below($library, array_values(array_unique($searched))) as $row) {
-				$order[$row->fileId] = true;
-			}
-		}
-		foreach ($library as $row) {
-			$order[$row->fileId] = true;
-		}
-		return array_keys($order);
 	}
 
 	/**
 	 * The files whose pixels a scan of all the candidates would compare: each matched copy of other bytes and its original (ADR 0106).
-	 * @param array<int, FileRow> $rows
-	 * @param list<FileRow> $copyRows
+	 * @param array<int, FileRow> $copyRows
+	 * @param list<FileRow> $library the pictures a copy may match
 	 * @param array<int, string> $folders
-	 * @return list<int>
+	 * @return array<int, FileRow> by file id
 	 */
-	private function compared(array $rows, array $copyRows, array $folders): array {
-		$copies = ScanService::pictures(array_map(static fn (FileRow $row): FileRow => $rows[$row->fileId], $copyRows));
-		$library = array_values(array_filter($rows, static fn (FileRow $row): bool => $row->kind === FileRow::LIBRARY));
+	private function compared(array $copyRows, array $library, array $folders): array {
+		$copies = ScanService::pictures(array_values($copyRows));
 		$matcher = new LevelMatcher($folders, new StoredVisualHashes($this->visualHashes));
 		$settled = [];
 		$compared = [];
@@ -174,17 +197,17 @@ final readonly class ReadAhead {
 				if ($result->isSettled()) {
 					$settled[$result->copyId] = true;
 					foreach ($result->comparable() ?? [] as $row) {
-						$compared[$row->fileId] = true;
+						$compared[$row->fileId] = $row;
 					}
 				}
 			}
 		}
-		return array_keys($compared);
+		return $compared;
 	}
 
-	/** Stores the state; a complete one is looked at again in an hour, an open one at the next run. */
-	private function put(string $userId, int $done, int $total, bool $complete): void {
+	/** Stores the state; a complete one is looked at again in an hour, an open one at the next run. One found too large stays so until complete, so it is logged once. */
+	private function put(string $userId, int $done, int $total, bool $complete, bool $tooLarge = false): void {
 		$now = $this->time->getTime();
-		$this->states->put($userId, new ReadAheadState($done, $total, $complete, $complete ? $now + self::IDLE_SECONDS : $now));
+		$this->states->put($userId, new ReadAheadState($done, $total, $complete, $complete ? $now + self::IDLE_SECONDS : $now, $tooLarge));
 	}
 }

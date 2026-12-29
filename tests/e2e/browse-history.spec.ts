@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { appSettled, positionSaved, putSettings, resetViewState, viewStateSaved } from './cull.ts'
-import { createFolder, JPEG, upload } from './files.ts'
+import { appSettled, putSettings, resetViewState, viewStateSaved } from './cull.ts'
+import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 
 /** A library root with a trip of three days. */
@@ -71,6 +71,16 @@ async function expectFolder(page: Page, hash: string, photos: number) {
 	await expect(cells(page)).toHaveCount(photos)
 	await expect(page.getByRole('dialog', { name: 'Loupe' })).toBeHidden()
 	await expect(page).toHaveURL((url) => url.hash === hash)
+}
+
+/** Stores the resume position an earlier cull of Day 2 left; looking in Browse stores none (DECISIONS-002.21). */
+async function culledDay2(page: Page) {
+	const fileId = await upload(page, `${ROOT}/Iceland/Day 2/IMG_0001.jpg`, JPEG, user.username)
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/positions', {
+		data: { folderSet: { paths: [`/${ROOT}/Iceland/Day 2`], subfolders: false }, fileId, decided: 0, total: 1 },
+		headers: await apiHeaders(page),
+	})
+	expect(stored.status(), await stored.text()).toBe(200)
 }
 
 /** Neither the page nor an element of it reaches past the viewport's right edge. */
@@ -190,6 +200,7 @@ for (const device of [...DEVICES, DESKTOP]) {
 		for (const loupeAtBack of ['closed', 'open'] as const) {
 			// spec: BROWSE-006.14
 			test(`walks Back and Forward with the loupe ${loupeAtBack}`, async ({ page }, testInfo) => {
+				await culledDay2(page)
 				await openAt(page, DAY_3)
 				await expectFolder(page, DAY_3, 2)
 				await chooseFolder(page, device.narrow, 'Day 3', 'Day 1')
@@ -198,14 +209,12 @@ for (const device of [...DEVICES, DESKTOP]) {
 				await expectFolder(page, DAY_2, 1)
 				const entries = await page.evaluate(() => window.history.length)
 
-				const stored = positionSaved(page)
 				await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
 				const loupe = page.getByRole('dialog', { name: 'Loupe' })
 				await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 				const saved = viewStateSaved(page)
 				await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 				await saved
-				await stored
 				await expect(page).toHaveURL(/Day%202\?v=1&photo=\d+$/)
 				if (loupeAtBack === 'closed') {
 					await page.keyboard.press('Escape')

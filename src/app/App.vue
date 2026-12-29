@@ -63,7 +63,7 @@ import { FOLDER_SCAN } from '../folders/folders.ts'
 import { useGridDone } from '../folders/grid-done-flow.ts'
 import { useRecent } from '../folders/recent-flow.ts'
 import { useResume } from '../folders/resume.ts'
-import { gridHotkeys } from '../grid/grid-hotkeys.ts'
+import { focusedFileId, gridHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
@@ -196,7 +196,7 @@ const moving = useMoveFlow({ view: () => view.value, settings: () => settings.va
 const downloading = useDownloadFlow({ ...props.download, view: () => view.value, loupe, toast: toast.show, error: toast.showError })
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, count: () => cull.countState.value, pairing: () => cull.pairing.value, settleSteps: cull.flushSteps }, toast.showError)
 const activeTime = useActiveTime(props.clock)
-const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, countState: () => cull.countState.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
+const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, countState: () => cull.countState.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, pageView: () => cull.pageView.value, focused: () => focusedFileId(view.value, grid.value), recorded: () => cull.recorded.value, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
 const pendingWrites = computed(() => cull.pendingFlags.value + cull.waitingSteps.value + sidecars.held.value + rotation.pending.value + edit.pending.value)
 jobs.register(moving.job)
 const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder(), flush: flushWrites, current: sidecarFlow.sync.current }, jobs)
