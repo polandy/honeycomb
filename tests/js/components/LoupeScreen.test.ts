@@ -33,7 +33,7 @@ async function mountOverResults(index: number) {
 	const pictures = fake.context.cull.view.value
 	const search = useSearch({ tree: () => buildHierarchy([], []), selected: () => null, openFolder: () => undefined, roots: () => [], scanning: () => false, announce: () => undefined, now: () => 0, schedule: () => () => undefined, fetchPage: () => new Promise(() => undefined) })
 	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined, search }
-	fake.opening.openResults(index, () => pictures)
+	fake.opening.openResults(index, { found: () => pictures, filtered: () => pictures })
 	const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
 	return { ...fake, pictures, loupe: () => wrapper.findComponent(PhotoLoupe) }
 }

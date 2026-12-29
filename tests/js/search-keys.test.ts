@@ -4,6 +4,7 @@ import type { DecisionIntent } from '../../src/logic/decision-change.ts'
 import type { HotkeyHandlers } from '../../src/shared/hotkeys-flow.ts'
 
 import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
 import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.ts'
 import { searchHotkeys } from '../../src/search/search-keys.ts'
@@ -18,6 +19,7 @@ function keys(shown: boolean, overResults: boolean, count = 3) {
 	const loupe: HotkeyHandlers = { next: record('loupe next'), close: record('loupe close'), zoom: record('loupe zoom'), decide: () => void done.push('loupe decide'), tag: record('loupe tag'), compare: record('loupe compare'), delete: record('loupe delete'), move: record('loupe move') }
 	const view = RESULTS.slice(0, count)
 	const selection = useSelectionMode(() => view, () => 0)
+	const filtersOpen = ref(false)
 	const handlers = searchHotkeys({
 		shown: () => shown,
 		overResults: () => overResults,
@@ -33,8 +35,11 @@ function keys(shown: boolean, overResults: boolean, count = 3) {
 		undo: record('undo'),
 		redo: record('redo'),
 		shortcuts: record('shortcuts'),
+		filtersOpen,
+		toggleFiltersOff: record('filters off'),
+		search: { escape: () => done.push('search escape') > 0, openField: record('search field') },
 	})
-	return { handlers, done, selection }
+	return { handlers, done, selection, filtersOpen }
 }
 
 /** The file actions, which stay in a folder (SEARCH-005.6). */
@@ -81,6 +86,33 @@ describe('searchHotkeys', () => {
 		handlers!.decide!({ kind: 'rating', rating: 3 }, false)
 
 		expect(done).toEqual(['decide rating IMG_1,IMG_2,IMG_3'])
+	})
+
+	it('opens and closes the filter bar, turns the filters off and focuses the field', () => {
+		const { handlers, done, filtersOpen } = keys(true, false)
+
+		handlers!['filter-bar']!()
+		expect(filtersOpen.value).toBe(true)
+		handlers!['filter-bar']!()
+		expect(filtersOpen.value).toBe(false)
+		handlers!['filters-off']!()
+		handlers!.search!()
+
+		expect(done).toEqual(['filters off', 'search field'])
+	})
+
+	// spec: KEYS-001.16
+	it('closes the filter bar first, then selection mode, then hands Esc to the search', () => {
+		const { handlers, done, selection, filtersOpen } = keys(true, false)
+		filtersOpen.value = true
+		selection.setSelecting(true)
+
+		expect(handlers!.close!()).toBe(true)
+		expect([filtersOpen.value, selection.selecting.value, done]).toEqual([false, true, []])
+		handlers!.close!()
+		expect([selection.selecting.value, done]).toEqual([false, []])
+		expect(handlers!.close!()).toBe(true)
+		expect(done).toEqual(['search escape'])
 	})
 
 	// spec: SEARCH-003.7, SEARCH-005.5

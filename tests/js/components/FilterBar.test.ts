@@ -52,6 +52,15 @@ describe('FilterBar', () => {
 		expect(chip(mountBar({ hints: new Set(['shake-risk']) }), 'Shake risk').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: SEARCH-003.21
+	it('has no group Hints over photos without EXIF, as search results are', () => {
+		const wrapper = mount(FilterBar, { props: { filters: DEFAULT_FILTERS, folders: ['/Trip'], shown: 2, total: 2, known: [], withoutExif: true } })
+		const groups = wrapper.findAll('[role="group"]').map((found) => plain(found.attributes('aria-label')))
+
+		expect(groups).toContain('Keep RAW')
+		expect(groups).not.toContain('Hints')
+	})
+
 	// spec: EDIT-007.4, GRID-002.19
 	it('has the group Edit whose chip switches the filter Edited, which Clear filters resets', async () => {
 		const wrapper = mountBar()
@@ -211,6 +220,12 @@ describe('FilterBar', () => {
 		group.vm.$emit('update:tags', new Set(['Anna', 'Places']))
 
 		expect(emitted(wrapper)).toEqual([{ ...DEFAULT_FILTERS, rating: 2, tags: new Set(['Anna', 'Places']) }])
+	})
+
+	it('names the folder chips by their whole path without a folder set, as over search results', () => {
+		const wrapper = mount(FilterBar, { props: { filters: DEFAULT_FILTERS, folders: ['/A/Day 1', '/B/Day 1'], shown: 2, total: 2, known: [] } })
+
+		expect([chip(wrapper, '/A/Day 1').exists(), chip(wrapper, '/B/Day 1').exists()]).toEqual([true, true])
 	})
 
 	it('renders no text that bypasses the catalogue but folder names', () => {

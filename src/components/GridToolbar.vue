@@ -22,6 +22,7 @@ import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
+import { foundCountText } from '../search/search-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
@@ -107,8 +108,11 @@ const setName = computed(() => {
 		: n('honeycomb', '{count} folder', '{count} folders', paths.length, { count })
 })
 
-/** *Browse*'s count line with `label` for the decided number (BROWSE-002). */
+/** *Browse*'s count line with `label` for the decided number (BROWSE-002), over search results that of the found photos. */
 function browseCountText(label: string | null): string {
+	if (props.progress.found === true) {
+		return foundCountText(props.progress.total, props.progress.shown)
+	}
 	return countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial, label)
 }
 </script>

@@ -78,4 +78,49 @@ describe('PhotoGrid keeps the focus when pictures leave it', () => {
 		expect(scroller.scrollTop).toBe(0)
 		wrapper.unmount()
 	})
+
+	// spec: SEARCH-003.20
+	it('holds its place and focus when photos join before the focused one while it keeps its place', async () => {
+		const { wrapper, pictures, grid, scroller } = await mounted()
+		const later = pictures.filter((_, index) => index >= 20)
+		await wrapper.setProps({ pictures: later, keepsPlace: true })
+		await grid.reveal(21)
+		const top = scroller.scrollTop
+
+		await wrapper.setProps({ pictures })
+		await wrapper.vm.$nextTick()
+
+		expect(grid.focusedIndex()).toBe(41)
+		expect(focusedName()).toBe('IMG_41')
+		// The 20 photos that joined above fill 5 rows of 110 px.
+		expect(scroller.scrollTop).toBe(top + 5 * 110)
+		wrapper.unmount()
+	})
+
+	// spec: SEARCH-003.20
+	it('stays at the top while photos join there', async () => {
+		const { wrapper, pictures, grid, scroller } = await mounted()
+		await wrapper.setProps({ pictures: pictures.filter((_, index) => index >= 20), keepsPlace: true })
+
+		await wrapper.setProps({ pictures })
+		await wrapper.vm.$nextTick()
+
+		expect(scroller.scrollTop).toBe(0)
+		expect(grid.focusedIndex()).toBe(0)
+		wrapper.unmount()
+	})
+
+	// spec: SEARCH-003.20
+	it('holds the focused tile at the top too, where the photos that join would push it out', async () => {
+		const { wrapper, pictures, grid, scroller } = await mounted()
+		await wrapper.setProps({ pictures: pictures.filter((_, index) => index >= 20), keepsPlace: true })
+		await grid.reveal(1)
+
+		await wrapper.setProps({ pictures })
+		await wrapper.vm.$nextTick()
+
+		expect(focusedName()).toBe('IMG_21')
+		expect(scroller.scrollTop).toBe(5 * 110)
+		wrapper.unmount()
+	})
 })

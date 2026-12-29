@@ -54,6 +54,11 @@ An empty grid says why and offers a way out: *Change folders* when the folders h
 with a pointer to the *File types* setting, *Clear filters* when a filter hides every photo, and
 *Show all* when only the flag filter does.
 
+Over search results the flag chips and **Filters** narrow the photos found, not the folder behind
+them; *Shake risk* is not offered there, as the search does not read the camera data. The toolbar
+says how many of the found photos show, the loupe pages only through those, and *Show all found
+photos* clears the filters when none passes. Closing the search drops them.
+
 A tile shows its stars, colour label and flag once you decided it, and a **file kind chip** at
 the top left with a *RAW* and a *JPG* slot: a dark *RAW* slot and a white *JPG* slot for the files
 present, a grey struck-out slot for a missing one (*RAW only*, *JPG only*), and a honey *RAW ✓*
