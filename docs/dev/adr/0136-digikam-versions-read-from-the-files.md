@@ -38,6 +38,6 @@ cache holds what the client read from sidecars and knows nothing of this propert
 
 ## Consequences
 
-- The first listing of a page reads the start of each JPEG, and each PNG, TIFF and HEIC with XMP in
-  full. Later ones read only changed files.
+- The first listing of a page reads the start of each JPEG and of each HEIC without XMP, and every
+  other HEIC, PNG, TIFF and the like in full. Later ones read only changed files.
 - A file whose XMP was removed after digiKam saved it is no version any more.

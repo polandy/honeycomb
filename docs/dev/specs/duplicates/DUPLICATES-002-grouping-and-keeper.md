@@ -77,7 +77,8 @@ stored and nothing is changed.
   reads *Version, kept*, is never offered for removal and has no choice to keep or remove it. When
   the property cannot be looked for, the copy is treated the same with `kept: unreadable`, *Kept:
   its edit history could not be read*: the file cannot be opened, is cut off or malformed, or holds
-  its XMP packed or in UTF-16. Both come before the reasons of DUPLICATES-006.27.
+  its XMP packed. Both come before the reasons of DUPLICATES-006.27; only while the trash bin is off
+  for the user no file is read, and every copy reads *Kept: the trash bin would not keep it*.
   - What is read: the XMP segments of a JPEG up to the picture data, the extended XMP included; a
     HEIF file without an XMP item only up to its item list; every other format digiKam saves (PNG,
     TIFF, JPEG 2000, JPEG XL, WebP, AVIF, PGF) and every sidecar in full. A camera RAW is not read,
@@ -309,9 +310,9 @@ stored and nothing is changed.
 
 - **Given** a copy whose JPEG, HEIC, PNG, TIFF or sidecar holds `digiKam:ImageHistory`
 - **When** the groups are listed
-- **Then** its `kept` is `version`, whatever else would keep it, and it reads *Version, kept* without
-  a choice; a file with `digiKam:ImageUniqueID` alone is no version; a file is read once per etag,
-  a camera RAW never
+- **Then** its `kept` is `version`, whatever else would keep it while the trash bin is on, and it
+  reads *Version, kept* without a choice; a file with `digiKam:ImageUniqueID` alone is no version; a
+  file is read once per etag, a camera RAW never
 
 ### DUPLICATES-002.22 – An unreadable history keeps the copy
 

@@ -18,13 +18,13 @@ use Psr\Log\LoggerInterface;
 /** Finds `digiKam:ImageHistory`, which digiKam writes into a saved version of another photo and into nothing else (DUPLICATES-002.21, ADR 0136). */
 final class DigikamHistory implements VersionHistories {
 	private const string PROPERTY = 'ImageHistory';
+	/** The property in UTF-16, of either byte order. */
+	private const string PROPERTY_UTF_16 = "I\x00m\x00a\x00g\x00e\x00H\x00i\x00s\x00t\x00o\x00r\x00y";
 	private const array JPEG = ['jpg', 'jpeg', 'jpe', 'jfif'];
 	/** The other formats digiKam saves, and its sidecar; it writes no camera RAW. */
 	private const array SCANNED = ['xmp', 'heic', 'heif', 'hif', 'avif', 'png', 'tif', 'tiff', 'jp2', 'j2k', 'jpx', 'jxl', 'webp', 'pgf'];
 	/** XMP the scan cannot see into: packed in a PNG or a JPEG XL. */
 	private const string PACKED_XMP = '/XML:com\.adobe\.xmp\x00\x01|Raw profile type xmp|brobxml /';
-	/** The byte order marks of a sidecar in UTF-16, which the scan does not read. */
-	private const array UTF_16 = ["\xFF\xFE", "\xFE\xFF"];
 	private const string HEIF_XMP_ITEM = 'application/rdf+xml';
 	private const int BOX_HEADER_BYTES = 8;
 	private const int CHUNK_BYTES = 1_048_576;
@@ -95,14 +95,14 @@ final class DigikamHistory implements VersionHistories {
 				return $this->scan($stream, (int)$file->getSize());
 			}
 			$text = $this->jpegXmp->allText($stream);
-			return $text === null ? null : str_contains($text, self::PROPERTY);
+			return $text === null ? null : self::names($text);
 		} finally {
 			fclose($stream);
 		}
 	}
 
 	/**
-	 * Searches the whole file, whatever its format; null when the XMP is packed or in UTF-16, or the file ends before `$size`.
+	 * Searches the whole file, whatever its format; null when the XMP is packed or the file ends before `$size`.
 	 * @param resource $stream
 	 */
 	private function scan($stream, int $size): ?bool {
@@ -112,12 +112,9 @@ final class DigikamHistory implements VersionHistories {
 			if ($read === 0 && self::isHeifWithoutXmp($chunk)) {
 				return false;
 			}
-			if ($read === 0 && in_array(substr($chunk, 0, 2), self::UTF_16, true)) {
-				return null;
-			}
 			$read += strlen($chunk);
 			$window = substr($window, -self::OVERLAP_BYTES) . $chunk;
-			if (str_contains($window, self::PROPERTY)) {
+			if (self::names($window)) {
 				return true;
 			}
 			if (preg_match(self::PACKED_XMP, $window) !== 0) {
@@ -127,6 +124,10 @@ final class DigikamHistory implements VersionHistories {
 		return $read === $size ? false : null;
 	}
 
+	private static function names(string $bytes): bool {
+		return str_contains($bytes, self::PROPERTY) || str_contains($bytes, self::PROPERTY_UTF_16);
+	}
+
 	/** Whether `$start` holds the whole item list of a HEIF file and no item is XMP, so the picture data need not be read. */
 	private static function isHeifWithoutXmp(string $start): bool {
 		$ftyp = self::box($start, 0);
@@ -134,7 +135,7 @@ final class DigikamHistory implements VersionHistories {
 			return false;
 		}
 		$meta = self::box($start, $ftyp['size']);
-		return $meta !== null && $meta['type'] === 'meta' && strlen($start) >= $ftyp['size'] + $meta['size']
+		return $meta !== null && $meta['type'] === 'meta' && $meta['size'] >= self::BOX_HEADER_BYTES && strlen($start) >= $ftyp['size'] + $meta['size']
 			&& !str_contains(substr($start, $ftyp['size'], $meta['size']), self::HEIF_XMP_ITEM);
 	}
 
