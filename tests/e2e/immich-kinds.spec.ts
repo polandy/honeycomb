@@ -91,6 +91,8 @@ test.describe('Immich kinds', () => {
 
 				await kinds.getByRole('button', { name: 'Screenshots' }).click()
 				await expect(kinds.getByRole('button', { name: 'Screenshots' })).toHaveAttribute('aria-pressed', 'true')
+				// While counting, the chips hold their last numbers unseen.
+				await expect(kinds.locator('.immich-filter-bar__count--held')).toHaveCount(0)
 				await expect(kinds.getByRole('button')).toHaveText(['Photos 3,653', 'Motion photos 1', 'Videos 1', 'Screenshots 3', 'Messenger images 2'])
 				expect(await places(kinds.getByRole('button'))).toEqual(unmoved)
 				await expect(page.getByRole('gridcell')).toHaveCount(3)
