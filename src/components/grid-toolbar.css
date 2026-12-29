@@ -358,7 +358,7 @@
 
 .immich-toolbar__album {
 	display: flex;
-	padding: 4px 8px;
+	padding: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 }
 
 .immich-toolbar__album--empty {

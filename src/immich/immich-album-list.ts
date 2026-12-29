@@ -23,6 +23,8 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 	let generation = 0
 	let queue: string[] = []
 	let counting: string | null = null
+	/** The albums asked again whose new numbers have not arrived. */
+	const recounting = ref<ReadonlySet<string>>(new Set())
 	/** A change made while its album is being counted, which the older answer must not undo. */
 	let changed: Partial<AlbumSummary> = {}
 
@@ -41,7 +43,8 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 			}
 			list.value = albumsArrived(list.value, page)
 			if (eager) {
-				queue.push(...page.albums.map((album) => album.albumId))
+				// An open album may be counted before its page arrives.
+				queue.push(...page.albums.map((album) => album.albumId).filter((id) => id !== counting && !queue.includes(id) && !(id in summaries.value)))
 				count()
 			}
 		}, (error: unknown) => {
@@ -69,6 +72,9 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 			}
 			summaries.value = { ...summaries.value, [albumId]: typeof summary === 'object' ? { ...summary, ...changed } : summary }
 			counting = null
+			if (!queue.includes(albumId)) {
+				recounting.value = new Set([...recounting.value].filter((id) => id !== albumId))
+			}
 			count()
 		}
 		api.summary(connectionId, albumId).then(done, () => done('failed'))
@@ -90,10 +96,9 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 			const { [albumId]: _failed, ...rest } = summaries.value
 			summaries.value = rest
 		}
-		if (albumId !== counting) {
-			queue = [albumId, ...queue.filter((each) => each !== albumId)]
-			count()
-		}
+		recounting.value = new Set([...recounting.value, albumId])
+		queue = [albumId, ...queue.filter((each) => each !== albumId)]
+		count()
 	}
 
 	/** Changes the numbers shown of a counted album, without asking Immich. */
@@ -115,6 +120,7 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 		summaries.value = {}
 		queue = []
 		counting = null
+		recounting.value = new Set()
 	}
 
 	/** Shows the albums of a connection; the one already shown stays. */
@@ -145,7 +151,7 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 		reset(null)
 	}
 
-	return { list, summaries, show, more, retry, close, request, recount, patch }
+	return { list, summaries, recounting, show, more, retry, close, request, recount, patch }
 }
 
 /** The album list of the opened connection, as the navigation shows it. */

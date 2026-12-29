@@ -16,7 +16,7 @@ import FlagFilter from './FlagFilter.vue'
 import ImmichWriteButton from './ImmichWriteButton.vue'
 import SelectionRow from './SelectionRow.vue'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flags: ReadonlySet<Flag>
@@ -161,9 +161,8 @@ defineExpose({
 			<BusyButton
 				:busy="props.mark.busy"
 				:busyLabel="markingLabel"
-				:disabled="!props.mark.ready"
-				v-bind="tip(markLabel)"
-				@click="emit('toggleDone')">
+				v-bind="blockedTip(markLabel, props.mark.blocked)"
+				@click="props.mark.blocked === null && emit('toggleDone')">
 				{{ markLabel }}
 			</BusyButton>
 		</div>

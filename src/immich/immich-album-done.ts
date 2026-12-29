@@ -20,8 +20,8 @@ export interface ImmichAlbumDoneApi {
 /** What *Mark done* and *Reopen* of the open album show. */
 export interface AlbumMark {
 	readonly done: boolean
-	/** Whether the album is counted, so its status is known. */
-	readonly ready: boolean
+	/** Why neither can run now, its status or count being unknown; null when it can. */
+	readonly blocked: string | null
 	readonly busy: boolean
 	/** An album without photos offers neither (IMMICH-005.33). */
 	readonly empty: boolean
@@ -30,7 +30,7 @@ export interface AlbumMark {
 /** What the flow is given: the server, the source list, what is shown and the toast. */
 export interface ImmichAlbumDoneContext {
 	readonly api: ImmichAlbumDoneApi
-	readonly albums: Pick<ImmichAlbums, 'list' | 'summaries' | 'patch'>
+	readonly albums: Pick<ImmichAlbums, 'list' | 'summaries' | 'recounting' | 'patch'>
 	/** The connection whose albums the source list shows, null outside the Immich source. */
 	readonly connectionId: () => string | null
 	/** The open album, null in the library. */
@@ -84,6 +84,15 @@ export function useImmichAlbumDone(context: ImmichAlbumDoneContext) {
 		return typeof summary === 'object' ? summary : null
 	}
 
+	/** Why the album's count, which *Mark done* stores, cannot be used now (IMMICH-005.41). */
+	function blockedBy(albumId: string): string | null {
+		const summary = context.albums.summaries.value[albumId]
+		if (summary === undefined || context.albums.recounting.value.has(albumId)) {
+			return t('honeycomb', 'Counting…')
+		}
+		return typeof summary === 'object' ? null : t('honeycomb', 'Could not count')
+	}
+
 	const mark = computed<AlbumMark | null>(() => {
 		const connectionId = context.connectionId()
 		const albumId = context.albumId()
@@ -91,7 +100,7 @@ export function useImmichAlbumDone(context: ImmichAlbumDoneContext) {
 			return null
 		}
 		const summary = summaryOf(albumId)
-		return { done: (summary?.done ?? null) !== null, ready: summary !== null, busy: writing.value.has(keyOf(connectionId, albumId)), empty: summary?.assetCount === 0 }
+		return { done: (summary?.done ?? null) !== null, blocked: blockedBy(albumId), busy: writing.value.has(keyOf(connectionId, albumId)), empty: summary?.assetCount === 0 }
 	})
 
 	/** Shows a written status, unless another connection is shown by now, and counts again. */
@@ -146,7 +155,7 @@ export function useImmichAlbumDone(context: ImmichAlbumDoneContext) {
 		const connectionId = context.connectionId()
 		const albumId = context.albumId()
 		const summary = albumId === null ? null : summaryOf(albumId)
-		if (connectionId === null || albumId === null || summary === null) {
+		if (connectionId === null || albumId === null || summary === null || blockedBy(albumId) !== null) {
 			return
 		}
 		const name = context.albums.list.value.albums.find((each) => each.albumId === albumId)?.name ?? t('honeycomb', 'Album')

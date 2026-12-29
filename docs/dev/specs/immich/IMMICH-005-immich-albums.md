@@ -401,8 +401,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Given** an open album with photos
 - **When** the user presses *Mark done*, and later *Reopen*
 - **Then** the button turns into the other one in its place without moving the grid, the album's row
-  and the done count follow, and a toast offers *Undo*. The button is disabled until the album is
-  counted and busy while it writes; a refused write says so and changes nothing. An empty album
+  and the done count follow, and a toast offers *Undo*. Until the album is counted afresh the button
+  does nothing and its tooltip says why; it is busy while it writes; a refused write says so and changes nothing. An empty album
   keeps the row with no button
 
 ## Out of scope
