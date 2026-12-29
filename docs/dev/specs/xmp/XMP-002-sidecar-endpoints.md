@@ -277,7 +277,8 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 
 - **Given** a sidecar that another request or program is writing: the storage hands out fewer bytes
   than the file cache states, or its modification time differs from the cached one before or after
-  the read (object storage replaces a file whole, so there only the size is compared)
+  the read (object storage reports no such time, and SMB none that moves within a request, so there
+  a change during the read shows in the size only)
 - **When** the client looks it up
 - **Then** it is read again under Nextcloud's file lock and answers its whole bytes, or `locked`
 

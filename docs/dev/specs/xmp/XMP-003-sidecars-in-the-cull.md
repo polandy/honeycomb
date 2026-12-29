@@ -698,7 +698,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** a lookup of sidecars or embedded XMP in one or more packs
 - **When** a pack gets no answer within 30 s
-- **Then** it is asked again in quarters of at least 32 files, and so is a quarter that times out;
+- **Then** it is asked again in quarters of at least 32 files, of which the last takes the rest and
+  may be smaller, and so is a quarter that times out;
   a pack or piece of at most 32 files that times out is not asked again, and its files answer
   `failed`
 - **When** four requests in a row time out

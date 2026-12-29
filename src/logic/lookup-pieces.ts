@@ -6,7 +6,7 @@ import { RequestTimeoutError } from './timed-request.ts'
 
 /** Into how many pieces a pack that timed out is cut. */
 const PIECES = 4
-/** The fewest files a piece has; a pack this small is not cut, so a save of a few sidecars waits for one time-out only. */
+/** The fewest files a pack is cut into, but for the last piece, which takes the rest; a pack this small is not cut, so a save of a few sidecars waits for one time-out only. */
 const SMALLEST_PIECE = 32
 /** After how many time-outs in a row the server counts as not answering. */
 const TIMEOUTS_IN_A_ROW = 4
