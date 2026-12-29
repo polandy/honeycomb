@@ -99,7 +99,7 @@ final class FakeScanStore implements ScanStore {
 		$kept = [];
 		foreach ($rows as $row) {
 			$old = $this->files[$userId][$row->fileId] ?? null;
-			$kept[$row->fileId] = $old === null ? $row : $row->filledFrom($old);
+			$kept[$row->fileId] = $old === null ? $row : $row->filledFrom($old->withoutMissingPixels());
 		}
 		$this->files[$userId] = [];
 		foreach ($this->filled($userId, array_values($kept)) as $row) {

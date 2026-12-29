@@ -29,8 +29,25 @@ What needs the most:
   that compares the photos (cron) up to half (about 600 MB at 300,000 RAW, JPEG and sidecar).
 
 The rest stays within 512 MB: reading ahead for *Selection folders* (about 100 MB, with very large
-selection folders an estimated 500 MB), opening a large folder (about 200 MB) and previews of RAW
-files up to 45 megapixels (about 250 MB).
+selection folders an estimated 500 MB; while it compares the pixels of a photo, up to 250 MB and the
+size of the file more for a JPEG of 60 megapixels or a PNG of 30), opening a large folder (about 200
+MB) and previews of RAW files up to 45 megapixels (about 250 MB).
+
+*Selection folders* compares the pixels of a photo only when the memory left is enough for it: about
+5 MB per megapixel of a JPEG, 10 MB of a PNG, WebP or any other type, and the size of the file.
+Otherwise the copy counts as edited and stays, with the reason "could not compare the pixels". Raise
+the limit and scan again. Above 60 megapixels, or 360 MB by that sum (a PNG from about 35
+megapixels), a photo is never compared, whatever the limit.
+
+It also needs **room in PHP's temporary directory** (`sys_temp_dir`, usually `/tmp`): up to about 240
+MB per photo being compared, 4 MB per megapixel, removed right after. With too little room the photo
+is not compared, its copy stays, and the log says `GD delivered … of … bytes; the temporary directory
+may be full`. Make room and scan again.
+
+After an update that changes how pixels are compared, a re-encoded copy found by an earlier scan
+counts as edited, with the reason "could not compare the pixels", and is not moved to the trash bin.
+Scan again before you tag or trash; the new scan compares it. The background job prepares this by
+itself, a part at each cron run, so that scan is faster.
 
 ### Raise the limit
 
@@ -54,6 +71,10 @@ be one of honeycomb's. Your photos and sidecars are not touched.
 - **A scan that runs out later:** it is tried again; after three failures in a row it shows as
   failed. Raise the limit, then click *Resume*.
 - **In cron:** that cron run ends there, so the jobs after it, of any app, wait for the next run.
+
+The warning `The process ended while a photo of the selection-folders scan was decoded` names, by its
+file id, a photo an earlier run stopped at (`https://<your Nextcloud>/f/<file id>` opens it). That run
+goes on without it, and its copy stays; a new scan tries it once more.
 
 The warning `The library is too large to read ahead for the selection folders` is different: there
 are more photos and sidecars than the reading ahead takes: more than 1,000,000 in all, or more than

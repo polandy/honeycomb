@@ -144,7 +144,7 @@ final readonly class ReadAhead {
 		$total = count($listed);
 		unset($listed);
 		$left = array_sum($open);
-		if ($left === 0 && $before?->complete === true) {
+		if ($left === 0 && $before?->complete === true && $before->hasCurrentPixels()) {
 			$this->put($userId, $total, $total, true);
 			return;
 		}
@@ -167,10 +167,20 @@ final readonly class ReadAhead {
 			array_push($library, ...$candidates->of($rowsOf($block)));
 			self::keepWithin($held + count($library), $this->maxHeld);
 		}
-		$pixels = array_filter($this->compared($copyRows, $library, $folders), static fn (FileRow $row): bool => !$row->hasPixelHash());
-		if ($turn->read($pixels, count($pixels), fn (FileRow $row): FileRow => $this->reader->withPixelHash($user, $row), $report)) {
+		$pixels = array_filter($this->compared($copyRows, $library, $folders), static fn (FileRow $row): bool => !$row->hasPixelHash() || $row->isPixelTryOpen());
+		// Else they take the memory a photo needs.
+		unset($candidates, $copyRows, $library);
+		if ($turn->read($pixels, count($pixels), fn (FileRow $row): FileRow => $this->withPixelHash($user, $row), $report)) {
 			$this->put($userId, $total, $total, true);
 		}
+	}
+
+	/** Saves the try before the photo is decoded and the hash right after, so a photo that ends the process costs no other one its hash (SELFOLDERS-002.46). */
+	private function withPixelHash(IUser $user, FileRow $row): FileRow {
+		$this->ahead->save($user->getUID(), [$row->withPixelTry()]);
+		$hashed = $this->reader->withPixelHash($user, $row);
+		$this->ahead->save($user->getUID(), [$hashed]);
+		return $hashed;
 	}
 
 	/** @throws LibraryTooLargeException */

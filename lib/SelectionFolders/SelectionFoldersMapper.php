@@ -139,7 +139,7 @@ final class SelectionFoldersMapper implements ScanStore {
 		foreach ($this->rows($userId, array_map(static fn (FileRow $row): int => $row->fileId, $listed)) as $row) {
 			$old[$row->fileId] = $row;
 		}
-		$kept = $this->filled($userId, array_map(static fn (FileRow $row): FileRow => isset($old[$row->fileId]) ? $row->filledFrom($old[$row->fileId]) : $row, $listed));
+		$kept = $this->filled($userId, array_map(static fn (FileRow $row): FileRow => isset($old[$row->fileId]) ? $row->filledFrom($old[$row->fileId]->withoutMissingPixels()) : $row, $listed));
 		$changed = array_values(array_filter($kept, static fn (FileRow $row): bool => !isset($old[$row->fileId]) || self::fileValues($row) !== self::fileValues($old[$row->fileId])));
 		$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_intersect(array_map(static fn (FileRow $row): int => $row->fileId, $changed), array_keys($old))));
 		$this->insertFiles($userId, $changed);

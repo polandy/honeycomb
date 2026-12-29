@@ -375,18 +375,28 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertNotContains(1, $this->trashed);
 	}
 
+	/** @return iterable<string, array{bool}> whether the second *Stop* comes while the first chunk is in flight */
+	public static function secondStops(): iterable {
+		yield 'in the chunk' => [true];
+		yield 'after the chunk' => [false];
+	}
+
 	// spec: DELETE-005.12, DELETE-005.29
-	public function testARunStoppedTwiceTellsTheFileThatWentAndTryAgainSendsTheRest(): void {
+	#[DataProvider('secondStops')]
+	public function testARunStoppedTwiceTellsTheFileThatWentAndTryAgainSendsTheRest(bool $inTheChunk): void {
 		$this->rejectedFiles(1, 2);
 		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
-		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair): void {
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair, $inTheChunk): void {
 			$this->job()->stop($this->user(), 0);
 			$this->job()->start($this->user(), [$pair]);
-			$this->job()->stop($this->user(), 0);
+			if ($inTheChunk) {
+				$this->job()->stop($this->user(), 0);
+			}
 		});
 		$this->job()->start($this->user(), self::pictures(2));
 
-		$run = self::runOf($this->job()->step($this->user(), 10));
+		$this->job()->step($this->user(), 0);
+		$run = self::runOf($this->job()->stop($this->user(), 0));
 
 		$this->assertSame(['stopped', [[1, ['skipped', 'trashed']]]], [$run['state'], self::answers($run)]);
 		$this->assertSame([2], $this->trashed);

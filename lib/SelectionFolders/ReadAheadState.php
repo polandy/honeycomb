@@ -15,6 +15,7 @@ final readonly class ReadAheadState {
 		public bool $complete,
 		public int $nextAt,
 		public bool $tooLarge = false,
+		public string $pixelFormat = PixelHash::FORMAT,
 	) {
 	}
 
@@ -25,11 +26,16 @@ final readonly class ReadAheadState {
 		if (!is_array($state) || !is_int($state['done'] ?? null) || !is_int($state['total'] ?? null) || !is_bool($state['complete'] ?? null) || !is_int($state['nextAt'] ?? null)) {
 			return null;
 		}
-		return new self($state['done'], $state['total'], $state['complete'], $state['nextAt'], ($state['tooLarge'] ?? false) === true);
+		return new self($state['done'], $state['total'], $state['complete'], $state['nextAt'], ($state['tooLarge'] ?? false) === true, is_string($state['pixels'] ?? null) ? $state['pixels'] : '');
+	}
+
+	/** Whether the pixel hashes it counted are of the current format; else they are taken again (SELFOLDERS-002.47). */
+	public function hasCurrentPixels(): bool {
+		return $this->pixelFormat === PixelHash::FORMAT;
 	}
 
 	/** The form `fromJson()` reads. */
 	public function toJson(): string {
-		return json_encode(['done' => $this->done, 'total' => $this->total, 'complete' => $this->complete, 'nextAt' => $this->nextAt, 'tooLarge' => $this->tooLarge], JSON_THROW_ON_ERROR);
+		return json_encode(['done' => $this->done, 'total' => $this->total, 'complete' => $this->complete, 'nextAt' => $this->nextAt, 'tooLarge' => $this->tooLarge, 'pixels' => $this->pixelFormat], JSON_THROW_ON_ERROR);
 	}
 }
