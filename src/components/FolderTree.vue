@@ -11,7 +11,7 @@ import AppIcon from './AppIcon.vue'
 import { listFolders as apiListFolders } from '../api/index.ts'
 import { pictureCount } from '../folders/folder-tree-text.ts'
 import { effectiveExclusions, isHiddenFolder } from '../logic/folder-set.ts'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, OUTSIDE_GROUP, ROOT, rowNoPhotos, rowOrphans, rowPath, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, isBare, OUTSIDE_GROUP, ROOT, rowNoPhotos, rowOrphans, rowPath, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
 import { isOutsideLibrary } from '../logic/library-roots.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, nameComparer, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -68,6 +68,7 @@ const outsideOpen = ref([...props.ticked, ...props.excluded].some((path) => isOu
 const outside = computed(() => (props.roots.length === 0 ? undefined : { isOutside: (path: string) => isOutsideLibrary(props.roots, path), open: outsideOpen.value }))
 const rows = computed(() => visibleRows(branches.value, expanded.value, outside.value))
 const compareNames = nameComparer()
+const bare = computed(() => isBare(rows.value))
 /** The one folder row in the tab order: the focused one while shown, else the first. */
 const tabStop = computed(() => {
 	const folders = rows.value.flatMap((row) => (row.kind === 'note' ? [] : [rowPath(row)]))
@@ -248,10 +249,10 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 		ref="treeEl"
 		class="folder-tree"
 		:class="{ 'folder-tree--roots': props.rootPicker }"
-		role="tree"
-		:aria-multiselectable="!props.single"
+		:role="bare ? undefined : 'tree'"
+		:aria-multiselectable="bare ? undefined : !props.single"
 		:aria-busy="rows.some((row) => row.kind === 'note' && row.note === 'loading') || undefined"
-		:aria-label="t('honeycomb', 'Folders')">
+		:aria-label="bare ? undefined : t('honeycomb', 'Folders')">
 		<template v-for="row in rows" :key="row.kind === 'folder' ? row.folder.path : row.kind === 'group' ? 'outside' : `${row.parent}\0${row.note}`">
 			<li
 				v-if="row.kind === 'group'"
@@ -338,7 +339,7 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 			</li>
 			<li
 				v-else
-				role="none"
+				:role="bare ? undefined : 'none'"
 				class="folder-tree__note"
 				:class="{ 'folder-tree__note--failed': row.note === 'failed' }"
 				:style="{ '--folder-tree-level': row.level - 1 }">
