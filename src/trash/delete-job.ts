@@ -44,6 +44,8 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	let gone = new Set<PictureId>()
 	/** The server's run that ended while another delete was still checked; its end shows once that is settled. */
 	let waitingEnd: ServerRun | null = null
+	/** How often a run was shown in full; an answer asked for before the last time is stale. */
+	let shows = 0
 	const { stalled, arm: armStall } = useStall(hooks.schedule)
 	const queue = shallowRef<DeleteQueue | null>(null)
 	const outcome = shallowRef<Outcome | null>(null)
@@ -115,7 +117,10 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		show,
 		started: () => hooks.announce(startAnnouncement(progress.value.total - progress.value.done)),
 		conclude,
-		reopens: () => (waitingEnd?.state === QUEUE_END.done ? waitingEnd.id : null),
+		joins: () => {
+			const goesOn = waitingEnd === null ? outcome.value === null && queue.value?.stopping === false : waitingEnd.state === QUEUE_END.done
+			return goesOn && !isLocal(queue.value) ? queue.value!.runId : null
+		},
 		settled: (protectedEnd) => {
 			if (waitingEnd !== null) {
 				endedBy(waitingEnd, true, protectedEnd || waitingEnd.reason === PROTECTED)
@@ -132,6 +137,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			gone = new Set()
 			unkept.reset()
 		}
+		shows += 1
 		cursor = run.answered
 		waitingEnd = null
 		outcome.value = null
@@ -174,9 +180,14 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 				for (;;) {
 					const startedAt = hooks.now()
 					const asked = queue.value?.runId
+					const before = shows
 					let run: ServerRun | null
 					try {
 						run = await hooks.run.step(cursor)
+						if (shows !== before) {
+							// A delete joined meanwhile, so this answer may tell an end that no longer holds.
+							continue
+						}
 						if (run !== null && run.id === queue.value?.runId && run.total > starts.held(queue.value).length) {
 							// Another tab or device added photos to the run.
 							await reread()
@@ -259,7 +270,10 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 		const run = await hooks.run.retry(cursor)
 		if (run === null) {
-			forget()
+			if (!await starts.resend(null)) {
+				forget()
+			}
+			await goOn()
 			return
 		}
 		if (run.id === runId && run.state !== QUEUE_END.stopped) {

@@ -9,6 +9,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { PartedStart } from './start-in-parts.ts'
 
 import { computed, ref } from 'vue'
+import { errorCodeOf, JOB_NOT_FOUND } from '../api/core.ts'
 import { PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, unsentEntry, withUnsent } from '../logic/delete-queue.ts'
 import { isUnanswered } from '../logic/flag-settle.ts'
 import { TRASH_STOPS } from '../logic/trash-report.ts'
@@ -41,8 +42,8 @@ export interface DeleteStartJob {
 	readonly conclude: (end: QueueEnd, protectedEnd: boolean, live: boolean) => void
 	/** No delete is checked any more: an end of the server's run that waited for that shows now. */
 	readonly settled: (protectedEnd: boolean) => void
-	/** The server's run that ended while a delete was checked, which takes that delete too and goes on; else null (DELETE-005.27). */
-	readonly reopens: () => string | null
+	/** The server's run on show, which takes a further delete also when it finished meanwhile; null without one, or when it stops or failed (DELETE-005.27). */
+	readonly joins: () => string | null
 	readonly forget: () => void
 	readonly requestStop: () => Promise<void>
 }
@@ -145,12 +146,20 @@ export function useDeleteStart(job: DeleteStartJob) {
 		await inTurn((isStopped) => post({ plan, shown, joining: null, waiting }, isStopped))
 	}
 
-	/** The first request of a start: a run of its own, or a join to the run `joining`, which it opens again. */
+	/** The first request of a start: a run of its own, or a join to the run `joining`, which it opens again while the server has it. */
 	function firstPart(joining: string | null) {
 		return joining === null
 			? job.run.start
 			: async (part: readonly QueuedPicture[]) => {
-				await job.run.add(part, joining)
+				try {
+					await job.run.add(part, joining)
+				} catch (error) {
+					if (errorCodeOf(error) !== JOB_NOT_FOUND) {
+						throw error
+					}
+					// Another device closed or replaced that run.
+					return job.run.start(part)
+				}
 				return job.run.status(0, true)
 			}
 	}
@@ -206,7 +215,7 @@ export function useDeleteStart(job: DeleteStartJob) {
 		}
 		let started: PartedStart<ServerRun, QueuedPicture>
 		try {
-			started = await send(planned.pictures, joining ?? job.reopens(), isStopped)
+			started = await send(planned.pictures, joining ?? job.joins(), isStopped)
 		} catch (error) {
 			settle()
 			notStarted(planned.pictures, plan, error)
