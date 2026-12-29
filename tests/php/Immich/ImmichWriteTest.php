@@ -141,6 +141,7 @@ final class ImmichWriteTest extends TestCase {
 			'a malformed id' => [[['assetId' => 'IMG_0001', 'immichRating' => null]]],
 			'force' => [[[...$trash, 'force' => true]]],
 			'an unknown field' => [[['assetId' => self::PICK, 'isFavorite' => true, 'immichRating' => 5]]],
+			'a kind' => [[['assetId' => self::PICK, 'favorite' => true, 'kind' => 'screenshot', 'immichRating' => 5]]],
 			'no Immich rating' => [[['assetId' => self::PICK, 'favorite' => true]]],
 			'a trash beside an update' => [[[...$trash, 'archived' => true]]],
 			'a trash that is false' => [[['assetId' => self::REJECT, 'trash' => false, 'immichRating' => null]]],
@@ -159,7 +160,7 @@ final class ImmichWriteTest extends TestCase {
 		];
 	}
 
-	// spec: IMMICH-004.2, IMMICH-004.5, IMMICH-004.19, IMMICH-004.34
+	// spec: IMMICH-004.2, IMMICH-004.5, IMMICH-004.19, IMMICH-004.34, IMMICH-006.11
 	#[DataProvider('malformed')]
 	public function testAMalformedBodyIsABadRequestAndSendsNothing(mixed $body): void {
 		$this->assertFailsWith(ImmichError::Request, fn (): array => $this->write()->write($this->connection(), $body));

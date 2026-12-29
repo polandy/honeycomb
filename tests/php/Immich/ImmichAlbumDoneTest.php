@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ImmichAlbumDoneTest extends TestCase {
 	use AssertsImmichFailure;
+	use ClassifiesKinds;
 	use FakeImmichServer;
 
 	private const int NOW = 1_795_000_000;
@@ -155,7 +156,7 @@ final class ImmichAlbumDoneTest extends TestCase {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
-		return new ImmichAlbumDone($client, new ImmichCounts($client, new ImmichSearchFilter(), new FakeImmichDecisionStore(), $time, new FakeCacheFactory()), $this->store, $time);
+		return new ImmichAlbumDone($client, new ImmichCounts($client, new ImmichSearchFilter(), new FakeImmichDecisionStore(), $time, $this->classifiedKinds(), new FakeCacheFactory()), $this->store, $time);
 	}
 
 	private function connection(): Connection {

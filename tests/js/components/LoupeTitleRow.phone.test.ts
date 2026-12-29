@@ -131,3 +131,22 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		expect(mountRow(true).find('header').attributes('data-fit')).toBeUndefined()
 	})
 })
+
+describe('LoupeTitleRow on an empty view', () => {
+	const context = { segments: [{ label: 'Library', to: { kind: 'folder', path: '/Library' } }, { label: 'Alps', to: { kind: 'folder', path: '/Library/Alps' } }, { label: 'Rejected', to: { kind: 'grid' } }], state: null }
+
+	// spec: LOUPE-002.31
+	it('names the folder on a phone, where the name opens the path', () => {
+		const wrapper = mountRow(true, { name: '', count: 0, context })
+
+		expect(wrapper.find('.loupe-title-row__name-button').text()).toBe('Alps')
+	})
+
+	// spec: LOUPE-002.31
+	it('shows the path without a leading dot where the row has room', () => {
+		const wrapper = mountRow(false, { name: '', count: 0, context })
+
+		expect(wrapper.find('.loupe-title-row__name').exists()).toBe(false)
+		expect(wrapper.find('.loupe-title-row__dot').exists()).toBe(false)
+	})
+})

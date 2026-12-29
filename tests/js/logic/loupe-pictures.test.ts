@@ -20,6 +20,11 @@ describe('narrowSnapshot', () => {
 	it('keeps the whole snapshot while every picture passes', () => {
 		expect(narrowSnapshot(SNAPSHOT, 3, () => true)).toEqual({ pictures: SNAPSHOT, index: 3 })
 	})
+
+	// spec: LOUPE-002.31
+	it('stays at the first place of an empty snapshot', () => {
+		expect(narrowSnapshot([], 0, () => true)).toEqual({ pictures: [], index: 0 })
+	})
 })
 
 describe('snapshotIndex', () => {

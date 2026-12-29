@@ -216,7 +216,7 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	#[\Override]
 	public function groups(string $userId, string $connectionId, ListingFilters $filters): array {
 		$query = $this->joined($userId, $connectionId);
-		$query->andWhere($query->expr()->orX($query->expr()->isNull('a.hidden'), $query->expr()->eq('a.hidden', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))));
+		ImmichListingQuery::whereVisible($query);
 		$query->select('d.flag', 'd.rating', 'd.colour_label')->selectAlias($query->func()->count('*'), 'count')->groupBy('d.flag', 'd.rating', 'd.colour_label');
 		ImmichListingQuery::whereFacets($query, $filters);
 		return array_map(static fn (array $row): array => [

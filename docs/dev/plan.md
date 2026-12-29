@@ -194,7 +194,7 @@ classification job.
    rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
    One pull request each, in this order.
 
-Still open of this plan (`TODO.md`): growth 4, and *Mark done* / *Reopen* with the albums-done
+Still open of this plan (`TODO.md`): *Mark done* / *Reopen* with the albums-done
 count in the Immich source list.
 
 The owner signed off the list below on 2026-12-07: ADR 0077, IMMICH-005 (albums), IMMICH-006

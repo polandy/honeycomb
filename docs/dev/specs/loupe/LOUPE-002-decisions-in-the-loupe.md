@@ -297,14 +297,19 @@ Delete from the loupe: DELETE-002.
   with its buttons inside the card; *Reject*, *Next* and *Pick* are disabled in place, and *Undo*
   stays enabled and returns to the photo of the step it takes back; where the loupe offers no end
   card (a folder set, BROWSE-003.19) it stays on the last photo
+- **And** in landscape on touch the card keeps clear of the edges, so *Undo* there stays in reach
 
-### LOUPE-002.31 – An empty view keeps the bar (gap)
+### LOUPE-002.31 – An empty view keeps the bar
 
-- **Given** the loupe in *Cull* on a view without photos
-- **When** it shows
-- **Then** it reads "No photos in this folder" and the bar, or the edges, show disabled; the
-  controls' rule disables every control but *Undo* on an empty view, but no loupe opens on one
-  yet, as the loupe keeps its shown photo and folder steps skip empty folders
+- **Given** the loupe in *Cull*
+- **When** the last photo of the view leaves it (deleted, moved), or a folder step lands on a
+  folder whose view shows no photo
+- **Then** the loupe stays; where the photo was it reads "No photos in this folder" and
+  "Nothing to cull here. The controls stay in place and are off." with *Back to the grid*; it
+  counts "0 photos", and the bar, or the edges, stay in place with every control but *Undo*
+  disabled; the decision keys change nothing
+- **And** a photo that *Undo* or a failed save brings back into the view shows in place; in
+  *Browse* and over search results the loupe closes instead
 
 ### LOUPE-002.32 – Mirrored controls
 
@@ -371,3 +376,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-17 | .25 `Ctrl+Z` in the loupe returns to the undone photo as *Undo* does |
 | 2026-12-24 | .11 *Edit* beside *Unflag* (EDIT-004, task T13) |
 | 2026-12-25 | .36 the toast stands below the status line instead of covering it (0.20.0 acceptance); the bar fits a narrow window with a mouse |
+| 2026-12-29 | .31 the loupe stays with its bar on an empty view; .30 the end card leaves the edges clear |

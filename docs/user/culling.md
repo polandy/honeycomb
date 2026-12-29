@@ -159,6 +159,9 @@ Tap a tile to open the **loupe**: one photo full screen.
   down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.
   After a pick or reject the loupe goes on to the next undecided photo; the settings change the
   swipes and turn this off.
+  When the last photo leaves the view (deleted or moved), or you step into a folder whose
+  view shows no photo, the loupe stays open and says *No photos in this folder*; only *Undo*
+  can still act.
 - **Edit** (`Shift+E`) opens the photo's settings: Light, Colour, Effects and Detail sliders, and
   **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the
   loupe, which then shows the edited photo; **Cancel** drops the changes. The message after *Done*

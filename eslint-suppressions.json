@@ -521,7 +521,7 @@
   },
   "src/components/PhotoLoupe.vue": {
     "literals/no-magic-string": {
-      "count": 21
+      "count": 20
     }
   },
   "src/components/PhotoTile.vue": {
@@ -960,7 +960,7 @@
   },
   "src/immich/immich-filter-text.ts": {
     "literals/no-magic-string": {
-      "count": 8
+      "count": 5
     }
   },
   "src/immich/immich-only-flow.ts": {
@@ -978,7 +978,7 @@
       "count": 1
     },
     "literals/no-magic-string": {
-      "count": 11
+      "count": 9
     }
   },
   "src/immich/immich-remove-run.ts": {

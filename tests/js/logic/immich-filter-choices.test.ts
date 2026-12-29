@@ -19,23 +19,39 @@ describe('deviceChoices', () => {
 	})
 
 	// spec: IMMICH-002.33
-	it('lists nothing without uploads, but a chosen model the counts do not list, counted 0', () => {
-		expect(deviceChoices(NO_UPLOADS, ['Pixel 9 Pro'], new Set())).toEqual([])
+	it('lists nothing without uploads, but a known or chosen model the counts do not list, counted 0', () => {
+		expect(deviceChoices(NO_UPLOADS, [], new Set())).toEqual([])
+		expect(deviceChoices({ ...NO_UPLOADS, devices: [{ model: null, count: 2 }] }, ['SM-S918B', 'Pixel 9 Pro', null], new Set())).toEqual([{ value: 'SM-S918B', count: 0 }, { value: 'Pixel 9 Pro', count: 0 }, { value: null, count: 2 }])
 		expect(deviceChoices(NO_UPLOADS, [], new Set(['iPhone 12']))).toEqual([{ value: 'iPhone 12', count: 0 }])
 	})
 
 	// spec: IMMICH-002.33
 	it('keeps the last answer\'s models and the chosen ones without numbers while counting', () => {
-		expect(deviceChoices(null, ['Pixel 9 Pro', null], new Set(['iPhone 12', null]))).toEqual([{ value: 'Pixel 9 Pro', count: null }, { value: null, count: null }, { value: 'iPhone 12', count: null }])
+		expect(deviceChoices(null, ['Pixel 9 Pro', null], new Set(['iPhone 12', null]))).toEqual([{ value: 'Pixel 9 Pro', count: null }, { value: 'iPhone 12', count: null }, { value: null, count: null }])
 	})
 })
 
 describe('kindChoices', () => {
 	// spec: IMMICH-002.30, IMMICH-002.33
-	it('lists photos, motion photos and videos with their counts, none while counting', () => {
-		expect(kindChoices(COUNTS)).toEqual([{ value: 'photo', count: 6 }, { value: 'live', count: 2 }, { value: 'video', count: 1 }])
-		expect(kindChoices(NO_UPLOADS).map(({ count }) => count)).toEqual([0, 0, 0])
-		expect(kindChoices(null).map(({ count }) => count)).toEqual([null, null, null])
+	it('lists every kind with its count, none while counting', () => {
+		expect(kindChoices({ ...COUNTS, kinds: { ...COUNTS.kinds, screenshot: 4, messenger: 0 } }, [])).toEqual([
+			{ value: 'photo', count: 6, available: true },
+			{ value: 'live', count: 2, available: true },
+			{ value: 'video', count: 1, available: true },
+			{ value: 'screenshot', count: 4, available: true },
+			{ value: 'messenger', count: 0, available: true },
+		])
+		expect(kindChoices(null, []).map(({ count, available }) => [count, available])).toEqual(Array.from({ length: 5 }, () => [null, true]))
+	})
+
+	// spec: IMMICH-006.8
+	it('tells a kind not available yet, by null or by an older server\'s silence, from an empty one, and keeps it so while counting again', () => {
+		const states = (choices: ReturnType<typeof kindChoices>) => choices.map(({ value, available }) => `${value} ${available}`).slice(3)
+
+		expect(states(kindChoices({ ...COUNTS, kinds: { ...COUNTS.kinds, screenshot: null, messenger: null } }, []))).toEqual(['screenshot false', 'messenger false'])
+		expect(states(kindChoices(COUNTS, []))).toEqual(['screenshot false', 'messenger false'])
+		expect(states(kindChoices(null, ['screenshot', 'messenger']))).toEqual(['screenshot false', 'messenger false'])
+		expect(states(kindChoices({ ...COUNTS, kinds: { ...COUNTS.kinds, screenshot: 0, messenger: 0 } }, ['screenshot', 'messenger']))).toEqual(['screenshot true', 'messenger true'])
 	})
 })
 
@@ -122,8 +138,8 @@ describe('knownOptions', () => {
 	it('keeps the counted models and the years with uploads of an answer', () => {
 		const options = timeOptions(NOW, UTC_CALENDAR, month(2026, 11))
 
-		expect(knownOptions({ ...COUNTS, periods: periodCounts(options) }, options)).toEqual({ devices: ['Pixel 9 Pro', 'SM-S918B', null], years: [2026, 2014, 2011] })
-		expect(knownOptions(NO_UPLOADS, options)).toEqual({ devices: [], years: [] })
+		expect(knownOptions({ ...COUNTS, periods: periodCounts(options) }, options, [])).toEqual({ devices: ['Pixel 9 Pro', 'SM-S918B', null], years: [2026, 2014, 2011], unavailable: ['screenshot', 'messenger'] })
+		expect(knownOptions(NO_UPLOADS, options, [null, 'Pixel 2'])).toEqual({ devices: ['Pixel 2', null], years: [], unavailable: ['screenshot', 'messenger'] })
 	})
 })
 
@@ -132,13 +148,13 @@ describe('filterChoices', () => {
 	it('shows the last seven days, the current year and all uploads when nothing is uploaded', () => {
 		const filters = { ...DEFAULTS, time: month(2026, 9) }
 
-		const { time, devices, kinds } = filterChoices(filters, NO_UPLOADS, timeOptions(NOW, UTC_CALENDAR, filters.time), { devices: [], years: [] }, NOW, UTC_CALENDAR)
+		const { time, devices, kinds } = filterChoices(filters, NO_UPLOADS, timeOptions(NOW, UTC_CALENDAR, filters.time), { devices: [], years: [], unavailable: [] }, NOW, UTC_CALENDAR)
 
 		expect(time.row.map(({ option }) => option)).toEqual([{ kind: 'last-7-days' }, year(2026), { kind: 'all' }])
 		expect(time.row.every(({ count }) => count === 0)).toBe(true)
 		expect(time.months[9]).toEqual({ option: month(2026, 9), count: 0 })
 		expect(devices).toEqual([])
-		expect(kinds).toHaveLength(3)
+		expect(kinds).toHaveLength(5)
 	})
 })
 

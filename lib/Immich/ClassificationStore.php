@@ -24,6 +24,26 @@ interface ClassificationStore extends UserRowStore {
 	/** How many visible assets the passes have seen. */
 	public function count(string $userId, string $connectionId): int;
 
+	/**
+	 * What the passes stored of those of the assets that are visible; a decision alone classifies nothing.
+	 * @param list<string> $assetIds
+	 * @return array<string, ClassifiedAsset> by asset id
+	 */
+	public function find(string $userId, string $connectionId, array $assetIds): array;
+
+	/**
+	 * The visible assets that pass the filters, undecided ones too, newest capture first, then by asset id.
+	 * @param ?array{takenAt: int, assetId: string} $after the last asset of the page before
+	 * @return array<string, int> the capture times by asset id
+	 */
+	public function page(string $userId, string $connectionId, ListingFilters $filters, ?array $after, int $limit): array;
+
+	/**
+	 * How many visible assets of each chosen kind pass the time and device filters.
+	 * @return array<string, int> by kind
+	 */
+	public function counts(string $userId, string $connectionId, ListingFilters $filters): array;
+
 	/** Whether the passes have left any asset under the connection, whoever its user was. */
 	public function holds(string $connectionId): bool;
 }

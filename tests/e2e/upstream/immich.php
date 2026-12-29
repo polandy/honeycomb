@@ -23,6 +23,8 @@ const THUMBNAIL = __DIR__ . '/../../fixtures/images/landscape-600x400.jpg';
 /** The search fixture's live photo, video and stack, which the second to fourth upload copy for the tile pills. */
 const KINDS_FROM = 1;
 const KINDS_TO = 3;
+const LIVE_INDEX = 1;
+const VIDEO_INDEX = 2;
 /** The upload whose rating the write's check finds changed in Immich, as `PXL_E2E_0007`, with that rating and `updatedAt`. */
 const CHANGED_INDEX = 6;
 const CHANGED_RATING = 2;
@@ -57,7 +59,7 @@ function searchPage(): StubAnswer {
 		$indexes = array_reverse($indexes);
 	}
 	$checked = askedIds($body['filter']['or'] ?? []) !== null && !isset($body['filter']['visibility']) && ($body['withStacked'] ?? false) === true;
-	$items = array_map(static fn (int $index): array => withState(changed(upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), $checked && $index === CHANGED_INDEX), $index, $state), array_slice($indexes, $offset, $size));
+	$items = array_map(static fn (int $index): array => withState(changed(named(upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), $index, $state), $checked && $index === CHANGED_INDEX), $index, $state), array_slice($indexes, $offset, $size));
 	$next = $offset + $size < count($indexes) ? (string)($offset + $size) : null;
 	return StubAnswer::json(['assets' => ['total' => count($items), 'count' => count($items), 'items' => $items, 'facets' => [], 'nextPage' => $next, 'nextCursor' => $next]]);
 }
@@ -75,17 +77,49 @@ function matching(mixed $filter, array $state): array {
 	$trashedHidden = is_array($filter['trashedAt'] ?? null) && array_key_exists('eq', $filter['trashedAt']) && $filter['trashedAt']['eq'] === null;
 	$visibility = $filter['visibility']['eq'] ?? null;
 	$albums = is_array($filter['albumIds']['any'] ?? null) ? $filter['albumIds']['any'] : null;
+	$kinds = askedKinds($filter['or'] ?? []);
 	$indexes = [];
 	for ($index = 0; $index < LIBRARY_SIZE; $index++) {
 		if (takenWithin($bounds, NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
 			&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))
 			&& !($trashedHidden && stateHas($state, 'trashed', $index))
+			&& ($kinds === null || in_array(match ($index) {
+				LIVE_INDEX => 'live', VIDEO_INDEX => 'video', default => 'photo'
+			}, $kinds, true))
 			&& ($visibility === null || $visibility === visibilityOf($state, $index))
 			&& ($albums === null || array_intersect($albums, albumsHolding($state, $index)) !== [])) {
 			$indexes[] = $index;
 		}
 	}
 	return $indexes;
+}
+
+/**
+ * The kinds the filter's `or` branches ask for, or null when one asks for none.
+ * @param mixed $branches
+ * @return ?list<string>
+ */
+function askedKinds(mixed $branches): ?array {
+	$kinds = array_map(static fn (mixed $branch): ?string => match (is_array($branch) ? [$branch['type']['eq'] ?? null, $branch['isMotion']['eq'] ?? null] : null) {
+		['VIDEO', null] => 'video',
+		['IMAGE', true] => 'live',
+		['IMAGE', false] => 'photo',
+		default => null,
+	}, is_array($branches) ? array_values($branches) : []);
+	return $kinds === [] || in_array(null, $kinds, true) ? null : $kinds;
+}
+
+/**
+ * The upload named as a screenshot or a messenger image without camera data, when the control route says so.
+ * @param array<string, mixed> $asset
+ * @param array<string, mixed> $state
+ * @return array<string, mixed>
+ */
+function named(array $asset, int $index, array $state): array {
+	$name = stateHas($state, 'screenshots', $index) ? 'Screenshot_E2E_%04d.png' : (stateHas($state, 'messenger', $index) ? 'IMG-20261119-WA%04d.jpg' : null);
+	/** @var array<string, mixed> $exif */
+	$exif = $asset['exifInfo'];
+	return $name === null ? $asset : array_merge($asset, ['originalFileName' => sprintf($name, $index + 1), 'exifInfo' => array_merge($exif, ['make' => null, 'model' => null])]);
 }
 
 /**

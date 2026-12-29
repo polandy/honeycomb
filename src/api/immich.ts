@@ -14,6 +14,9 @@ import { generateUrl } from '@nextcloud/router'
 import { CONNECTION_STATES } from '../logic/immich-connections.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
+/** The server's error code for a request it does not take (ADR 0044). */
+const REFUSED = 'request'
+
 /** The error code of a failed Immich request, null for any other failure. */
 function immichError(error: unknown): unknown {
 	return isRecord(error) && isRecord(error.response) && isRecord(error.response.data) ? error.response.data.error : null
@@ -33,6 +36,11 @@ export function immichAlbumsFailure(error: unknown): AlbumsFailure {
 /** Whether the request failed as Immich no longer holds the album (IMMICH-005.42). */
 export function isUnknownAlbum(error: unknown): boolean {
 	return immichError(error) === 'unknown-album'
+}
+
+/** Whether the server refused the request's filters, as it does for a kind not classified yet (IMMICH-006.8). */
+export function isRefusedRequest(error: unknown): boolean {
+	return immichError(error) === REFUSED
 }
 
 /** The user's connections, or why there are none to offer (IMMICH-001.1 to IMMICH-001.4). */

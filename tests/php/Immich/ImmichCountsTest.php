@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ImmichCountsTest extends TestCase {
 	use AssertsImmichFailure;
+	use ClassifiesKinds;
 	use FakeImmichServer;
 
 	private const int NOW = 1_795_000_000;
@@ -58,7 +59,7 @@ final class ImmichCountsTest extends TestCase {
 			'ratings' => ['0' => 3, '1' => 0, '2' => 1, '3' => 0, '4' => 1, '5' => 0],
 			'colourLabels' => ['red' => 1],
 			'devices' => [['model' => 'Pixel 9 Pro', 'count' => 3], ['model' => 'Pixel 7', 'count' => 1], ['model' => null, 'count' => 1]],
-			'kinds' => ['photo' => 3, 'live' => 1, 'video' => 1],
+			'kinds' => ['photo' => 3, 'live' => 1, 'video' => 1, 'screenshot' => null, 'messenger' => null],
 			'periods' => [4, 1],
 		], $this->counts([], self::PERIODS));
 		$suggestions = array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/search/suggestions')));
@@ -90,12 +91,12 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertGreaterThan($asked, count($this->immichRequests));
 
 		$asked = count($this->immichRequests);
-		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))
+		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->classifiedKinds(), $this->cache))
 			->of(new Connection('alice-tablet', 'alice', 'Tablet', 'http://immich-server:2283', '/keys/alice-phone.key', false), [], []);
 		$this->assertGreaterThan($asked, count($this->immichRequests));
 
 		$asked = count($this->immichRequests);
-		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))
+		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->classifiedKinds(), $this->cache))
 			->of(new Connection('alice-phone', 'bob', 'Phone', 'http://immich-server:2283', '/keys/alice-phone.key', false), [], []);
 		$this->assertGreaterThan($asked, count($this->immichRequests));
 	}
@@ -111,7 +112,7 @@ final class ImmichCountsTest extends TestCase {
 	public function testTheRatingsAndColourLabelsAreObjectsOnTheWire(): void {
 		$this->decisions->rows = [];
 
-		$json = json_encode((new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), [], []), JSON_THROW_ON_ERROR);
+		$json = json_encode((new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->classifiedKinds(), $this->cache))->of($this->connection(), [], []), JSON_THROW_ON_ERROR);
 
 		$this->assertStringContainsString('"ratings":{"0":5,', $json);
 		$this->assertStringContainsString('"colourLabels":{}', $json);
@@ -124,7 +125,7 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertSame([3, 3, 1, 1, 1], [$counts['total'], $counts['matching'], $counts['flags']['picked'], $counts['flags']['rejected'], $counts['flags']['unflagged']]);
 		$this->assertSame([2, 1], $counts['periods']);
 		$this->assertSame([['model' => 'Pixel 9 Pro', 'count' => 3], ['model' => 'Pixel 7', 'count' => 1], ['model' => null, 'count' => 1]], $counts['devices']);
-		$this->assertSame(['photo' => 1, 'live' => 1, 'video' => 1], $counts['kinds']);
+		$this->assertSame(['photo' => 1, 'live' => 1, 'video' => 1, 'screenshot' => null, 'messenger' => null], $counts['kinds']);
 	}
 
 	/** @return array<string, array{array<string, mixed>, int}> */
@@ -159,7 +160,7 @@ final class ImmichCountsTest extends TestCase {
 	/** @return array<string, array{array<string, mixed>, list<mixed>}> */
 	public static function malformed(): array {
 		return [
-			'an unknown kind' => [['kinds' => ['screenshot']], []],
+			'an unknown kind' => [['kinds' => ['panorama']], []],
 			'too many time options' => [[], array_fill(0, ImmichCounts::MAX_PERIODS + 1, ['takenAfter' => null, 'takenBefore' => null])],
 			'a time that is no integer' => [[], [['takenAfter' => 'yesterday', 'takenBefore' => null]]],
 			'a time option of another key' => [[], [['after' => 1, 'takenBefore' => null]]],
@@ -174,7 +175,7 @@ final class ImmichCountsTest extends TestCase {
 	// spec: IMMICH-002.25
 	#[DataProvider('malformed')]
 	public function testAMalformedRequestAsksNoImmich(array $filters, array $periods): void {
-		$this->assertFailsWith(ImmichError::Request, fn () => (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), $filters, $periods));
+		$this->assertFailsWith(ImmichError::Request, fn () => (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->classifiedKinds(), $this->cache))->of($this->connection(), $filters, $periods));
 		$this->assertSame([], $this->immichRequests);
 	}
 
@@ -189,11 +190,11 @@ final class ImmichCountsTest extends TestCase {
 	 * The counts as the browser reads them.
 	 * @param array<string, mixed> $filters
 	 * @param list<mixed> $periods
-	 * @return array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, int>, periods: list<int>, ...<string, mixed>}
+	 * @return array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, ?int>, periods: list<int>, ...<string, mixed>}
 	 */
 	private function counts(array $filters, array $periods): array {
-		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), $filters, $periods);
-		/** @var array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, int>, periods: list<int>, ...<string, mixed>} */
+		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->classifiedKinds(), $this->cache))->of($this->connection(), $filters, $periods);
+		/** @var array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, ?int>, periods: list<int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}
 

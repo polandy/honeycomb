@@ -159,8 +159,8 @@ describe('App: the Delete key and Delete…', () => {
 		expect(names(summaryOf(wrapper).props('pictures'))).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
 	})
 
-	// spec: DELETE-002.5, DELETE-002.8
-	it('deletes the loupe\'s photo and closes the loupe when no photo is left in it', async () => {
+	// spec: DELETE-002.5, DELETE-002.8, LOUPE-002.31
+	it('deletes the loupe\'s photo and keeps the empty loupe when no photo is left in it', async () => {
 		const { wrapper, sent } = await openApp()
 		await openLoupe(wrapper)
 
@@ -171,7 +171,31 @@ describe('App: the Delete key and Delete…', () => {
 		await flushPromises()
 
 		expect(sent()).toEqual([expect.objectContaining({ files: [{ fileId: 4, etag: 'etag-4' }], flag: 'unflagged' })])
+		expect(wrapper.findComponent(PhotoLoupe).props('pictures')).toEqual([])
+
+		await press('Delete')
+		expect(summaryOf(wrapper).exists()).toBe(false)
+		wrapper.findComponent(PhotoLoupe).vm.$emit('close')
+		await flushPromises()
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+	})
+})
+
+describe('App: deleting the last photo in Browse', () => {
+	// spec: LOUPE-002.31
+	it('closes the loupe, which has no bar to keep', async () => {
+		const { wrapper, sent } = await openApp()
+		await press('v')
+		await openLoupe(wrapper)
+		expect(wrapper.findComponent(PhotoLoupe).props('preset')?.autoAdvance).toBe(false)
+
+		while (wrapper.findComponent(PhotoLoupe).exists()) {
+			await press('Delete')
+			summaryOf(wrapper).vm.$emit('confirm')
+			await flushPromises()
+		}
+
+		expect(sent()).toHaveLength(3)
 	})
 })
 

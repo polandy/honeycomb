@@ -60,9 +60,9 @@ describe('storedImmichFilters and readImmichFilters', () => {
 
 	// spec: IMMICH-002.32
 	it('takes the default of each value it cannot read', () => {
-		const stored = { time: { year: 1996, month: 5 }, devices: 'Pixel', kinds: ['video', 'screenshot'], flags: 'picked', rating: 9, comparison: 'more', colourLabels: ['red', 'teal', 7] }
+		const stored = { time: { year: 1996, month: 5 }, devices: 'Pixel', kinds: ['video', 'panorama', 'screenshot'], flags: 'picked', rating: 9, comparison: 'more', colourLabels: ['red', 'teal', 7] }
 
-		expect(readImmichFilters(stored, NOW, UTC_CALENDAR)).toEqual({ ...DEFAULTS, kinds: new Set(['video']), colourLabels: new Set(['red']) })
+		expect(readImmichFilters(stored, NOW, UTC_CALENDAR)).toEqual({ ...DEFAULTS, kinds: new Set(['video', 'screenshot']), colourLabels: new Set(['red']) })
 	})
 
 	// spec: IMMICH-005.24

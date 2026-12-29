@@ -11,6 +11,8 @@ since: 0.22.0
 
 ### en
 
+- **Stay in the loupe.** Delete or move the last photo of a Cull view and the loupe stays open, its buttons in place, with Back to the grid. `Loupe`
+- **Cull screenshots and messenger images apart.** Two new kinds filter an Immich library, and the info panel says why a photo counts as one. `Immich > Filters`
 - **Delete and go on culling.** Close the tab while a delete from the grid runs, and restore its photos when it ends. `Cull > Review rejects`
 
 ## 0.23.0
