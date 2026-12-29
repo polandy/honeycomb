@@ -457,7 +457,8 @@ refuses shared runners at times: only for a `.png` path of letters, digits, `.`,
 without a `.`, `..` or empty segment, whose bytes are a PNG, and only at a full commit SHA, not a
 tag object. For every other link and image type, and when the API fails, the image host's answer
 counts). A 404, another refusal or a wrong type is red at once; a host that does not answer (a failed
-transfer, 408, 429 or 5xx) is asked three times, five seconds apart, and then red as not answering.
+transfer, 408, 429 or 5xx) is asked three times, five seconds apart, and then red as not answering; later images of that
+run are then asked once.
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the

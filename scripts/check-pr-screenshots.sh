@@ -69,7 +69,7 @@ ASKS=3
 WAIT_SECONDS=5
 # Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
-  local url answer asked
+  local url answer asked asks=$ASKS
   while IFS= read -r url; do
     [ -n "$url" ] || continue
     own_image "$url" && continue
@@ -78,12 +78,15 @@ broken_urls() {
       http://* | https://*)
         for ((asked = 1; ; asked++)); do
           answer=$(ask_host "$url")
-          unanswered "$answer" && [ "$asked" -lt "$ASKS" ] || break
+          unanswered "$answer" && [ "$asked" -lt "$asks" ] || break
           # A subshell, and no stdin: the injected wait can neither end this loop nor eat its URLs.
           ("${SCREENSHOT_WAIT:-sleep}" "$WAIT_SECONDS" </dev/null)
         done
         case $answer in "200 image/"*) continue ;; esac
-        unanswered "$answer" && answer="the host did not answer, asked $ASKS times: $answer"
+        if unanswered "$answer"; then
+          answer="the host did not answer, asked $asked time(s): $answer"
+          asks=1 # a silent host must not outlast the job
+        fi
         ;;
     esac
     echo "$url ($answer)"

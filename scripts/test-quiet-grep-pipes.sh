@@ -5,15 +5,15 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-# A pipe, then grep with -q, --quiet, --silent or its output in /dev/null, also behind other arguments.
+# A pipe, then grep with an option that stops early (-q, -l, -L, -m) or its output in /dev/null.
 arg="([[:space:]]+('[^']*'|\"[^\"]*\"|[^[:space:]'\"|;&()<>]+|2>[^[:space:]]+))*"
-quiet='[[:space:]]+(-[A-Za-z]*q[A-Za-z]*([[:space:];)]|$)|--(quiet|silent)|(1|&)?>[[:space:]]*/dev/null)'
-pipe='(^|[^|])[|]&?[[:space:]]*([({][[:space:]]*)?((command|[A-Za-z_]+=[^[:space:]]*)[[:space:]]+)*[ef]?grep'
+quiet='[[:space:]]+(-[A-Za-z]*[qlLm][A-Za-z0-9]*|--(quiet|silent|max-count|files-with(out)?-match(es)?)|(1|&)?>>?[[:space:]]*"?/dev/null)([^A-Za-z0-9_-]|$)'
+pipe='(^|[^|])[|]&?[[:space:]]*([({][[:space:]]*)?((command|env|if|while|until|then|do|!|[A-Za-z_]+=[^[:space:]]*)[[:space:]]+)*[ef]?grep'
 # Prints file:line:command for each hit; a command split after a pipe or by a backslash is one line.
 scan() {
   awk '
     FNR == 1 { held = "" }
-    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*(#|$)/ { next }
     { if (held == "") start = FNR; held = held $0 }
     /(\||\\)[[:space:]]*$/ { sub(/\\[[:space:]]*$/, " ", held); next }
     { print FILENAME ":" start ":" held; held = "" }
