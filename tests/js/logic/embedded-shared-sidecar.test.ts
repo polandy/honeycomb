@@ -88,6 +88,15 @@ describe('planSaves of a new shared sidecar', () => {
 	})
 
 	// spec: XMP-003.52
+	it.each([
+		['shared', inSharedFolder(JPG)],
+		['own', picturesOf([JPG])[0]!],
+	])('creates no %s sidecar for a cleared flag, which would hide the embedded tags', (_name, picture) => {
+		expect(plan(picture, { decision: { flag: 'unflagged' } }, EMBEDDED)).toEqual({ saves: [], failed: [] })
+		expect(plan(picture, { decision: { keepRaw: false } }, EMBEDDED)).toEqual({ saves: [], failed: [] })
+	})
+
+	// spec: XMP-003.52
 	it('creates it without tags when the last embedded tag goes', () => {
 		const untag: SidecarEdit = { tags: { added: [], removed: ['People/Anna'] } }
 
