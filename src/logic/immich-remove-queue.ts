@@ -31,7 +31,7 @@ export interface RemovalItem {
 export interface RemovalRun {
 	readonly items: readonly RemovalItem[]
 	readonly stopping: boolean
-	/** Set while *Restore in Immich* runs; a reload finds the pictures not yet back as removed. */
+	/** Set from *Restore in Immich* on, until a removal goes on (IMMICH-009.23). */
 	readonly restoring?: boolean
 }
 
@@ -123,9 +123,9 @@ export function settleRemoval(run: RemovalRun): RemovalRun {
 	return { ...run, items: run.items.map((item) => (item.state === 'waiting' || item.state === 'removing' ? { ...item, state: 'notRemoved' } : item)) }
 }
 
-/** The run with the pictures in the states waiting again, for *Try again* or *Remove the rest*; the restored ones leave it (IMMICH-009.15). */
+/** The run with the pictures in the states waiting again, for *Try again* or *Remove the rest*; the restored ones stay back in Immich (IMMICH-009.15). */
 export function requeueRemoval(run: RemovalRun, states: readonly RemovalState[]): RemovalRun {
-	return { ...run, stopping: false, items: run.items.filter(({ state }) => state !== RESTORED).map((item) => (states.includes(item.state) ? { ...item, state: 'waiting', reason: null } : { ...item, reason: item.state === REMOVED ? null : item.reason })) }
+	return { ...run, stopping: false, restoring: false, items: run.items.map((item) => (states.includes(item.state) ? { ...item, state: 'waiting', reason: null } : item)) }
 }
 
 /** The run as a reload finds it: a block in flight is waiting again, as the server answers a removed picture without a second call (IMMICH-009.13, .14). */
@@ -133,11 +133,11 @@ export function reloadedRemoval(run: RemovalRun): RemovalRun {
 	return { ...run, stopping: false, items: run.items.map((item) => (item.state === 'removing' ? { ...item, state: 'waiting' } : item)) }
 }
 
-/** The counts the strip and the panel show. */
+/** The counts the strip and the panel show; a photo a restore took back is not among them. */
 export function removalProgress(run: RemovalRun) {
 	const count = (states: readonly RemovalState[]) => run.items.filter(({ state }) => states.includes(state)).length
 	return {
-		total: run.items.length,
+		total: run.items.filter(({ state }) => state !== RESTORED).length,
 		settled: count([REMOVED, 'kept']),
 		removed: count([REMOVED]),
 		kept: count(['kept']),

@@ -12,6 +12,7 @@ export function restoreHeadline(run: RemovalRun, status: JobStatus): string {
 	const ended: Partial<Record<JobStatus, string>> = {
 		done: n('honeycomb', 'Restored {count} photo in Immich', 'Restored {count} photos in Immich', restored, { count: restored }),
 		partial: n('honeycomb', 'Restored {restored} of {total} photo in Immich', 'Restored {restored} of {total} photos in Immich', total, { restored, total }),
+		stopped: n('honeycomb', 'Stopped: restored {restored} of {total} photo in Immich', 'Stopped: restored {restored} of {total} photos in Immich', total, { restored, total }),
 		failed: t('honeycomb', 'Could not restore the photos in Immich. They are still in its trash.'),
 	}
 	return ended[status] ?? n('honeycomb', 'Restoring {done} of {total} photo in Immich…', 'Restoring {done} of {total} photos in Immich…', total, { done: settled, total })
@@ -19,7 +20,12 @@ export function restoreHeadline(run: RemovalRun, status: JobStatus): string {
 
 /** The line under the headline once every photo is back. */
 export function restoreDetail(status: JobStatus): string {
-	return status === RESTORE_DONE ? t('honeycomb', 'The photos are back in Immich') : ''
+	return status === RESTORE_DONE ? allBack() : ''
+}
+
+/** That every removed photo is back (IMMICH-009.22). */
+export function allBack(): string {
+	return t('honeycomb', 'The photos are back in Immich')
 }
 
 /** Why a picture stayed in Immich's trash on a restore (IMMICH-009.23). */

@@ -173,7 +173,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	/** Copies the failed pictures again, or those Stop left (IMMICH-008.22). */
 	function again(which: 'failed' | 'notCopied') {
 		if (queue.value !== null && queue.value.removal === null && status.value !== 'running' && status.value !== 'stopping') {
-			set(requeue(queue.value, [which]))
+			set({ ...requeue(queue.value, [which]), kept: false, restored: false })
 			fireAndLog(drive(), 'Could not copy the photos to Nextcloud')
 		}
 	}

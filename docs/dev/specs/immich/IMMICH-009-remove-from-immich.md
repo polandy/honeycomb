@@ -176,7 +176,7 @@ Immich*, and later on every *In Nextcloud* tile.
 
 ### IMMICH-009.19 – Request validation
 
-- **Given** a removal request with no ids, more than 100, a duplicate or a malformed id
+- **Given** a removal or restore request with no ids, more than 100, a duplicate or a malformed id
 - **When** it reaches the route
 - **Then** the server answers `400` and calls Immich not at all
 
@@ -206,8 +206,9 @@ of IMMICH-009.8 keeps such a live photo too.
   asset ids, a live photo by its still, and their records and counts say *in Immich* again; the
   copies in Nextcloud stay. A record not marked removed answers `restored` without a call
 - **And** once every photo is back, a copy run ends as *Copied N photos to Nextcloud · restored in
-  Immich*, *The photos are back in Immich*, with *Remove N from Immich…* offered again; a removal from
-  the tiles ends as *Restored N photos in Immich*
+  Immich*, *The photos are back in Immich*, with *Remove N from Immich…* offered again; one with failed or
+  uncopied photos ends as that copy did, and *Try again* there is a copy again; a removal from the
+  tiles ends as *Restored N photos in Immich*
 
 ### IMMICH-009.23 – A photo that does not come back
 
@@ -215,8 +216,10 @@ of IMMICH-009.8 keeps such a live photo too.
 - **When** it runs
 - **Then** that photo stays marked removed with its reason, an unknown asset repeats the call per
   picture, and the run ends *partial* (*Restored X of N photos in Immich*) or *failed* (*Could not
-  restore the photos in Immich. They are still in its trash.*); *Restore in Immich* tries only those
-  left, also after a reload or Stop
+  restore the photos in Immich. They are still in its trash.*); after Stop or a reload it ends
+  *stopped* (*Stopped: restored X of N photos in Immich*); *Restore in Immich* tries only those left
+- **And** when *Try again* removes a kept photo after that, the restored ones stay *Back in Immich*
+  and out of its counts
 
 ## Out of scope
 

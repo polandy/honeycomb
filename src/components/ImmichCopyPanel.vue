@@ -57,7 +57,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			:valueText="n('honeycomb', '{done} of {total} photo', '{done} of {total} photos', shown.total, { done: shown.settled, total: shown.total })" />
 		<div v-if="job.panelOpen.value" class="immich-copy-panel__body">
 			<p v-if="busy" class="immich-copy-panel__hint">
-				{{ t('honeycomb', 'You can go on culling. A reload pauses the copy; the next open offers Resume.') }}
+				{{ run !== null && isRestore(run) ? t('honeycomb', 'You can go on culling. A reload stops the restore; Restore in Immich then takes back the rest.') : t('honeycomb', 'You can go on culling. A reload pauses the copy; the next open offers Resume.') }}
 			</p>
 			<div v-if="offer" class="immich-copy-panel__remove">
 				<h3>{{ t('honeycomb', '4 · Remove from Immich') }}</h3>

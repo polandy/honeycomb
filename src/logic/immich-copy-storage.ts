@@ -24,7 +24,7 @@ export function storedCopyKey(userId: string): string {
 
 /** The run as stored, every picture with its state, so a reload resumes where it was. */
 export function serialiseCopy(queue: CopyQueue): string {
-	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept, restored: queue.restored === true })
+	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept, restored: queue.restored === true, restoring: queue.removal?.restoring === true })
 }
 
 /** The stored run; throws `StoredCopyError` for one it cannot read. */
@@ -42,7 +42,7 @@ export function restoreCopy(text: string): CopyQueue {
 	if ((removal !== null && !Array.isArray(removal)) || (stored.kept !== undefined && typeof stored.kept !== 'boolean')) {
 		throw new StoredCopyError('The stored copy run has a broken removal.')
 	}
-	const run: RemovalRun | null = removal === null ? null : { items: removal.map(storedRemoval), stopping: false }
+	const run: RemovalRun | null = removal === null ? null : { items: removal.map(storedRemoval), stopping: false, ...(stored.restoring === true ? { restoring: true } : {}) }
 	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false, removal: run, kept: stored.kept === true, ...(stored.restored === true ? { restored: true } : {}) }
 }
 

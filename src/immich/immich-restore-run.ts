@@ -4,8 +4,9 @@ import type { RestoreResult } from '../logic/immich-remove-queue.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { RemovalRunContext } from './immich-remove-run.ts'
 
+import { copyEnd } from '../logic/immich-copy-queue.ts'
 import { blockAssetIds, REMOVED } from '../logic/immich-remove-queue.ts'
-import { answerRestore, failRestore, RESTORE_DONE, restoreBlocks, runEnd, settleRestore, startRestore } from '../logic/immich-restore-queue.ts'
+import { answerRestore, failRestore, restoreBlocks, runEnd, startRestore } from '../logic/immich-restore-queue.ts'
 import { JOB_STATUS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -41,10 +42,11 @@ export function useRestoreRun(context: RestoreRunContext) {
 				break
 			}
 		}
-		run = settleRestore(run)
 		const isBack = context.queue.value!.items.length > 0 && run.items.every(({ state }) => state !== REMOVED)
-		context.set({ ...context.queue.value!, removal: isBack ? null : run, ...(isBack ? { kept: true, restored: true } : {}) })
-		context.status.value = isBack ? RESTORE_DONE : runEnd(run)
+		if (isBack) {
+			context.set({ ...context.queue.value!, removal: null, kept: true, restored: true })
+		}
+		context.status.value = isBack ? copyEnd(context.queue.value!) : runEnd(run)
 	}
 
 	/** Whether Stop was asked while a block was in flight. */

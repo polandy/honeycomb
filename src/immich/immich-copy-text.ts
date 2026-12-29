@@ -7,7 +7,7 @@ import type { JobStatus } from '../shared/feedback.ts'
 import { COPIED_BEFORE } from '../logic/immich-copy-plan.ts'
 import { copyProgress, withoutSidecar } from '../logic/immich-copy-queue.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
-import { restoreDetail } from './immich-restore-text.ts'
+import { allBack } from './immich-restore-text.ts'
 
 /** The strip's and panel's headline for the run in its status (IMMICH-008.21, IMMICH-008.22). */
 export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
@@ -49,7 +49,7 @@ export function copyDetail(queue: CopyQueue, status: JobStatus): string {
 		return ''
 	}
 	if (queue.restored === true) {
-		return restoreDetail(status)
+		return allBack()
 	}
 	return n('honeycomb', '{count} verified · nothing has left Immich', '{count} verified · nothing has left Immich', progress.verified, { count: progress.verified })
 }

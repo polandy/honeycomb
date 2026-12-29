@@ -8,10 +8,11 @@ import { blockOf, REMOVAL_FAILED, REMOVAL_REASONS, removalEnd, REMOVED, RESTORED
 /** The ends of a restore. */
 export const RESTORE_DONE = 'done'
 const RESTORE_PARTIAL = 'partial'
+const RESTORE_STOPPED = 'stopped'
 
-/** Whether the run's last stage was a restore: a picture is back, or could not come back. */
+/** Whether the run's last stage is a restore, running or ended. */
 export function isRestore(run: RemovalRun): boolean {
-	return run.restoring === true || run.items.some(({ state, reason }) => state === RESTORED || (state === REMOVED && reason !== null))
+	return run.restoring === true
 }
 
 /** The counts of a restore: the pictures it is to take back, those tried and those back. */
@@ -53,16 +54,14 @@ export function failRestore(run: RemovalRun, keys: readonly string[], reason: Re
 	return withItems(run, keys, (item) => ({ ...item, reason }))
 }
 
-/** The run once its restore ended. */
-export function settleRestore(run: RemovalRun): RemovalRun {
-	return { items: run.items, stopping: false }
-}
-
-/** How a settled run ended: a restore done when nothing is left in the trash, failed when nothing came back, else partial; another run as its removal did. */
+/** How a settled run ended: a restore stopped when a picture was not tried, done when nothing is left in the trash, failed when nothing came back, else partial; another run as its removal did. */
 export function runEnd(run: RemovalRun): CopyEnd {
 	if (!isRestore(run)) {
 		return removalEnd(run)
 	}
-	const { total, restored } = restoreProgress(run)
+	const { total, settled, restored } = restoreProgress(run)
+	if (settled < total) {
+		return RESTORE_STOPPED
+	}
 	return restored === total ? RESTORE_DONE : restored > 0 ? RESTORE_PARTIAL : REMOVAL_FAILED
 }
