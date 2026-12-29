@@ -12,7 +12,7 @@ import { copyItemText, copyReasonText } from '../immich/immich-copy-text.ts'
 import { removalItemText, removalReasonText } from '../immich/immich-remove-text.ts'
 import { restoreReasonText } from '../immich/immich-restore-text.ts'
 import { REMOVED } from '../logic/immich-remove-queue.ts'
-import { isRestore, restoreProgress } from '../logic/immich-restore-queue.ts'
+import { inTrash, isRestore, restoreProgress } from '../logic/immich-restore-queue.ts'
 import { n, t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -32,6 +32,7 @@ const ended = computed(() => job.status.value !== null && !busy.value && job.sta
 const run = job.run
 const shown = computed(() => (run.value !== null && isRestore(run.value) ? restoreProgress(run.value) : job.removal.value) ?? job.progress.value!)
 const offer = computed(() => ended.value && run.value === null && job.progress.value!.verified > 0 && props.removeAllowed === true)
+const trashed = computed(() => (run.value === null ? 0 : inTrash(run.value)))
 const tone = computed(() => (job.status.value === 'partial' || job.status.value === 'stopped' || job.status.value === 'failed' ? 'warn' : job.status.value === 'done' ? 'ok' : ''))
 </script>
 
@@ -69,8 +70,8 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 					{{ t('honeycomb', 'Keep in Immich') }}
 				</NcButton>
 			</div>
-			<div v-if="ended && job.removal.value !== null && job.removal.value.removed > 0" class="immich-copy-panel__restore">
-				<p>{{ n('honeycomb', 'Removed {count} photo from Immich. It is in Immich’s trash for 30 days.', 'Removed {count} photos from Immich. They are in Immich’s trash for 30 days.', job.removal.value.removed, { count: job.removal.value.removed }) }}</p>
+			<div v-if="ended && trashed > 0" class="immich-copy-panel__restore">
+				<p>{{ n('honeycomb', 'Removed {count} photo from Immich. It is in Immich’s trash for 30 days.', 'Removed {count} photos from Immich. They are in Immich’s trash for 30 days.', trashed, { count: trashed }) }}</p>
 				<NcButton v-bind="tip(t('honeycomb', 'Restore in Immich'))" @click="job.restore()">
 					{{ t('honeycomb', 'Restore in Immich') }}
 				</NcButton>

@@ -9,6 +9,7 @@ import { blockOf, REMOVAL_FAILED, REMOVAL_REASONS, removalEnd, REMOVED, RESTORED
 export const RESTORE_DONE = 'done'
 const RESTORE_PARTIAL = 'partial'
 const RESTORE_STOPPED = 'stopped'
+const GONE = 'gone'
 
 /** Whether the run's last stage is a restore, running or ended. */
 export function isRestore(run: RemovalRun): boolean {
@@ -21,6 +22,11 @@ export function restoreProgress(run: RemovalRun) {
 	const [removed, restored] = [count(REMOVED), count(RESTORED)]
 	const failed = run.items.filter(({ state, reason }) => state === REMOVED && reason !== null).length
 	return { total: removed + restored, settled: restored + failed, restored }
+}
+
+/** How many removed pictures Immich's trash may still hold: those a restore did not find there are left out. */
+export function inTrash(run: RemovalRun): number {
+	return run.items.filter(({ state, reason }) => state === REMOVED && reason !== GONE).length
 }
 
 /** The run with a restore started, the reasons of an earlier one gone. */

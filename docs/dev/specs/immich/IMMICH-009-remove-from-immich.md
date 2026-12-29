@@ -218,8 +218,10 @@ of IMMICH-009.8 keeps such a live photo too.
 - **When** it runs
 - **Then** that photo stays marked removed with its reason, an unknown asset repeats the call per
   picture, and the run ends *partial* (*Restored X of N photos in Immich*) or *failed* (*Could not
-  restore the photos in Immich. They are still in its trash.*); after Stop or a reload it ends
-  *stopped* (*Stopped: restored X of N photos in Immich*); *Restore in Immich* tries only those left
+  restore the photos in Immich*); after Stop or a reload it ends *stopped* (*Stopped: restored X of
+  N photos in Immich*); *Restore in Immich* tries only those left
+- **And** a photo no longer in Immich's trash is not counted as in it; when none is left there, the
+  restore is no longer offered
 - **And** when *Try again* removes a kept photo after that, the restored ones stay *Back in Immich*
   and out of its counts
 

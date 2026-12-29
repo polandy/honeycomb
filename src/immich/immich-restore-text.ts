@@ -13,7 +13,7 @@ export function restoreHeadline(run: RemovalRun, status: JobStatus): string {
 		done: n('honeycomb', 'Restored {count} photo in Immich', 'Restored {count} photos in Immich', restored, { count: restored }),
 		partial: n('honeycomb', 'Restored {restored} of {total} photo in Immich', 'Restored {restored} of {total} photos in Immich', total, { restored, total }),
 		stopped: n('honeycomb', 'Stopped: restored {restored} of {total} photo in Immich', 'Stopped: restored {restored} of {total} photos in Immich', total, { restored, total }),
-		failed: t('honeycomb', 'Could not restore the photos in Immich. They are still in its trash.'),
+		failed: t('honeycomb', 'Could not restore the photos in Immich'),
 	}
 	return ended[status] ?? n('honeycomb', 'Restoring {done} of {total} photo in Immich…', 'Restoring {done} of {total} photos in Immich…', total, { done: settled, total })
 }
