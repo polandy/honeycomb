@@ -255,7 +255,7 @@ final class RejectsTrashJob implements UserRuns {
 			$answers = [];
 			foreach ($run->calls($chunk) as $call) {
 				$rules = $call['subfolders'] === null ? null : PairingRules::fromRequest(null, null, ...$call['subfolders']);
-				$answers += array_combine(array_keys($call['pictures']), $this->trash->trash($user, array_values($call['pictures']), $call['expect'], $call['keeps'], afterEach: $afterEach, rules: $rules, chosen: $call['rows']));
+				$answers += array_combine(array_keys($call['pictures']), $this->trash->trash($user, array_values($call['pictures']), $call['expect'], $call['keeps'], afterEach: $afterEach, rules: $rules, chosen: $call['chosen']));
 			}
 			$this->logIfNothingMoved($user, array_values($answers));
 			$ordered = [];
