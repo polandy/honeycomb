@@ -16,7 +16,10 @@ use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCP\Files\FileInfo;
+use OCP\Files\Folder;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -505,6 +508,121 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([[1, ['noTrashBin']]], self::answers($asked));
 		$this->assertSame([], $this->trashed);
 		$this->assertSame([1, ['decisionChanged']], array_slice(self::answers($run), -1)[0] ?? null);
+	}
+
+	// spec: DELETE-002.49
+	public function testAChosenPhotoGoesWhateverItsFlagWhileTheFlagStaysAsItWas(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->flags()->rows[2] = new FileFlag(2, Flag::Picked, false, 100);
+		unset($this->flags()->rows[3]);
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), self::chosen(2, 'picked'), self::chosen(3, 'unflagged')]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2, 3], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [2, ['trashed']], [3, ['trashed']]], self::answers($run));
+	}
+
+	/** @return iterable<string, array{?Flag, ?Flag, bool}> the row at the start, the row at the move and whether the photo goes */
+	public static function flagsSetMeanwhile(): iterable {
+		yield 'a reject rescued' => [Flag::Rejected, Flag::Unflagged, false];
+		yield 'a reject rescued, its row cleaned up' => [Flag::Rejected, null, false];
+		yield 'a reject without a row rescued' => [null, Flag::Unflagged, false];
+		yield 'an undecided photo picked' => [null, Flag::Picked, false];
+		yield 'a pick taken back' => [Flag::Picked, Flag::Unflagged, false];
+		yield 'an undecided photo rejected' => [null, Flag::Rejected, true];
+		yield 'an unflagged row cleaned up' => [Flag::Unflagged, null, true];
+	}
+
+	// spec: DELETE-002.49, DELETE-005.28
+	#[DataProvider('flagsSetMeanwhile')]
+	public function testAChosenPhotoDecidedAnewWhileItIsQueuedStays(?Flag $atStart, ?Flag $atMove, bool $goes): void {
+		$this->rejectedFiles(1, 2);
+		$this->setRow(1, $atStart);
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), ...self::pictures(2)]);
+		$this->setRow(1, $atMove);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame($goes, in_array(1, $this->trashed, true));
+		$this->assertContains(2, $this->trashed);
+		$this->assertSame([1, [$goes ? 'trashed' : 'decisionChanged']], self::answers($run)[0]);
+	}
+
+	// spec: DELETE-002.49
+	public function testAChosenPhotoOfALaterPartIsHeldByItsFlagTooAndTryAgainKeepsTheCheck(): void {
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', failure: new \RuntimeException('disk'));
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG');
+		$run = self::runOf($this->job()->start($this->user(), [self::chosen(1, 'unflagged')]));
+		$this->job()->add($this->user(), $run['id'], [self::chosen(2, 'unflagged')]);
+		$this->setRow(2, Flag::Picked);
+		$first = self::runOf($this->job()->step($this->user(), 10));
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		$this->setRow(1, Flag::Picked);
+
+		$this->job()->retry($this->user(), 0);
+		$again = self::runOf($this->job()->step($this->user(), 10, $first['answered']));
+
+		$this->assertSame([[1, ['failed']], [2, ['decisionChanged']]], self::answers($first));
+		$this->assertSame([[1, ['decisionChanged']]], self::answers($again));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-002.49
+	public function testOnlyTheFilesOfTheConfirmedPicturesAreEverTouched(): void {
+		$this->rejectedFiles(1, 2, 3, 4);
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), ...self::pictures(3)]);
+
+		self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([3, 1], $this->trashed);
+	}
+
+	// spec: DELETE-002.49
+	public function testAStartWithAFlagOrSubfoldersItCannotReadStoresNothing(): void {
+		$one = self::pictures(1)[0];
+		foreach ([['flag' => 'maybe'], ['flag' => null], ['flag' => 'rejected', 'keep' => [2]], ['subfolders' => ['RAW']], ['subfolders' => ['RAW', '']], ['subfolders' => 'RAW']] as $extra) {
+			try {
+				$this->job()->start($this->user(), [$one + $extra]);
+				$this->fail('Stored a start with ' . json_encode($extra, JSON_THROW_ON_ERROR));
+			} catch (InvalidRequestException) {
+				$this->assertSame([], $this->runs->stored);
+			}
+		}
+	}
+
+	// spec: DELETE-002.49, DELETE-003.6
+	public function testARawAcrossSubfoldersGoesOnlyWithTheSubfolderNamesOfItsPairing(): void {
+		$inside = function (int $id, string $path): Folder {
+			$folder = $this->createStub(Folder::class);
+			$folder->method('getId')->willReturn($id);
+			$folder->method('getPath')->willReturn($path);
+			$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+			return $folder;
+		};
+		foreach ([1, 3] as $raw) {
+			$this->nodes[$raw] = $this->file($raw, "IMG_$raw.RAF", 'image/x-fuji-raf', folder: $inside(11, '/alice/files/P/RAW'));
+			$this->nodes[$raw + 1] = $this->file($raw + 1, "IMG_$raw.JPG", folder: $inside(12, '/alice/files/P/JPEG'));
+		}
+		$raw = static fn (int $id): array => ['id' => $id, 'folder' => 'P', 'files' => [['fileId' => $id, 'etag' => "etag-$id"]], 'bytes' => 1, 'keep' => [$id + 1]];
+		$this->job()->start($this->user(), [$raw(1) + ['subfolders' => ['RAW', 'JPEG']], $raw(3)]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [3, ['decisionChanged']]], self::answers($run));
+	}
+
+	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, flag: string} */
+	private static function chosen(int $fileId, string $flag): array {
+		return self::pictures($fileId)[0] + ['flag' => $flag];
+	}
+
+	private function setRow(int $fileId, ?Flag $flag): void {
+		unset($this->flags()->rows[$fileId]);
+		if ($flag !== null) {
+			$this->flags()->rows[$fileId] = new FileFlag($fileId, $flag, false, 100);
+		}
 	}
 
 	// spec: DELETE-005.47
