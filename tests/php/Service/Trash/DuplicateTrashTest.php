@@ -40,6 +40,9 @@ use Psr\Log\LoggerInterface;
 final class DuplicateTrashTest extends TestCase {
 	use TrashServiceFixtures;
 
+	/** The types Nextcloud gives the files that are no images to it. */
+	private const array MIME_TYPES = ['xmp' => 'application/octet-stream', 'x3f' => 'application/octet-stream', 'mov' => 'video/quicktime'];
+
 	private const string SHA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 	private FakeContentHashStore $hashes;
@@ -79,7 +82,7 @@ final class DuplicateTrashTest extends TestCase {
 		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories, new FakePairingLists(PairingExtensions::fromRequest(['cr2', 'x9r'], ['jpg'])));
+		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories, new FakePairingLists(PairingExtensions::fromRequest(['cr2', 'x9r', 'x3f'], ['jpg', 'mov'])));
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -282,7 +285,7 @@ final class DuplicateTrashTest extends TestCase {
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		$files = [];
 		foreach ($names as $fileId => $name) {
-			$files[$fileId] = $this->file($fileId, $name, str_ends_with(strtolower($name), '.xmp') ? 'application/octet-stream' : 'image/jpeg', folder: $folder);
+			$files[$fileId] = $this->file($fileId, $name, self::MIME_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? 'image/jpeg', folder: $folder);
 		}
 		$this->nodes = array_replace($this->nodes, $files);
 		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($files): array {
@@ -305,6 +308,9 @@ final class DuplicateTrashTest extends TestCase {
 			'a darktable duplicate of the copy to remove' => [[3 => 'IMG_1 copy.jpg', 8 => 'IMG_1 copy_02.jpg.xmp'], 'version'],
 			'the JPEG of the RAW to remove' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg'], 'version'],
 			'the JPEG of the sidecar to remove' => [[3 => 'IMG_1 copy.jpg.xmp', 8 => 'IMG_1 copy.jpg'], 'version'],
+			'the JPEG of the RAW to remove, beside a video' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg', 9 => 'IMG_1 copy.mov'], 'version'],
+			'the JPEG of the RAW to remove, beside a RAW the listing leaves out' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg', 9 => 'IMG_1 copy.x3f'], 'version'],
+			'the sidecar of the kept copy, beside a video' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.xmp', 9 => 'IMG_1.mov'], 'keeperChanged'],
 			'the JPEG of a RAW only the user pairs' => [[3 => 'IMG_1 copy.x9r', 8 => 'IMG_1 copy.jpg'], 'version'],
 		];
 	}
