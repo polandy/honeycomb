@@ -5,6 +5,7 @@ import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { ImmichAlbumDoneApi } from './immich-album-done.ts'
 import type { ImmichAlbumsApi } from './immich-album-list.ts'
 import type { ImmichCopyContext } from './immich-copy.ts'
 import type { ImmichCullContext } from './immich-cull.ts'
@@ -20,6 +21,7 @@ import { immichOnlyOffer } from '../logic/immich-only.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatCaptureDay } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { useImmichAlbumDone } from './immich-album-done.ts'
 import { useImmichAlbums } from './immich-album-list.ts'
 import { useImmichCopy } from './immich-copy.ts'
 import { useImmichCull } from './immich-cull.ts'
@@ -32,7 +34,7 @@ import { useImmichWrite } from './immich-write.ts'
 export interface ImmichAppContext {
 	readonly source: ImmichApi
 	readonly cull: ImmichCullApi
-	readonly albums: ImmichAlbumsApi
+	readonly albums: ImmichAlbumsApi & ImmichAlbumDoneApi
 	readonly positions: ImmichPositionApi
 	readonly write: ImmichWriteApi
 	readonly storage: BrowserStorage
@@ -59,7 +61,8 @@ export function useImmichApp(context: ImmichAppContext) {
 	// The opened album of the opened connection, null for its library (IMMICH-005.21).
 	const album = ref<string | null>(null)
 	const albums = useImmichAlbums(context.albums)
-	watch(() => (shown.value ? opened.value?.id ?? null : null), (id) => (id === null ? albums.close() : albums.show(id)), { immediate: true })
+	watch(() => (shown.value ? opened.value?.id ?? null : null), (id) => (id === null ? albums.close() : showAlbums(id)), { immediate: true })
+	const albumDone = useImmichAlbumDone({ api: context.albums, albums, connectionId: () => (shown.value ? opened.value?.id ?? null : null), albumId: () => album.value, toast: context.toast })
 	const cull = useImmichCull({ api: context.cull, now: context.now, calendar: browserCalendar, dayLabel: formatCaptureDay, toast: context.toast, saveFilters })
 	const resume = useImmichResume({ api: context.positions, cull, toast: (message, action) => context.toast.show(message, action), now: context.now })
 	// The pictures show once the shown connection answers ok, and start over whenever it opens again.
@@ -69,6 +72,14 @@ export function useImmichApp(context: ImmichAppContext) {
 			fireAndLog(openOnStoredFilters(id, opening, album.value), 'Could not open the Immich connection')
 		}
 	})
+
+	/** Shows the connection's albums, counting the open one even when its page is not listed yet. */
+	function showAlbums(id: string) {
+		albums.show(id)
+		if (album.value !== null) {
+			albums.recount(album.value)
+		}
+	}
 
 	/** Opens the cull on the stored filters of the connection or its album, unless another open came since (IMMICH-002.32, IMMICH-005.24). */
 	async function openOnStoredFilters(id: string, asked: number, albumId: string | null) {
@@ -85,6 +96,10 @@ export function useImmichApp(context: ImmichAppContext) {
 	function openAlbum(albumId: string | null) {
 		album.value = albumId
 		opening += 1
+		// *Mark done* stores the count shown, so it is asked again as the album opens (IMMICH-005.41).
+		if (albumId !== null) {
+			albums.recount(albumId)
+		}
 		if (shown.value && openedStatus.value?.state === 'ok') {
 			fireAndLog(openOnStoredFilters(opened.value!.id, opening, albumId), 'Could not open the Immich album')
 		}
@@ -150,7 +165,10 @@ export function useImmichApp(context: ImmichAppContext) {
 	/** The open album's name, for the loupe's context line; null for the library or while the list has not named it (LOUPE-001.41). */
 	const albumName = computed(() => (album.value === null ? null : albums.list.value.albums.find((each) => each.albumId === album.value)?.name ?? null))
 
+	/** What the screen shows of the open album. */
+	const albumView = computed(() => ({ albumName: albumName.value, mark: albumDone.mark.value, onToggleDone: () => fireAndLog(albumDone.toggle(), 'Could not change the Immich album') }))
+
 	const copy = context.copy === undefined ? undefined : useImmichCopy({ ...context.copy, originalsProtected: context.originalsProtected === true })
 
-	return { copy, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
+	return { copy, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums: { ...albums, tally: albumDone.tally }, album, albumView, openAlbum, openConnection, checkOpened }
 }

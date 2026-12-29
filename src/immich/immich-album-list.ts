@@ -23,6 +23,8 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 	let generation = 0
 	let queue: string[] = []
 	let counting: string | null = null
+	/** A change made while its album is being counted, which the older answer must not undo. */
+	let changed: Partial<AlbumSummary> = {}
 
 	/** Asks the page after the albums shown. */
 	function ask() {
@@ -59,12 +61,13 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 			return
 		}
 		counting = albumId
+		changed = {}
 		const asked = generation
 		const done = (summary: AlbumSummary | 'failed') => {
 			if (asked !== generation) {
 				return
 			}
-			summaries.value = { ...summaries.value, [albumId]: summary }
+			summaries.value = { ...summaries.value, [albumId]: typeof summary === 'object' ? { ...summary, ...changed } : summary }
 			counting = null
 			count()
 		}
@@ -87,14 +90,17 @@ export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean
 			const { [albumId]: _failed, ...rest } = summaries.value
 			summaries.value = rest
 		}
-		if (albumId !== counting && !queue.includes(albumId)) {
-			queue.push(albumId)
+		if (albumId !== counting) {
+			queue = [albumId, ...queue.filter((each) => each !== albumId)]
 			count()
 		}
 	}
 
 	/** Changes the numbers shown of a counted album, without asking Immich. */
 	function patch(albumId: string, change: Partial<AlbumSummary>) {
+		if (albumId === counting) {
+			changed = { ...changed, ...change }
+		}
 		const shown = summaries.value[albumId]
 		if (shown !== undefined && shown !== 'failed') {
 			summaries.value = { ...summaries.value, [albumId]: { ...shown, ...change } }

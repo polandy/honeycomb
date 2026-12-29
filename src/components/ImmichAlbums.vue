@@ -3,14 +3,15 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { AlbumList, AlbumSummary } from '../logic/immich-albums.ts'
+import type { AlbumList, AlbumsDoneTally, AlbumSummary } from '../logic/immich-albums.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
 
 import { computed, onBeforeUnmount } from 'vue'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
-import { albumLine, albumsFailedText } from '../immich/immich-album-text.ts'
+import { doneBadgeText } from '../folders/grid-done-text.ts'
+import { albumLine, albumsDoneText, albumsFailedText, completeText } from '../immich/immich-album-text.ts'
 import { albumRow } from '../logic/immich-albums.ts'
 import { formatCaptureDate, t } from '../shared/l10n.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
@@ -22,8 +23,10 @@ const props = withDefaults(defineProps<{
 	summaries: Readonly<Record<string, AlbumSummary | 'failed'>>
 	/** The opened album, null for the library. */
 	albumId: string | null
+	/** How many albums are done, none while unknown (IMMICH-005.19). */
+	tally?: AlbumsDoneTally | null | undefined
 	observeNear?: ObserveNear
-}>(), { observeNear: observeNearEnd })
+}>(), { observeNear: observeNearEnd, tally: null })
 
 const emit = defineEmits<{
 	open: [albumId: string | null]
@@ -33,7 +36,7 @@ const emit = defineEmits<{
 
 const rows = computed(() => props.list.albums.map((album) => {
 	const row = albumRow(props.summaries[album.albumId])
-	return { album, line: albumLine(row, formatCaptureDate), complete: row.kind === 'counted' && row.complete }
+	return { album, line: albumLine(row, formatCaptureDate), status: 'done' in row && row.done !== null ? doneBadgeText(row.done.at) : completeText(row) }
 }))
 const none = computed(() => props.list.started && props.list.albums.length === 0 && props.list.state !== 'failed')
 
@@ -54,6 +57,9 @@ onBeforeUnmount(() => stop?.())
 
 <template>
 	<NcAppNavigationCaption :name="t('honeycomb', 'Albums')" />
+	<li v-if="!none" class="immich-albums__note immich-albums__tally">
+		{{ props.tally === null ? '' : albumsDoneText(props.tally.done, props.tally.albums) }}
+	</li>
 	<li>
 		<ul class="immich-albums">
 			<li>
@@ -82,7 +88,7 @@ onBeforeUnmount(() => stop?.())
 						<span class="immich-albums__title">
 							<span class="immich-albums__name">{{ row.album.name }}</span>
 							<span v-if="row.album.shared" class="immich-albums__pill immich-albums__pill--shared">{{ t('honeycomb', 'Shared') }}</span>
-							<span v-if="row.complete" class="immich-albums__pill immich-albums__pill--complete">{{ t('honeycomb', 'Complete') }}</span>
+							<span v-if="row.status !== null" class="immich-albums__pill immich-albums__pill--complete">{{ row.status }}</span>
 						</span>
 						<span class="immich-albums__line">{{ row.line }}</span>
 					</span>
@@ -174,7 +180,7 @@ onBeforeUnmount(() => stop?.())
 
 .immich-albums__pill--complete {
 	background: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .immich-albums__end {
@@ -184,5 +190,10 @@ onBeforeUnmount(() => stop?.())
 .immich-albums__note {
 	padding: 4px 8px;
 	color: var(--color-text-maxcontrast);
+}
+
+/* The line keeps its height while the count is unknown, so the rows never move. */
+.immich-albums__tally {
+	min-height: calc(1lh + 8px);
 }
 </style>

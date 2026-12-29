@@ -17,9 +17,20 @@ export function albumLine(row: AlbumRow, formatDate: (seconds: number) => string
 		case 'counted': {
 			const photos = n('honeycomb', '{count} photo', '{count} photos', row.count, { count: formatNumber(row.count) })
 			const undecided = row.complete ? [] : [n('honeycomb', '{count} undecided', '{count} undecided', row.undecided, { count: formatNumber(row.undecided) })]
-			return [photos, ...undecided, formatDate(row.newestAt)].join(' · ')
+			const added = row.added === 0 ? [] : [n('honeycomb', '{count} new', '{count} new', row.added, { count: formatNumber(row.added) })]
+			return [photos, ...undecided, ...added, formatDate(row.newestAt)].join(' · ')
 		}
 	}
+}
+
+/** The *Complete* pill of an open album with nothing undecided; a done one wears the folders' done badge (IMMICH-005.11, .50). */
+export function completeText(row: AlbumRow): string | null {
+	return 'done' in row && row.done === null && row.complete ? t('honeycomb', 'Complete') : null
+}
+
+/** How many of the connection's albums are marked done (IMMICH-005.19). */
+export function albumsDoneText(done: number, albums: number): string {
+	return t('honeycomb', 'Immich albums done: {done} of {albums}', { done: formatNumber(done), albums: formatNumber(albums) })
 }
 
 /** Why the albums of a connection cannot be listed, never Immich's own text (IMMICH-005.32, .38). */

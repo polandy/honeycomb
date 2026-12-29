@@ -329,7 +329,7 @@
   },
   "src/components/ImmichAlbums.vue": {
     "literals/no-magic-string": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/ImmichConnectionDialog.vue": {

@@ -25,6 +25,8 @@ the navigation and culls one album (spec IMMICH-005).
 - The album list: *Library* first, each album with its count, undecided count and newest day, a
   shared one marked *Shared*, an empty one *Empty*
 - An album opens as a cull over its whole time; an empty album has its own line
+- *Mark done* / *Reopen* on an open album, *Done* on its row and *Immich albums done: N of M* above
+  the list
 - *Folders* of the Nextcloud source shows nothing of Immich: no connection heading, no album rows, no
   *Immich albums done* line
 - *Move to Nextcloud…* in the selection's action bar (spec IMMICH-008, phase 1): choose a target
