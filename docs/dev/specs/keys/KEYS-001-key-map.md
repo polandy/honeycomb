@@ -188,7 +188,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Then** the next folder opens, and the shortcut sheet lists "Previous folder" and "Next folder"
   under *Views and photos*
 
-### KEYS-001.18 – Caps Lock advances after a digit (gap)
+### KEYS-001.18 – Caps Lock advances after a digit
 
 - **Given** `Caps Lock` on and the 4th of 10 photos focused in the grid
 - **When** the user presses `3`
@@ -255,3 +255,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-25 | `Shift+S` exports a copy from the loupe and from Edit (EDIT-008.1, task T25) |
 | 2026-12-25 | `Shift+I` steps the info overlay in the loupe and in Edit (EDIT-009, task T30) |
 | 2026-12-26 | Nextcloud's own `Esc` hotkey no longer takes the key from the app (KEYS-001.22, honeycomb-761) |
+| 2026-12-29 | `Caps Lock` with a digit is proven in the grid (KEYS-001.18) |

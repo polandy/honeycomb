@@ -172,6 +172,16 @@ describe('PhotoLoupe: decisions', () => {
 		expect(indices(wrapper)).toEqual([4])
 	})
 
+	// spec: BROWSE-002.9
+	it('rates by a digit with Caps Lock on and goes to the next photo in Browse', async () => {
+		const { wrapper, root, decided } = await mountDeciding(3, {}, {}, [], VIEW_PRESETS.browse)
+		const event = new KeyboardEvent('keydown', { key: '3', bubbles: true, cancelable: true })
+		event.getModifierState = (key: string) => key === 'CapsLock'
+		root.element.dispatchEvent(event)
+		expect(decided).toEqual([[{ kind: 'rating', rating: 3 }, 'IMG_4']])
+		expect(indices(wrapper)).toEqual([4])
+	})
+
 	// spec: BROWSE-002.11, LOUPE-002.20
 	it('keeps the flag on a vertical swipe in Browse, says so, and hints at no swipe', async () => {
 		const { wrapper, decided } = await mountDeciding(4, {}, {}, [], VIEW_PRESETS.browse)
