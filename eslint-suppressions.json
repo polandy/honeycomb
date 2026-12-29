@@ -61,7 +61,7 @@
       "count": 7
     },
     "literals/no-magic-string": {
-      "count": 12
+      "count": 11
     }
   },
   "src/api/user-data.ts": {

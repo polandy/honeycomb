@@ -24,10 +24,14 @@ final class StorageFreshness {
 		$storage = $file->getStorage();
 		$path = $file->getInternalPath();
 		$entry = $storage->getCache()->get($path);
-		if ($entry === false) {
-			return true;
-		}
-		$storageMTime = $entry->getStorageMTime();
+		return $entry === false || $this->changedSince($storage, $path, $entry->getStorageMTime());
+	}
+
+	/**
+	 * Whether the storage reports the file at `$path` newer or older than `$storageMTime`, the time the file cache holds; asks the storage alone.
+	 * @throws \OCP\Files\StorageNotAvailableException|\OCP\Lock\LockedException when the storage cannot answer
+	 */
+	public function changedSince(IStorage $storage, string $path, int $storageMTime): bool {
 		if ($storage->hasUpdated($path, $storageMTime)) {
 			return true;
 		}

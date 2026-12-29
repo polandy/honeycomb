@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-11-10
 - Amended by: [0032](0032-sidecar-is-the-source-of-truth.md) and on 2026-11-18
+  and 2026-12-29
 - Superseded in part by: [0040](0040-flags-per-picture-in-the-database.md), the shared-folder
   detection
 
@@ -117,3 +118,33 @@ the sidecar answered `notPermitted` and no sidecar could be saved. The options:
   existing sidecar, and the window between check and write shrinks to the versions lookup.
 
 The ETag and size check stays, now once, right before the write.
+
+## Amendment 2026-12-29: a lookup reads without a file lock
+
+On a library of 40,768 photos a lookup of 1,000 sidecars took about 10 s, and three at once ran into
+the page's 30 s time-out. Per sidecar the server ran 22 queries: 3 to find the node by its id, 1 for
+the freshness check, 15 to take and release the shared lock on the file and its parent folders (when
+locks are kept in the database), and 3 inside the read. The options:
+
+- **Only smaller packs:** each fits its time-out, but the library still costs the same total.
+- **Keep the lock, batch the rest:** the locking provider has no call for many files, so 15 of the
+  22 queries stay.
+- **Read from the storage, checked before and after** (chosen): two queries find all sidecars and the
+  storage times the file cache holds. Each is read through `IStorage::file_get_contents()` of its own
+  storage, so encryption, access rules and other storage wrappers still apply. The bytes count only
+  when the storage's modification time equals the cached one before and after the read and the length
+  equals the cached size; otherwise the sidecar takes the old way: rescan, then `File::getContent()`
+  under the lock.
+
+What it gives up: a write that starts and ends within the second of the cached time and leaves the
+same length is not noticed. The client then holds newer bytes under an older ETag, which the ETag
+check of the save answers with `changed`, as in the window between ETag and read before. Two kinds
+of storage show less, so there any overwrite of the same length during the lookup ends this way:
+primary object storage reports no modification time of its own (its objects are replaced whole,
+never read half written), and SMB external storage answers the time from its cache for the whole
+request, so the check after the read sees nothing new.
+
+honeycomb dispatches core's `BeforeNodeReadEvent` itself for these reads, so the audit log is
+unchanged; the legacy `read` hook and the untyped `\OCP\Files::preRead` events are not sent for
+them. The `files_lock` app still runs two queries per file inside its storage wrapper; there is no
+public API to avoid them.

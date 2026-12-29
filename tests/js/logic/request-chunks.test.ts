@@ -137,9 +137,9 @@ describe('packRequests', () => {
 	})
 
 	// spec: XMP-003.32
-	it('keeps the server\'s 1,000 sidecars and 8 MiB by default', () => {
-		expect(PACK_LIMITS).toEqual({ items: 1000, bytes: 8 * 1024 * 1024 })
-		expect(packRequests(Array.from({ length: 1001 }, () => 0), size).map((pack) => pack.length)).toEqual([1000, 1])
+	it('reads 500 files and 8 MiB in a request by default, half of what the server takes', () => {
+		expect(PACK_LIMITS).toEqual({ items: 500, bytes: 8 * 1024 * 1024 })
+		expect(packRequests(Array.from({ length: 501 }, () => 0), size).map((pack) => pack.length)).toEqual([500, 1])
 	})
 
 	// spec: XMP-002.19
