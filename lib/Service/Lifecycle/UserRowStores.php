@@ -24,6 +24,7 @@ use OCA\Honeycomb\Domain\Store\UserRowStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
 use OCA\Honeycomb\Immich\AlbumDoneStore;
+use OCA\Honeycomb\Immich\ClassificationStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichRetiredStore;
 use OCA\Honeycomb\SelectionFolders\ReadAheadStore;
@@ -57,11 +58,12 @@ final readonly class UserRowStores {
 		private CleanupLogStore $cleanupLog,
 		private ReadAheadStore $readAhead,
 		private TagQueue $tagQueue,
+		private ClassificationStore $immichKinds,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->selectionFolderRuns, $this->copyJobs, $this->folderKinds, $this->pairRules, $this->cleanupLog, $this->readAhead, $this->tagQueue];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->selectionFolderRuns, $this->copyJobs, $this->folderKinds, $this->pairRules, $this->cleanupLog, $this->readAhead, $this->tagQueue, $this->immichKinds];
 	}
 }

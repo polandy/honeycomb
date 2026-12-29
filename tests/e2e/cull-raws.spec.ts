@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Library'
@@ -23,7 +23,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `cullraws-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
 	await requestsAnswered(page)
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	await deleteUser(user.username)
 })
 
@@ -146,7 +146,7 @@ test('shows no RAW section for a folder of JPEGs only', async ({ page }) => {
 // spec: FOLDERS-008.32
 test('shows one lock line and no choice while the originals are protected', async ({ page }) => {
 	await library(page)
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	await page.reload()
 	const card = await cullToTheEnd(page, 'Beach', 1)
 

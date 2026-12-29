@@ -9,7 +9,7 @@ import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, run
 import { cullFolder, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, entryCount, etagOf, exists, folderIdOf, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { deleteUser, occ, PORT, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, PORT, withoutSampleFiles } from './server.ts'
 import { shareWithoutDownload } from './share-without-download.ts'
 import { expectDialogFits } from './viewports.ts'
 
@@ -19,8 +19,8 @@ const MANY = 20
 withoutSampleFiles()
 
 // A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
-test.afterEach(() => {
-	clearCopyJobs()
+test.afterEach(async ({ page }) => {
+	await clearCopyJobs(page)
 })
 
 // spec: MOVE-006.31, MOVE-006.35
@@ -43,7 +43,7 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	await dialog.getByRole('button', { name: 'Copy 2 files' }).click()
 	await started
 	await expect(dialog.getByText('The copy goes on in Nextcloud')).toBeVisible()
-	runCopyJobs()
+	await runCopyJobs()
 
 	const toast = page.getByRole('status').filter({ hasText: `1 photo copied to ${target}` })
 	await expect(toast).toBeVisible()
@@ -59,7 +59,7 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	await toast.getByRole('button', { name: 'Undo' }).click()
 	await undone
 	await expect(page.locator('.job-strip')).toBeHidden()
-	runCopyJobs()
+	await runCopyJobs()
 	await expect(page.getByRole('status').filter({ hasText: '1 photo taken back to the trash bin' })).toBeVisible()
 	expect(await exists(page, `${target}/IMG_0001.jpg`)).toBe(false)
 	expect(await exists(page, `${source}/IMG_0001.jpg`)).toBe(true)
@@ -83,7 +83,7 @@ test('copies the sidecar of a rating given just before', async ({ page }) => {
 	const started = copyStarted(page)
 	await dialog.getByRole('button', { name: /^Copy \d files?$/ }).click()
 	await started
-	runCopyJobs()
+	await runCopyJobs()
 
 	await expect(page.getByRole('status').filter({ hasText: `1 photo copied to ${target}` })).toBeVisible()
 	const copied = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${target}/IMG_0001.jpg.xmp`)
@@ -123,7 +123,7 @@ test.describe('with a library root', () => {
 		await expect(page.getByRole('dialog', { name: `Copying to ${outside}` }).getByRole('button', { name: 'Stop' })).toBeVisible()
 		await page.getByRole('button', { name: 'Collapse' }).click()
 
-		runCopyJobs()
+		await runCopyJobs()
 		await expect(strip).toContainText(`Copied to ${outside}`)
 		expect(await entryCount(page, outside)).toBe(MANY)
 		expect(await entryCount(page, `${root}/Src`)).toBe(MANY)
@@ -151,7 +151,7 @@ test('reports the photos a forced failure left', async ({ page }) => {
 	await started
 	await expect(page.locator('.job-strip')).toBeVisible()
 	await page.request.delete(`/remote.php/dav/files/${ADMIN.username}/${source}/IMG_0007.jpg`, { headers: await apiHeaders(page) })
-	runCopyJobs()
+	await runCopyJobs()
 
 	const strip = page.locator('.job-strip')
 	await expect(strip).toContainText(`Copied to ${target}`)
@@ -197,7 +197,7 @@ test('the server hands out no original of a share without download, by copy, dow
 	expect((await full.body()).equals(JPEG)).toBe(false)
 	const started = await page.request.post(`${app}/copy/jobs`, { headers, data: { target: `/${target}`, what: 'whole', conflict: 'suffix', pictures: [{ files: [{ fileId, etag, kind: 'rendered' }] }] } })
 	expect(started.status(), await started.text()).toBe(200)
-	runCopyJobs()
+	await runCopyJobs()
 	const { id: jobId } = await started.json() as { id: number }
 	const job = await page.request.get(`${app}/copy/jobs/${jobId}`, { headers })
 	expect(await job.json()).toMatchObject({ state: 'done', photos: [{ result: 'failed', files: [{ reason: 'notPermitted' }] }] })
@@ -209,7 +209,7 @@ test('the server hands out no original of a share without download, by copy, dow
 test('does not let a read-only shared folder be the target', async ({ page }) => {
 	const id = randomUUID().slice(0, 8)
 	const sharer = { username: `sharer-${id}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	await addUser(sharer)
 	const api: APIRequestContext = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: { ...sharer, send: 'always' }, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 	const shared = `ReadOnly ${id}`
 	expect((await api.fetch(`/remote.php/dav/files/${sharer.username}/${shared}`, { method: 'MKCOL' })).status()).toBe(201)

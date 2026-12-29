@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowseAddress } from '../logic/browse-address.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { CullLocation } from '../logic/cull-location.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 
 import { onScopeDispose } from 'vue'
 import { parseBrowseHash } from '../logic/browse-address.ts'
+import { CULL_VIEW } from '../logic/browse-preset.ts'
 import { parseLocation } from '../logic/cull-location.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 
@@ -25,6 +27,8 @@ export interface CullBackOptions {
 	readonly enter: (location: CullLocation) => void
 	/** Opens the folder a Browse address names, or *Browse* as its navigation entry does for one that cannot be read (BROWSE-006). */
 	readonly enterBrowse: (address: BrowseAddress | null) => void
+	/** Switches the open folder set to the view an address of it names (DECISIONS-002.28). */
+	readonly show?: (view: PageView) => void
 }
 
 /** Follows an address change: leaves the open cull for an address that names none, e.g. by the back button (XMP-008.23), and opens the cull or folder a new address names (DECISIONS-002.20, BROWSE-006). */
@@ -38,14 +42,18 @@ export function useCullBack(options: CullBackOptions) {
 			options.enterBrowse(null)
 		} else if (browse.kind === 'address') {
 			const { path, subfolders } = browse.address
-			if (!isOpen({ paths: [path], subfolders })) {
+			if (isOpen({ paths: [path], subfolders })) {
+				options.show?.(browse.address.view)
+			} else {
 				options.enterBrowse(browse.address)
 			}
 		} else if (named === null) {
 			if (current !== null) {
 				options.leave(options.stay)
 			}
-		} else if (!isOpen(named.folderSet)) {
+		} else if (isOpen(named.folderSet)) {
+			options.show?.(CULL_VIEW)
+		} else {
 			options.enter(named)
 		}
 	})

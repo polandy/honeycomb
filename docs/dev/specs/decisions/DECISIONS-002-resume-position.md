@@ -239,7 +239,7 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **Then** that folder set is listed and opened as on a reload (DECISIONS-002.17), at the named
   picture when one is named; with a save pending it asks first as XMP-008.23 does, and *Cancel*
   puts the open cull's address back; an address that names the open folder set, or a malformed
-  one, opens nothing
+  one, opens nothing (for the view it names, DECISIONS-002.28)
 
 ### DECISIONS-002.21 – Browsing stores no resume position
 
@@ -307,6 +307,15 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **And** a count the cull saved while final is the one kept afterwards
 - **And** without a stored position, or when the positions cannot be read either, nothing is saved
 
+### DECISIONS-002.28 – An address that switches the view of the open folder
+
+- **Given** the grid or the loupe of `Photos/2026/B`, nothing covering it
+- **When** the address changes to one of that folder set in the other view: from *Browse* to a
+  `#cull=` address or a Browse address in the *Cull* view, or from *Cull* to a Browse address
+  without it
+- **Then** the page switches the view as `V` does, without listing the folder again, and in *Cull*
+  paging in the loupe stores the position
+
 ## Out of scope
 
 The progress of the open cull (GRID-002).
@@ -328,6 +337,7 @@ The progress of the open cull (GRID-002).
 | 2026-11-21 | A listing that fails or does not answer within 30 s offers *Try again* (DECISIONS-002.19, E23/U7) |
 | 2026-12-03 | The offer is a toolbar button instead of a toast (DECISIONS-002.7, .14, review U1) |
 | 2026-12-08 | An address pasted into the open page opens its cull (DECISIONS-002.20, #259) |
+| 2026-12-29 | An address naming the open folder set switches to the view it names (DECISIONS-002.28) |
 | 2026-12-08 | *Browse* stores no resume position (DECISIONS-002.21–.22, ADR 0092) |
 | 2026-12-09 | Deciding in the search results stores no resume position (DECISIONS-002.23, SEARCH-005) |
 | 2026-12-18 | One decided count per folder set: the folder rows' tally on every surface, no save before the rows are read, both read again when the page shows (DECISIONS-002.24, .25, #548) |

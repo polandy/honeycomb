@@ -12,6 +12,7 @@ use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ListingFilters;
 use OCA\Honeycomb\Immich\WrittenState;
 use OCA\Honeycomb\Tests\Service\FakeDbException;
+use OCP\DB\Exception as DbException;
 
 /** The decision table in memory, keyed by connection and asset like its unique index. */
 final class FakeImmichDecisionStore implements ImmichDecisionStore {
@@ -20,6 +21,8 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 	/** @var array<string, true> the keys of the rows marked hidden */
 	public array $hidden = [];
 	public bool $keepOnlyFails = false;
+	/** How many `save()` calls still fail, as a classification winning the insert would. */
+	public int $failures = 0;
 	/** @var array<string, int> the missing mark of each row by key */
 	public array $missingSince = [];
 	public bool $markMissingFails = false;
@@ -33,6 +36,10 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 
 	#[\Override]
 	public function save(string $userId, string $connectionId, array $decisions, int $updatedAt): void {
+		if ($this->failures > 0) {
+			--$this->failures;
+			throw new FakeDbException(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION);
+		}
 		foreach ($decisions as $decision) {
 			$key = "$connectionId/{$decision->assetId}";
 			$written = $this->rows[$key]['decision']->written ?? null;

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Service\Support\RetryOnConflict;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Saves the user's decisions on a connection's assets; Immich is not asked (IMMICH-003). */
@@ -33,7 +34,9 @@ final class ImmichDecisions {
 			$decision = AssetDecision::fromRequest($raw);
 			$byAsset[$decision->assetId] = $decision;
 		}
-		$this->store->save($connection->user, $connection->id, array_values($byAsset), $this->time->getTime());
+		$updatedAt = $this->time->getTime();
+		// The classification may insert the same assets meanwhile (IMMICH-006).
+		RetryOnConflict::run(fn () => $this->store->save($connection->user, $connection->id, array_values($byAsset), $updatedAt));
 		return ['saved' => array_map(strval(...), array_keys($byAsset))];
 	}
 }

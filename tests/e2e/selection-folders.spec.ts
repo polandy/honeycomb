@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
@@ -51,7 +51,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `selfolders-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -65,16 +65,16 @@ test.beforeEach(async ({ page }) => {
 })
 
 /** Empty photos in the library, written on the server's disk and scanned in: faster than an upload each. */
-function fillLibrary(): void {
+async function fillLibrary(): Promise<void> {
 	containerShell(`mkdir -p "/var/www/html/data/${user.username}/files/Library/filler" && for n in $(seq 1 ${FILLER_PHOTOS}); do : > "/var/www/html/data/${user.username}/files/Library/filler/IMG_$n.jpg"; done`)
-	occ(['files:scan', '--path', `/${user.username}/files/Library/filler`])
+	await occ(['files:scan', '--path', `/${user.username}/files/Library/filler`])
 }
 
 /** Runs the scan's background job now, as cron would. */
-function runScanJob(): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${SCAN_JOB}`, '--output=json'])) as { id: number }[]
+async function runScanJob(): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${SCAN_JOB}`, '--output=json'])) as { id: number }[]
 	expect(jobs).toHaveLength(1)
-	occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
+	await occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
 }
 
 /** Expects the page not to scroll sideways and no button of `area` to end past the viewport. */
@@ -91,10 +91,10 @@ test.afterEach(async ({ page }) => {
 })
 
 /** Runs the reading ahead now, whatever its interval. */
-function readAhead(): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${READ_AHEAD_JOB}`, '--output=json'])) as { id: number }[]
+async function readAhead(): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${READ_AHEAD_JOB}`, '--output=json'])) as { id: number }[]
 	expect(jobs).toHaveLength(1)
-	occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
+	await occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 }
 
 /** A light and a dark screenshot of the page for the pull request. */
@@ -152,7 +152,7 @@ test('says how many files are read ahead without sideways scrolling', async ({ p
 test('drops the line once the background job read everything, and the scan finds its matches', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await expect(page.getByText('Reading ahead for a faster scan starts soon')).toBeVisible()
-	readAhead()
+	await readAhead()
 	const answered = page.waitForResponse('**/selection-folders/read-ahead')
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	expect(await (await answered).json()).toEqual({ readAhead: null })
@@ -166,7 +166,7 @@ test('drops the line once the background job read everything, and the scan finds
 
 // spec: SELFOLDERS-001.1, SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-002.14, SELFOLDERS-002.15, SELFOLDERS-002.19, SELFOLDERS-003.1, SELFOLDERS-003.2, SELFOLDERS-003.4, SELFOLDERS-003.5, SELFOLDERS-003.7, SELFOLDERS-003.12
 test('scans the ticked folders with Pause and Resume and shows the preview beside the open folder on a desktop', async ({ page }, testInfo) => {
-	fillLibrary()
+	await fillLibrary()
 	const etag = await etagOf(page, ORIGINAL)
 	await page.goto('/index.php/apps/honeycomb/')
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Selection folders' }).click()
@@ -352,7 +352,7 @@ test('the scan ends on the server with its page closed, shows on every page mean
 	await screenshots(page, testInfo, 'job-running')
 
 	await page.goto('about:blank')
-	runScanJob()
+	await runScanJob()
 	const before = chunks()
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 
@@ -366,7 +366,7 @@ test('the scan ends on the server with its page closed, shows on every page mean
 test('an ended scan leaves the job list for good on Dismiss and keeps its result', async ({ page }) => {
 	await startHeldScan(page)
 	await page.goto('about:blank')
-	runScanJob()
+	await runScanJob()
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await page.locator('[data-jobs-trigger]').click()
 	const dismissed = page.waitForResponse((response) => response.url().endsWith('/selection-folders/scans/run') && response.request().method() === 'DELETE')

@@ -12,6 +12,7 @@ use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\Connections;
 use OCA\Honeycomb\Immich\ImmichConnectionRows;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Support\RetryOnConflict;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -60,7 +61,7 @@ final class ImmichAdopt extends Command {
 			$output->writeln('Dry run: would move ' . self::moved($plan) . " from $old to $new; would skip " . self::count($plan->skipped, 'decision row') . " whose asset $new already has. Nothing was moved.");
 			return self::SUCCESS;
 		}
-		$adoption = $this->rows->adopt($userId, $old, $new);
+		$adoption = RetryOnConflict::run(fn (): Adoption => $this->rows->adopt($userId, $old, $new));
 		$output->writeln('Moved ' . self::moved($adoption) . " from $old to $new; skipped " . self::count($adoption->skipped, 'decision row') . " whose asset $new already has.");
 		return self::SUCCESS;
 	}

@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const SIZES = {
 	phone: { width: 390, height: 844 },
@@ -33,7 +33,7 @@ test.describe('Immich toolbar in one row', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
 	test.beforeEach(async ({ page }) => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
@@ -123,7 +123,7 @@ for (const scheme of ['dark', 'light'] as const) {
 			test.use({ storageState: { cookies: [], origins: [] }, hasTouch: touch, colorScheme: scheme })
 
 			test.beforeEach(async ({ page }) => {
-				occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+				await addUser(ALICE)
 				await logIn(page, ALICE)
 				await page.goto('/index.php/apps/honeycomb/')
 				await resetViewState(page)
@@ -180,7 +180,7 @@ test.describe('Immich toolbar chips that do not fit', () => {
 	test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
 
 	test.beforeEach(async ({ page }) => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)

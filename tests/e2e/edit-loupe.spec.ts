@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { BAR_SETTINGS, closeByEscape, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, occ, PORT, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, PORT, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -273,7 +273,7 @@ test('a save the server refuses keeps Edit open with the change, and Done tries 
 // spec: EDIT-004.2
 test('a photo the user may not change has no Edit, and Shift+E does nothing', async ({ page }) => {
 	const sharer = { username: `sharer-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	await addUser(sharer)
 	const api = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: sharer, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 	const shared = `Locked ${randomUUID().slice(0, 8)}`
 	const dav = `/remote.php/dav/files/${sharer.username}/${shared}`
