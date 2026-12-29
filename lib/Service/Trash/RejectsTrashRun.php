@@ -12,7 +12,8 @@ use OCA\Honeycomb\Domain\WorkerLease;
 /**
  * The state of one user's delete-rejected run: the pictures fixed at the start, each file's answer, the pictures still queued, Stop and the end (DELETE-005.44, ADR 0108).
  * @psalm-type RunFile = array{fileId: int, etag: string}
- * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int, keep?: list<int>}
+ * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int, keep?: list<int>, subfolders?: array{string, string}, flag?: string, rows?: array<int, string>}
+ * @psalm-type TrashCall = array{expect: ?string, subfolders: ?array{string, string}, pictures: array<int, list<array{fileId: int, etag: string, permanent?: true}>>, keeps: list<list<int>>, rows: list<?array<int, string>>}
  * @psalm-type Answer = array{id: int, files: list<array{fileId: int, result: string}>}
  * @psalm-type View = array{id: string, state: string, total: int, answered: int, reason: ?string, answers: list<Answer>, pictures?: list<RunPicture>, queued?: list<int>}
  */
@@ -100,19 +101,25 @@ final class RejectsTrashRun {
 	}
 
 	/**
-	 * The files that stay of each RAW picture among `$ids`, its JPEG whose rows must still allow the removal; a rejected picture has none (DELETE-006.12).
-	 * @param list<int> $ids
-	 * @return array<int, list<int>> by picture id, only the RAW pictures
+	 * The chunk as one trash call per check: rejected pictures, chosen ones with the flags they had, then RAWs with the JPEG that stays, a call per subfolder pair (DELETE-006.12, ADR 0138).
+	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
+	 * @return list<TrashCall>
 	 */
-	public function keeps(array $ids): array {
+	public function calls(array $chunk): array {
 		$byId = array_column($this->pictures, null, 'id');
-		$keeps = [];
-		foreach ($ids as $id) {
-			if (isset($byId[$id]['keep'])) {
-				$keeps[$id] = $byId[$id]['keep'];
-			}
+		$calls = [];
+		foreach ($chunk as $id => $files) {
+			$picture = $byId[$id];
+			$expect = isset($picture['keep']) ? TrashExpectation::RawRemovable : (isset($picture['flag']) ? null : TrashExpectation::Rejected);
+			$subfolders = $picture['subfolders'] ?? null;
+			$key = ($expect === null ? '1' : ($expect === TrashExpectation::Rejected ? '0' : '2')) . implode('/', $subfolders ?? []);
+			$calls[$key] ??= ['expect' => $expect?->value, 'subfolders' => $subfolders, 'pictures' => [], 'keeps' => [], 'rows' => []];
+			$calls[$key]['pictures'][$id] = $files;
+			$calls[$key]['keeps'][] = $picture['keep'] ?? [];
+			$calls[$key]['rows'][] = isset($picture['flag']) ? $picture['rows'] ?? [] : null;
 		}
-		return $keeps;
+		ksort($calls, SORT_STRING);
+		return array_values($calls);
 	}
 
 	/**

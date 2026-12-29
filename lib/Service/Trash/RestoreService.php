@@ -41,7 +41,7 @@ final class RestoreService {
 
 	/**
 	 * Restores each picture whose files all pass the checks, in the order sent, and reports each file.
-	 * @param array<array-key, mixed> $pictures lists of file ids, or `{files, keep}` for a RAW whose JPEG stayed
+	 * @param array<array-key, mixed> $pictures lists of file ids, `{files, keep}` for a RAW whose JPEG stayed, or `{files, flag}` for a photo the user chose
 	 * @return list<list<array{fileId: int, result: RestoreResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
@@ -56,11 +56,11 @@ final class RestoreService {
 		$userFolder = $this->photos->userFolder($user);
 		$results = [];
 		$flags = [];
-		foreach ($pictures as ['files' => $picture, 'keep' => $keep]) {
+		foreach ($pictures as ['files' => $picture, 'keep' => $keep, 'flag' => $flag]) {
 			$checked = array_map(fn (int $fileId): ?RestoreResult => RestorePlace::check($userFolder, $items[$fileId] ?? null), $picture);
 			$results[] = array_filter($checked) !== []
 				? self::answer($picture, array_map(static fn (?RestoreResult $result): RestoreResult => $result ?? RestoreResult::Skipped, $checked))
-				: $this->restorePicture($user, $picture, $items, self::decisionOf($keep, $partners), $flags);
+				: $this->restorePicture($user, $picture, $items, $flag === null ? self::decisionOf($keep, $partners) : ($flag === Flag::Unflagged ? null : $flag), $flags);
 		}
 		if ($flags !== []) {
 			$this->flags->save($flags);
@@ -155,7 +155,7 @@ final class RestoreService {
 
 	/**
 	 * @param array<array-key, mixed> $pictures
-	 * @return list<array{files: non-empty-list<int>, keep: list<int>}>
+	 * @return list<array{files: non-empty-list<int>, keep: list<int>, flag: ?Flag}>
 	 * @throws InvalidRequestException
 	 */
 	private static function parse(array $pictures): array {
@@ -165,15 +165,23 @@ final class RestoreService {
 		$parsed = [];
 		/** @var mixed $picture */
 		foreach ($pictures as $picture) {
-			$withKeep = is_array($picture) && !array_is_list($picture);
-			$files = $withKeep ? ($picture['files'] ?? null) : $picture;
-			$keep = $withKeep ? ($picture['keep'] ?? null) : [];
+			$named = is_array($picture) && !array_is_list($picture) ? $picture : null;
+			$withFlag = $named !== null && array_key_exists('flag', $named) && !array_key_exists('keep', $named);
+			$withKeep = $named !== null && !array_key_exists('flag', $named);
+			$files = $withKeep || $withFlag ? ($named['files'] ?? null) : $picture;
+			$keep = $withKeep ? ($named['keep'] ?? null) : [];
 			if (!is_array($files) || $files === [] || !array_is_list($files) || !is_array($keep) || ($withKeep && $keep === []) || !array_is_list($keep)) {
-				throw InvalidRequestException::because(Reason::NotAList, 'Each picture must be a non-empty list of file ids, or {files, keep} with both lists of file ids');
+				throw InvalidRequestException::because(Reason::NotAList, 'Each picture must be a non-empty list of file ids, {files, keep} with both lists of file ids, or {files, flag}');
+			}
+			/** @var mixed $wire */
+			$wire = $withFlag ? $named['flag'] : null;
+			$flag = is_string($wire) ? Flag::tryFrom($wire) : null;
+			if ($withFlag && $flag === null) {
+				throw InvalidRequestException::because(Reason::BadValue, 'flag must be picked, rejected or unflagged');
 			}
 			/** @var non-empty-list<int> $fileIds */
 			$fileIds = FileIds::parse($files, Limits::REQUEST_FILES);
-			$parsed[] = ['files' => $fileIds, 'keep' => FileIds::parse($keep, Limits::REQUEST_FILES)];
+			$parsed[] = ['files' => $fileIds, 'keep' => FileIds::parse($keep, Limits::REQUEST_FILES), 'flag' => $flag];
 		}
 		$fileIds = FileIds::eachOnce(array_merge(...array_column($parsed, 'files')));
 		if (count($fileIds) > Limits::REQUEST_FILES) {

@@ -7,8 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
+use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
 use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
@@ -25,6 +28,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Runs a confirmed delete of rejected pictures as a server job of the user: started by the page, run a chunk at a time by the page or the cron job, one worker at a time (DELETE-005.44–.48, ADR 0108).
  * @psalm-import-type View from RejectsTrashRun
+ * @psalm-import-type RunPicture from RejectsTrashRun
  */
 final class RejectsTrashJob implements UserRuns {
 	private const string LOCK_PREFIX = 'honeycomb/rejects-trash-run/';
@@ -45,6 +49,7 @@ final class RejectsTrashJob implements UserRuns {
 		private ISecureRandom $random,
 		private IAppManager $appManager,
 		private OriginalsGuard $originals,
+		private FlagStore $flags,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -64,6 +69,7 @@ final class RejectsTrashJob implements UserRuns {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');
 		}
 		return $this->locked($user->getUID(), function (string $userId) use ($parsed): array {
+			$parsed = $this->withRows($parsed);
 			$run = $this->load($userId);
 			$run = $run === null || $run->ended() ? RejectsTrashRun::of('run-' . $this->random->generate(12, ISecureRandom::CHAR_ALPHANUMERIC), $parsed) : $run->joined($parsed);
 			$this->store->save($userId, $run->toArray());
@@ -87,7 +93,7 @@ final class RejectsTrashJob implements UserRuns {
 			if ($run === null || $run->id !== $runId) {
 				throw new RejectsRunGoneException('The delete run of this part is gone');
 			}
-			$run = $run->extended($parsed);
+			$run = $run->extended($this->withRows($parsed));
 			$this->store->save($userId, $run->toArray());
 			return ['run' => $run->view(0, false)];
 		});
@@ -114,7 +120,7 @@ final class RejectsTrashJob implements UserRuns {
 		try {
 			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
 				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
-				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)), $this->leaseKeeper($userId, $token));
+				[$answers, $reason] = $this->trashChunk($user, $run, $chunk, $this->leaseKeeper($userId, $token));
 				$run = $this->record($userId, $token, $chunk, $answers, $reason);
 				if ($answers === null || $this->time->getTime() >= $deadline) {
 					break;
@@ -185,6 +191,18 @@ final class RejectsTrashJob implements UserRuns {
 	}
 
 	/**
+	 * The pictures, each chosen one with the flags its rows have now, so a flag set later keeps it (ADR 0138).
+	 * @param non-empty-list<RunPicture> $pictures
+	 * @return non-empty-list<RunPicture>
+	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is stored
+	 */
+	private function withRows(array $pictures): array {
+		$fileIds = array_merge([], ...array_map(static fn (array $picture): array => isset($picture['flag']) ? array_column($picture['files'], 'fileId') : [], $pictures));
+		$rows = $fileIds === [] ? [] : array_map(static fn (FileFlag $row): string => $row->flag->value, $this->flags->find($fileIds));
+		return array_map(static fn (array $picture): array => isset($picture['flag']) ? ['rows' => array_intersect_key($rows, array_flip(array_column($picture['files'], 'fileId')))] + $picture : $picture, $pictures);
+	}
+
+	/**
 	 * Applies `$change` to the user's run under the lock and answers it from `$after`.
 	 * @param callable(RejectsTrashRun): RejectsTrashRun $change
 	 * @return array{run: ?View}
@@ -215,25 +233,20 @@ final class RejectsTrashJob implements UserRuns {
 	}
 
 	/**
-	 * The answers of the chunk, rejected pictures with `expect: rejected` and RAW pictures with `expect: rawRemovable` and their JPEG, and the end when the server cannot go on; null answers when a trash call threw (DELETE-006.12).
+	 * The answers of the chunk, each picture checked as its kind asks (`RejectsTrashRun::calls`), and the end when the server cannot go on; null answers when a trash call threw (DELETE-006.12).
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
-	 * @param array<int, list<int>> $keeps the JPEG of each RAW picture by picture id
 	 * @param \Closure(): void $afterEach
 	 * @return array{?array<int, list<array{fileId: int, result: TrashResult}>>, ?string}
 	 */
-	private function trashChunk(IUser $user, array $chunk, array $keeps, \Closure $afterEach): array {
+	private function trashChunk(IUser $user, RejectsTrashRun $run, array $chunk, \Closure $afterEach): array {
 		if ($chunk === []) {
 			return [[], null];
 		}
 		try {
 			$answers = [];
-			$rejected = array_diff_key($chunk, $keeps);
-			if ($rejected !== []) {
-				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value, afterEach: $afterEach));
-			}
-			$raws = array_intersect_key($chunk, $keeps);
-			if ($raws !== []) {
-				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws)), afterEach: $afterEach));
+			foreach ($run->calls($chunk) as $call) {
+				$rules = $call['subfolders'] === null ? null : PairingRules::fromRequest(null, null, ...$call['subfolders']);
+				$answers += array_combine(array_keys($call['pictures']), $this->trash->trash($user, array_values($call['pictures']), $call['expect'], $call['keeps'], afterEach: $afterEach, rules: $rules, chosen: $call['rows']));
 			}
 			$this->logIfNothingMoved($user, array_values($answers));
 			$ordered = [];

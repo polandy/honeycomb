@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\FileIds;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\PairingRules;
@@ -64,13 +65,14 @@ final class TrashService {
 	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG, which must also still lie beside it (DELETE-006.12, DELETE-006.14); with `rawRemovable` a picture that names none stays (DELETE-001.27)
 	 * @param ?\Closure(): void $afterEach runs after each picture, so a run can keep its lease (DELETE-005.47)
 	 * @param ?PairingRules $rules the subfolders a picture pairs across, none for the same folder
+	 * @param array<int, ?array<int, string>> $chosen per picture index, the flags its rows had when the user chose it, by file id: one decided anew since then stays (DELETE-002.49)
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is touched
 	 */
-	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = [], bool $duplicates = false, ?\Closure $afterEach = null, ?PairingRules $rules = null): array {
+	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = [], bool $duplicates = false, ?\Closure $afterEach = null, ?PairingRules $rules = null, array $chosen = []): array {
 		$pictures = $this->parse($pictures);
 		$expectation = self::expectation($expect);
 		$this->originals->refuse();
@@ -87,7 +89,7 @@ final class TrashService {
 		try {
 			while (true) {
 				foreach ($pictures as $index => $picture) {
-					$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $partners[$index] ?? [], $tally, $rules?->subfolders);
+					$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $partners[$index] ?? [], $tally, $rules?->subfolders, $chosen[$index] ?? null);
 					if ($result !== null) {
 						$results[$index] = $result;
 						unset($pictures[$index]);
@@ -143,16 +145,19 @@ final class TrashService {
 	 * @param non-empty-list<array{fileId: int, etag: string, permanent: bool}> $picture
 	 * @param list<int> $partners one the user does not reach fails any expectation, whatever its row says (DELETE-006.15)
 	 * @param ?array{string, string} $subfolders
+	 * @param ?array<int, string> $chosen
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 * @throws \OCP\DB\Exception when the rows cannot be read again
 	 */
-	private function trashPicture(IUser $user, Folder $userFolder, array $picture, ?TrashExpectation $expectation, array $partners, TrashTally $tally, ?array $subfolders): ?array {
+	private function trashPicture(IUser $user, Folder $userFolder, array $picture, ?TrashExpectation $expectation, array $partners, TrashTally $tally, ?array $subfolders, ?array $chosen): ?array {
 		$checked = array_map(fn (array $file): array|TrashResult => $this->checkSafely($user, $userFolder, $file), $picture);
 		/** @var list<array{File, TrashResult}> $files */
 		$files = array_filter($checked, is_array(...));
-		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$partners]);
+		$rows = ($expectation === null && $chosen === null) || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$partners]);
 		if (count($files) !== count($checked)) {
 			$results = array_map(static fn (array|TrashResult $node): TrashResult => is_array($node) ? TrashResult::Skipped : $node, $checked);
+		} elseif ($chosen !== null && self::decidedAnew($rows, array_column($picture, 'fileId'), $chosen)) {
+			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
 		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)])) {
 			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
 		} elseif ($expectation !== null && ($partners !== [] || $expectation === TrashExpectation::RawRemovable) && ($refusal = $this->partnerRefusal($userFolder, $files, $partners, $subfolders)) !== null) {
@@ -165,6 +170,23 @@ final class TrashService {
 			return null;
 		}
 		return array_map(static fn (array $file, TrashResult $result): array => ['fileId' => $file['fileId'], 'result' => $result], $picture, $results);
+	}
+
+	/**
+	 * Whether a file's row says another flag than `$chosen`; a reject set since then agrees with the delete, and a cleaned-up unflagged row says the same.
+	 * @param array<int, FileFlag> $rows
+	 * @param list<int> $fileIds
+	 * @param array<int, string> $chosen
+	 */
+	private static function decidedAnew(array $rows, array $fileIds, array $chosen): bool {
+		foreach ($fileIds as $fileId) {
+			$now = ($rows[$fileId] ?? null)?->flag;
+			$before = $chosen[$fileId] ?? null;
+			if ($now?->value !== $before && $now !== Flag::Rejected && !($now === null && $before === Flag::Unflagged->value)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

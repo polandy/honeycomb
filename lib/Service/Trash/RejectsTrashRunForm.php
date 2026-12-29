@@ -8,8 +8,10 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Domain\FileIds;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\WorkerLease;
 
@@ -34,7 +36,7 @@ final class RejectsTrashRunForm {
 		try {
 			$parsed = array_map(self::picture(...), $pictures);
 		} catch (\UnexpectedValueException) {
-			throw InvalidRequestException::because(Reason::BadValue, 'Each picture must have a positive id, a folder, a size, a non-empty list of files with a positive fileId and an etag, and keep, if any, a non-empty list of positive file ids');
+			throw InvalidRequestException::because(Reason::BadValue, 'Each picture must have a positive id, a folder, a size, a non-empty list of files with a positive fileId and an etag, and, if any, keep a non-empty list of positive file ids, flag a flag without keep, subfolders two folder names');
 		}
 		FileIds::eachOnce(array_merge(...array_map(static fn (array $picture): array => [...array_column($picture['files'], 'fileId'), ...($picture['keep'] ?? [])], $parsed)));
 		if (count(array_unique(array_column($parsed, 'id'))) !== count($parsed)) {
@@ -102,6 +104,10 @@ final class RejectsTrashRunForm {
 			$parsed[] = ['fileId' => $fileId, 'etag' => $etag];
 		}
 		$parsedPicture = ['id' => $id, 'folder' => $folder, 'files' => $parsed, 'bytes' => $bytes];
+		$parsedPicture += self::subfolders($picture);
+		if (array_key_exists('flag', $picture)) {
+			return $parsedPicture + self::chosen($picture);
+		}
 		if (!array_key_exists('keep', $picture)) {
 			return $parsedPicture;
 		}
@@ -112,6 +118,51 @@ final class RejectsTrashRunForm {
 		}
 		/** @var list<int> $keep */
 		return $parsedPicture + ['keep' => $keep];
+	}
+
+	/**
+	 * The subfolder names of the pairing a RAW and its JPEG lie in, if any.
+	 * @param array<array-key, mixed> $picture
+	 * @return array{subfolders?: array{string, string}}
+	 * @throws \UnexpectedValueException
+	 */
+	private static function subfolders(array $picture): array {
+		if (!array_key_exists('subfolders', $picture)) {
+			return [];
+		}
+		/** @var mixed $names */
+		$names = $picture['subfolders'];
+		try {
+			$subfolders = is_array($names) && array_is_list($names) && count($names) === 2 ? PairingRules::fromRequest(null, null, $names[0], $names[1])->subfolders : null;
+		} catch (InvalidRequestException) {
+			$subfolders = null;
+		}
+		return $subfolders === null ? throw new \UnexpectedValueException('subfolders must be two folder names') : ['subfolders' => $subfolders];
+	}
+
+	/**
+	 * What makes a picture a chosen one: the flag it showed, and the flags its rows had at the start, which only a stored run has (ADR 0138).
+	 * @param array<array-key, mixed> $picture
+	 * @return array{flag: string, rows: array<int, string>}
+	 * @throws \UnexpectedValueException
+	 */
+	private static function chosen(array $picture): array {
+		/** @var mixed $flag */
+		$flag = $picture['flag'];
+		/** @var mixed $rows */
+		$rows = $picture['rows'] ?? [];
+		if (array_key_exists('keep', $picture) || !is_string($flag) || Flag::tryFrom($flag) === null || !is_array($rows)) {
+			throw new \UnexpectedValueException('A chosen picture has a flag and nothing to keep');
+		}
+		$parsed = [];
+		/** @var mixed $row */
+		foreach ($rows as $fileId => $row) {
+			if (!is_int($fileId) || !is_string($row) || Flag::tryFrom($row) === null) {
+				throw new \UnexpectedValueException('A stored row is no flag');
+			}
+			$parsed[$fileId] = $row;
+		}
+		return ['flag' => $flag, 'rows' => $parsed];
 	}
 
 	/**
