@@ -7,17 +7,17 @@ import { randomUUID } from 'node:crypto'
 import { openFolderPicker, putSettings, resetViewState, setPickerSubfolders } from './cull.ts'
 import { EMPTY_FOLDERS, GENERATED_PHOTOS, generateDirtyLibrary, NO_DATE_FOLDER, SIDECAR_FOLDER, YEAR_FOLDERS, ZERO_DATE_FOLDER } from './dirty-library.ts'
 import { apiHeaders } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PICTURE_CAP = 20_000
-const SKELETON_PHOTOS = 50
 const GENERATE_TIMEOUT_MS = 300_000
 const LISTING_TIMEOUT_MS = 120_000
 const SOUTH = YEAR_FOLDERS.find((folder) => folder.name === 'South')!
 
 test.use({ storageState: { cookies: [], origins: [] } })
 test.describe.configure({ mode: 'serial' })
+withoutSampleFiles()
 
 const user = { username: `dirty-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 // One generated library for the whole file: about 25 s in the shard that runs it, the other shards never make it.
@@ -68,8 +68,7 @@ test('cuts a folder set above the picture limit to the earliest pictures by capt
 	expect(truncated).toBe(true)
 	expect(entries.length).toBe(PICTURE_CAP)
 	expect(inFolder('South')).toBe(SOUTH.photos)
-	// The new user's skeleton photos, dated early, take a few of the places.
-	expect(PICTURE_CAP - SOUTH.photos - inFolder('Middle')).toBeLessThan(SKELETON_PHOTOS)
+	expect(inFolder('Middle')).toBe(PICTURE_CAP - SOUTH.photos)
 	expect(inFolder('North')).toBe(0)
 })
 
