@@ -44,9 +44,10 @@ it counts as *Saving…*, and closing the tab, leaving the cull and every way to
 wait for it or ask, as for a decision that is being saved (.19, .22, .23, .24).
 
 - **Folder switch (ADR 0092).** Opening another folder in *Browse* or *Cull*, a folder step and
-  opening the search write the waiting sidecars at once, without a dialog. The dialog of
-  XMP-008.23 asks only when such a write fails, saying so: *Some decisions could not be saved and
-  were taken back.* A folder switch with nothing waiting writes nothing: viewing never writes.
+  starting a search write the waiting sidecars at once, without a dialog. When such a write fails,
+  a folder switch asks with the dialog of XMP-008.23, saying so: *Some decisions could not be
+  saved and were taken back.* A search asks nothing and runs all the same (.25). A folder switch
+  with nothing waiting writes nothing: viewing never writes.
 
 ## Acceptance criteria
 
@@ -238,11 +239,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 - **And** the folder picker's button says *Opening…* until then and takes no second press
 
-### XMP-008.25 – Opening the search writes waiting sidecars (gap)
+### XMP-008.25 – Starting a search writes waiting sidecars
 
 - **Given** a decision whose sidecar waits for its 2 s write
 - **When** the user starts a search
-- **Then** the sidecar is written at once and the search runs
+- **Then** the sidecar is written at once and the search runs: it asks the server only once the
+  write answered, so its results hold the decision; a failed write is taken back with its toast as
+  in XMP-008.15, and the search runs all the same
 
 ### XMP-008.26 – A failed write on a folder switch asks
 
@@ -322,3 +325,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-17 | 0.15.0 acceptance S6: leaving the page keeps every pending decision, not only the first (.27) |
 | 2026-12-26 | No decision is lost while a save is on its way: a rating waiting for its sidecar read counts and is waited for (.19, .22, .24); the flags sent on hiding are measured as sent (.20); the loupe's group saves through the cull's queue (.27); failed writes go back to the last value kept (.28) |
 | 2026-12-26 | A single file shared read only is not rateable, whatever its folder grants (.29) |
+| 2026-12-29 | Starting a search writes what waits before it asks the server; a failed write does not stop the search and opens no dialog, as the user leaves no folder (.25 implemented) |

@@ -21,6 +21,7 @@ import { resultAccess, resultPairing } from '../logic/search-results.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
+import { logger } from '../shared/logger.ts'
 import { useSearchRun } from './search-run.ts'
 import { quarterText, searchStatus } from './search-text.ts'
 
@@ -42,9 +43,11 @@ export interface SearchOptions {
 	scanning(): boolean
 	/** Announces in the page's polite status region. */
 	announce(text: string): void
+	/** Writes what waits to be written, before a run asks the server (XMP-008.25). */
+	flush?(): Promise<void>
 	schedule?: Schedule
 	now?: () => number
-	fetchPage?: (request: SearchPageRequest, signal: AbortSignal) => Promise<SearchPage>
+	fetchPage?: ((request: SearchPageRequest, signal: AbortSignal) => Promise<SearchPage>) | undefined
 }
 
 /** The step of the quarter announcements that is the end, announced by the end's line instead. */
@@ -53,8 +56,16 @@ const LAST_STEP = 100 / ANNOUNCE_STEP_PERCENT
 /** The search of the Browse view: the field's text, the scope, and the folders found in the browser (SEARCH-001). */
 export function useSearch(options: SearchOptions) {
 	const schedule = options.schedule ?? browserSchedule
+	const fetchPage = options.fetchPage ?? ((request, signal) => searchPage(request, signal))
+	/** Settles once what waited when the last run started is written; null without writes. */
+	let written: Promise<void> | null = null
 	const run = useSearchRun({
-		fetchPage: options.fetchPage ?? ((request, signal) => searchPage(request, signal)),
+		fetchPage: (request, signal) => (written === null
+			? fetchPage(request, signal)
+			: written.then(() => {
+					signal.throwIfAborted()
+					return fetchPage(request, signal)
+				})),
 		now: options.now ?? (() => performance.now()),
 		roots: options.roots,
 	})
@@ -154,6 +165,7 @@ export function useSearch(options: SearchOptions) {
 	/** Runs the query in the scope, aborting the run in flight (SEARCH-002.10). */
 	function runQuery() {
 		announcedQuarter = 0
+		written = options.flush?.().catch((error: unknown) => logger.error('Could not write the decisions before the search', { error })) ?? null
 		run.start(query.value, target())
 	}
 
