@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 /** The counts after *Write to Immich* trashed or archived assets, against a library that keeps the state. */
 final class ImmichCountsWrittenBackTest extends TestCase {
+	use ClassifiesKinds;
 	use WritesToImmich;
 
 	private const int UPLOADS = 100;
@@ -112,7 +113,7 @@ final class ImmichCountsWrittenBackTest extends TestCase {
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$counts = (new ImmichCounts(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->of($this->connection(), [], []);
+		$counts = (new ImmichCounts(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter(), $this->decisions, $time, $this->classifiedKinds(), new FakeCacheFactory()))->of($this->connection(), [], []);
 		/** @var array{total: int, undecided: int, decided: int, flags: array<string, int>, ratings: array<int, int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}

@@ -19,7 +19,7 @@ describe('immich-filter-text', () => {
 	// spec: IMMICH-007.5
 	it('sums the filters up for the summary row: the time short, then the device, kind and rating', () => {
 		expect(filterSummary(DEFAULTS)).toEqual({ time: 'Nov 2026', others: [] })
-		expect(filterSummary({ ...DEFAULTS, time: { kind: 'month', year: 2014, month: 7 }, devices: new Set(['Pixel 2', null]), kinds: new Set(['video']), rating: 3, comparison: 'at-least' })).toEqual({ time: 'Jul 2014', others: ['Pixel 2', 'No camera data', 'Videos', '≥ 3★'] })
+		expect(filterSummary({ ...DEFAULTS, time: { kind: 'month', year: 2014, month: 7 }, devices: new Set(['Pixel 2', null]), kinds: new Set(['video', 'screenshot', 'messenger']), rating: 3, comparison: 'at-least' })).toEqual({ time: 'Jul 2014', others: ['Pixel 2', 'No camera data', 'Videos', 'Screenshots', 'Messenger images', '≥ 3★'] })
 		expect(filterSummary({ ...DEFAULTS, time: { kind: 'year', year: 2014 }, rating: 0, comparison: 'exactly' }).others).toEqual(['= 0★'])
 		expect(filterSummary({ ...DEFAULTS, time: { kind: 'all' }, rating: 5, comparison: 'at-most' })).toEqual({ time: 'All phone uploads', others: ['≤ 5★'] })
 		expect(filterSummary({ ...DEFAULTS, time: { kind: 'last-7-days' } }).time).toBe('Last 7 days')

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
+import { ApiResponseError, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isRefusedRequest, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
@@ -329,6 +329,7 @@ describe('isUnknownAlbum', () => {
 	// spec: IMMICH-005.42
 	it('tells an album Immich no longer holds from any other failure', () => {
 		expect(isUnknownAlbum(failure(404, 'unknown-album'))).toBe(true)
+		expect([isRefusedRequest(failure(400, 'request')), isRefusedRequest(failure(404, 'unknown-album'))]).toEqual([true, false])
 		expect(isUnknownAlbum(failure(404, 'unknown-connection'))).toBe(false)
 		expect(isUnknownAlbum(new Error('offline'))).toBe(false)
 	})
