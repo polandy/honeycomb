@@ -152,7 +152,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const { change, creates } = editorFor(edit)
 	const embeddedPath = jpeg === null ? null : replacingSidecarPath(picture)
 	// A new sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
-	const replacesEmbedded = !isEditAlone(edit) && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
+	const replacesEmbedded = edit.tags !== undefined && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
 	// What an unread sidecar states is unknown, and a new one would hide it (EDIT-001.7).
 	const mayCreate = edit.edit === undefined || targets.every(({ fileId, source }) => fileId === null || source !== null)
 	const keepsDecision = edit.edit !== undefined && edit.decision === undefined
