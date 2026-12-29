@@ -112,7 +112,8 @@ final class ImmichRemoval {
 	 * @param non-empty-list<CopyRecord> $members
 	 */
 	private function recheck(Folder $userFolder, array $members): ?RemovalReason {
-		if (count($members) !== $members[0]->members) {
+		$isAwaiting = array_filter($members, static fn (CopyRecord $record): bool => $record->awaitsSidecar()) !== [];
+		if ($isAwaiting || count($members) !== $members[0]->members) {
 			return RemovalReason::NotCopied;
 		}
 		foreach ($members as $record) {

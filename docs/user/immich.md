@@ -117,9 +117,12 @@ removal separately (step 4).
    nothing is ever replaced.
 3. **Copy:** the copy runs in the job strip while you go on culling. Each file is written hidden,
    checked against Immich's size and checksum and only then gets its name; a pair is copied whole
-   or not at all. A new sidecar carries your flag, rating and colour label. **Stop** ends after
-   the photo in progress; after a reload the copy waits with **Resume**. It ends with every photo
-   verified, with some failed (each says why, **Try again**) or stopped (**Copy the rest**).
+   or not at all. A new sidecar carries your flag, rating and colour label; that of a JPEG alone
+   also takes over the tags, title and other values the JPEG holds, and any stars, flag or colour
+   label you did not set yourself. A photo whose sidecar could not be written stays in Immich, and
+   **Try again** writes it. **Stop** ends after the photo in progress; after a reload the copy
+   waits with **Resume**. It ends with every photo verified, with some failed (each says why, **Try
+   again**) or stopped (**Copy the rest**).
 4. **Remove from Immich:** once the copy ends, the panel offers **Remove 8 from Immich…** for the
    photos whose copy is verified (those already in Nextcloud count too), next to **Keep in
    Immich**. A red confirmation, with *Cancel* focused, says that they go to Immich's trash,

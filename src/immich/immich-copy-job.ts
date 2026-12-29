@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyRequest } from '../api/immich-copy.ts'
-import type { CopyAnswer, CopyItem, CopyQueue } from '../logic/immich-copy-queue.ts'
+import type { CopyAnswer, CopyItem, CopyQueue, CopyReason } from '../logic/immich-copy-queue.ts'
 import type { RemovalItem, RemovalResult, RemovalRun } from '../logic/immich-remove-queue.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
+import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, NO_SIDECAR, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
 import { restoreCopy, serialiseCopy, StoredCopyError, storedCopyKey } from '../logic/immich-copy-storage.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
+import { SidecarNotWrittenError } from './immich-copy-sidecar.ts'
 import { copyDetail, copyHeadline } from './immich-copy-text.ts'
 import { useRemovalRun } from './immich-remove-run.ts'
 import { removalDetail, removalHeadline } from './immich-remove-text.ts'
@@ -81,7 +82,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 				failures = 0
 			} catch (error) {
 				logger.warn('A picture of the copy to Nextcloud failed', { error })
-				set(failItem(queue.value!, item.key, error instanceof RequestTimeoutError ? 'noAnswer' : 'failed'))
+				set(failItem(queue.value!, item.key, reasonOf(error)))
 				if (++failures >= FAILURES_IN_ROW) {
 					set(stopQueue(queue.value!))
 				}
@@ -214,6 +215,14 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	}
 
 	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, keep, dismiss, offerStored, busy }
+}
+
+/** Why a picture whose copy threw failed. */
+function reasonOf(error: unknown): CopyReason {
+	if (error instanceof SidecarNotWrittenError) {
+		return NO_SIDECAR
+	}
+	return error instanceof RequestTimeoutError ? 'noAnswer' : 'failed'
 }
 
 /** The copy job of the app. */

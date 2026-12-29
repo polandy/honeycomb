@@ -22,6 +22,7 @@ import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../a
 import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, keepFolderRaws, listImmichConnections, listLibraryFolders, listRaws, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
 import { rejectsRunApi } from '../api/rejects-run.ts'
 import { searchPage } from '../api/search.ts'
+import { lookupEmbeddedXmp, saveSidecars } from '../api/sidecars.ts'
 import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
 
@@ -69,5 +70,5 @@ export const SOURCE_SEAMS = {
 	immichAlbums: () => ({ albums: immichAlbums, summary: immichAlbumSummary, done: immichAlbumDone, reopen: immichReopenAlbum, tally: immichAlbumsDoneTally }),
 	immichPositions: () => ({ loadPositions, savePosition: saveImmichPosition }),
 	immichWrite: () => ({ candidates: immichWriteCandidates, check: immichWriteCheck, write: immichWrite, imageUrl: immichImageUrl }),
-	immichCopy: (): ImmichCopyApi => ({ facts: immichCopyFacts, check: immichCopyCheck, copy: immichCopy, writeCheck: immichWriteCheck, remove: immichRemove }),
+	immichCopy: (): ImmichCopyApi => ({ facts: immichCopyFacts, check: immichCopyCheck, copy: immichCopy, lookupEmbeddedXmp, saveSidecars: (items) => saveSidecars(items), writeCheck: immichWriteCheck, remove: immichRemove }),
 }

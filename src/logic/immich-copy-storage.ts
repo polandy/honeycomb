@@ -3,6 +3,7 @@
 import type { CopyItem, CopyItemState, CopyQueue, CopyReason } from './immich-copy-queue.ts'
 import type { RemovalItem, RemovalReason, RemovalRun, RemovalState } from './immich-remove-queue.ts'
 
+import { COPY_REASONS } from './immich-copy-queue.ts'
 import { REMOVAL_REASONS } from './immich-remove-queue.ts'
 
 /** The version of the stored run; version 1 has no removal, another version is dropped (IMMICH-008.23, IMMICH-009.14). */
@@ -11,7 +12,6 @@ const WITHOUT_REMOVAL = 1
 
 const KEY_PREFIX = 'honeycomb.immichCopy.'
 const STATES: readonly CopyItemState[] = ['waiting', 'copying', 'verified', 'identical', 'skipped', 'failed', 'notCopied']
-const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
 const REMOVAL_STATES: readonly RemovalState[] = ['waiting', 'removing', 'removed', 'kept', 'notRemoved']
 
 /** Thrown when a stored run cannot be read: not JSON, another version, or the wrong shape. */
@@ -72,7 +72,7 @@ function storedItem(value: unknown): CopyItem {
 		throw new StoredCopyError('A stored picture has a broken sidecar.')
 	}
 	const known = STATES.find((each) => each === state)
-	if (known === undefined || (reason !== null && !REASONS.includes(reason as CopyReason)) || (path !== null && typeof path !== 'string')) { // cast: includes checks it
+	if (known === undefined || (reason !== null && !COPY_REASONS.includes(reason as CopyReason)) || (path !== null && typeof path !== 'string')) { // cast: includes checks it
 		throw new StoredCopyError('A stored picture has an unknown state.')
 	}
 	return {
@@ -85,7 +85,7 @@ function storedItem(value: unknown): CopyItem {
 		conflict: value.conflict,
 		bytes: value.bytes as number, // cast: Number.isInteger checked it
 		state: known,
-		reason: reason as CopyReason | null, // cast: checked against REASONS above
+		reason: reason as CopyReason | null, // cast: checked against COPY_REASONS above
 		path: path as string | null, // cast: checked above
 	}
 }

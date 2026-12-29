@@ -12,6 +12,8 @@ export const BY_MONTH_AND_EVENT = '{date:%Y}/{date:%m}_{date:%B}/{job}/{date:%Y%
 /** The target folder the move to Nextcloud starts with. */
 export const DEFAULT_COPY_TARGET = '/Photos'
 
+const JPEG_SIDECAR = /^jpe?g\.xmp$/i
+
 /** What a copy renders with: the template, the event as job code, the month names' language and whether the event keeps one folder (IMMICH-008.6). */
 export interface CopyNaming {
 	readonly template: NameTemplate
@@ -115,4 +117,9 @@ export function landingFolders(rendered: readonly RenderedCopy[]): { readonly fo
 /** Whether the decision has anything a sidecar carries: a flag, a rating or a colour label (IMMICH-008.17). */
 function carries({ decision }: CopySource): boolean {
 	return decision.flag !== 'unflagged' || decision.rating > 0 || decision.colourLabel !== null
+}
+
+/** Whether the sidecar of this extension (`jpg.xmp`) is a JPEG's alone, which hides what the JPEG embeds and so follows the copy (IMMICH-008.28). */
+export function followsCopy(sidecarExtension: string): boolean {
+	return JPEG_SIDECAR.test(sidecarExtension)
 }
