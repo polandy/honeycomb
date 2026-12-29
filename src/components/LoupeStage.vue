@@ -176,9 +176,10 @@ function centred(centre: PinchCentre): PinchCentre {
 
 /** Makes a change that may fit the shown photo anew, keeping the zoom's percentage and spot. */
 function refit(change: () => void) {
-	const from = { fitted: fitted.value, maxScale: maxScale.value }
+	const fit = () => ({ fitted: fitted.value, maxScale: maxScale.value, stage: size.value })
+	const from = fit()
 	change()
-	const kept = (each: Zoom) => refitZoom(each, from, { fitted: fitted.value, maxScale: maxScale.value }, size.value)
+	const kept = (each: Zoom) => refitZoom(each, from, fit())
 	zoom.value = kept(zoom.value)
 	panFrom = kept(panFrom)
 	pinchFrom = { ...pinchFrom, zoom: kept(pinchFrom.zoom) }
@@ -239,10 +240,10 @@ function act(action: GestureAction | null) {
 			zoom.value = panBy(panFrom, action.dx, action.dy, fitted.value, size.value)
 			break
 		case 'pinch-start':
-			pinchFrom = { zoom: zoom.value, centre: centred(action.centre) }
+			pinchFrom = { zoom: zoom.value, centre: action.centre }
 			break
 		case 'pinch':
-			zoom.value = pinchZoom(pinchFrom.zoom, pinchFrom.centre, centred(action.centre), maxScale.value, fitted.value, size.value)
+			zoom.value = pinchZoom(pinchFrom.zoom, centred(pinchFrom.centre), centred(action.centre), maxScale.value, fitted.value, size.value)
 			break
 		case 'pinch-end':
 			zoom.value = zoomed.value ? zoom.value : FIT
