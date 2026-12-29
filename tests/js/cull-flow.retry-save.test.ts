@@ -135,6 +135,29 @@ describe('useCull: Try again on the last change not saved', () => {
 	})
 
 	// spec: BROWSE-003.32
+	it('stays not saved when one write of the retry succeeds after another failed', async () => {
+		const failing: Record<string, SidecarFailureReason> = { IMG_10: 'locked' }
+		const { cull, flags, picture, open } = cullWith({ failing })
+		await open(SET, ENTRIES)
+		await flushPromises()
+		const save = flags.api.save
+		flags.api.save = async () => {
+			throw new Error('500')
+		}
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_9')])
+		cull.decide({ kind: 'rating', rating: 3 }, [picture('IMG_10')])
+		await flushPromises()
+		flags.api.save = save
+
+		cull.retrySave.value!()
+		await flushPromises()
+
+		expect(cull.decisionOf(picture('IMG_9')).flag).toBe('picked')
+		expect(cull.writesNotSaved.value).toBe(true)
+		expect(cull.retrySave.value).not.toBeNull()
+	})
+
+	// spec: BROWSE-003.32
 	it('offers nothing once another folder is open', async () => {
 		const { cull, picture, open } = await failingFlags()
 		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_9')])
