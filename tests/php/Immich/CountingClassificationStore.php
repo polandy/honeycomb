@@ -37,4 +37,9 @@ final class CountingClassificationStore implements ClassificationStore {
 	public function count(string $userId, string $connectionId): int {
 		return $this->assets;
 	}
+
+	#[\Override]
+	public function holds(string $connectionId): bool {
+		return $this->assets > 0;
+	}
 }

@@ -12,10 +12,12 @@ use OCA\Honeycomb\Immich\ClassifiedAsset;
 use OCA\Honeycomb\Tests\Service\FakeDbException;
 use OCP\DB\Exception as DbException;
 
-/** The classified assets in memory, keyed by connection and asset like their unique index; it knows no decisions. */
+/** The classified assets in memory, keyed by connection and asset like their unique index. */
 final class FakeClassificationStore implements ClassificationStore {
 	/** @var array<string, array{user: string, connection: string, asset: ClassifiedAsset, pass: int}> */
 	public array $rows = [];
+	/** Whether the rows' users decided every asset, so no other user of the connection takes one over. */
+	public bool $decided = false;
 	/** How many `record()` calls still fail, as a decision winning the insert would. */
 	public int $failures = 0;
 
@@ -26,7 +28,7 @@ final class FakeClassificationStore implements ClassificationStore {
 			throw new FakeDbException(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION);
 		}
 		foreach ($assets as $asset) {
-			$this->rows["$connectionId/{$asset->assetId}"] = ['user' => $userId, 'connection' => $connectionId, 'asset' => $asset, 'pass' => $pass];
+			$this->rows["$connectionId/{$asset->assetId}"] = ['user' => $this->decided ? $this->rows["$connectionId/{$asset->assetId}"]['user'] ?? $userId : $userId, 'connection' => $connectionId, 'asset' => $asset, 'pass' => $pass];
 		}
 	}
 
@@ -38,6 +40,11 @@ final class FakeClassificationStore implements ClassificationStore {
 	#[\Override]
 	public function count(string $userId, string $connectionId): int {
 		return count(array_filter($this->rows, static fn (array $row): bool => $row['user'] === $userId && $row['connection'] === $connectionId));
+	}
+
+	#[\Override]
+	public function holds(string $connectionId): bool {
+		return in_array($connectionId, array_column($this->rows, 'connection'), true);
 	}
 
 	#[\Override]

@@ -131,6 +131,27 @@ final class ClassificationMapperTest extends DbTestCase {
 		$this->assertSame(2, $this->kinds->count('bob', 'bob-phone'));
 	}
 
+	// spec: IMMICH-006.13
+	public function testAConnectionHandedToAnotherUserGivesThemTheUndecidedAssetsOnly(): void {
+		$this->kinds->record('alice', 'phone', [self::asset(1), self::asset(2), self::asset(3)], 100);
+		$this->decisions->save('alice', 'phone', [self::decision(2)], 100);
+
+		$this->kinds->record('bob', 'phone', [self::asset(1), self::asset(2)], 200);
+
+		$this->assertSame([1, 2], [$this->kinds->count('bob', 'phone'), $this->kinds->count('alice', 'phone')]);
+		$this->assertSame([], $this->decisions->find('bob', 'phone', [self::id(1), self::id(2)]));
+		$this->assertArrayHasKey(self::id(2), $this->decisions->find('alice', 'phone', [self::id(2)]));
+	}
+
+	public function testHoldsTheAssetsAPassHasSeenWhoeverTheirUserIs(): void {
+		$this->decisions->save('alice', 'phone', [self::decision(1)], 100);
+		$this->assertFalse($this->kinds->holds('phone'));
+
+		$this->kinds->record('alice', 'phone', [self::asset(1)], 100);
+
+		$this->assertSame([true, false], [$this->kinds->holds('phone'), $this->kinds->holds('camera')]);
+	}
+
 	// spec: IMMICH-006.20
 	public function testAdoptingMovesADecisionOverAnAssetTheNewConnectionOnlyClassified(): void {
 		$this->decisions->save('alice', 'alice-old', [self::decision(1), self::decision(2), self::decision(4)], 100);

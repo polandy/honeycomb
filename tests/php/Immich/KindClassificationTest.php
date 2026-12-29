@@ -286,6 +286,17 @@ final class KindClassificationTest extends TestCase {
 		$this->assertCount(1_500, $this->store->rows);
 	}
 
+	// spec: IMMICH-006.13
+	public function testAConnectionHandedToAnotherUserFinishesThoughThePreviousOneDecidedItsFirstPages(): void {
+		$this->fill(3_500);
+		$this->classification()->run($this->connection());
+		$this->store->decided = true;
+		$this->searchSeconds = 70;
+		$bobs = $this->connection(user: 'bob');
+
+		$this->assertSame([true, false], [$this->classification()->run($bobs), $this->classification()->run($bobs)]);
+	}
+
 	public function testAnUnchangedLibraryIsNeverReadWholeAgain(): void {
 		$this->add('a', 'IMG_0001.jpg');
 		$this->classification()->run($this->connection());
@@ -393,7 +404,7 @@ final class KindClassificationTest extends TestCase {
 		return new KindClassification(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter(), new KindClassifier(), $store ?? $this->store, new ClassificationStates($this->userConfig()), $time);
 	}
 
-	private function connection(string $id = 'alice-phone', int $hours = 1): Connection {
-		return new Connection($id, 'alice', 'Phone', 'http://immich-server:2283', '/keys/alice-phone.key', false, $hours);
+	private function connection(string $id = 'alice-phone', int $hours = 1, string $user = 'alice'): Connection {
+		return new Connection($id, $user, 'Phone', 'http://immich-server:2283', '/keys/alice-phone.key', false, $hours);
 	}
 }
