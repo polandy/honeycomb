@@ -37,6 +37,7 @@ sudo -u www-data php /var/www/nextcloud/occ config:app:set honeycomb connections
 | `url` | The Immich server: `http` or `https`, host and an optional port, no path. |
 | `keyFile` | The absolute path of a file that holds the API key. Whitespace around the key is ignored; an empty file is an error. |
 | `picksAsFavorites` | Optional, `false` by default. |
+| `classifyEveryHours` | Optional, `1` by default. The hours between two looks for screenshots and messenger images, a whole number from 1 to 168. |
 
 - The **path** can be anywhere the web server user can read; it is set with the `occ` command above
   and read again on every request, so a change takes effect at once, without a restart.
@@ -86,6 +87,19 @@ sudo -u www-data php /var/www/nextcloud/occ honeycomb:immich:adopt alice alice-p
 
 `occ honeycomb:immich:retired` lists every connection waiting for removal, with its user, the
 number of decision rows and the days left.
+
+## Screenshots and messenger images
+
+A background job tells screenshots and messenger images from photos by their file names and camera
+data. It only reads Immich's search, 1000 assets a request, and writes only honeycomb's own table;
+nothing in Immich changes. The first pass goes over the whole library, 20 requests per cron run, so
+100,000 assets take six runs. Later passes ask only for what changed, every `classifyEveryHours`
+hours. When Immich counts other assets than honeycomb, because some were deleted, the next pass goes
+over the whole library again, at most once a day. A key without `asset.statistics` cannot tell, so
+then the whole library is read once a day.
+
+If Immich cannot be reached, the Nextcloud log says *Immich classification of connection … stopped*
+and the job goes on where it stopped within the next hour. Nextcloud's background jobs must run.
 
 ## API key scopes
 

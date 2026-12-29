@@ -172,7 +172,7 @@ final class ImmichCounts {
 	/** @return array<string, int> */
 	private function kinds(Connection $connection, ListingFilters $filters, int $now): array {
 		$kinds = [];
-		foreach (AssetKind::cases() as $kind) {
+		foreach (AssetKind::NATIVE as $kind) {
 			$kinds[$kind->value] = $this->total($connection, $filters->with(['kinds' => [$kind->value]]), $now);
 		}
 		return $kinds;

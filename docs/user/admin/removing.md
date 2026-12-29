@@ -17,7 +17,8 @@ everything it stored stays in the database:
 | Resume positions | table `oc_honeycomb_positions` |
 | Tags | table `oc_honeycomb_tag_list` |
 | Daily statistics counters | table `oc_honeycomb_stats` |
-| Immich decisions | table `oc_honeycomb_decisions`, their capture time, device and kind in `oc_honeycomb_immich_assets` |
+| Immich decisions | table `oc_honeycomb_decisions` |
+| Capture time, device and kind of the Immich assets | table `oc_honeycomb_immich_assets` |
 | Visual hashes of the pictures | table `oc_honeycomb_hashes` |
 | Sharpness of the pictures in a series | table `oc_honeycomb_quality` |
 | Stored series and kept-out photos | tables `oc_honeycomb_series`, `oc_honeycomb_series_files` |
@@ -26,7 +27,7 @@ everything it stored stays in the database:
 | Applied migrations | rows with `app = 'honeycomb'` in `oc_migrations` |
 | App state (`enabled = no`, `installed_version`), the Immich `connections_file` path, the clean-up job's `vanished_after_*` and `empty_series_after` row ids and the background jobs' `job_*` run records | rows with `appid = 'honeycomb'` in `oc_appconfig` |
 | Each user's settings and view state | rows with `appid = 'honeycomb'` in `oc_preferences` |
-| Background jobs `SweepVanishedRows`, `ReadSelectionFoldersAhead`, `ScanSelectionFolders`, `TagSelectionFolders` and `RenderPhotoTiers` (one per written photo, until it ran) | rows in `oc_jobs` |
+| Background jobs `SweepVanishedRows`, `ReadSelectionFoldersAhead`, `ScanSelectionFolders`, `TagSelectionFolders`, `QueueImmichClassifications`, `ClassifyImmichAssets` and `RenderPhotoTiers` (one per written photo, until it ran) | rows in `oc_jobs` |
 | Locks that keep a file's previews from rendering twice at once | core's file locks with keys starting `honeycomb/preview/`, in `oc_file_locks` or the locking cache; core frees them when the request ends and deletes the rows after `filelocking.ttl`, so they need no step |
 | Previews of RAW files | the preview cache of Nextcloud's core, in the appdata folder `appdata_<instance id>/preview` |
 
