@@ -1,15 +1,27 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Route } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
-import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, partsIn, PHONE } from './immich-copy-steps.ts'
-import { ALICE } from './immich-grid.ts'
+import { apiHeaders } from './files.ts'
+import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, partsIn, PHONE, selectTiles } from './immich-copy-steps.ts'
+import { ALICE, openFamily, openFamilyNarrow } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
 import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const COPY = '**/api/v1/immich/family/copy'
+const SIDECARS = '**/api/v1/sidecars'
+/** The upload whose original embeds XMP (`tests/e2e/upstream/immich.php`), and its copy. */
+const EMBEDDING = 9
+const EMBEDDING_COPY = `${FOLDER}/20261118-173712_Zoo_0009.jpg`
+
+/** Picks the embedding upload in honeycomb, without stars. */
+async function pickEmbedding(page: Page): Promise<void> {
+	const decision = { assetId: `00000000-0000-4000-8000-${String(EMBEDDING - 1).padStart(12, '0')}`, rating: 0, colourLabel: null, flag: 'picked', keepRaw: false, takenAt: 1795023432, cameraModel: null, kind: 'photo', assetUpdatedAt: '2026-11-21T20:33:35.789Z' }
+	const saved = await page.request.put('/index.php/apps/honeycomb/api/v1/immich/family/decisions', { headers: await apiHeaders(page), data: { decisions: [decision] } })
+	expect(saved.status(), await saved.text()).toBe(200)
+}
 
 withoutSampleFiles()
 
@@ -61,6 +73,35 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[1]}`)).toBeNull()
 			expect(await partsIn(page, FOLDER)).toEqual([])
 			expect(await aliceFile(page, `${FOLDER}/${NAMES[0]}`)).toEqual(original(0))
+		})
+
+		// spec: IMMICH-008.28, IMMICH-008.29
+		test('keeps a photo in Immich until its sidecar holds the decision and all the JPEG embeds', async ({ page }) => {
+			await page.route(SIDECARS, (route) => route.abort())
+			await pickEmbedding(page)
+			await (viewport === undefined ? openFamily(page) : openFamilyNarrow(page))
+			await selectTiles(page, [EMBEDDING])
+			await page.getByRole('button', { name: 'Move to Nextcloud…' }).click()
+			const dialog = page.getByRole('dialog', { name: 'Move 1 photo to Nextcloud' })
+			await dialog.getByRole('textbox', { name: 'Event' }).fill('Zoo')
+			await dialog.getByRole('button', { name: 'Next: new names' }).click()
+			await dialog.getByRole('button', { name: 'Next: confirm' }).click()
+			await dialog.getByRole('button', { name: 'Copy 1 photo to Nextcloud' }).click()
+
+			const panel = page.getByRole('region', { name: 'Move to Nextcloud' })
+			await expect(panel).toContainText('Copied, but could not write 1 sidecar. Nothing left Immich. Try again.')
+			await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+			expect(await aliceFile(page, EMBEDDING_COPY)).not.toBeNull()
+			expect(await aliceFile(page, `${EMBEDDING_COPY}.xmp`)).toBeNull()
+
+			await page.unroute(SIDECARS)
+			await panel.getByRole('button', { name: 'Try again (1)' }).click()
+			await expect(panel.getByRole('button', { name: 'Remove 1 from Immich…' })).toBeEnabled()
+			const sidecar = (await aliceFile(page, `${EMBEDDING_COPY}.xmp`))?.toString() ?? ''
+			for (const text of ['Tram &amp; hill', 'Places/Lisbon', '<digiKam:PickLabel>3</digiKam:PickLabel>', '<xmp:Rating>4</xmp:Rating>']) {
+				expect(sidecar).toContain(text)
+			}
+			expect(await aliceFile(page, EMBEDDING_COPY.replace('.jpg', '-2.jpg'))).toBeNull()
 		})
 
 		// spec: IMMICH-008.18, IMMICH-008.23

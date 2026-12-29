@@ -47,6 +47,8 @@ export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureReq
 				copies.push(request)
 				return options.copy?.(request) ?? { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.${request.picture.files[0]!.extension}`] }
 			},
+			lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' })),
+			saveSidecars: async (items) => items.map(() => ({ result: 'saved', fileId: 1, etag: 'e', size: 1, mtime: 1 })),
 			writeCheck: async (_connectionId, assetIds) => options.writeCheck?.(assetIds) ?? { assets: [], canDelete: true },
 			remove: async (_connectionId, assetIds) => {
 				removals.push([...assetIds])
