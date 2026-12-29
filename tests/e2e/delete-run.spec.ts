@@ -103,7 +103,9 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			await run.held
 
 			const panel = await openDeletePanel(page, 'Checking the photos…', 'Moving to trash')
+			const stopped = page.waitForResponse((response) => response.url().endsWith('/api/v1/library/rejects/run/stop') && response.ok())
 			await panel.getByRole('button', { name: 'Stop' }).click()
+			await stopped
 			run.release()
 
 			await expect(page.getByText('Stopped: moved 0 of 4').first()).toBeVisible()
