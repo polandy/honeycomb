@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.24.0](https://github.com/polandy/honeycomb/compare/v0.23.0...v0.24.0) (2026-12-29)
+
+
+### Features
+
+* **immich:** copy two photos at a time and show those moved before ([#1204](https://github.com/polandy/honeycomb/issues/1204)) ([a658a0a](https://github.com/polandy/honeycomb/commit/a658a0a7f6cf5ea149f40bfa0ff6c82777df53ad))
+* **immich:** filter an Immich library by screenshots and messenger images ([0cbb603](https://github.com/polandy/honeycomb/commit/0cbb6031867d7981e6bc0620a00772d5917611d4))
+* **immich:** restore the moved photos in Immich from the end panel ([#1203](https://github.com/polandy/honeycomb/issues/1203)) ([f43640e](https://github.com/polandy/honeycomb/commit/f43640ef3898d85f4959a15ee61eadd23a8e9353))
+* **loupe:** keep the loupe and its bar when a view runs empty ([#1196](https://github.com/polandy/honeycomb/issues/1196)) ([76b78ca](https://github.com/polandy/honeycomb/commit/76b78cae25c4ced910fb8cb428a933be6311162a))
+
+
+### Bug Fixes
+
+* **ci:** bound the screenshots check on long tag lines and exit 2 on a killed tool ([822ad5d](https://github.com/polandy/honeycomb/commit/822ad5d435d28955601fc798669b4d8ab698d841))
+* **immich:** keep the values a JPEG embeds when it moves to Nextcloud ([#1199](https://github.com/polandy/honeycomb/issues/1199)) ([088efab](https://github.com/polandy/honeycomb/commit/088efab2777214b62426e910515f47a41d5e8ee9))
+* **loupe:** keep a zoom pressed before the stage has settled ([#1198](https://github.com/polandy/honeycomb/issues/1198)) ([d312be0](https://github.com/polandy/honeycomb/commit/d312be04dd98b2e450ec9c1257dd88cfb64c94ae))
+* **loupe:** the info sheet starts closed on phone and tablet portrait ([2132d24](https://github.com/polandy/honeycomb/commit/2132d242495c2ba8d1073bd4088756dad86613a0))
+* **selection-folders:** hash the pixels of large photos within the memory limit and only when whole ([#1200](https://github.com/polandy/honeycomb/issues/1200)) ([917f3a7](https://github.com/polandy/honeycomb/commit/917f3a77ab82a4223317a1533f3df03bac0cceaa))
+
 ## [0.23.0](https://github.com/polandy/honeycomb/compare/v0.22.0...v0.23.0) (2026-12-29)
 
 
