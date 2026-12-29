@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
-import type { Attention, EndFacts } from '../logic/end-summary.ts'
+import type { Attention, EndFacts, SeriesFigures } from '../logic/end-summary.ts'
 
 import { FOLDER_TREE_READ } from '../browse/browse-tree-flow.ts'
+import { ATTENTION } from '../logic/end-summary.ts'
 import { formatCaptureDate, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Between the parts of a line. */
@@ -34,7 +35,7 @@ export function restText(end: Pick<FolderEnd, 'next' | 'restDone' | 'unread'>): 
 
 /** The mark of the attention line's first point, the check without one. */
 export function attentionMark(point: Attention | null): string {
-	return point === null ? MARK.clear : point.kind === 'notSaved' ? MARK.error : MARK.warning
+	return point === null ? MARK.clear : point.kind === ATTENTION.NOT_SAVED ? MARK.error : MARK.warning
 }
 
 /** "41 RAW stay of 50", or null for a folder without RAW (BROWSE-003.21). */
@@ -53,18 +54,28 @@ export function sizeText(facts: EndFacts): string {
 /** The attention line's words for one open point (BROWSE-003.22). */
 export function attentionText(point: Attention): string {
 	switch (point.kind) {
-		case 'notSaved':
+		case ATTENTION.NOT_SAVED:
 			return t('honeycomb', 'Last change not saved')
-		case 'saving':
+		case ATTENTION.SAVING:
 			return n('honeycomb', 'Saving {count} change…', 'Saving {count} changes…', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
-		case 'notShown':
+		case ATTENTION.SERIES:
+			return n('honeycomb', '{count} series not done', '{count} series not done', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
+		case ATTENTION.NOT_SHOWN:
 			return n('honeycomb', '{count} photo not shown yet', '{count} photos not shown yet', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
 	}
 }
 
-/** The check line with nothing open: "All 120 photos shown · all saved". */
-export function allClearText(count: number): string {
+/** The check line with nothing open: "All 120 photos shown · all saved"; shorter while the series are read, so it fits a phone. */
+export function allClearText(count: number, checkingSeries = false): string {
+	if (checkingSeries) {
+		return [t('honeycomb', 'All saved'), t('honeycomb', 'checking series…')].join(SEPARATOR)
+	}
 	return n('honeycomb', 'All {count} photo shown · all saved', 'All {count} photos shown · all saved', count, { count: formatNumber(count) }, PLAIN_TEXT)
+}
+
+/** *Details*' series line: "4 · 1 done", or "…" while the status is read (BROWSE-003.33). */
+export function seriesText(series: SeriesFigures | null): string {
+	return series === null ? '…' : [formatNumber(series.total), n('honeycomb', '{count} done', '{count} done', series.done, { count: formatNumber(series.done) }, PLAIN_TEXT)].join(SEPARATOR)
 }
 
 /** *Details*' photo line: "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG only", the kinds without a photo left out (BROWSE-003.26). */

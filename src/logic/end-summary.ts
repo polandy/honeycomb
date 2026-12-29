@@ -25,13 +25,23 @@ export interface EndFacts {
 	readonly taken: { readonly from: number, readonly to: number } | null
 }
 
+/** The kinds of open points, as the attention line names them. */
+export const ATTENTION = { NOT_SAVED: 'notSaved', SAVING: 'saving', NOT_SHOWN: 'notShown', SERIES: 'series' } as const
+
 /** One open point of the attention line, most urgent first (BROWSE-003.22). */
 export type Attention =
-	| { readonly kind: 'notSaved' }
-	| { readonly kind: 'saving', readonly count: number }
-	| { readonly kind: 'notShown', readonly count: number, readonly first: number }
+	| { readonly kind: typeof ATTENTION.NOT_SAVED }
+	| { readonly kind: typeof ATTENTION.SAVING, readonly count: number }
+	| { readonly kind: typeof ATTENTION.NOT_SHOWN, readonly count: number, readonly first: number }
+	| { readonly kind: typeof ATTENTION.SERIES, readonly count: number }
 
-/** What the attention line reads from: the save state and the photos not shown yet. */
+/** The series of the open folder set, and those of them the compare no longer offers (BROWSE-003.33). */
+export interface SeriesFigures {
+	readonly total: number
+	readonly done: number
+}
+
+/** What the attention line reads from: the save state, the photos not shown yet and the series. */
 export interface AttentionState {
 	/** Whether the last answered write was taken back. */
 	readonly failed: boolean
@@ -39,6 +49,8 @@ export interface AttentionState {
 	readonly pending: number
 	/** The indexes of the photos not shown yet, in order. */
 	readonly unshown: readonly number[]
+	/** The series not done, 0 while their status is not held. */
+	readonly openSeries: number
 }
 
 /** The leading and trailing slashes of a path, which the listing and the delete queue write differently. */
@@ -82,16 +94,19 @@ export function unshownIndexes<P>(pictures: readonly P[], shown: (picture: P) =>
 	return pictures.flatMap((picture, index) => (shown(picture) ? [] : [index]))
 }
 
-/** The open points, most urgent first: a failed save, open saves, photos not shown yet (BROWSE-003.22). */
+/** The open points, most urgent first: a failed save, open saves, photos not shown yet, series not done (BROWSE-003.22, .33). */
 export function attentionOf(state: AttentionState): Attention[] {
 	const points: Attention[] = []
 	if (state.pending > 0) {
-		points.push({ kind: 'saving', count: state.pending })
+		points.push({ kind: ATTENTION.SAVING, count: state.pending })
 	} else if (state.failed) {
-		points.push({ kind: 'notSaved' })
+		points.push({ kind: ATTENTION.NOT_SAVED })
 	}
 	if (state.unshown.length > 0) {
-		points.push({ kind: 'notShown', count: state.unshown.length, first: state.unshown[0]! })
+		points.push({ kind: ATTENTION.NOT_SHOWN, count: state.unshown.length, first: state.unshown[0]! })
+	}
+	if (state.openSeries > 0) {
+		points.push({ kind: ATTENTION.SERIES, count: state.openSeries })
 	}
 	return points
 }

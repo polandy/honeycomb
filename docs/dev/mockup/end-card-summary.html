@@ -199,7 +199,7 @@ function warnings(f) {
 }
 function attn(f) {
   const w = warnings(f)
-  if (!w.length) return `<div class="attn" role="status"><span aria-hidden="true">✓</span><span class="t">All ${f.n} photos shown · all saved${st.load ? ' · checking series…' : ''}</span></div>`
+  if (!w.length) return `<div class="attn" role="status"><span aria-hidden="true">✓</span><span class="t">${st.load ? 'All saved · checking series…' : `All ${f.n} photos shown · all saved`}</span></div>`
   const more = w.length > 1 ? ` <button data-act="tab-det" aria-label="${w.length - 1} more in Details">+${w.length - 1}</button>` : ''
   return `<div class="attn ${w[0].lvl}" role="status"><span aria-hidden="true">${w[0].lvl === 'err' ? '!' : '▲'}</span><span class="t">${esc(w[0].t)}</span>${more}<button data-act="fix">${w[0].act}</button></div>`
 }
