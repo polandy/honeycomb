@@ -82,7 +82,7 @@ useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidd
 				:stroke-dasharray="`${percent} ${RING_LENGTH}`" />
 		</svg>
 		<span class="job-strip__text">
-			<span class="job-strip__title">{{ lines[0] }}</span>
+			<span class="job-strip__title">{{ `${lines[0]} ` }}</span>
 			<ProgressBar
 				v-if="!ended"
 				size="full"
