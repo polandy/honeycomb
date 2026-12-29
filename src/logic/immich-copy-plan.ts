@@ -38,10 +38,15 @@ export interface RenderedCopy {
 export interface CheckAnswer {
 	readonly state: 'new' | 'identical' | 'conflict'
 	readonly suffix: number | null
+	/** Where a verified copy of the picture lies already, below the user's files (IMMICH-008.32). */
+	readonly before?: string
 }
 
+/** The state of a picture whose verified copy lies at another path. */
+export const COPIED_BEFORE = 'before'
+
 /** A picture's state in the move summary (IMMICH-008.10). */
-export type CopyRowState = 'new' | 'same' | 'conflict' | 'skipped' | 'identical'
+export type CopyRowState = 'new' | 'same' | 'conflict' | 'skipped' | 'identical' | typeof COPIED_BEFORE
 
 /** How the user resolves a conflict; a copy never replaces. */
 export type ConflictChoice = 'suffix' | 'skip'
@@ -54,6 +59,8 @@ export interface PlannedCopy extends RenderedCopy {
 	/** The name it lands under, with the suffix of a conflict. */
 	readonly shownName: string
 	readonly copies: boolean
+	/** Where the earlier copy lies that counts instead, else null (IMMICH-008.32). */
+	readonly before: string | null
 }
 
 /** Renders every picture: names from its own capture time, folders from the earliest one while the event keeps one folder, suffixes for names taken twice (IMMICH-008.6). */
@@ -77,18 +84,21 @@ export function requestName(copy: RenderedCopy): string {
 	return copy.suffix === null ? copy.name : `${copy.name}-${copy.suffix}`
 }
 
-/** The move summary: each rendered picture with what the target holds and the user's choice for a conflict (IMMICH-008.10). */
-export function planCopies(rendered: readonly RenderedCopy[], answers: readonly CheckAnswer[], choiceOf: (key: string) => ConflictChoice): PlannedCopy[] {
+/** The move summary: each rendered picture with what the target holds and the user's choice for a conflict; one copied before stays out unless it is copied again (IMMICH-008.10, IMMICH-008.32). */
+export function planCopies(rendered: readonly RenderedCopy[], answers: readonly CheckAnswer[], choiceOf: (key: string) => ConflictChoice, isAgain: (key: string) => boolean = () => false): PlannedCopy[] {
 	return rendered.map((copy, index) => {
 		const answer = answers[index] ?? { state: 'new', suffix: null }
 		const name = requestName(copy)
+		if (answer.before !== undefined && !isAgain(copy.source.key)) {
+			return { ...copy, state: COPIED_BEFORE, requestName: name, shownName: name, copies: false, before: answer.before }
+		}
 		const state: CopyRowState = answer.state === 'identical'
 			? 'identical'
 			: answer.state === 'conflict'
 				? (choiceOf(copy.source.key) === 'skip' ? 'skipped' : 'conflict')
 				: copy.suffix === null ? 'new' : 'same'
 		const shownName = state === 'conflict' && answer.suffix !== null ? `${name}-${answer.suffix}` : name
-		return { ...copy, state, requestName: name, shownName, copies: state !== 'identical' && state !== 'skipped' }
+		return { ...copy, state, requestName: name, shownName, copies: state !== 'identical' && state !== 'skipped', before: null }
 	})
 }
 

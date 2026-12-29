@@ -63,8 +63,8 @@ final class ImmichCopyController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy/check')]
 	public function check(string $connectionId, mixed $target = null, mixed $pictures = null): Response {
 		return $this->api->forUser(function (IUser $user) use ($connectionId, $target, $pictures): Response {
-			$this->connections->find($user->getUID(), $connectionId);
-			return new JSONResponse($this->check->check($user, ['target' => $target, 'pictures' => $pictures]));
+			$connection = $this->connections->find($user->getUID(), $connectionId);
+			return new JSONResponse($this->check->check($user, $connection, ['target' => $target, 'pictures' => $pictures]));
 		});
 	}
 
@@ -76,11 +76,11 @@ final class ImmichCopyController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy')]
-	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null): Response {
+	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null, mixed $before = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copy->copyPicture(
 			$user,
 			$this->connections->find($user->getUID(), $connectionId),
-			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict],
+			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict, 'before' => $before],
 		)));
 	}
 

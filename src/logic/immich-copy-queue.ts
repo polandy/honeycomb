@@ -22,6 +22,8 @@ export interface CopyItem {
 	readonly members: readonly { readonly assetId: string, readonly extension: string }[]
 	readonly sidecar: { readonly extension: string, readonly bytes: string } | null
 	readonly conflict: ConflictChoice
+	/** Whether an earlier copy at another path counts while it holds (IMMICH-008.32). */
+	readonly before?: boolean
 	readonly bytes: number
 	readonly state: CopyItemState
 	readonly reason: CopyReason | null
@@ -57,6 +59,8 @@ export const IDENTICAL = 'identical'
 /** The reason of a picture placed without the sidecar that should have followed it (IMMICH-008.29). */
 export const NO_SIDECAR = 'sidecar'
 const PICTURE_FAILED = 'failed'
+const WAITING = 'waiting'
+const IN_FLIGHT = 'copying'
 
 /** Every reason a picture may fail for. */
 export const COPY_REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', NO_SIDECAR, 'failed']
@@ -67,9 +71,14 @@ export function createCopyQueue(runId: string, connectionId: string, target: str
 	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false, removal: null, kept: false }
 }
 
-/** The next waiting picture, none once Stop was asked. */
+/** The next waiting picture beside those in flight, none once Stop was asked; one whose folder this run placed nothing in yet waits for another such one, as each creates the folders it needs and removes them when it fails (IMMICH-008.31). */
 export function nextItem(queue: CopyQueue): CopyItem | null {
-	return queue.stopping ? null : queue.items.find(({ state }) => state === 'waiting') ?? null
+	if (queue.stopping) {
+		return null
+	}
+	const settled = new Set(queue.items.filter(({ path }) => path !== null).map(({ folder }) => folder))
+	const isCreating = queue.items.some(({ state, folder }) => state === IN_FLIGHT && !settled.has(folder))
+	return queue.items.find(({ state, folder }) => state === WAITING && !(isCreating && !settled.has(folder))) ?? null
 }
 
 /** The queue with the picture in flight. */

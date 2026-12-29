@@ -83,6 +83,7 @@ function storedItem(value: unknown): CopyItem {
 		members: members.map((member) => ({ assetId: String(member.assetId), extension: String(member.extension) })),
 		sidecar: sidecar === null ? null : { extension: String(sidecar.extension), bytes: String(sidecar.bytes) },
 		conflict: value.conflict,
+		...(value.before === true ? { before: true } : {}),
 		bytes: value.bytes as number, // cast: Number.isInteger checked it
 		state: known,
 		reason: reason as CopyReason | null, // cast: checked against COPY_REASONS above

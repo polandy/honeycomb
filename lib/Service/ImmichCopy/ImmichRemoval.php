@@ -19,9 +19,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\NotFoundException;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
@@ -116,17 +114,9 @@ final class ImmichRemoval {
 			return RemovalReason::NotCopied;
 		}
 		foreach ($members as $record) {
-			try {
-				$file = $userFolder->getFirstNodeById($record->fileId);
-			} catch (NotFoundException) {
-				$file = null;
-			}
-			if (!$file instanceof File) {
-				return RemovalReason::Missing;
-			}
-			if ($file->getSize() !== $record->size
-				|| ($file->getEtag() !== $record->etag && base64_encode($file->hash('sha1', true)) !== $record->checksum)) {
-				return RemovalReason::Changed;
+			$held = RecordedCopies::file($userFolder, $record);
+			if ($held instanceof RemovalReason) {
+				return $held;
 			}
 		}
 		return null;

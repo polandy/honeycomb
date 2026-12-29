@@ -20,7 +20,7 @@ const COPY_STATUSES: readonly CopyAnswer['status'][] = ['verified', 'identical',
 export interface CopyPictureRequest {
 	readonly folder: string
 	readonly name: string
-	readonly files: readonly ({ readonly extension: string } & ({ readonly assetId: string } | { readonly size: number, readonly checksum: string }))[]
+	readonly files: readonly ({ readonly extension: string } & { readonly assetId: string, readonly size?: number, readonly checksum?: string })[]
 	readonly sidecar: string | null
 }
 
@@ -30,6 +30,8 @@ export interface CopyRequest {
 	readonly picture: CopyPictureRequest
 	readonly sidecar: string | null
 	readonly conflict: 'suffix' | 'skip'
+	/** Set for a picture whose earlier copy counts while it still holds (IMMICH-008.32). */
+	readonly before?: true
 }
 
 /** What a copy needs of the assets, the motion parts of live photos with them, in blocks of 100. */

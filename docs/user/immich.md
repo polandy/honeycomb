@@ -114,13 +114,15 @@ removal separately (step 4).
    as one pair.
 2. **New names:** every new name by folder. A photo whose identical file is already there is not
    copied again. Another file with the same name gets a suffix (`-2`), or you choose **Skip**;
-   nothing is ever replaced.
+   nothing is ever replaced. A photo you moved before says *Copied before* and where that copy is
+   now, also if you moved or renamed it since; it is not copied again unless you choose **Copy
+   again**, and it counts as verified in step 4.
 3. **Copy:** the copy runs in the job strip while you go on culling. Each file is written hidden,
    checked against Immich's size and checksum and only then gets its name; a pair is copied whole
    or not at all. A new sidecar carries your flag, rating and colour label; that of a JPEG alone
    also takes over the tags, title and other values the JPEG holds, and any stars, flag or colour
    label you did not set yourself. A photo whose sidecar could not be written stays in Immich, and
-   **Try again** writes it. **Stop** ends after the photo in progress; after a reload the copy
+   **Try again** writes it. **Stop** ends after the photos in progress; after a reload the copy
    waits with **Resume**. It ends with every photo verified, with some failed (each says why, **Try
    again**) or stopped (**Copy the rest**).
 4. **Remove from Immich:** once the copy ends, the panel offers **Remove 8 from Immich…** for the

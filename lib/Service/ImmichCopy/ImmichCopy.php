@@ -62,7 +62,7 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, and `conflict` (`suffix` or `skip`).
+	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`) and `before`, true for one whose earlier copy counts while it holds (IMMICH-008.32).
 	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string, awaitsSidecar?: int}
 	 * @throws InvalidRequestException for a malformed request
 	 */
@@ -85,7 +85,8 @@ final class ImmichCopy {
 			$facts = $this->facts->of($connection, $ids);
 			$known = self::withFacts($picture, $ids, $facts);
 			$motionIds = array_values(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts), is_string(...)));
-			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds);
+			$earlier = ($request['before'] ?? false) === true ? $this->copiedBefore($user, $connection, $known, $ids, $motionIds) : null;
+			return $earlier ?? $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds);
 		} catch (CopyFailedException $failed) {
 			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
@@ -97,6 +98,23 @@ final class ImmichCopy {
 			};
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failure->value];
 		}
+	}
+
+	/**
+	 * The answer for a picture whose recorded copy still holds, recorded anew so it can leave Immich, also once restored there; null when it must be copied (IMMICH-008.32).
+	 * @param non-empty-list<string> $ids
+	 * @param list<string> $motionIds
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int}|null
+	 */
+	private function copiedBefore(IUser $user, Connection $connection, CopyPicture $picture, array $ids, array $motionIds): ?array {
+		$userFolder = $this->folders->userFolder($user);
+		$files = RecordedCopies::files($userFolder, $this->records->find($connection->user, $connection->id, $ids), $ids);
+		if ($files === null) {
+			return null;
+		}
+		$this->record($connection, $picture, $files, $motionIds);
+		$folder = dirname(RecordedCopies::path($userFolder, $files[0]));
+		return ['status' => CopyState::Identical->value, 'folder' => $folder === '.' ? '' : $folder, 'files' => array_map(static fn (File $file): string => $file->getName(), $files), 'suffix' => null];
 	}
 
 	/**

@@ -62,6 +62,15 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 					<code class="immich-copy-names__new">{{ row.shownName }}.{{ row.extensions[0] }}</code>
 					<span class="immich-copy-names__files">{{ row.copies ? `${files(row)} · ${formatFileSize(row.source.bytes)}` : t('honeycomb', 'Not copied') }}</span>
 					<span class="immich-copy-names__state">{{ copyRowText(row.state) }}</span>
+					<div v-if="row.before !== null" class="immich-copy-names__before">
+						<span>{{ t('honeycomb', 'At') }} <code>/{{ row.before }}</code></span>
+						<button
+							type="button"
+							v-bind="tip(t('honeycomb', 'Copy again'))"
+							@click="flow.copyAgain(row.source.key)">
+							{{ t('honeycomb', 'Copy again') }}
+						</button>
+					</div>
 					<div
 						v-if="row.state === 'conflict' || row.state === 'skipped'"
 						class="immich-copy-names__choice"
@@ -125,7 +134,7 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 	border-bottom: 1px solid var(--color-border);
 }
 
-.immich-copy-names__row--skip {
+.immich-copy-names__row--skip > :not(.immich-copy-names__choice, .immich-copy-names__before) {
 	opacity: 0.7;
 }
 
@@ -139,8 +148,17 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 	overflow-wrap: anywhere;
 }
 
-.immich-copy-names__choice {
+.immich-copy-names__choice,
+.immich-copy-names__before {
 	grid-column: 1 / -1;
+}
+
+.immich-copy-names__before {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 2);
+	align-items: center;
+	overflow-wrap: anywhere;
 }
 
 .immich-copy-names__refused {

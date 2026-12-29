@@ -197,5 +197,4 @@ of IMMICH-009.8 keeps such a live photo too.
 
 ## Out of scope
 
-*Copied before* (a record of the asset at another path, step 2 of the concept), parallel downloads,
-*Restore in Immich* from the end panel.
+*Restore in Immich* from the end panel (TODO.md).
