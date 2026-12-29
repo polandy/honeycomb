@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SearchPage, SearchPageRequest } from '../api/search.ts'
 import type { GridPlace } from '../grid/photo-grid-props.ts'
+import type { SearchAddress } from '../logic/browse-address.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { PictureId } from '../logic/picture-id.ts'
+import type { EntryApi } from './search-entries.ts'
 import type { SearchTarget } from './search-run.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -25,11 +27,13 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { useSearchEntries } from './search-entries.ts'
 import { useSearchRun } from './search-run.ts'
 import { quarterText, searchStatus } from './search-text.ts'
 
 /** Where a search looks: the whole library or the folder selected in the tree (SEARCH-001.3). */
-export type SearchScope = 'library' | 'folder'
+const SEARCH_SCOPE = { LIBRARY: 'library', FOLDER: 'folder' } as const
+export type SearchScope = typeof SEARCH_SCOPE[keyof typeof SEARCH_SCOPE]
 
 /** What the search reads from the Browse tree and asks of it. */
 export interface SearchOptions {
@@ -50,6 +54,8 @@ export interface SearchOptions {
 	announce(text: string): void
 	/** Writes what waits to be written, before a run asks the server (XMP-008.25). */
 	flush?(): Promise<void>
+	/** The page's history, in which the results have an entry of their own (BROWSE-006.6). */
+	location?: EntryApi | undefined
 	schedule?: Schedule
 	now?: () => number
 	fetchPage?: ((request: SearchPageRequest, signal: AbortSignal) => Promise<SearchPage>) | undefined
@@ -75,7 +81,7 @@ export function useSearch(options: SearchOptions) {
 		roots: options.roots,
 	})
 	const text = ref('')
-	const scope = ref<SearchScope>('library')
+	const scope = ref<SearchScope>(SEARCH_SCOPE.LIBRARY)
 	/** The text the shown results are for, empty while the search is closed. */
 	const query = ref('')
 	const fieldOpen = ref(false)
@@ -102,19 +108,22 @@ export function useSearch(options: SearchOptions) {
 	const selection = useSelectionMode(() => filtered.value, query)
 	const short = computed(() => text.value.trim().length < SEARCH_MIN_CHARS)
 	const stale = computed(() => open.value && (text.value.trim() !== query.value || run.waiting.value))
-	const folderScope = computed(() => options.selected() !== null)
+	/** The folder that was open when the search opened; a folder opened from its results does not change *This folder*. */
+	const openedIn = ref<string | null>(null)
+	const scopePath = computed(() => openedIn.value ?? options.selected())
+	const folderScope = computed(() => scopePath.value !== null)
 	/** The folder *This folder* searches. */
-	const scopeNode = computed(() => {
-		const selected = options.selected()
-		return selected === null ? null : findLevel(options.tree(), selected)
-	})
+	const scopeNode = computed(() => (scopePath.value === null ? null : findLevel(options.tree(), scopePath.value)))
+	const entries = useSearchEntries(options.location)
+	/** What the address of the shown results names, null while they do not show (BROWSE-006.2). */
+	const address = computed<SearchAddress | null>(() => (showing.value ? { query: query.value, folder: scope.value === SEARCH_SCOPE.FOLDER ? scopePath.value : null } : null))
 	const folderName = computed(() => scopeNode.value?.name ?? null)
 	const folders = computed(() => {
 		if (!open.value) {
 			return []
 		}
 		const words = searchWords(query.value)
-		if (scope.value === 'library') {
+		if (scope.value === SEARCH_SCOPE.LIBRARY) {
 			return folderMatches(options.tree(), null, words)
 		}
 		return scopeNode.value === null ? [] : folderMatches(options.tree(), scopeNode.value, words)
@@ -122,7 +131,7 @@ export function useSearch(options: SearchOptions) {
 	const shownFolders = computed(() => (allFolders.value ? folders.value : folders.value.slice(0, FOLDER_ROWS)))
 	/** The photos the scope holds, what the run counts against. */
 	const total = computed(() => {
-		if (scope.value === 'folder') {
+		if (scope.value === SEARCH_SCOPE.FOLDER) {
 			return scopeNode.value === null ? 0 : scopeSums(scopeNode.value, true).photos
 		}
 		return options.tree().reduce((sum, node) => sum + scopeSums(node, true).photos, 0)
@@ -162,12 +171,12 @@ export function useSearch(options: SearchOptions) {
 
 	/** Where the run looks: every root, or the selected folder in its root (SEARCH-001.3). */
 	function target(): SearchTarget {
-		const selected = options.selected()
-		if (scope.value === 'library' || selected === null) {
+		const folder = scopePath.value
+		if (scope.value === SEARCH_SCOPE.LIBRARY || folder === null) {
 			return { root: null, path: null }
 		}
-		const root = rootOf(options.roots(), selected)
-		return { root, path: selected === root ? null : selected }
+		const root = rootOf(options.roots(), folder)
+		return { root, path: folder === root ? null : folder }
 	}
 
 	/** Runs the query in the scope, aborting the run in flight (SEARCH-002.10). */
@@ -181,6 +190,8 @@ export function useSearch(options: SearchOptions) {
 	function closeRun() {
 		run.cancel()
 		filterChoice.reset()
+		entries.forget()
+		openedIn.value = null
 		run.matches.value = []
 		comeBack()
 	}
@@ -191,12 +202,28 @@ export function useSearch(options: SearchOptions) {
 		place.value = null
 	}
 
-	/** Puts the results aside and opens a folder in Browse. */
-	function leave(path: string, fileId?: PictureId) {
+	/** Puts the shown results aside behind the *← Results* chip. */
+	function putAside() {
+		if (!showing.value) {
+			return
+		}
 		away.value = true
 		fieldWasOpen = fieldOpen.value
 		// The phone field takes the first row alone; folded away, the row shows the folder and the chip.
 		fieldOpen.value = false
+	}
+
+	/** Shows the results where they were left. */
+	function showAgain() {
+		if (away.value) {
+			away.value = false
+			fieldOpen.value = fieldWasOpen
+		}
+	}
+
+	/** Puts the results aside and opens a folder in Browse. */
+	function leave(path: string, fileId?: PictureId) {
+		putAside()
 		if (fileId === undefined) {
 			options.openFolder(path)
 		} else {
@@ -217,6 +244,10 @@ export function useSearch(options: SearchOptions) {
 			run.cancel()
 			return
 		}
+		if (!showing.value) {
+			openedIn.value = options.selected()
+			entries.forget()
+		}
 		query.value = text.value.trim()
 		allFolders.value = false
 		comeBack()
@@ -231,6 +262,19 @@ export function useSearch(options: SearchOptions) {
 		fieldOpen.value = false
 		focusAsked.value = false
 		closeRun()
+	}
+
+	/** Runs the search an address names, in place of an open one (BROWSE-006.17). */
+	function openAt({ query: named, folder }: SearchAddress) {
+		dropStart()
+		closeRun()
+		openedIn.value = folder ?? options.selected()
+		scope.value = folder === null ? SEARCH_SCOPE.LIBRARY : SEARCH_SCOPE.FOLDER
+		text.value = named
+		query.value = named
+		allFolders.value = false
+		fieldOpen.value = true
+		runQuery()
 	}
 
 	/** Searches the query in `next` again while the search is open (SEARCH-001.4). */
@@ -293,7 +337,7 @@ export function useSearch(options: SearchOptions) {
 		submit: start,
 		setScope,
 		/** *Search the whole library* from the empty state (SEARCH-002.4). */
-		searchLibrary: () => setScope('library'),
+		searchLibrary: () => setScope(SEARCH_SCOPE.LIBRARY),
 		stop: run.stop,
 		rest: run.rest,
 		retry: run.retry,
@@ -323,11 +367,24 @@ export function useSearch(options: SearchOptions) {
 		openFolder: (path: string) => leave(path),
 		/** *Show in folder*: opens the result's folder with it focused (SEARCH-003.8). */
 		showInFolder: (picture: Picture<ListingEntry>) => leave(picture.folder, positionFileId(picture)),
-		/** The *← Results* chip: shows the results where they were left. */
-		back() {
-			away.value = false
-			fieldOpen.value = fieldWasOpen
+		address,
+		/** Notes the shown history entry as the results' (BROWSE-006.6). */
+		written: entries.written,
+		/** Whether the open search is the one the address names. */
+		shows: ({ query: named, folder }: SearchAddress) => open.value && query.value === named && (scope.value === SEARCH_SCOPE.FOLDER ? scopePath.value : null) === folder,
+		openAt,
+		putAside,
+		showAgain,
+		/** Follows Back or Forward to a folder's entry: the results stay behind the chip for one after them, else the search closes (BROWSE-006.5, .6). */
+		followFolder() {
+			if (entries.follows()) {
+				putAside()
+			} else if (open.value) {
+				clear()
+			}
 		},
+		/** The *← Results* chip: the same step as browser Back where the results are the entry before, else shows them (BROWSE-006.6). */
+		back: () => void (entries.stepBack() || showAgain()),
 	}
 }
 

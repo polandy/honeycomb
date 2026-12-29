@@ -94,11 +94,6 @@
       "count": 1
     }
   },
-  "src/browse/browse-tree-flow.ts": {
-    "literals/no-magic-string": {
-      "count": 3
-    }
-  },
   "src/browse/subtree-sections-flow.ts": {
     "literals/no-magic-string": {
       "count": 4
@@ -702,11 +697,6 @@
       "count": 1
     }
   },
-  "src/cull/cull-back.ts": {
-    "literals/no-magic-string": {
-      "count": 2
-    }
-  },
   "src/cull/cull-core.ts": {
     "literals/no-magic-string": {
       "count": 3
@@ -743,7 +733,7 @@
   },
   "src/cull/cull-location-flow.ts": {
     "literals/no-magic-string": {
-      "count": 3
+      "count": 1
     }
   },
   "src/cull/cull-view.ts": {
@@ -1048,7 +1038,7 @@
   },
   "src/logic/browse-address.ts": {
     "literals/no-magic-string": {
-      "count": 4
+      "count": 1
     }
   },
   "src/logic/compare-keys.ts": {
@@ -1797,7 +1787,7 @@
   },
   "src/search/search-flow.ts": {
     "literals/no-magic-string": {
-      "count": 12
+      "count": 7
     }
   },
   "src/search/search-run.ts": {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BrowseAddress } from '../logic/browse-address.ts'
+import type { BrowseAddress, SearchAddress } from '../logic/browse-address.ts'
 import type { PageView } from '../logic/browse-preset.ts'
 import type { CullLocation } from '../logic/cull-location.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -8,10 +8,20 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { HistoryApi } from '../shared/browser-location.ts'
 
 import { nextTick, watch } from 'vue'
-import { addsHistoryEntry, pageHash, parseBrowseHash } from '../logic/browse-address.ts'
+import { addsHistoryEntry, HASH_KIND, pageHash, parseBrowseHash, searchHash } from '../logic/browse-address.ts'
 import { parseLocation } from '../logic/cull-location.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+
+/** What the address reads of the search and tells it (BROWSE-006.2, .6). */
+export interface LocatedSearch {
+	/** What the address of the shown results names, null while they do not show. */
+	readonly address: () => SearchAddress | null
+	/** Whether the results stay behind a folder opened from them. */
+	readonly aside: () => boolean
+	/** The shown history entry holds the results' address. */
+	readonly written: () => void
+}
 
 /** What the address follows: the open folder set, its view and the picture of the open loupe. */
 export interface LocatedCull {
@@ -24,6 +34,8 @@ export interface LocatedCull {
 	readonly browsable?: (path: string) => boolean
 	/** Whether a folder set is on its way to open (BROWSE-006.16). */
 	readonly opening?: () => boolean
+	/** The search whose results take the folder's place in the address. */
+	readonly search?: LocatedSearch
 }
 
 /** What opening the place an address names does. */
@@ -32,6 +44,8 @@ export interface LocationRestore {
 	readonly cull: (location: CullLocation) => Promise<void>
 	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for one that cannot be read (BROWSE-006.8); names the folder set it asked to open. */
 	readonly browse: (address: BrowseAddress | null) => Promise<FolderSet | null>
+	/** Shows the search of a search address over a folder, and names the open folder set (BROWSE-006.17). */
+	readonly search?: (address: SearchAddress) => Promise<FolderSet | null>
 }
 
 /** What tells whose folder is open once a restore ended: the set open before it and the one it asked to open. */
@@ -40,17 +54,14 @@ interface EndedRestore {
 	readonly target: FolderSet | null
 }
 
-/** The address of the cull as it stands. */
-const locatedHash = (cull: LocatedCull) => pageHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.pageView(), cull.shownFileId(), cull.browsable)
-
-/** Writes the hash: a new history entry when another folder of *Browse* opens, else in place (BROWSE-006). */
-function writeAddress(api: HistoryApi, hash: string) {
-	if (addsHistoryEntry(api.read(), hash)) {
-		api.push(hash)
-	} else {
-		api.write(hash)
-	}
+/** The address of the page as it stands: the shown results', else the cull's. */
+function locatedHash(cull: LocatedCull): string {
+	const hidden = cull.hidden?.() === true
+	const search = hidden ? null : cull.search?.address() ?? null
+	return search === null ? pageHash(hidden ? null : cull.folderSet(), cull.pageView(), cull.shownFileId(), cull.browsable) : searchHash(search)
 }
+
+const namesSearch = (hash: string) => parseBrowseHash(hash).kind === HASH_KIND.SEARCH
 
 /** Opens what the address names, then keeps the address on the open cull; the returned restore does the same for a history entry. */
 export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: LocationRestore) {
@@ -58,6 +69,30 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	let running: symbol | null = null
 	/** A restore that ended without its entry settled. */
 	let unsettled: EndedRestore | null = null
+	/** The folder set open when a folder was opened from the results, while their entry waits for that folder; null when none is owed. */
+	let owed: { readonly before: FolderSet | null } | null = null
+
+	/** Writes the address of the page over the shown entry. */
+	function replace() {
+		const hash = locatedHash(cull)
+		api.write(hash)
+		if (namesSearch(hash)) {
+			cull.search?.written()
+		}
+	}
+
+	/** Writes the address of the page: a new history entry for another folder or the first results, else in place (BROWSE-006). */
+	function follow() {
+		const hash = locatedHash(cull)
+		if (!addsHistoryEntry(api.read(), hash, cull.search?.aside())) {
+			replace()
+			return
+		}
+		api.push(hash)
+		if (namesSearch(hash)) {
+			cull.search?.written()
+		}
+	}
 
 	/** Settles the restored entry: names in place the folder it opened or the one that stayed, else adds the one chosen meanwhile; waits while that one still opens (BROWSE-006.15, .16). */
 	function settle({ before, target }: EndedRestore) {
@@ -69,9 +104,9 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 		unsettled = null
 		const restored = open !== null && target !== null && folderSetKey(open) === folderSetKey(target)
 		if (stayed || restored) {
-			api.write(locatedHash(cull))
+			replace()
 		} else {
-			writeAddress(api, locatedHash(cull))
+			follow()
 		}
 	}
 
@@ -80,6 +115,7 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 		const run = Symbol()
 		running = run
 		unsettled = null
+		owed = null
 		const before = cull.folderSet()
 		let target: FolderSet | null = null
 		try {
@@ -98,6 +134,9 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	const restoreEntry = {
 		cull: (location: CullLocation) => fireAndLog(restoring(() => restore.cull(location).then(() => location.folderSet)), 'Could not open the cull the address names'),
 		browse: (address: BrowseAddress | null) => fireAndLog(restoring(() => restore.browse(address)), 'Could not open the folder the address names'),
+		search: (address: SearchAddress) => fireAndLog(restoring(async () => restore.search?.(address) ?? null), 'Could not open the search the address names'),
+		/** Puts the page's own address back after the user stayed (BROWSE-006.9). */
+		putBack: replace,
 		/** True from the start of a restore until its entry is settled. */
 		running: () => running !== null || unsettled !== null,
 	}
@@ -109,20 +148,31 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 		}
 		if (unsettled !== null) {
 			settle(unsettled)
-		} else if (hash !== previous) {
-			writeAddress(api, hash)
+		} else if (cull.search?.aside() === true && cull.opening?.() === true && namesSearch(api.read())) {
+			owed ??= { before: cull.folderSet() }
+		} else if (owed !== null || hash !== previous) {
+			// A folder that could not be opened leaves the one before, which adds no entry.
+			const stayed = owed !== null && owed.before === cull.folderSet()
+			owed = null
+			if (stayed) {
+				replace()
+			} else {
+				follow()
+			}
 		}
 	}, { flush: 'post' })
 
 	const hash = api.read()
 	const browse = parseBrowseHash(hash)
 	const named = parseLocation(hash)
-	if (browse.kind !== 'none') {
-		restoreEntry.browse(browse.kind === 'address' ? browse.address : null)
+	if (browse.kind === HASH_KIND.SEARCH) {
+		restoreEntry.search(browse.search)
+	} else if (browse.kind !== HASH_KIND.NONE) {
+		restoreEntry.browse(browse.kind === HASH_KIND.ADDRESS ? browse.address : null)
 	} else if (named !== null) {
 		restoreEntry.cull(named)
 	} else {
-		writeAddress(api, locatedHash(cull))
+		follow()
 	}
 	return restoreEntry
 }

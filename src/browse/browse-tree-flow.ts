@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BrowseAddress } from '../logic/browse-address.ts'
+import type { BrowseAddress, SearchAddress } from '../logic/browse-address.ts'
 import type { BrowsePosition } from '../logic/browse-position.ts'
 import type { PageView } from '../logic/browse-preset.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
@@ -12,6 +12,7 @@ import type { SearchOptions } from '../search/search-flow.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
 import { folderSetName } from '../folders/recent-text.ts'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder, neighbourFolder, nextOpenFolder } from '../logic/library-tree.ts'
@@ -19,6 +20,7 @@ import { positionFileId } from '../logic/resume-position.ts'
 import { isSectioned } from '../logic/subtree-sections.ts'
 import { useSearch } from '../search/search-flow.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { onceTrue } from '../shared/once-true.ts'
 import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text.ts'
 
 /** The log text when a folder does not open. */
@@ -73,6 +75,10 @@ export interface BrowseTreeOptions {
 	/** Focuses the grid's tile at the index and scrolls it into view. */
 	reveal(index: number): Promise<void> | undefined
 	openLoupeAt(fileId: PictureId): void
+	/** True while *Folders* covers the open folder. */
+	covered?(): boolean
+	/** The page's history, in which the search results have an entry of their own (BROWSE-006.6). */
+	location?: SearchOptions['location']
 	/** Closes the loupe of the folder an address leaves. */
 	closeLoupe(): void
 	/** How RAW and JPEG pair, which decides whether a large subtree lists by section. */
@@ -207,24 +213,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (fileId !== undefined && current !== null && folderSetKey(current) === folderSetKey({ paths: [path], subfolders: includeSubfolders.value })) {
 			focusFile(fileId)
 		} else {
-			openAndLog(path, includeSubfolders.value, 'browse', fileId === undefined ? null : { fileId, loupe: false })
+			openAndLog(path, includeSubfolders.value, BROWSE_VIEW, fileId === undefined ? null : { fileId, loupe: false })
 		}
-	}
-
-	/** Resolves once `holds` answers true. */
-	function until(holds: () => boolean): Promise<void> {
-		return new Promise((resolve) => {
-			const stop = watch(holds, (held) => {
-				if (held) {
-					stop()
-					resolve()
-				}
-			})
-			if (holds()) {
-				stop()
-				resolve()
-			}
-		})
 	}
 
 	/** Which folder was last chosen, here or elsewhere in the page. */
@@ -242,7 +232,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 
 	/** Resolves once `holds` answers true or a folder is chosen; false in that case. */
 	async function unchosen(chosen: () => boolean, holds: () => boolean): Promise<boolean> {
-		await until(() => chosen() || holds())
+		await onceTrue(() => chosen() || holds())
 		return !chosen()
 	}
 
@@ -262,11 +252,11 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (gone !== null) {
 			options.toast(gone)
 		}
-		return openNamed(first, false, 'browse')
+		return openNamed(first, false, BROWSE_VIEW)
 	}
 
-	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
-	async function openPosition(chosen: () => boolean): Promise<FolderSet | null> {
+	/** Opens the Browse position's folder, with its photo focused unless search results are to cover it (BROWSE-004.1, .3, .4). */
+	async function openPosition(chosen: () => boolean, focused = true): Promise<FolderSet | null> {
 		const position = await options.stored()
 		if (chosen()) {
 			return null
@@ -278,7 +268,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (gone !== false) {
 			return gone === null ? null : openFirst(lastFolderGoneText())
 		}
-		return openNamed(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
+		return openNamed(position.path, position.subfolders, BROWSE_VIEW, position.fileId === null || !focused ? null : { fileId: position.fileId, loupe: false })
 	}
 
 	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves with the folder set asked for once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
@@ -311,7 +301,58 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		announce: options.announce,
 		flush: options.flush,
 		fetchPage: options.fetchPage,
+		location: options.location,
 	})
+
+	/** Opens the folder under the results of an address: the open one, else the one searched in or the Browse position. */
+	async function openUnder(folder: string | null, chosen: () => boolean): Promise<FolderSet | null> {
+		const open = options.folderSet()
+		if (open !== null && options.covered?.() !== true) {
+			return open
+		}
+		return folder === null ? openPosition(chosen, false) : openNamed(folder, false, BROWSE_VIEW)
+	}
+
+	/** Shows the search an address names: the open one where it was left, else run again over a folder; a gone folder opens the first one instead (BROWSE-006.6, .17). */
+	async function openSearch(address: SearchAddress): Promise<FolderSet | null> {
+		options.closeLoupe()
+		if (search.shows(address) && options.covered?.() !== true) {
+			search.showAgain()
+			return options.folderSet()
+		}
+		asked.value++
+		const chosen = watchChoice()
+		if (!(await unchosen(chosen, options.ready))) {
+			return null
+		}
+		const gone = address.folder === null ? false : await lacks(address.folder, chosen)
+		if (gone !== false) {
+			return gone === null ? null : openFirst(folderGoneText())
+		}
+		const under = await openUnder(address.folder, chosen)
+		const open = options.folderSet()
+		if (under !== null && open !== null && folderSetKey(open) === folderSetKey(under)) {
+			search.openAt(address)
+		}
+		return under
+	}
+
+	/** Leaves the results for the folder entry Back or Forward reached, with the loupe over them (BROWSE-006.5, .6). */
+	function leaveResults() {
+		if (search.showing.value) {
+			options.closeLoupe()
+		}
+		search.followFolder()
+	}
+
+	/** Shows the open folder again for its own entry, with the entry's photo in the loupe where the results covered it. */
+	function reenter({ fileId }: BrowseAddress) {
+		const covered = search.showing.value
+		leaveResults()
+		if (covered && fileId !== null) {
+			options.openLoupeAt(fileId)
+		}
+	}
 
 	return {
 		tree,
@@ -322,9 +363,10 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		/** Shows or hides the tree beside the grid. */
 		toggle: () => (shown.value = !shown.value),
 		drawerOpen,
-		/** Opens the folder chosen in the tree, keeping the view, and closes the drawer (BROWSE-001.3, .5, .6). */
+		/** Opens the folder chosen in the tree, keeping the view, and closes the drawer (BROWSE-001.3, .5, .6); shown results stay behind the chip (BROWSE-006.18). */
 		select(path: string) {
 			drawerOpen.value = false
+			search.putAside()
 			openAndLog(path, includeSubfolders.value, options.pageView())
 		},
 		/** Shows the tree as a drawer or bottom sheet. */
@@ -349,6 +391,9 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 			}
 		},
 		openAddress,
+		openSearch,
+		leaveResults,
+		reenter,
 		/** The navigation's *Browse*: the Browse position, else the tree's first folder, else *Folders* (BROWSE-004). */
 		browse: () => fireAndLog(openAddress(null), 'Could not open Browse'),
 		/** The search over the tree's folders; a found folder opens in Browse (SEARCH-001). */
