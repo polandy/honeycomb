@@ -8,6 +8,7 @@ import type { DeleteFlowContext } from '../../src/trash/delete-flow.ts'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 import { listingEntry, picturesOf } from './logic/listing-entries.ts'
 import { answeredError, setup } from './trash/delete-job-fixtures.ts'
@@ -71,6 +72,72 @@ describe('a delete from the grid on the server run', () => {
 		expect([job.phase.value, deleting.markOf(OTHER!), deleting.markOf(SINGLE!)]).toEqual(['partial', 'failed', null])
 		job.close()
 		expect(deleting.markOf(OTHER!)).toBeNull()
+	})
+
+	// spec: DELETE-002.10, DELETE-002.31
+	it('never moves a photo rescued between a start that failed and Try again', async () => {
+		let saving = true
+		const { deleting, flags, job, server } = gridRun(fakeRejectsRun(1), { flush: async () => {
+			if (saving) {
+				throw new FlagsStillSavingError()
+			}
+		} })
+		deleting.continueToSummary()
+		await deleting.confirm()
+		expect(job.phase.value).toBe('failed')
+
+		saving = false
+		flags.set(OTHER, 'unflagged')
+		await job.retry()
+
+		expect(server.state.log).toEqual([1])
+	})
+
+	// spec: DELETE-002.49, DELETE-002.10
+	it('never moves a chosen photo picked between a refused start and Try again', async () => {
+		const server = fakeRejectsRun(1)
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+		const { deleting, flags, job } = gridRun(server)
+		deleting.summarise([SINGLE!])
+		await deleting.confirm()
+		flags.set(SINGLE, 'picked')
+		await job.retry()
+
+		expect(server.state.log).toEqual([])
+		expect(job.panel.value.problems).toEqual([expect.stringMatching(/^IMG_2\.JPG: /)])
+	})
+
+	// spec: DELETE-002.49
+	it('never moves a chosen photo picked while an earlier delete is still checked', async () => {
+		let release = () => {}
+		const released = new Promise<void>((resolve) => (release = resolve))
+		const { deleting, flags, server } = gridRun(fakeRejectsRun(1), { flush: () => released })
+		deleting.continueToSummary()
+		const first = deleting.confirm()
+		deleting.summarise([SINGLE!])
+		const second = deleting.confirm()
+		flags.set(SINGLE, 'picked')
+		release()
+		await Promise.all([first, second])
+
+		expect(server.state.log).toEqual([1, 5])
+	})
+
+	// spec: DELETE-002.46
+	it('lists the folder again on Restore also for photos moved by Try again', async () => {
+		let saving = true
+		const { deleting, reloads, job } = gridRun(fakeRejectsRun(1), { flush: async () => {
+			if (saving) {
+				throw new FlagsStillSavingError()
+			}
+		} })
+		deleting.summarise([SINGLE!])
+		await deleting.confirm()
+		saving = false
+		await job.retry()
+		await job.restore()
+
+		expect(reloads).toEqual([1])
 	})
 
 	// spec: DELETE-003.7
