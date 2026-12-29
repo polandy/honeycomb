@@ -91,7 +91,7 @@ jump, and leaves a phone's screen to the photos.
 - **Then** the photos stay where they were, and a ticked device or kind is scrolled into
   view; ticking a kind in the scrolled line slides no chip of that line, neither while the numbers
   are counted again nor when they bring another device, unless the first numbers push the ticked
-  chip out of view
+  chip out of view; after an untick another device brings the first kind still ticked into view
 
 ## Out of scope
 

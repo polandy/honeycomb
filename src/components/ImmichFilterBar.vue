@@ -90,27 +90,18 @@ const summaryRest = computed(() => {
 
 const lines = useTemplateRef<HTMLElement[]>('lines')
 
-/** The kind the user ticked or unticked last here, with the choice it left; a choice from elsewhere, as an album's stored one, is another. */
-let lastKind: { readonly kind: ImmichKind, readonly chosen: ImmichFilters['kinds'] } | null = null
+/** The kind chip the user used last. */
+let lastKind: ImmichKind | null = null
 
-/** The chip of the kind line the user used last, while its choice still applies. */
-function usedKindChip(line: HTMLElement): Element | null {
-	const { kinds } = props.filters
-	if (lastKind === null || lastKind.chosen.size !== kinds.size || ![...lastKind.chosen].every((kind) => kinds.has(kind))) {
-		return null
-	}
-	return line.querySelector(`[aria-label="${kindLabel(lastKind.kind)}"]`)
-}
-
-/** Brings the chip the user used last, else the first ticked one, of each line into view, so no filter applies unseen and no line moves without need. */
+/** Brings the kind ticked last here, while it is ticked, else the first ticked chip of each line into view, so no filter applies unseen and no line moves without need. */
 async function revealTicked() {
 	await nextTick()
 	lines.value?.forEach((line) => {
-		const used = usedKindChip(line)
-		if (used === null) {
+		const ticked = lastKind === null ? null : line.querySelector(`[aria-label="${kindLabel(lastKind)}"][aria-pressed="true"]`)
+		if (ticked === null) {
 			revealPressed(line)
 		} else {
-			revealChip(line, used)
+			revealChip(line, ticked)
 		}
 	})
 }
@@ -119,11 +110,10 @@ onMounted(revealTicked)
 // Only a changed list moves a line; ticking a chip leaves it where the user scrolled it.
 watch(() => JSON.stringify(props.choices.devices.map(({ value }) => value)), revealTicked)
 
-/** Ticks or unticks a kind and remembers that it was done here. */
+/** Ticks or unticks a kind and remembers its chip. */
 function toggleKind(kind: ImmichKind) {
-	const chosen = toggleChip(props.filters.kinds, kind)
-	lastKind = { kind, chosen }
-	update({ kinds: chosen })
+	lastKind = kind
+	update({ kinds: toggleChip(props.filters.kinds, kind) })
 }
 
 /** Emits the filters with the changes applied. */
