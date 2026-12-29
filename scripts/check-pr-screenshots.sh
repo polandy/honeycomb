@@ -37,9 +37,12 @@ fi
 # Markdown `![alt](url)` and `<img src="url">`, up to the end of the URL.
 with_url='!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+'
 # The src of every <img> as a browser reads the tag, the first such attribute: its URL, or ! when that is not in double quotes.
+# A line with a tag over the limit is not read and marked with a quote, which no URL holds.
+MAX_IMAGE_LINE=2000
 first_sources() {
-  awk '{
+  awk -v max="$MAX_IMAGE_LINE" '{
     rest = $0
+    if (length(rest) > max && tolower(rest) ~ /<img/) { print "\""; next }
     while (match(tolower(rest), /<img[[:space:]\/]/)) {
       rest = substr(rest, RSTART + RLENGTH)
       tag = rest
@@ -63,7 +66,9 @@ first_sources() {
 # The URL of every image: what each match ends in, and the first src of each tag.
 image_urls() {
   grep -oiE "$with_url" <<<"$1" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//I'
-  printf '%s\n' "$2"
+  local status=("${PIPESTATUS[@]}")
+  # grep answers 1 without a match, more when it did not finish.
+  [ "${status[0]}" -le 1 ] && [ "${status[1]}" -eq 0 ] && printf '%s\n' "$2"
 }
 # Whether an image has no URL to check: the longest match at its start is then the bare opening, or its first src is unusable.
 lacks_url() {
@@ -141,12 +146,19 @@ if ! { body=$(sections "${PULL_REQUEST_BODY-}") && comments=$(sections "${SCREEN
   echo "Could not read the ## Screenshots sections."
   exit 2
 fi
+if grep -qx '"' <<<"$sources"; then
+  echo "A '## Screenshots' line with an <img tag is longer than $MAX_IMAGE_LINE characters: put each image on its own line."
+  exit 1
+fi
 if has_image "$text"; then
   if lacks_url "$text" "$sources"; then
     echo "A '## Screenshots' image has no URL to check: write ![alt](url) or <img src=\"url\">."
     exit 1
   fi
-  broken=$(image_urls "$text" "$sources" | sort -u | broken_urls)
+  if ! broken=$(image_urls "$text" "$sources" | sort -u | broken_urls); then
+    echo "Could not list the image URLs of the ## Screenshots sections."
+    exit 2
+  fi
   [ -z "$broken" ] && exit 0
   echo "A '## Screenshots' image does not answer 200 with an image content type (push it or fix the URL, unless the host did not answer):"
   printf '  %s\n' "$broken"
