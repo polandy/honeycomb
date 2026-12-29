@@ -65,6 +65,26 @@ describe('the one-line groups of ImmichFilterBar', () => {
 	})
 
 	// spec: IMMICH-007.7
+	it('scrolls the kind ticked while first counting only as far as the arriving numbers push it out', async () => {
+		let left = 380
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+			const label = this.getAttribute('aria-label')
+			return label === 'Messenger images' ? new DOMRect(left, 0, 100, 34) : new DOMRect(label === 'Photos' ? -300 : 0, 0, label === 'Photos' ? 100 : 500, 34)
+		})
+		const wrapper = mountBar({ kinds: new Set(['photo']) }, { ...CHOICES, devices: [], kinds: CHOICES.kinds.map((choice) => ({ ...choice, count: null })) }, null)
+		await nextTick()
+		const line = group(wrapper, 'Kind').find('.filter-bar__line').element
+		line.scrollLeft = 120
+		await group(wrapper, 'Kind').find('[aria-label="Messenger images"]').trigger('click')
+		await wrapper.setProps({ filters: wrapper.emitted<[ImmichFilters]>('update:filters')![0]![0] })
+		left = 450
+		await wrapper.setProps({ choices: CHOICES, counts: COUNTS })
+		await nextTick()
+		expect(line.scrollLeft).toBe(170)
+		vi.restoreAllMocks()
+	})
+
+	// spec: IMMICH-007.7
 	it('keeps the space of the last numbers while counting again, unseen, so no chip slides in its line', async () => {
 		const uncounted: ImmichFilterChoices = { ...CHOICES, kinds: CHOICES.kinds.map((choice) => ({ ...choice, count: null })), devices: CHOICES.devices.map((choice) => ({ ...choice, count: null })) }
 		const numbers = (bar: Bar, label: string) => group(bar, label).findAll('.immich-filter-bar__count').map((number) => [number.text(), number.classes().includes('immich-filter-bar__count--held')])
