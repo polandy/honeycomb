@@ -191,7 +191,7 @@ describe('App: deleting the last photo in Browse', () => {
 		const { wrapper, sent } = await openApp()
 		await press('v')
 		await openLoupe(wrapper)
-		expect(wrapper.findComponent(PhotoLoupe).props('preset').autoAdvance).toBe(false)
+		expect(wrapper.findComponent(PhotoLoupe).props('preset')?.autoAdvance).toBe(false)
 
 		while (wrapper.findComponent(PhotoLoupe).exists()) {
 			await press('Delete')
