@@ -118,6 +118,16 @@ values stay readable, and the tabs and group headers still work.
   a step fail, *Try again* goes to those alone, and a redo leaves a photo alone whose undo changed
   nothing: neither its sidecars nor its turn are touched. A step remembers what its save did until
   the page is closed.
+- **An undo that cannot write a sidecar.** One that another process holds locked is tried again up
+  to three times, half a second apart, while the undo counts as a pending write; a redo does the
+  same. A sidecar that still keeps the edit is named with the reason, and the undo stays
+  available: by *Try again* in the message, which stays until it is closed or another replaces it,
+  and by `Ctrl+Z`, where the step goes back to its place among the others. An undo of an older
+  edit of the same photo that waited behind it then changes nothing and goes back too, and an edit
+  saved meanwhile is written after it. Undoing or redoing the step again closes the message. A
+  save the server failed on or did not answer may have written, so its undo looks at that sidecar
+  too; where that save was to create the sidecar, its undo leaves one without the edit, as after
+  any save that created one.
 - **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
   decision, the tags and the orientation it was created with (EDIT-001.7) and what was written
   since; of the edit nothing stays, and a turn of that save is turned back.
@@ -284,6 +294,17 @@ shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
   *Before* button, the split divider, the sliders and the crop handles show it on hover and focus
   only, and a control that cannot run is `aria-disabled` and says why
 
+### EDIT-004.22 – An undo that leaves a sidecar with the edit says so
+
+- **Given** a saved edit of a picture, one of whose sidecars is locked, changes under every write,
+  cannot be written, or was written by a save the server answered as failed
+- **When** the user undoes the edit
+- **Then** a locked sidecar is tried again up to three times; when it is free by then nothing is
+  said; a sidecar that still keeps the edit is named with the reason, several in the message's
+  *Details*; the step is back in its place for `Ctrl+Z`, an older edit of the photo undone right
+  after it stays until it is taken back, and *Try again* takes back what is left; a sidecar the
+  failed save had written or created after all is taken back like the others
+
 ## Out of scope
 
 The crop tool (EDIT-005), Copy and Paste (EDIT-006), thumbnails (EDIT-007), Export (EDIT-008), the
@@ -303,3 +324,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
 | 2026-12-24 | *Before* and the split view (T15): .15 for a rendered picture (the unedited develop of a RAW comes with R07), .16 |
 | 2026-12-26 | Undo of a saved edit takes back exactly what the save changed in each sidecar (.13) |
+| 2026-12-29 | An undo tries a locked sidecar again, names one it could not write back and stays available for it (.22) |

@@ -9,6 +9,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { SaveResult } from '../logic/save-queue.ts'
 import type { DecisionStep, DescribedStep, PickRestStep, ReductionStep } from '../logic/undo.ts'
 import type { useToast } from '../shared/toast.ts'
+import type { Settled } from './cull-history.ts'
 
 import { shallowRef, triggerRef } from 'vue'
 import { applyRows, commonDecision, decisionsAt, resolveChange } from '../logic/decision-change.ts'
@@ -43,8 +44,8 @@ export interface CullStepsContext<Other> {
 	readonly storedOf: (id: PictureId) => Decision
 	/** Keeps the rows a step just showed in the source. */
 	readonly write: (write: CullWrite) => void
-	/** Puts a step of another kind into effect, or takes it back when `back`. */
-	readonly effects: (step: Other, back: boolean) => void
+	/** Puts a step of another kind into effect, or takes it back when `back` and may tell `settled` how that went. */
+	readonly effects: (step: Other, back: boolean, settled?: Settled) => void
 	/** Whether a step has nothing left to change, its pictures all deleted; undo and redo pass over it. */
 	readonly gone?: (step: RowStep | Other) => boolean
 }
@@ -60,7 +61,7 @@ export function useCullSteps<Other extends DescribedStep = never>(context: CullS
 	const decided = shallowRef(new Map<PictureId, Decision>())
 	/** The pictures a step of the user wrote since the folder set opened. */
 	const stepped = shallowRef(new Set<PictureId>())
-	const history = useCullHistory<RowStep | Other>((step, back) => (isRowStep(step) ? show(step, back) : context.effects(step, back)), context.gone)
+	const history = useCullHistory<RowStep | Other>((step, back, settled) => (isRowStep(step) ? show(step, back) : context.effects(step, back, settled)), context.gone)
 
 	/** Shows the rows a step wrote, or replaced when `back`, and hands them to the source. */
 	function show(step: RowStep, back: boolean) {

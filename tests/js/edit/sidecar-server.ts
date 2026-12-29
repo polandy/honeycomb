@@ -32,6 +32,10 @@ export function server(ids: readonly number[]) {
 	const hooks: { beforeSave?: (() => void) | undefined, duringLookup?: (() => Promise<unknown>) | undefined, unreachable?: boolean } = {}
 	/** The sidecars another process is writing to. */
 	const locked = new Set<number>()
+	/** The sidecars it writes and then answers `failed` for, as a save that timed out. */
+	const failsAfterWrite = new Set<number>()
+	/** The sidecars it answers `failed` for without writing them. */
+	const failsBeforeWrite = new Set<number>()
 	const beforeNextSave = (run: () => void) => (hooks.beforeSave = () => {
 		hooks.beforeSave = undefined
 		run()
@@ -65,10 +69,16 @@ export function server(ids: readonly number[]) {
 				if (locked.has(fileId)) {
 					return { result: 'locked' }
 				}
+				if (failsBeforeWrite.has(fileId)) {
+					return { result: 'failed' }
+				}
 				if ('fileId' in item ? held.get(fileId)?.etag !== item.etag : held.has(fileId)) {
-					return { result: 'changed' }
+					return { result: 'changed', fileId }
 				}
 				put(fileId, item.bytes)
+				if (failsAfterWrite.has(fileId)) {
+					return { result: 'failed' }
+				}
 				return { result: 'saved', fileId, etag: `v${version}`, size: item.bytes.length, mtime: version }
 			})
 		},
@@ -94,6 +104,7 @@ export function server(ids: readonly number[]) {
 		}, statedOf: () => null }),
 		flush: async () => undefined,
 		pending: shallowRef(0),
+		pause: async () => undefined,
 	}
-	return { sync, context, put, drop, locked, hooks, beforeNextSave, saves, reported, reloaded, property, text }
+	return { sync, context, put, drop, locked, failsAfterWrite, failsBeforeWrite, hooks, beforeNextSave, saves, reported, reloaded, property, text }
 }
