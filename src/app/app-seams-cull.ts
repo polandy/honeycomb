@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { CopyApi, LeftBehind } from '../api/index.ts'
+import type { CopyApi } from '../api/index.ts'
 import type { CullTagsApi } from '../cull/cull-tags.ts'
 import type { FlagApi } from '../cull/flags-api.ts'
 import type { DownloadApi } from '../download/download-flow.ts'
@@ -9,7 +9,6 @@ import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.ts'
 import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
-import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 import type { MoveApi } from '../move/move-flow-context.ts'
 import type { SelectionFoldersApi } from '../selection-folders/register.ts'
 import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
@@ -17,7 +16,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { addToOrphanedTrashJob, trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, emptyCleanupFolders, imageUrl, listCleanups, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadPairRulePreview, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restoreCleanup, runOrphanedTrashJob, savePairRule, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashCleanupFolder, trashDuplicates } from '../api/index.ts'
+import { addToOrphanedTrashJob, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, emptyCleanupFolders, imageUrl, listCleanups, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadPairRulePreview, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restoreCleanup, runOrphanedTrashJob, savePairRule, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashCleanupFolder, trashDuplicates } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { waitForDownload } from '../download/download-wait.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
@@ -53,7 +52,6 @@ export interface CullSeams {
 	flags?: FlagApi
 	lookupSeries?: LookupSeries
 	saveSeries?: SaveSeries
-	trashPictures?: (pictures: readonly (readonly TrashRequestFile[])[], expect?: TrashExpectation | null, left?: LeftBehind | null) => Promise<TrashResponseFile[][]>
 	sidecars?: SidecarFlowApi
 	move?: MoveApi
 	/** The server calls of *Copy…* (MOVE-006). */
@@ -93,7 +91,6 @@ export const CULL_SEAMS = {
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,
-	trashPictures: apiTrashPictures,
 	sidecars: () => ({ lookupSidecars, lookupEmbeddedXmp, saveSidecars, lookupXmpCache, saveXmpCache, now: browserNow }),
 	move: () => ({ probeTargets, movePictures }),
 	copy: (): CopyApi => copyApi,

@@ -74,11 +74,6 @@
       "count": 10
     }
   },
-  "src/app/app-delete-job.ts": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
   "src/app/app-seams-browser.ts": {
     "literals/no-magic-string": {
       "count": 1
@@ -180,11 +175,6 @@
   "src/components/CullFinished.vue": {
     "literals/no-magic-string": {
       "count": 3
-    }
-  },
-  "src/components/DeleteReport.vue": {
-    "literals/no-magic-string": {
-      "count": 1
     }
   },
   "src/components/DuplicatesCleanupCard.vue": {
@@ -394,7 +384,7 @@
   },
   "src/components/JobPanel.vue": {
     "literals/no-magic-string": {
-      "count": 13
+      "count": 12
     }
   },
   "src/components/JobStrip.vue": {
@@ -674,11 +664,6 @@
       "count": 3
     }
   },
-  "src/components/TrashRunDialog.vue": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
   "src/components/UndoToast.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
@@ -707,7 +692,7 @@
       "count": 1
     },
     "literals/no-magic-string": {
-      "count": 3
+      "count": 1
     }
   },
   "src/cull/cull-flags.ts": {
@@ -1615,11 +1600,8 @@
     }
   },
   "src/logic/trash-report.ts": {
-    "assertions/no-plain-assertion": {
-      "count": 2
-    },
     "literals/no-magic-string": {
-      "count": 14
+      "count": 5
     }
   },
   "src/logic/tree-keys.ts": {
@@ -1997,7 +1979,7 @@
   },
   "src/shared/fresh-check-run.ts": {
     "literals/no-magic-string": {
-      "count": 2
+      "count": 1
     }
   },
   "src/shared/fullscreen.ts": {
@@ -2105,7 +2087,7 @@
   },
   "src/trash/delete-flow.ts": {
     "literals/no-magic-string": {
-      "count": 24
+      "count": 12
     }
   },
   "src/trash/delete-job-panel.ts": {
@@ -2115,7 +2097,7 @@
   },
   "src/trash/delete-job-phase.ts": {
     "literals/no-magic-string": {
-      "count": 36
+      "count": 23
     }
   },
   "src/trash/delete-job-text.ts": {
@@ -2125,7 +2107,7 @@
   },
   "src/trash/delete-job.ts": {
     "literals/no-magic-string": {
-      "count": 19
+      "count": 8
     }
   },
   "src/trash/library-rejects-flow.ts": {
@@ -2148,19 +2130,9 @@
       "count": 5
     }
   },
-  "src/trash/trash-run-flow.ts": {
-    "literals/no-magic-string": {
-      "count": 13
-    }
-  },
-  "src/trash/trash-run.ts": {
-    "literals/no-magic-string": {
-      "count": 8
-    }
-  },
   "src/trash/trash-text.ts": {
     "literals/no-magic-string": {
-      "count": 9
+      "count": 3
     }
   },
   "tests/e2e/image-budgets.spec.ts": {

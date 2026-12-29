@@ -5,14 +5,14 @@ import type { Decision } from '../logic/decision.ts'
 import type { QueuedPicture } from '../logic/delete-queue.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { ListingEntry } from '../logic/listing.ts'
-import type { Picture } from '../logic/pairing.ts'
+import type { FolderMode, Picture } from '../logic/pairing.ts'
 import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
 
 import { computed } from 'vue'
 import { cullRaws, RAW_CHOICE } from '../logic/cull-raws.ts'
 import { parseFileName } from '../logic/file-name.ts'
 import { RAWS_FLOW } from '../logic/fresh-check.ts'
-import { queuedRaw } from '../logic/library-raws.ts'
+import { queuedCullRaw } from '../logic/grid-delete.ts'
 import { rawFilesOf, rawRemoval } from '../logic/raw-removal.ts'
 import { logger } from '../shared/logger.ts'
 import { keepRawsFailedText, rawsSkippedText } from '../trash/raws-text.ts'
@@ -26,6 +26,8 @@ export interface CullRawsContext {
 	readonly check: (pictures: readonly Picture<ListingEntry>[], flow: typeof RAWS_FLOW) => Promise<FreshCheckResult>
 	/** Appends the RAWs to the background delete job. */
 	readonly start: (pictures: QueuedPicture[], names: ReadonlyMap<number, string>) => Promise<void>
+	/** Where the pairs' members sit, which names the subfolders the JPEG may lie in. */
+	readonly folderMode: () => FolderMode
 	readonly keepRaws: (fileId: number) => Promise<unknown>
 	/** Reads the folder rows again, so the done mark shows its kept RAWs. */
 	readonly refresh: () => Promise<void>
@@ -46,7 +48,7 @@ export function useCullRaws(context: CullRawsContext) {
 		const { passed, skipped } = await context.check(removable, RAWS_FLOW)
 		// A Keep RAW set while the check ran still wins here, before the server's own check.
 		const taken = rawRemoval(passed, context.decisionOf).removed
-		const queued = taken.map((picture) => queuedRaw(picture, picture.folder)).filter((each) => each !== null)
+		const queued = taken.map((picture) => queuedCullRaw(picture, context.folderMode())).filter((each) => each !== null)
 		const names = new Map(taken.flatMap(rawFilesOf).map(({ entry }) => [entry.fileId, parseFileName(entry.path).name]))
 		if (queued.length > 0) {
 			await context.start(queued, names)

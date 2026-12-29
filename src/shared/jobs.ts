@@ -79,6 +79,8 @@ export interface StripJob {
 	readonly panel: Shown<StripPanel>
 	/** The files a question names, null while none waits. */
 	readonly asking: Shown<readonly { readonly name: string, readonly reason: string }[] | null>
+	/** Whether the question may offer to delete for good; it may when left out. */
+	readonly permanentDelete?: () => boolean
 	readonly hidden: Shown<boolean>
 	readonly expanded: Shown<boolean>
 	readonly progress: Shown<{ readonly done: number, readonly total: number }>

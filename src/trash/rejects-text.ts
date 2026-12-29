@@ -79,3 +79,8 @@ export function notTouchedText(left: readonly { readonly name: string, readonly 
 export function permanentTitleText(files: number): string {
 	return n('honeycomb', '{count} file will be deleted permanently', '{count} files will be deleted permanently', files, { count: formatNumber(files) })
 }
+
+/** "1 file cannot be deleted", the heading while an admin allows no delete for good (DELETE-002.39). */
+export function cannotDeleteTitleText(files: number): string {
+	return n('honeycomb', '{count} file cannot be deleted', '{count} files cannot be deleted', files, { count: formatNumber(files) })
+}

@@ -4,46 +4,37 @@
 import type { RejectsRunApi } from '../api/rejects-run.ts'
 import type { RestoreResponseFile } from '../api/rejects.ts'
 import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, RestoreRequest, ServerRun } from '../logic/delete-queue.ts'
-import type { SendProgress } from '../logic/request-chunks.ts'
-import type { TrashFailure } from '../logic/trash-report.ts'
+import type { Schedule } from '../logic/long-press.ts'
+import type { PictureId } from '../logic/picture-id.ts'
+import type { TrashMark } from '../logic/trash-mark.ts'
+import type { TrashResponseFile } from '../logic/trash-report.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
-import type { UnkeptName } from './delete-job-panel.ts'
 import type { DeleteJobAction } from './delete-job-phase.ts'
-import type { DeletePhase, StripFacts } from './delete-job-text.ts'
-import type { PartedStart } from './start-in-parts.ts'
+import type { StripFacts } from './delete-job-text.ts'
+import type { PlannedDelete } from './delete-start.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { applyAnswers, endRest, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, restorePicture, stopQueue, withUnsent } from '../logic/delete-queue.ts'
-import { restoredCount } from '../logic/library-rejects.ts'
-import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
-import { isUnkeptFailure, TRASH_STOPS } from '../logic/trash-report.ts'
+import { applyAnswers, endRest, goneFiles, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, runMarks, soleCause, stopQueue } from '../logic/delete-queue.ts'
+import { TRASH_STOPS } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { deletePanel } from './delete-job-panel.ts'
-import { jobStatus, phaseActions, phaseTone } from './delete-job-phase.ts'
-import { endAnnouncement, progressAnnouncement, restoredAnnouncement, restoreFailedText, restoreLabelText, startAnnouncement, stripLines, timeLeftText, unreachableNote } from './delete-job-text.ts'
-import { restoreReason } from './rejects-text.ts'
-import { startFailure } from './start-failure.ts'
-import { startInParts } from './start-in-parts.ts'
-import { unkeptReason } from './trash-text.ts'
+import { useUnkeptAsk } from './delete-ask.ts'
+import { deletePanel, stayedLines } from './delete-job-panel.ts'
+import { jobStatus, phaseActions, phaseOf, phaseTone } from './delete-job-phase.ts'
+import { endAnnouncement, progressAnnouncement, restoredAnnouncement, restoreLabelText, startAnnouncement, stripLines, timeLeftText, unreachableNote } from './delete-job-text.ts'
+import { useDeleteRestore } from './delete-restore.ts'
+import { isLocal, useDeleteStart } from './delete-start.ts'
+import { useStall } from './stall-flow.ts'
 
+const NO_MARKS: ReadonlyMap<PictureId, TrashMark> = new Map()
 /** The photos answered before the time left is told (DELETE-005.24). */
 const TIME_LEFT_AFTER = 30
 const QUARTERS = 4
-const RESTORED = 'restored'
 /** The seconds before asking again when a step moved nothing (another worker holds the run) or the server could not be reached. */
 const POLL_SECONDS = 2
 const RETRY_SECONDS = 10
 const PROTECTED = 'protected'
 const SERVER_ENDS: ReadonlySet<string> = new Set(['done', 'stopped', 'failed'])
-/** The run id of the pictures shown before the server answered the start, or after it refused it. */
-const LOCAL_RUN = 'local'
-
-/** The confirmed pictures as a run of the tab alone, all queued. */
-function localRun(pictures: readonly QueuedPicture[], state: ServerRun['state']): ServerRun {
-	return { id: LOCAL_RUN, state, total: pictures.length, answered: 0, reason: null, answers: [], pictures, queued: pictures.map(({ id }) => id) }
-}
-
 /** What the job calls: the server's run, restore, the clock and where it reports. */
 export interface DeleteJobHooks {
 	readonly run: RejectsRunApi
@@ -54,8 +45,12 @@ export interface DeleteJobHooks {
 	/** Whether a request's error says the originals are protected. */
 	readonly protectedError: (error: unknown) => boolean
 	readonly announce: (text: string) => void
-	/** The file ids of the pictures an answer moved. */
-	readonly answered: (fileIds: ReadonlySet<number>) => void
+	/** Runs the timer of the stall note. */
+	readonly schedule: Schedule
+	/** The files an answer took out of their folders, each told once. */
+	readonly answered: (files: readonly TrashResponseFile[]) => void
+	/** The files a restore brought back. */
+	readonly restored: (fileIds: ReadonlySet<PictureId>) => void
 	readonly ended: () => void
 }
 
@@ -76,40 +71,29 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	let cursor = 0
 	let names = new Map<number, string>()
 	let quarter = 0
-	let moved = new Set<number>()
-	let asked = new Set<number>()
+	/** The files told as gone, so an answer read twice tells nothing twice. */
+	let gone = new Set<PictureId>()
+	const { stalled, arm: armStall } = useStall(hooks.schedule)
 	const queue = shallowRef<DeleteQueue | null>(null)
 	const outcome = shallowRef<Outcome | null>(null)
-	const unkept = shallowRef<UnkeptName[] | null>(null)
-	let unkeptIds: number[] = []
-	const restoring = shallowRef<SendProgress | null>(null)
-	const restored = ref<number | null>(null)
+	const nameOf = (fileId: PictureId) => names.get(fileId) ?? String(fileId)
+	const unkept = useUnkeptAsk(nameOf)
+	const { restoring, restored, restore: restoreMoved } = useDeleteRestore(hooks.restore, nameOf)
 	const problems = shallowRef<string[]>([])
 	const hidden = ref(false)
 	const expanded = ref(false)
 
 	const progress = computed(() => (queue.value === null ? EMPTY_PROGRESS : queueProgress(queue.value)))
-	const phase = computed<DeletePhase | null>(() => {
-		if (queue.value === null) {
-			return null
-		}
-		if (restoring.value !== null) {
-			return 'restoring'
-		}
-		if (restored.value !== null) {
-			return 'restored'
-		}
-		if (unkept.value !== null) {
-			return 'asking'
-		}
-		if (outcome.value !== null) {
-			return outcome.value.end
-		}
-		if (queue.value.stopping) {
-			return 'stopping'
-		}
-		return progress.value.done === 0 ? 'checking' : 'running'
-	})
+	const phase = computed(() => (queue.value === null
+		? null
+		: phaseOf({
+				restoring: restoring.value !== null,
+				restored: restored.value !== null,
+				asking: unkept.asking.value !== null,
+				end: outcome.value?.end ?? null,
+				stopping: queue.value.stopping,
+				done: progress.value.done,
+			})))
 	const timeLeft = computed(() => timeLeftText(queue.value === null ? null : remainingMs(queue.value, TIME_LEFT_AFTER)))
 	const facts = computed<StripFacts>(() => ({
 		folder: queue.value?.entries.find(({ state }) => state === PICTURE_STATE.queued)?.picture.folder ?? '',
@@ -117,21 +101,24 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		protectedEnd: outcome.value?.protectedEnd ?? false,
 		restoreDone: restoring.value?.done ?? 0,
 		restored: restored.value ?? 0,
+		mixed: queue.value?.entries.some(({ picture }) => picture.keep !== undefined || picture.flag !== undefined) ?? false,
+		stalled: stalled.value,
+		cause: soleCause(queue.value),
 	}))
 	const lines = computed<[string, string]>(() => (phase.value === null ? ['', ''] : stripLines(phase.value, progress.value, facts.value)))
 	const tone = computed(() => phaseTone(phase.value))
-	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.moved))
+	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.moved, facts.value.protectedEnd ? 0 : progress.value.failed))
 	const restoreLabel = computed(() => restoreLabelText(progress.value.moved))
-	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value.folder, problems.value))
-	const asking = computed(() => unkept.value)
+	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value, problems.value, outcome.value === null || queue.value === null ? [] : stayedLines(queue.value, (fileId) => names.get(fileId) ?? null)))
+	const marks = computed(() => (isLocal(queue.value) && outcome.value === null ? NO_MARKS : runMarks(queue.value, outcome.value !== null)))
 
-	/** Keeps the queue's next state, tells which pictures moved, announces each quarter and asks about files the trash bin would not keep. */
+	/** Keeps the queue's next state, tells which files went, announces each quarter and asks about files the trash bin would not keep. */
 	function changed(next: DeleteQueue) {
 		queue.value = next
-		const fresh = next.entries.filter(({ picture, state }) => state === PICTURE_STATE.moved && !moved.has(picture.id))
+		const fresh = goneFiles(next).filter(({ fileId }) => !gone.has(fileId))
 		if (fresh.length > 0) {
-			fresh.forEach(({ picture }) => moved.add(picture.id))
-			hooks.answered(new Set(fresh.flatMap(({ picture }) => picture.files.map(({ fileId }) => fileId))))
+			fresh.forEach(({ fileId }) => gone.add(fileId))
+			hooks.answered(fresh)
 		}
 		const { done, total } = progress.value
 		const reached = total === 0 ? 0 : Math.floor(done * QUARTERS / total)
@@ -139,38 +126,36 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			hooks.announce(progressAnnouncement(done, total))
 		}
 		quarter = Math.max(quarter, reached)
-		askUnkept(next)
-	}
-
-	/** Shows the warning for files the trash bin would not keep that were not asked about yet; the server goes on meanwhile (ADR 0036, DELETE-005.14). */
-	function askUnkept(next: DeleteQueue) {
-		if (!hooks.permanentDelete() || unkept.value !== null) {
-			return
+		if (unkept.ask(next)) {
+			hidden.value = false
 		}
-		const entries = next.entries.filter(({ state, unkept: ids }) => state === PICTURE_STATE.unkept && ids.some((id) => !asked.has(id)))
-		const files = entries.flatMap(({ unkept: ids, reason }) => ids.map((id) => ({ id, reason: reason !== null && isUnkeptFailure(reason) ? reason : 'noTrashBin' as const })))
-		if (files.length === 0) {
-			return
-		}
-		files.forEach(({ id }) => asked.add(id))
-		unkeptIds = files.map(({ id }) => id)
-		hidden.value = false
-		unkept.value = files.map(({ id, reason }) => ({ name: names.get(id) ?? String(id), reason: unkeptReason(reason) }))
 	}
 
 	/** The queue with the server's answers since the cursor, and Stop as the server knows it. */
 	function take(run: ServerRun, elapsedMs: number) {
 		const answered = applyAnswers(queue.value!, run.answers, elapsedMs)
+		if (run.answers.length > 0) {
+			armStall(!SERVER_ENDS.has(run.state))
+		}
 		cursor = run.answered
 		changed(run.state === 'stopping' || run.state === 'stopped' ? stopQueue(answered) : answered)
 	}
 
-	/** Shows how the server's run ended; only an end seen live is announced and refreshes the folders. */
-	function finish(run: ServerRun, live: boolean) {
+	/** Whether the server's run ended, and shows how; only an end seen live is announced and refreshes the folders. */
+	function endedBy(run: ServerRun, live: boolean): boolean {
+		if (!SERVER_ENDS.has(run.state)) {
+			return false
+		}
 		const ended = run.state === 'failed' ? endRest(queue.value!, TRASH_STOPS.notSent) : queue.value!
 		changed(ended)
-		const end = run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended)
-		outcome.value = { end, protectedEnd: run.reason === PROTECTED }
+		conclude(run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended), run.reason === PROTECTED, live)
+		return true
+	}
+
+	/** Shows an end; one with a problem brings a hidden strip back. */
+	function conclude(end: QueueEnd, protectedEnd: boolean, live: boolean) {
+		armStall(false)
+		outcome.value = { end, protectedEnd }
 		if (end === QUEUE_END.partial || end === QUEUE_END.failed) {
 			hidden.value = false
 		}
@@ -180,23 +165,65 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 	}
 
-	/** Shows the run in full, as the server holds it; a run seen first here starts its counts afresh. */
+	const starts = useDeleteStart({
+		run: hooks.run,
+		queue,
+		ended: () => outcome.value !== null,
+		protectedError: hooks.protectedError,
+		fresh: () => {
+			hidden.value = false
+			expanded.value = false
+			outcome.value = null
+		},
+		named: (more) => {
+			names = new Map([...names, ...more])
+		},
+		changed,
+		show,
+		started: () => hooks.announce(startAnnouncement(progress.value.total - progress.value.done)),
+		conclude,
+		forget,
+		requestStop,
+	})
+
+	/** Shows the run in full, as the server holds it, with the photos only this tab knows; another run starts its counts afresh. */
 	function show(run: ServerRun) {
+		if (run.id !== queue.value?.runId) {
+			gone = new Set()
+			unkept.reset()
+		}
 		cursor = run.answered
 		outcome.value = null
 		quarter = 0
-		changed(queueOfRun(run))
+		changed(starts.withOwn(queueOfRun(run)))
+	}
+
+	/** Reads the run in full and shows it; one the server no longer knows leaves the strip. */
+	async function reread(): Promise<void> {
+		const run = await hooks.run.status(0, true)
+		if (run === null) {
+			forget()
+		} else {
+			show(run)
+		}
 	}
 
 	/** Steps the server's run while the tab is open, until it ends; another worker's run is followed by polling (DELETE-005.45). */
 	function drive(): Promise<void> {
 		driving ??= (async () => {
 			try {
+				armStall(true)
 				for (;;) {
 					const startedAt = hooks.now()
+					const asked = queue.value?.runId
 					let run: ServerRun | null
 					try {
 						run = await hooks.run.step(cursor)
+						if (run !== null && run.id === queue.value?.runId && run.total > starts.held(queue.value).length) {
+							// Another tab or device added photos to the run.
+							await reread()
+							continue
+						}
 					} catch (error) {
 						logger.warn('Could not reach the delete run on the server', { error })
 						problems.value = [unreachableNote()]
@@ -204,13 +231,16 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 						continue
 					}
 					problems.value = []
+					if (queue.value !== null && queue.value.runId !== asked) {
+						// A start replaced the run while this step was on its way; the answer is of the old one.
+						continue
+					}
 					if (run === null || run.id !== queue.value?.runId) {
 						forget()
 						return
 					}
 					take(run, hooks.now() - startedAt)
-					if (SERVER_ENDS.has(run.state)) {
-						finish(run, true)
+					if (endedBy(run, true)) {
 						return
 					}
 					if (run.answers.length === 0) {
@@ -224,56 +254,22 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		return driving
 	}
 
-	/** Starts the confirmed delete on the server, or adds it to the run that is on; the strip shows at once and the server answers the run in full (DELETE-005.23, .27, .44). */
-	async function start(pictures: readonly QueuedPicture[], pictureNames: ReadonlyMap<number, string>): Promise<void> {
-		names = new Map([...names, ...pictureNames])
+	/** Starts the confirmed pictures as they are (DELETE-005.23). */
+	const start = (pictures: readonly QueuedPicture[], pictureNames: ReadonlyMap<PictureId, string>) => startPlanned(pictures, async () => ({ pictures, names: pictureNames, skipped: [] }))
+
+	/** Shows the run at once, then checks the photos by `plan` and has the server move them (DELETE-002.13, DELETE-005.27, .44). */
+	async function startPlanned(shown: readonly QueuedPicture[], plan: () => Promise<PlannedDelete>): Promise<void> {
 		restored.value = null
 		problems.value = []
-		const fresh = queue.value === null || outcome.value !== null
-		if (fresh) {
-			hidden.value = false
-			expanded.value = false
-			outcome.value = null
-			queue.value = queueOfRun(localRun(pictures, 'running'))
-		}
-		let started: PartedStart<ServerRun, QueuedPicture>
-		try {
-			const lost = (error: unknown) => logger.warn('The start of the delete run got no answer; sending it again', { error })
-			started = await startInParts(pictures, { first: hooks.run.start, later: (part, run) => hooks.run.add(part, run.id), reread: () => hooks.run.status(0, true), lost })
-		} catch (error) {
-			logger.error('Could not start the delete run', { error })
-			refused(pictures, fresh, hooks.protectedError(error), startFailure(error))
-			return
-		}
-		const run = started.job
-		if (run === null) {
-			forget()
-			return
-		}
-		if (fresh) {
-			moved = new Set()
-			asked = new Set()
-		}
-		show(run)
-		if (started.unsent.length > 0) {
-			changed(withUnsent(queue.value!, started.unsent, startFailure(started.error)))
-		}
-		hooks.announce(startAnnouncement(progress.value.total - progress.value.done))
-		if (driving === null) {
-			await drive()
-		}
+		await starts.start(shown, plan)
+		await goOn()
 	}
 
-	/** Shows a start that failed as a failed run of the confirmed pictures, each for `reason`; a run already shown only names the problem. */
-	function refused(pictures: readonly QueuedPicture[], fresh: boolean, protectedEnd: boolean, reason: TrashFailure) {
-		if (!fresh) {
-			problems.value = [unreachableNote()]
-			return
+	/** Steps the server's run unless it ended or is stepped already. */
+	async function goOn(): Promise<void> {
+		if (driving === null && queue.value !== null && outcome.value === null && !isLocal(queue.value)) {
+			await drive()
 		}
-		queue.value = endRest(queueOfRun(localRun(pictures, 'failed')), reason)
-		outcome.value = { end: QUEUE_END.failed, protectedEnd }
-		hidden.value = false
-		hooks.announce(endAnnouncement(QUEUE_END.failed, progress.value, facts.value))
 	}
 
 	/** Takes up the user's run when the app opens, from this or another device: a running one goes on, an ended one shows its end (DELETE-005.46). */
@@ -283,72 +279,70 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			return
 		}
 		show(run)
-		if (SERVER_ENDS.has(run.state)) {
-			finish(run, false)
-			return
+		if (!endedBy(run, false)) {
+			await drive()
 		}
-		await drive()
 	}
 
-	/** Reloads the run in full after the server queued pictures again, and steps it. */
-	async function again(request: (after: number) => Promise<ServerRun | null>): Promise<void> {
-		if (await request(cursor) === null) {
-			forget()
-			return
-		}
-		const run = await hooks.run.status(0, true)
-		if (run === null) {
-			forget()
-			return
-		}
-		show(run)
-		await drive()
-	}
-
-	/** *Try again*: the server sends the failed photos again with the files of the start (DELETE-005.29). */
+	/** *Try again*: the server sends the failed photos again with the files of the start, and those it never got join the same run (DELETE-005.29). */
 	async function retry(): Promise<void> {
-		if (driving !== null || queue.value === null) {
+		const runId = queue.value?.runId
+		if (driving !== null || starts.starting.value || runId === undefined) {
 			return
 		}
 		problems.value = []
-		await again((after) => hooks.run.retry(after))
+		if (isLocal(queue.value)) {
+			await starts.resend(null, names)
+			await goOn()
+			return
+		}
+		if (await hooks.run.retry(cursor) === null) {
+			forget()
+			return
+		}
+		if (!await starts.resend(runId, names)) {
+			await reread()
+		}
+		await goOn()
 	}
 
-	/** *Stop*: the server ends the run after the chunk in flight (DELETE-005.12). */
+	/** *Stop*: the server ends the run after the chunk in flight; a delete still being checked is not sent (DELETE-005.12, DELETE-002.44). */
 	async function stop(): Promise<void> {
 		if (queue.value === null || outcome.value !== null) {
 			return
 		}
+		starts.stop()
 		changed(stopQueue(queue.value))
-		const run = await hooks.run.stop(cursor)
-		if (run !== null && driving === null) {
-			take(run, 0)
-			if (SERVER_ENDS.has(run.state)) {
-				finish(run, true)
-			}
+		if (!isLocal(queue.value)) {
+			await requestStop()
 		}
 	}
 
-	/** *Restore N*: brings back every photo the run moved as it was: rejected, or a RAW with its JPEG's flag (DELETE-005.19, DELETE-006.13). */
+	/** Asks the server to stop the run and shows its end when no step will. */
+	async function requestStop(): Promise<void> {
+		changed(stopQueue(queue.value!))
+		const run = await hooks.run.stop(cursor)
+		if (run !== null && driving === null && run.id === queue.value?.runId) {
+			take(run, 0)
+			endedBy(run, true)
+		}
+	}
+
+	/** *Restore N*: brings back every photo the run moved (DELETE-005.19). */
 	async function restore(): Promise<void> {
-		const entries = queue.value?.entries.filter(({ state }) => state === PICTURE_STATE.moved) ?? []
-		const request = entries.map(({ picture }) => picture.files.map(({ fileId }) => fileId))
-		const keeps = new Map<readonly number[], readonly number[] | undefined>(entries.map(({ picture }, index) => [request[index]!, picture.keep]))
-		problems.value = []
-		restoring.value = { done: 0, total: request.length }
-		const sent = await sendInChunks(request, (chunk) => hooks.restore(chunk.map((files) => restorePicture(files, keeps.get(files)))), (step) => {
-			restoring.value = { done: step, total: request.length }
-		}, CHUNK_LIMITS)
-		restoring.value = null
-		if (sent.failure !== null) {
-			logger.error('Could not restore the rejected photos', { error: sent.failure.error })
-			problems.value = [restoreFailedText()]
+		if (queue.value === null) {
 			return
 		}
-		restored.value = restoredCount(sent.answers)
-		problems.value = sent.answers.flat().filter(({ result }) => result !== RESTORED).map(({ fileId, result }) => `${names.get(fileId) ?? fileId}: ${restoreReason(result)}`)
-		hooks.announce(restoredAnnouncement(restored.value))
-		hooks.ended()
+		problems.value = []
+		const { problems: left, fileIds, answered } = await restoreMoved(queue.value)
+		problems.value = left
+		if (fileIds.size > 0) {
+			hooks.restored(fileIds)
+		}
+		if (answered) {
+			hooks.announce(restoredAnnouncement(restored.value ?? 0, facts.value.mixed))
+			hooks.ended()
+		}
 	}
 
 	/** Leaves the strip without asking the server. */
@@ -356,42 +350,52 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		queue.value = null
 		outcome.value = null
 		restored.value = null
-		unkept.value = null
+		unkept.reset()
 		problems.value = []
 		expanded.value = false
-		moved = new Set()
-		asked = new Set()
+		armStall(false)
+		starts.reset()
+		gone = new Set()
 		quarter = 0
 		cursor = 0
 	}
 
 	/** *Close* of an ended run: the server forgets it, so it leaves the strip and Background jobs on every device (DELETE-005.15). */
 	function close(): void {
-		if (driving !== null || outcome.value === null) {
+		if (driving !== null || starts.starting.value || outcome.value === null) {
 			return
 		}
-		if (queue.value?.runId !== LOCAL_RUN) {
+		if (!isLocal(queue.value)) {
 			fireAndLog(hooks.run.dismiss(), 'Could not dismiss the delete run')
 		}
 		forget()
 	}
 
-	/** Answers the warning before deleting for good; only a confirm queues the files on the server again (ADR 0036). */
+	/** Answers the warning before deleting for good; only a confirm, and only while an admin allows it, queues the files on the server again (ADR 0036, DELETE-002.39). */
 	function answerPermanent(yes: boolean): void {
-		const ids = unkeptIds
-		unkept.value = null
-		unkeptIds = []
-		if (yes && ids.length > 0) {
-			fireAndLog(driving === null ? again((after) => hooks.run.permanent(ids, after)) : hooks.run.permanent(ids, cursor).then(() => undefined), 'Could not delete the files for good')
+		const ids = unkept.answered()
+		if (yes && hooks.permanentDelete() && ids.length > 0) {
+			fireAndLog(permanently(ids), 'Could not delete the files for good')
 		} else if (queue.value !== null) {
-			askUnkept(queue.value)
+			unkept.ask(queue.value)
 		}
 	}
 
-	/** *queued* for a picture of the files the run has not answered yet, else null (DELETE-005.26). */
-	function markOf(fileIds: readonly number[]): 'queued' | null {
-		const entry = queue.value?.entries.find(({ picture }) => picture.files.some(({ fileId }) => fileIds.includes(fileId)))
-		return entry?.state === PICTURE_STATE.queued && outcome.value === null ? 'queued' : null
+	/** Has the server delete the confirmed files for good, and goes on with the run. */
+	async function permanently(ids: readonly PictureId[]): Promise<void> {
+		if (await hooks.run.permanent(ids, cursor) === null) {
+			forget()
+			return
+		}
+		if (driving === null) {
+			await reread()
+			await goOn()
+		}
+	}
+
+	/** The mark of a picture of the files in the grid, null outside the run (DELETE-005.26, DELETE-002.42). */
+	function markOf(fileIds: readonly PictureId[]): TrashMark | null {
+		return fileIds.map((fileId) => marks.value.get(fileId)).find((mark) => mark !== undefined) ?? null
 	}
 
 	/** The job's row under Background jobs. */
@@ -422,12 +426,16 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		actions,
 		restoreLabel,
 		panel,
-		asking,
+		asking: unkept.asking,
+		/** Whether the warning may offer to delete for good (DELETE-002.39). */
+		permanentDelete: hooks.permanentDelete,
+		starting: starts.starting,
 		hidden,
 		expanded,
 		progress,
 		job,
 		start,
+		startPlanned,
 		adopt,
 		stop: job.stop,
 		open: job.open!,

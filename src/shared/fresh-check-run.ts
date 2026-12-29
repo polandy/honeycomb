@@ -6,7 +6,7 @@ import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
 
-import { freshFolders, jpegSidecarOf, matchFresh } from '../logic/fresh-check.ts'
+import { freshFolders, jpegSidecarOf, matchFresh, SKIP_REASON } from '../logic/fresh-check.ts'
 import { mergeListings } from '../logic/listing.ts'
 import { pairPictures } from '../logic/pairing.ts'
 import { logger } from './logger.ts'
@@ -52,11 +52,11 @@ export function freshCheck(api: FreshCheckApi, context: FreshCheckContext) {
 		const entries = mergeListings(listings.filter((listing) => listing !== null))
 		const { matched, skipped } = matchFresh(pictures.filter((picture) => !unlisted(picture)), pairPictures(entries, context.pairing()))
 		const passed: Picture<ListingEntry>[] = []
-		const held: SkippedPicture[] = [...pictures.filter(unlisted).map((picture) => ({ picture, reason: 'unlisted' as const })), ...skipped]
+		const held: SkippedPicture[] = [...pictures.filter(unlisted).map((picture) => ({ picture, reason: SKIP_REASON.unlisted })), ...skipped]
 		for (const { picture, fresh } of matched) {
 			const jpegSidecar = flow === 'raws' ? jpegSidecarOf(fresh) : null
 			if (jpegSidecar !== null && !(context.writable(fresh) && await context.seedSidecar(fresh, jpegSidecar.path, jpegSidecar.source))) {
-				held.push({ picture, reason: 'jpegSidecar' })
+				held.push({ picture, reason: SKIP_REASON.jpegSidecar })
 			} else {
 				passed.push(fresh)
 			}

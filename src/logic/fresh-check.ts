@@ -16,7 +16,10 @@ export type DecisionFlow = 'rejects' | 'raws'
 export const RAWS_FLOW: DecisionFlow = 'raws'
 
 /** Why a picture is skipped instead of deleted (DELETE-002.16). */
-export type SkipReason = 'changed' | 'unlisted' | 'notRejected' | 'notRemovable' | 'jpegSidecar'
+export const SKIP_REASON = { changed: 'changed', unlisted: 'unlisted', notRejected: 'notRejected', notRemovable: 'notRemovable', jpegSidecar: 'jpegSidecar', decided: 'decided' } as const
+
+/** One of the reasons of `SKIP_REASON`. */
+export type SkipReason = typeof SKIP_REASON[keyof typeof SKIP_REASON]
 
 /** The reason of a picture whose folder could not be listed. */
 export const UNLISTED: SkipReason = 'unlisted'
