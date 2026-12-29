@@ -27,7 +27,7 @@ export async function stepFolder(options: FolderStepOptions, direction: 1 | -1):
 	await nextTick()
 	if (inLoupe) {
 		const pictures = options.view()
-		options.loupe.value = pictures.length === 0 ? null : { pictures, index: direction === 1 ? 0 : pictures.length - 1 }
+		options.loupe.value = { pictures, index: direction === 1 ? 0 : Math.max(0, pictures.length - 1) }
 	}
 }
 
