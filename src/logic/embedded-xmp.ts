@@ -30,8 +30,8 @@ export function embeddedXmpSource(picture: Picture<ListingEntry>, known: KnownBy
 	if (jpeg?.mime !== JPEG_MIME) {
 		return null
 	}
-	const path = embeddedSidecarPath(jpeg)
-	return sidecarTargets(picture).created.includes(path) && knownSidecar(picture, path, known) === undefined ? jpeg : null
+	const path = replacingSidecarPath(picture)
+	return path !== null && knownSidecar(picture, path, known) === undefined ? jpeg : null
 }
 
 /** The JPEG of a picture with sidecars that is newer than all of them, whose embedded XMP is compared with them: digiKam may have written into it (XMP-003.51). */
@@ -41,7 +41,13 @@ export function newerJpeg(picture: Picture<ListingEntry>): ListingEntry | null {
 	return jpeg?.mime === JPEG_MIME && sidecars.length > 0 && sidecars.every(({ mtime }) => jpeg.mtime > mtime) ? jpeg : null
 }
 
-/** The path of the sidecar that replaces the JPEG's embedded XMP once it exists. */
+/** The path of the sidecar still to create that replaces the rendered member's embedded XMP: its own or the shared one, `null` while one exists; asked only of a picture with a rendered member. */
+export function replacingSidecarPath(picture: Picture<ListingEntry>): string | null {
+	const ofRaw = picture.raw === null ? null : `${picture.raw.path}.${SIDECAR_EXTENSION}`
+	return sidecarTargets(picture).created.find((path) => path !== ofRaw) ?? null
+}
+
+/** The path of the JPEG's own sidecar. */
 export function embeddedSidecarPath(jpeg: ListingEntry): string {
 	return `${jpeg.path}.${SIDECAR_EXTENSION}`
 }

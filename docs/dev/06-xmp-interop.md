@@ -188,8 +188,9 @@ in honeycomb (see Writing).
 **The embedded XMP.** A JPEG without a sidecar of its own (neither `<JPEG file>.xmp` nor the
 shared `<base name>.xmp`) states its values through its embedded XMP packet (ADR 0023): it is read
 by the same rules, as the JPEG's sidecar with the JPEG's modification time, and never written.
-When honeycomb creates the JPEG's sidecar, the new sidecar starts from the decision the embedded
-XMP states, so digiKam, which then reads only the sidecar, loses no value (see Writing).
+When honeycomb creates the JPEG's sidecar, its own or the one it shares with its RAW, the new
+sidecar starts from the decision the embedded XMP states (a RAW's embedded XMP is never read), so
+digiKam, which then reads only the sidecar, loses no value (see Writing).
 
 **Several sidecars of one picture.** When they disagree, the most recently modified sidecar wins
 as a whole, a tie goes to the RAW member's sidecar, and the conflict is logged (LIBRARY-001.8).

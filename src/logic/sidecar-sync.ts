@@ -16,7 +16,7 @@ import type { ReadSidecar } from './xmp/merge.ts'
 import type { XmpPacket, XmpRefusal, XmpTime } from './xmp/model.ts'
 
 import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
-import { embeddedSidecarPath, embeddedSourceOf, embeddedXmpSource } from './embedded-xmp.ts'
+import { embeddedSourceOf, embeddedXmpSource, replacingSidecarPath } from './embedded-xmp.ts'
 import { parseFileName } from './file-name.ts'
 import { foreignFields } from './foreign-fields.ts'
 import { knownSidecar, NOT_FOUND, rememberSidecar } from './known-sidecars.ts'
@@ -150,8 +150,8 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const packets = [...targets.flatMap(({ source }) => (source === null ? [] : readableXmp(source.bytes) ?? [])), ...embeddedPackets]
 	const editorFor = (fields: ChangedFields) => editorOf(fields, isPair(picture), packets, statedOrientation)
 	const { change, creates } = editorFor(edit)
-	const embeddedPath = jpeg === null ? null : embeddedSidecarPath(jpeg)
-	// A JPEG sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
+	const embeddedPath = jpeg === null ? null : replacingSidecarPath(picture)
+	// A new sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
 	const replacesEmbedded = !isEditAlone(edit) && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
 	// What an unread sidecar states is unknown, and a new one would hide it (EDIT-001.7).
 	const mayCreate = edit.edit === undefined || targets.every(({ fileId, source }) => fileId === null || source !== null)
