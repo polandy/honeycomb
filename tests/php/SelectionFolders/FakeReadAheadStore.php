@@ -20,12 +20,19 @@ final class FakeReadAheadStore implements ReadAheadStore {
 	/** The user whose rows cannot be read. */
 	public ?string $failingFor = null;
 
-	#[\Override]
+	/** @return array<int, FileRow> every row of the user by file id */
 	public function all(string $userId): array {
 		if ($userId === $this->failingFor) {
 			throw new \RuntimeException('The database is gone');
 		}
 		return $this->rows[$userId] ?? [];
+	}
+
+	#[\Override]
+	public function fileIds(string $userId, int $after, int $limit): array {
+		$ids = array_filter(array_keys($this->all($userId)), static fn (int $id): bool => $id > $after);
+		sort($ids);
+		return array_slice($ids, 0, $limit);
 	}
 
 	#[\Override]

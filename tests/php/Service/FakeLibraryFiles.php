@@ -58,6 +58,12 @@ final class FakeLibraryFiles implements LibraryFiles {
 	}
 
 	#[\Override]
+	public function fileCounts(array $folderIds): array {
+		$parents = array_column([...$this->hashable, ...$this->sidecars], 'parent');
+		return array_intersect_key(array_count_values($parents), array_flip($folderIds));
+	}
+
+	#[\Override]
 	public function everyPhotoBelow(Folder $root): array {
 		return $this->everyPhoto;
 	}

@@ -173,7 +173,14 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Order:** the copies in the candidate folders with their content hash, then the library outward
   from those folders level by level, as the scan searches, then the pixel hashes of the matched
   pairs of other bytes. A library photo is hashed only when a copy has its size; one read before any
-  copy had its size gets its hash later, by the job or by the scan.
+  copy had its size gets its hash later, by the job or by the scan. Within a level it goes folder by
+  folder.
+- **It holds a bounded part of the library.** It lists and reads the library in blocks of whole
+  folders of about 5,000 files and keeps only the pictures that share a document id, a content hash
+  or an EXIF key with a copy. The copies, the largest block and those pictures together are at most
+  120,000 files, the library at most 1,000,000, photos and sidecars alike. Above that the job reads
+  no further, says so once in the log and looks again after one hour; the page shows no line, and a
+  scan reads what is missing itself.
 - **It keeps up.** A file is read again only when its etag changed, a file no longer listed is
   dropped, an unchanged file is never read twice, whether a scan or the job read it. A file that
   cannot be read, or only its content hash, is noted with its etag and not tried again by the job
@@ -573,6 +580,22 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a worker that comes back after another one took over and finished the scan
 - **Then** the scan stays finished
 
+### SELFOLDERS-002.45 – Reading ahead holds a bounded part of the library
+
+- **Given** a library of many folders, read or not
+- **When** the background job runs
+- **Then** it lists one block at a time, whole folders of about 5,000 files, holds beside it only the
+  copies and, for the match, the pictures a copy may match, and reads the same files and compares the
+  same pairs as with the library in one piece
+- **Given** more files than the job may hold: too many copies, one folder too large, too large a
+  library, or too many pictures the copies may match
+- **Then** the run ends without an error, the log says so once until everything is read, the page
+  shows no line until then, the other users are read, and the job looks again after one hour
+- **Given** that library made smaller
+- **Then** the job goes on from what it read
+- **Given** that library without its last candidate folder
+- **Then** everything read ahead for the user is dropped
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -595,3 +618,4 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-27 | A scan waits for another request's write instead of failing (002.37) |
 | 2026-12-26 | The pixel hash takes the EXIF orientation in, so a copy rotated by its orientation tag is *Edited*; earlier pixel hashes are taken again (.38, ADR 0106) |
 | 2026-12-27 | A hidden original never makes a pair ambiguous, stated as the owner accepted it (002.13) |
+| 2026-12-29 | The reading ahead lists the library in blocks and ends in order on one too large, as it ran out of memory with 300,000 photos (002.45); within a level it goes folder by folder |

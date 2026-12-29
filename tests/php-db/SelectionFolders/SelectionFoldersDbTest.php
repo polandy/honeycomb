@@ -21,7 +21,9 @@ use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
+use OCA\Honeycomb\SelectionFolders\LibraryBlock;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
+use OCA\Honeycomb\SelectionFolders\LibraryTooLargeException;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
@@ -427,6 +429,29 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['/Photos/trip/IMG_1.dng', '/Photos/trip/IMG_1.jpg', '/Photos/trip/IMG_1.xmp'], self::paths($library));
 		$roles = array_column(array_map(static fn (FileRow $row): array => [$row->path, $row->role . ':' . ($row->pictureId === $home->get('Photos/trip/IMG_1.jpg')->getId() ? 'jpg' : 'other')], $library), 1, 0);
 		$this->assertSame(['/Photos/trip/IMG_1.dng' => 'raw:jpg', '/Photos/trip/IMG_1.jpg' => 'rendered:jpg', '/Photos/trip/IMG_1.xmp' => 'sidecar:jpg'], $roles);
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testTheBlocksHoldTheLibraryOutwardFromTheSelectionFolderInWholeFolders(): void {
+		$home = $this->files($this->uid, ['/a.jpg', '/Archive/b.jpg', '/Trips/c.jpg', '/Trips/2019/Day/d.jpg', '/Trips/2019/Day/d.dng', '/Trips/2019/Day/d.xmp', '/Trips/2019/selektion/x.jpg', '/Trips/2019/selektion/x.xmp']);
+		$listing = Server::get(LibraryListing::class);
+		$selection = $home->get('Trips/2019/selektion')->getId();
+		$folders = $listing->folders($this->user(), [$selection]);
+
+		$blocks = $listing->blocks($this->user(), $listing->copies($this->user(), $folders, 2)->folderIds, $folders, 2);
+		$rows = array_map(fn (LibraryBlock $block): array => $listing->blockRows($this->user(), $block), $blocks);
+		$this->assertSame([3, 2, 1], array_slice(array_map(static fn (LibraryBlock $block): int => $block->files, $blocks), 0, 3));
+		$this->assertSame(['/Trips/2019/Day/d.dng', '/Trips/2019/Day/d.jpg', '/Trips/2019/Day/d.xmp'], self::paths($rows[0]));
+		$this->assertSame(['/Trips/c.jpg', '/a.jpg'], array_map(static fn (FileRow $row): string => $row->path, $rows[1]));
+		$byId = static fn (FileRow $a, FileRow $b): int => $a->fileId <=> $b->fileId;
+		$inBlocks = array_merge(...$rows);
+		$library = $listing->library($this->user(), [$selection]);
+		usort($inBlocks, $byId);
+		usort($library, $byId);
+		$this->assertEquals($library, $inBlocks);
+
+		$this->expectException(LibraryTooLargeException::class);
+		$listing->copies($this->user(), $folders, 1);
 	}
 
 	/** @return array<string, array{string, string, MatchRule}> the fixtures of the original and its copy, and the rule that matches them */

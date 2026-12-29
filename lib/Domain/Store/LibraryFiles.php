@@ -46,6 +46,13 @@ interface LibraryFiles {
 	public function sidecarFiles(array $folderIds): array;
 
 	/**
+	 * How many files `hashFiles()` and `sidecarFiles()` list in each folder that holds one.
+	 * @param list<int> $folderIds
+	 * @return array<int, int> by folder id
+	 */
+	public function fileCounts(array $folderIds): array;
+
+	/**
 	 * The files directly in `$folderIds` that carry a flag or belong to a done series of `$userId`.
 	 * @param list<int> $folderIds
 	 * @return list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>
