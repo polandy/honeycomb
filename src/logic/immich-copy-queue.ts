@@ -96,7 +96,7 @@ export function answerItem(queue: CopyQueue, key: string, answer: CopyAnswer): C
 		...item,
 		state: answer.status,
 		reason: answer.status === 'failed' ? COPY_REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
-		path: answer.status === 'verified' || answer.status === 'identical' ? `${answer.folder}/${answer.files[0] ?? ''}` : null,
+		path: answer.status === 'verified' || answer.status === 'identical' ? [answer.folder, answer.files[0] ?? ''].filter((part) => part !== '').join('/') : null,
 	}))
 }
 
