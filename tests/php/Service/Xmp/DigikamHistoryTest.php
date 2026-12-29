@@ -41,6 +41,10 @@ final class DigikamHistoryTest extends TestCase {
 		return self::segment(0xE1, self::EXTENDED . str_repeat('A', 32) . pack('NN', 1000, $offset) . $part);
 	}
 
+	private static function utf16(string $text): string {
+		return implode('', array_map(static fn (string $letter): string => $letter . "\x00", str_split($text)));
+	}
+
 	private static function box(string $type, string $content): string {
 		return pack('N', strlen($content) + 8) . $type . $content;
 	}
@@ -87,7 +91,11 @@ final class DigikamHistoryTest extends TestCase {
 			'a history over the border of two reads' => ['a.tif', str_repeat('p', 1_048_570) . self::VERSION, KeptReason::Version],
 			'a sidecar with a history' => ['a.jpg.xmp', self::VERSION, KeptReason::Version],
 			'a sidecar without' => ['a.jpg.xmp', self::UNIQUE_ID, null],
-			'a sidecar in UTF-16' => ['a.jpg.xmp', "\xFF\xFE<\x00", KeptReason::Unreadable],
+			'a sidecar in UTF-16' => ['a.jpg.xmp', "\xFF\xFE" . self::utf16(self::VERSION), KeptReason::Version],
+			'a UTF-16 sidecar without a byte order mark and history' => ['a.jpg.xmp', self::utf16(self::UNIQUE_ID), null],
+			'a JPEG with XMP in UTF-16' => ['a.jpg', self::jpeg(self::segment(0xE1, self::XMP . self::utf16(self::VERSION))), KeptReason::Version],
+			'a HEIC whose item list has a 64-bit length' => ['a.heic', $ftyp . pack('N', 1) . 'meta' . pack('J', 35) . 'application/rdf+xml' . self::box('mdat', self::VERSION), KeptReason::Version],
+			'a HEIC whose item list runs to its end' => ['a.heic', $ftyp . pack('N', 0) . 'meta' . 'application/rdf+xml' . self::VERSION, KeptReason::Version],
 		];
 	}
 
