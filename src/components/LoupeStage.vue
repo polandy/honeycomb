@@ -133,7 +133,7 @@ function sourceOf(shown: SourceEntry, current: boolean): string | null {
 	return current && !broken.has(tiers.full) ? tiers.full : null
 }
 
-watch(() => props.index, () => {
+watch([() => props.index, () => member.value.fileId], () => {
 	if (!props.keepZoom) {
 		zoom.value = FIT
 		zoomWaits = false

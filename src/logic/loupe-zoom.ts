@@ -96,6 +96,9 @@ export function refitZoom(zoom: Zoom, from: Fit, to: Fit): Zoom {
 		return zoom
 	}
 	const scale = zoom.scale * (to.maxScale / from.maxScale)
+	if (scale < ZOOMED_FROM) {
+		return FIT
+	}
 	const x = zoom.x * (to.fitted.width * scale) / (from.fitted.width * zoom.scale)
 	const y = zoom.y * (to.fitted.height * scale) / (from.fitted.height * zoom.scale)
 	const inside = clampPan(zoom, from.fitted, from.stage)

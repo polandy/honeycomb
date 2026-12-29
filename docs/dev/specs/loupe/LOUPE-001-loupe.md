@@ -619,4 +619,7 @@ IMAGES-001.
   aspect than the listing said
 - **Then** the zoom keeps its percentage and its spot, within the photo's edges, also during a drag
   or a pinch. In the series viewer these are those of the photo it was made on, so paging back shows
-  them again (SERIES-002.3), and a stage that is hidden for a while changes nothing
+  them again (SERIES-002.3). A zoom that would show the photo smaller than fitted fits it, and a
+  stage that is hidden for a while changes nothing
+- **When** the zoomed photo leaves the list and another one takes its place (.22)
+- **Then** that one is shown fitted (.8), in the series viewer at the same zoom (SERIES-002.3)
