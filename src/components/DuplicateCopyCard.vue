@@ -39,7 +39,7 @@ const props = defineProps<{
 const FILES_JOINER = ' + '
 /** The words of a copy's flag; any other is *no flag*. */
 const FLAG_WORDS: Readonly<Record<string, () => string>> = { picked: () => t('honeycomb', 'Picked'), rejected: () => t('honeycomb', 'Rejected') }
-const VERDICT_ICONS = { keep: 'check', remove: 'close', undecided: 'info', locked: 'lock', notPermitted: 'lock', noTrashBin: 'lock', tooLarge: 'lock' } as const
+const VERDICT_ICONS = { keep: 'check', remove: 'close', undecided: 'info', locked: 'lock', version: 'lock', unreadable: 'lock', notPermitted: 'lock', noTrashBin: 'lock', tooLarge: 'lock' } as const
 const lead = computed(() => leadFile(props.copy))
 const thumbOf = useCachedThumbs(() => [copyPhoto(props.copy)].filter((photo) => photo !== null))
 const path = computed(() => {
@@ -125,6 +125,8 @@ const facts = computed(() => {
 }
 
 .duplicate-copy--locked,
+.duplicate-copy--version,
+.duplicate-copy--unreadable,
 .duplicate-copy--notPermitted,
 .duplicate-copy--noTrashBin,
 .duplicate-copy--tooLarge {

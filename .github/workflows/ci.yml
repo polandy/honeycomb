@@ -21,6 +21,11 @@ concurrency:
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full' || github.ref == 'refs/heads/fanin/train' }}
 
+env:
+  # git gives up on a stalled transfer, so checkout's retry runs (docs/dev/ci.md).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   changes:
     name: changed paths

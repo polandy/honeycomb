@@ -11,7 +11,10 @@ use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\FolderKind;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\KeptReason;
+use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Service\Files\FolderPictures;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
@@ -21,9 +24,12 @@ use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakePairingLists;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeTransactions;
+use OCA\Honeycomb\Tests\Service\FakeVersionHistories;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -36,13 +42,20 @@ use Psr\Log\LoggerInterface;
 final class DuplicateTrashTest extends TestCase {
 	use TrashServiceFixtures;
 
+	/** The file of a folder that is a share of another user, which the duplicates listing leaves out. */
+	private const int RECEIVED = 10;
+	/** The types Nextcloud gives the files that are no images to it. */
+	private const array MIME_TYPES = ['xmp' => 'application/octet-stream', 'x3f' => 'application/octet-stream', 'mov' => 'video/quicktime'];
+
 	private const string SHA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 	private FakeContentHashStore $hashes;
 	private FakeFolderKindStore $kinds;
 	private FakeReleasedFolders $released;
 	private FakeLocks $cleanupLocks;
+	private FakeVersionHistories $histories;
 	private bool $trashBinOff = false;
+	private FakeLibraryFiles $library;
 
 	/** @var array<int, Node> */
 	private array $nodes = [];
@@ -53,6 +66,8 @@ final class DuplicateTrashTest extends TestCase {
 		$this->kinds = new FakeFolderKindStore();
 		$this->released = new FakeReleasedFolders();
 		$this->cleanupLocks = new FakeLocks();
+		$this->histories = new FakeVersionHistories();
+		$this->library = new FakeLibraryFiles();
 		// Group A: keeper 1 (a RAW 2 with it), copy 3 with its sidecar 4. Group B: keeper 5, copy 6.
 		$this->nodes = [
 			1 => $this->file(1, 'IMG_1.jpg'), 2 => $this->file(2, 'IMG_1.cr3', 'image/x-canon-cr3'),
@@ -71,7 +86,8 @@ final class DuplicateTrashTest extends TestCase {
 		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)));
+		$photos = new UserPhotos(new UserFolderResolver($root));
+		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), $photos, $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories, new FolderPictures($photos, $this->library, new FakePairingLists(PairingExtensions::fromRequest(['cr2', 'x9r', 'x3f'], ['jpg', 'jpeg', 'mov']))));
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -237,6 +253,115 @@ final class DuplicateTrashTest extends TestCase {
 		} catch (OriginalsProtectedException) {
 			$this->assertSame([], $this->trashed);
 		}
+	}
+
+	/** @return array<string, array{int, KeptReason}> */
+	public static function versions(): array {
+		return ['the photo is a version' => [3, KeptReason::Version], 'its sidecar says so' => [4, KeptReason::Version], 'the history cannot be read' => [3, KeptReason::Unreadable]];
+	}
+
+	// spec: DUPLICATES-006.28
+	#[DataProvider('versions')]
+	public function testAVersionStaysWholeAndTheOtherCopiesGo(int $fileId, KeptReason $reason): void {
+		$this->nodes[7] = $this->file(7, 'IMG_1 copy 2.jpg');
+		$this->hashes->rows[7] = new ContentHash(7, 'etag-7', 1, self::SHA);
+		$this->histories->reasons = [$fileId => $reason];
+		$group = array_replace(self::groupA(), ['copies' => [self::picture(3, 4), self::picture(7)]]);
+
+		$answer = $this->trash()->trash($this->user(), [$group, self::groupB()]);
+
+		$this->assertSame([7, 6], $this->trashed);
+		$this->assertSame([
+			[[['fileId' => 3, 'result' => 'version'], ['fileId' => 4, 'result' => 'version']], [['fileId' => 7, 'result' => 'trashed']]],
+			[[['fileId' => 6, 'result' => 'trashed']]],
+		], self::groupResults($answer));
+		$this->assertSame([], $this->histories->listed);
+	}
+
+	/**
+	 * Puts files into one folder, by file id; the versions among them are given apart.
+	 * @param array<int, string> $names
+	 * @param list<int> $versions
+	 */
+	private function inOneFolder(array $names, array $versions): void {
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn(90);
+		$folder->method('getPath')->willReturn('/alice/files/Photos');
+		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$files = [];
+		foreach ($names as $fileId => $name) {
+			$type = self::MIME_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? 'image/jpeg';
+			$files[$fileId] = $this->file($fileId, $name, $type, folder: $folder);
+			$row = ['fileId' => $fileId, 'parent' => 90, 'name' => $name, 'size' => 1, 'etag' => "etag-$fileId"];
+			if (str_ends_with(strtolower($name), '.xmp')) {
+				$this->library->sidecars[] = $row;
+			} elseif (str_starts_with($type, 'image/') && $fileId !== self::RECEIVED) {
+				$this->library->hashable[] = $row;
+			}
+		}
+		$this->nodes = array_replace($this->nodes, $files);
+		$folder->method('getDirectoryListing')->willReturn(array_values($files));
+		$this->histories->reasons = array_fill_keys($versions, KeptReason::Version);
+	}
+
+	/** @return array<string, array{array<int, string>, string}> the files of the folder, 8 being the version, and the result */
+	public static function unsentFiles(): array {
+		return [
+			'the sidecar of the kept copy' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.jpg.xmp'], 'keeperChanged'],
+			'the sidecar of the kept copy, shared with its RAW' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.xmp'], 'keeperChanged'],
+			'the sidecar of the kept copy, in capitals' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.jpg.XMP'], 'keeperChanged'],
+			'the sidecar of the kept copy, in other letters' => [[1 => 'IMG_1.jpg', 8 => 'img_1.JPG.Xmp'], 'keeperChanged'],
+			'a darktable duplicate of the kept copy' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1_01.jpg.xmp'], 'keeperChanged'],
+			'the JPEG of the kept RAW' => [[1 => 'IMG_1.cr2', 8 => 'IMG_1.jpg'], 'keeperChanged'],
+			'the sidecar of the copy to remove' => [[3 => 'IMG_1 copy.jpg', 8 => 'IMG_1 copy.xmp'], 'version'],
+			'a darktable duplicate of the copy to remove' => [[3 => 'IMG_1 copy.jpg', 8 => 'IMG_1 copy_02.jpg.xmp'], 'version'],
+			'the JPEG of the RAW to remove' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg'], 'version'],
+			'the JPEG of the sidecar to remove' => [[3 => 'IMG_1 copy.jpg.xmp', 8 => 'IMG_1 copy.jpg'], 'version'],
+			'the JPEG of the RAW to remove, beside a video' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg', 9 => 'IMG_1 copy.mov'], 'version'],
+			'the JPEG of the RAW to remove, beside a RAW the listing leaves out' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg', 9 => 'IMG_1 copy.x3f'], 'version'],
+			'the sidecar of the kept copy, beside a video' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.xmp', 9 => 'IMG_1.mov'], 'keeperChanged'],
+			'the JPEG of the RAW to remove, beside a received share' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg', self::RECEIVED => 'IMG_1 copy.jpeg'], 'version'],
+			'the sidecar of the kept copy, beside a received share' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.xmp', self::RECEIVED => 'IMG_1.jpeg'], 'keeperChanged'],
+			'the JPEG of a RAW only the user pairs' => [[3 => 'IMG_1 copy.x9r', 8 => 'IMG_1 copy.jpg'], 'version'],
+		];
+	}
+
+	// spec: DUPLICATES-006.28
+	/** @param array<int, string> $names */
+	#[DataProvider('unsentFiles')]
+	public function testAFileOfThePictureTheRequestLeavesOutIsReadToo(array $names, string $result): void {
+		$this->inOneFolder($names, [8]);
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([['fileId' => 3, 'result' => $result], ['fileId' => 4, 'result' => $result]], self::groupResults($answer)[0][0]);
+	}
+
+	// spec: DUPLICATES-006.28
+	public function testAnotherPictureCountsForNoneAndTheFoldersAreReadOnce(): void {
+		$this->inOneFolder([1 => 'IMG_1.jpg', 3 => 'IMG_1 copy.jpg', 5 => 'IMG_5.jpg', 6 => 'IMG_5 copy.jpg', 8 => 'IMG_11.jpg', 9 => 'IMG_11.xmp'], [8, 9]);
+
+		$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([3, 4, 6], $this->trashed);
+		$this->assertCount(2, $this->library->hashCalls);
+	}
+
+	/** @return array<string, array{KeptReason}> */
+	public static function keptReasonsOfAKeeper(): array {
+		return ['a version' => [KeptReason::Version], 'its history cannot be read' => [KeptReason::Unreadable]];
+	}
+
+	// spec: DUPLICATES-006.28
+	#[DataProvider('keptReasonsOfAKeeper')]
+	public function testNoCopyGoesWhileTheKeptOneIsAVersion(KeptReason $reason): void {
+		$this->histories->reasons = [1 => $reason];
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']], self::groupResults($answer)[0][0]);
 	}
 
 	/** @return array<string, array{array{deletable?: bool, trashBin?: bool, size?: int}, string}> how the sidecar 4 of copy 3 is refused, and the result it gets */
