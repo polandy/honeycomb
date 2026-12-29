@@ -27,16 +27,16 @@ picture becomes a *JPEG only* single. Like deleting, it is not undone by `Ctrl+Z
 **Deleting by decision** (ADR 0040). Confirming lists the pictures' folders again and reads no
 sidecar to check: it sends each pair still neither *Keep RAW* nor rejected in the cull in requests
 with `"expect": "rawRemovable"`, and the server keeps a pair whose rows say otherwise
-(DELETE-001.17) or whose JPEG no longer lies beside the RAW (DELETE-001.27); the delete report
-lists it. Before a RAW sidecar goes, a JPEG without a sidecar
-of its own nor a shared one gets `<jpeg>.xmp` seeded from the RAW's `<raw>.xmp`, read again then
-(owner, 2026-11-20): every field of it, also those of other programs such as digiKam's labels,
-pick fields and face regions or darktable's history, but `honeycomb:KeepRaw`, which lives in the
-rows (ADR 0040), and not the values the cull shows. A RAW sidecar with no other field gives
-none. Where the JPEG's sidecar cannot be seeded (the picture is read only, XMP-008, the RAW
-sidecar cannot be read, or the save fails) the pair is skipped. The JPEG keeps
-its row in `honeycomb_decisions`, the RAW's goes with it (DELETE-001.15). When a folder's fresh
-listing or the request fails, nothing of it is removed.
+(DELETE-001.17) or whose JPEG no longer lies beside the RAW (DELETE-001.27); the delete report lists
+it. Before a RAW sidecar goes, a JPEG without a sidecar of its own nor a shared one gets
+`<jpeg>.xmp` seeded from the RAW's `<raw>.xmp`, read again then (owner, 2026-11-20): every field of
+it, also those of other programs such as digiKam's labels, pick fields and face regions or
+darktable's history, but `honeycomb:KeepRaw`, which lives in the rows (ADR 0040), and not the values
+the cull shows. What only the JPEG embeds is added (.19), as the new sidecar hides it. A RAW sidecar
+with no other field gives none. Where the JPEG's sidecar cannot be seeded (the picture is read only,
+XMP-008, the RAW sidecar or the JPEG's embedded XMP cannot be read, or the save fails) the pair is
+skipped. The JPEG keeps its row in `honeycomb_decisions`, the RAW's goes with it (DELETE-001.15).
+When a folder's fresh listing or the request fails, nothing of it is removed.
 
 **From the Library.** The same summary opens on one done folder from its row's *RAWs…* under
 *RAWs to decide* (DELETE-006.2): the two thumbnail groups, the toggle and the seeding are the
@@ -172,6 +172,16 @@ Withdrawn by ADR 0040 (M8 PR 8); the server reads *Keep RAW* from the rows (.11)
 - **When** the selection bar is drawn
 - **Then** it has no *Remove RAWs…*, as it has no *Delete…*
 
+### DELETE-003.19 – The JPEG's new sidecar keeps what only the JPEG embeds
+
+- **Given** a pair whose only sidecar is `IMG.NEF.xmp` and whose JPEG embeds XMP
+- **When** the user confirms *Remove RAWs*
+- **Then** `IMG.JPG.xmp` holds what the RAW's sidecar states and, of the embedded XMP, every field
+  that one lacks (XMP-003.65); the tags of both; where the RAW's sidecar has no stars, no flag or no
+  colour label, the embedded one stays, also beside a written 0: digiKam and darktable write it for
+  a photo nobody rated, and clearing in honeycomb writes the JPEG's sidecar too
+- **And** while the JPEG cannot be read the pair is skipped and its RAW stays
+
 ## Out of scope
 
 Marking *Keep RAW* elsewhere and its filter: DECISIONS-001, GRID-002, GRID-003. Writing the marker
@@ -195,3 +205,4 @@ to XMP: M5.
 | 2026-11-21 | Owner (#187, H6): the JPEG's new sidecar keeps digiKam's pick fields, only `honeycomb:KeepRaw` is dropped (.12) |
 | 2026-12-05 | Protected originals hide *Remove RAWs* (.15, ADR 0079, arch review H02b) |
 | 2026-12-09 | *Remove RAWs…* for the selection in the selection bar (.16–.18, owner #318) |
+| 2026-12-29 | The JPEG's new sidecar also keeps what only the JPEG embeds (.19, XMP-003.65) |

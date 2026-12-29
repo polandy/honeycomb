@@ -188,10 +188,9 @@ in honeycomb (see Writing).
 **The embedded XMP.** A JPEG without a sidecar of its own (neither `<JPEG file>.xmp` nor the
 shared `<base name>.xmp`) states its values through its embedded XMP packet (ADR 0023): it is read
 by the same rules, as the JPEG's sidecar with the JPEG's modification time, and never written.
-When a rating, flag, colour label or tag write creates the JPEG's sidecar, its own or the one it
-shares with its RAW, the new sidecar starts from the decision the embedded XMP states (a RAW's
-embedded XMP is never read), so digiKam, which then reads only the sidecar, loses none of it (see
-Writing). A tag change takes the embedded tags over too; a rotation writes its orientation alone.
+When a write of any kind creates the JPEG's sidecar, its own or the one it shares with its RAW, the
+new sidecar starts from all of the embedded XMP but develop settings (XMP-003.65; a RAW's embedded
+XMP is never read), so digiKam, which then reads only the sidecar, loses none of it (see Writing).
 
 **Several sidecars of one picture.** When they disagree, the most recently modified sidecar wins
 as a whole, a tie goes to the RAW member's sidecar, and the conflict is logged (LIBRARY-001.8).
@@ -250,14 +249,14 @@ because digiKam is the target of M5; darktable's only where darktable already wr
   digiKam's way, also in a darktable sidecar; darktable then does not see the reject (owner,
   2026-11-15). A sidecar with `xmp:Rating` −1 gets the picture's stars 0–5 on any write, and a
   reject that stays moves to the pick fields.
-- **Deltas** (ADR 0032): a change carries only the fields it sets; per sidecar it is applied
-  to the decision that sidecar reads as, and only the field groups whose value changes are written
-  from the result (rating, flag, colour label, *Keep RAW*; ADR 0089), so fields the change does not
-  touch keep each sidecar's own value and form. The flag group updates only the flag fields the
-  sidecar already holds, and adds digiKam's three when it holds none. A sidecar without properties
-  gets the whole set. A new sidecar reads as what the
-  picture's sources state; the JPEG's new sidecar reads as its embedded XMP, while that has a
-  packet. A new sidecar gets the decision fields also from a tag change.
+- **Deltas** (ADR 0032): a change carries only the fields it sets; per sidecar it is applied to the
+  decision that sidecar reads as, and only the field groups whose value changes are written from the
+  result (rating, flag, colour label, *Keep RAW*; ADR 0089), so fields the change does not touch
+  keep each sidecar's own value and form. The flag group updates only the flag fields the sidecar
+  already holds, and adds digiKam's three when it holds none. A sidecar without properties gets the
+  whole set. A new sidecar reads as what the picture's sources state; the JPEG's new sidecar is its
+  embedded XMP, while that has a packet, with the change merged in (XMP-003.65). A new sidecar gets
+  the decision fields also from a tag change.
 
 **Topology.** The supported setup is one Nextcloud with the files synced by the desktop client:
 the conflict check relies on the filecache ETag and size, which Nextcloud updates when a file

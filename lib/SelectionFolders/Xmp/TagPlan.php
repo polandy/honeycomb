@@ -77,13 +77,20 @@ final readonly class TagPlan {
 		$hides = $this->embedded !== null && PacketTags::of([$this->embedded]) !== [] ? $this->files->embeddedPath() : null;
 		foreach ($this->files->created as $path) {
 			if ($tags !== [] || $path === $hides) {
-				$isEmbeddeds = $this->embedded !== null && $path === $this->files->embeddedPath();
-				$decision = $isEmbeddeds ? PacketDecision::of($this->embedded, $this->files->isPair()) : $this->decision;
-				$merged = PacketTags::merged(new XmpPacket($decision->properties()), $tags, $change->removed);
+				$merged = PacketTags::merged($this->start($path), $tags, $change->removed);
 				$saves[] = ['path' => $path, 'bytes' => self::checked($path, XmpWriter::packet($merged, $time), $merged), 'source' => null, 'foreign' => false];
 			}
 		}
 		return $saves;
+	}
+
+	/** What the new sidecar at the path starts from; without embedded XMP the decision of the newest source. */
+	private function start(string $path): XmpPacket {
+		return match (true) {
+			$this->embedded === null => new XmpPacket($this->decision->properties()),
+			$path === $this->files->embeddedPath() => EmbeddedStart::hiding($this->embedded, $this->files->isPair()),
+			default => EmbeddedStart::beside($this->embedded, $this->files->isPair()),
+		};
 	}
 
 	/** @return list<XmpPacket> */
