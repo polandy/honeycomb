@@ -8,7 +8,7 @@ import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import SmallPicture from './SmallPicture.vue'
-import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplicates-text.ts'
+import { copiesText, groupLine, savesText, tierText, untickableText } from '../duplicates/duplicates-text.ts'
 import { copyPhoto, useCachedThumbs } from '../edit/thumb-edits.ts'
 import { keeperName, leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -46,7 +46,7 @@ const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter
 			class="duplicate-row__select"
 			data-duplicate-select
 			:checked="props.selected"
-			v-bind="blockedTip(selectLabel, props.batchable ? null : t('honeycomb', 'This group needs your decision first'))"
+			v-bind="blockedTip(selectLabel, untickableText(props.group, props.batchable))"
 			:aria-label="selectLabel"
 			@change="emit('select', ($event.target as HTMLInputElement).checked)">
 		<SmallPicture
@@ -62,7 +62,7 @@ const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter
 					{{ tierText(props.group.tier) }}
 				</span>
 				<span>{{ copiesText(props.group.copies.length) }}</span>
-				<span v-if="props.group.savedBytes !== null">{{ savesText(props.group.savedBytes) }}</span>
+				<span v-if="props.group.savedBytes">{{ savesText(props.group.savedBytes) }}</span>
 			</div>
 			<div class="duplicate-row__line" :class="{ 'duplicate-row__line--open': needsDecision(props.group) }">
 				<AppIcon v-if="needsDecision(props.group)" name="warn" />

@@ -10,7 +10,7 @@ import LookalikeCopiesSection from '../../../src/components/LookalikeCopiesSecti
 import { DialogStub } from './stubs.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 1_000_000, etag: 'e12', role: 'rendered' as const }
-const COPY = { lead: 12, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kind: 'trip' as const, folderId: 5 }
+const COPY = { lead: 12, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kept: null, kind: 'trip' as const, folderId: 5 }
 const COPIES: LookalikeCopies = {
 	id: 'g',
 	tier: 'exact',
@@ -49,6 +49,15 @@ describe('LookalikeCopiesSection', () => {
 		await remove.trigger('click')
 
 		expect(wrapper.emitted('askRemove')).toEqual([[COPIES]])
+	})
+
+	// spec: DUPLICATES-006.27
+	it('says why a copy stays and has nothing to move when it is the only other one', () => {
+		const wrapper = mountSection(FREE, { ...COPIES, savedBytes: 0, copies: [COPY, { ...COPIES.copies[1]!, kept: 'notPermitted' }] })
+
+		expect(wrapper.findAll('[data-duplicate-copy]')[1]!.text()).toContain('Kept: you may not delete it')
+		expect(wrapper.find('[data-lookalike-remove]').text()).toBe('Move 0 copies to trash…')
+		expect(wrapper.find('[data-lookalike-remove]').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LOUPE-005.20

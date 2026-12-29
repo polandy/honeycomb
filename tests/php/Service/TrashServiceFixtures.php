@@ -100,6 +100,7 @@ trait TrashServiceFixtures {
 		});
 		$file->method('getId')->willReturnCallback(fn (): int => in_array($id, $this->trashed, true) ? throw new NotFoundException() : $id);
 		$file->method('getName')->willReturn($name);
+		$file->method('getPath')->willReturn("/alice/files/Photos/$name");
 		$file->method('getMimetype')->willReturn($mime);
 		$file->method('getEtag')->willReturn("etag-$id");
 		$file->method('isDeletable')->willReturnCallback(static function () use ($deletable, &$onCheck): bool {

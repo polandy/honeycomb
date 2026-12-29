@@ -10,7 +10,7 @@ Add items with `/todo`.
 ## Milestones
 
 - [ ] Photo editing R01, the owner's measurement (needs-owner): decode the two samples on a phone and a tablet with the measuring page (`scripts/libraw-wasm/README.md`, *Measure on a device*) and fill the two empty rows of `docs/dev/specs/raw-develop.md`, *Decode time on real devices*; it decides whether R14 moves forward
-- [ ] Duplicates X5 checks (DUPLICATES-002 Out of scope): digiKam versions shown *Version, kept* and never offered for removal (verify `digiKam:ImageHistory` and the unique id against digiKam's source first), and copies the user cannot delete or the trash bin would not keep leave every batch; with the removal
+- [ ] Duplicates X5 checks (DUPLICATES-002 Out of scope): digiKam versions shown *Version, kept* and never offered for removal (verify `digiKam:ImageHistory` and the unique id against digiKam's source first)
 - [ ] Reject-first R3 rest: the empty view keeps the bar and the edges (LOUPE-002.31) once a loupe can open on one
 - [ ] Move to Nextcloud, rest (concept `docs/dev/plans/immich-to-nextcloud-concept.md`; the copy is IMMICH-008, the removal IMMICH-009, ADR 0102, 0103): two parallel downloads, the *Copied before* row state of step 2 (a copy record of the asset at another path), and *Restore in Immich* on the end panel, with real-render e2e on phone and desktop; mockup `docs/dev/mockup/immich-to-nextcloud/index.html`
 - [ ] Immich growth 4 (M10, ADR 0077 item 4): the kinds *Screenshots* and *Messenger images* in the *Kind* facet over the classification job's table; spec IMMICH-006.1, .4, .6-.11, .13, .14; mockup `docs/dev/mockup/immich/index.html`; after growth 3
