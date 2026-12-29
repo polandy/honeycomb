@@ -105,7 +105,7 @@ describe('Try again of photos the server holds and photos it never got', () => {
 		const { job } = setup(server)
 		let second = Promise.resolve()
 		duringNextStep(server, async () => {
-			vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+			vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
 			second = job.startPlanned(OSLO, plan)
 			await second
 		})
@@ -147,7 +147,7 @@ describe('Try again after a run the server stopped', () => {
 		let second = Promise.resolve()
 		const step = vi.mocked(server.api.step).getMockImplementation()!
 		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
-			vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+			vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
 			second = job.startPlanned(OSLO, planOf(OSLO))
 			await second
 			await step(after)
@@ -279,7 +279,10 @@ describe('a second delete while it is checked', () => {
 		await second
 		server.state.id = ''
 
-		await job.retry()
+		const retried = job.retry()
+		await flushPromises()
+		oslo.release()
+		await retried
 
 		expect(server.state.log).toEqual([9, 10])
 		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['done', 2, 0])

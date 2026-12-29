@@ -77,7 +77,7 @@ describe('a grid delete joins the server run', () => {
 		await Promise.all([job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1))), job.startPlanned(pictures('Milan', 2, 3), planOf(pictures('Milan', 2, 3)))])
 		await flushPromises()
 
-		expect(sentIds(server.api.start)).toEqual([[1, 2], [3, 4]])
+		expect([sentIds(server.api.start), sentIds(server.api.add)]).toEqual([[[1, 2]], [[3, 4]]])
 		expect(server.state.runs).toBe(1)
 		expect([...server.state.log].sort()).toEqual([1, 2, 3, 4])
 	})
@@ -189,7 +189,7 @@ describe('a grid delete that cannot start', () => {
 		const { job } = setup(server)
 		const step = vi.mocked(server.api.step).getMockImplementation()!
 		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
-			vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+			vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
 			await job.startPlanned(pictures('Milan', 1, 3), planOf(pictures('Milan', 1, 3)))
 			return step(after)
 		})
@@ -198,7 +198,7 @@ describe('a grid delete that cannot start', () => {
 		expect([job.phase.value, server.state.log, job.lines.value[0]]).toEqual(['partial', [1, 2], 'Moved 2 of 3 · 1 failed'])
 		await job.retry()
 
-		expect(sentIds(server.api.add)).toEqual([[3]])
+		expect(sentIds(server.api.add)).toEqual([[3], [3]])
 		expect([job.phase.value, server.state.log]).toEqual(['done', [1, 2, 3]])
 	})
 })

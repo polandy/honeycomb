@@ -28,8 +28,8 @@ function gridRun(server = fakeRejectsRun(1), extra: Partial<DeleteFlowContext> =
 	return { ...made, job, server }
 }
 
-/** The file ids the server's run got, in the order sent. */
-const sentTo = (server: ReturnType<typeof fakeRejectsRun>) => vi.mocked(server.api.start).mock.calls.flatMap(([pictures]) => idsOf(pictures))
+/** The file ids the server's run got: those that started it, then those that joined. */
+const sentTo = (server: ReturnType<typeof fakeRejectsRun>) => [...vi.mocked(server.api.start).mock.calls, ...vi.mocked(server.api.add).mock.calls].flatMap(([pictures]) => idsOf(pictures))
 
 /** Opens another folder set in the cull, which forgets the decisions of the one before. */
 function openOther({ pictures, flags }: ReturnType<typeof gridRun>) {
