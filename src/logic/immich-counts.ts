@@ -25,7 +25,8 @@ export interface ImmichCounts {
 	readonly ratings: Readonly<Partial<Record<number, number>>>
 	readonly colourLabels: Readonly<Partial<Record<ColourLabel, number>>>
 	readonly devices: readonly { readonly model: string | null, readonly count: number }[]
-	readonly kinds: Readonly<Record<ImmichKind, number>>
+	/** Each kind's number; `null` or none while the first classification has not finished (IMMICH-006.8). */
+	readonly kinds: Readonly<Partial<Record<ImmichKind, number | null>>>
 	readonly periods: readonly number[]
 }
 

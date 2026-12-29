@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Domain\CopyRecord;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
@@ -62,6 +63,16 @@ final class ImmichRemovalTest extends TestCase {
 		$this->assertSame(['results' => [['assetId' => self::JPEG, 'state' => 'removed'], ['assetId' => self::RAW, 'state' => 'removed']]], $answer);
 		$this->assertSame([['ids' => [self::RAW, self::JPEG], 'force' => false]], $this->trashBodies());
 		$this->assertSame(self::NOW, $this->copyRecords->rows['alice/alice-phone/' . self::RAW]->removedAt);
+	}
+
+	public function testARemovedPictureCountsNoMoreInImmich(): void {
+		$this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
+		$this->decide(self::JPEG, Flag::Picked, false);
+		$this->decide(self::OTHER, Flag::Picked, false);
+
+		$this->remove([self::JPEG]);
+
+		$this->assertSame(['alice-phone/' . self::JPEG], array_keys($this->decisions->hidden));
 	}
 
 	// spec: IMMICH-009.8, IMMICH-009.9

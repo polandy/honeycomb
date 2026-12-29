@@ -84,7 +84,7 @@ final class ImmichDecisionsTest extends TestCase {
 			'a rating below 0' => [[self::with(['rating' => -1])]],
 			'an unknown colour label' => [[self::with(['colourLabel' => 'purple'])]],
 			'an unknown flag' => [[self::with(['flag' => 'maybe'])]],
-			'an unknown kind' => [[self::with(['kind' => 'screenshot'])]],
+			'an unknown kind' => [[self::with(['kind' => 'panorama'])]],
 			'a takenAt that is no integer' => [[self::with(['takenAt' => '1794990000'])]],
 			'a keepRaw that is no boolean' => [[self::with(['keepRaw' => 0])]],
 			'an empty camera model' => [[self::with(['cameraModel' => ''])]],

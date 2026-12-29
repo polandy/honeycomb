@@ -47,14 +47,15 @@ export function deviceLabel(model: string | null): string {
 	return model ?? t('honeycomb', 'No camera data')
 }
 
+const KIND_LABELS: Readonly<Record<ImmichKind, () => string>> = {
+	photo: () => t('honeycomb', 'Photos'),
+	live: () => t('honeycomb', 'Motion photos'),
+	video: () => t('honeycomb', 'Videos'),
+	screenshot: () => t('honeycomb', 'Screenshots'),
+	messenger: () => t('honeycomb', 'Messenger images'),
+}
+
 /** A kind chip. */
 export function kindLabel(kind: ImmichKind): string {
-	switch (kind) {
-		case 'photo':
-			return t('honeycomb', 'Photos')
-		case 'live':
-			return t('honeycomb', 'Motion photos')
-		case 'video':
-			return t('honeycomb', 'Videos')
-	}
+	return KIND_LABELS[kind]()
 }
