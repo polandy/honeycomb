@@ -1,17 +1,23 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PageView } from '../logic/browse-preset.ts'
 import type { CountState } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { COUNT_STATE } from '../logic/decision.ts'
+import { folderSetKey } from '../logic/folder-set.ts'
 import { parsePositions, pictureHolding, positionFileId, positionOf, resumeIndex } from '../logic/resume-position.ts'
 import { saveQueue } from '../logic/save-queue.ts'
+import { AFTER_RENDER } from '../shared/after-render.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
+import { useBrowseVisit } from './browse-visit.ts'
 
 /** The server seams of the resume position (ADR 0012). */
 export interface ResumeApi {
@@ -32,6 +38,10 @@ export interface ResumeCull {
 	/** The picture the loupe shows, null while it is closed. */
 	readonly shown: () => Picture<ListingEntry> | null
 	readonly openLoupe: (index: number) => void
+	/** The view of the page; Browse stores no position (DECISIONS-002.21). */
+	readonly pageView: () => PageView
+	/** The file of the grid's focused photo, null without one. */
+	readonly focused: () => PictureId | null
 	/** The whole active seconds since the last take (STATS-001.39). */
 	readonly takeActiveSeconds: () => number
 	/** Books the seconds back that a failed save did not carry. */
@@ -48,6 +58,11 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	/** The file of the open set's stored position, which a count saved without the loupe keeps, also when its picture is gone (DECISIONS-002.10). */
 	let storedFileId: number | null = null
 	let counting = false
+	/** Whether the stored position of the open set was read, so a decision may start a new one (DECISIONS-002.22). */
+	const read = ref(false)
+	const visit = useBrowseVisit({ take: cull.takeActiveSeconds, giveBack: cull.giveBackActiveSeconds })
+	/** The folder set the state above belongs to. */
+	let openedKey: string | null = null
 	let opening = 0
 	let sent = ''
 	// One key: only the latest position is worth sending.
@@ -75,30 +90,61 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		}), 'Could not save the resume position')
 	}
 
-	watch(() => {
+	/** What the position depends on, read as one. */
+	const state = computed(() => {
 		const shown = cull.shown()
-		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countState?.() ?? COUNT_STATE.FINAL, storedCount.value] as const
-	}, ([shownId, folderSet, decided, total, state, stored], previous) => {
-		if (shownId !== null) {
-			fileId.value = shownId
+		const { decided, total } = cull.progress()
+		return { shownId: shown === null ? null : positionFileId(shown), folderSet: cull.folderSet(), decided, total, count: cull.countState?.() ?? COUNT_STATE.FINAL, browse: cull.pageView() === BROWSE_VIEW, stored: storedCount.value, read: read.value }
+	})
+
+	/** Notes what a final count says: the stored one is out of step, or the first decision after Browse makes a position (DECISIONS-002.22). */
+	function noteCount({ browse, stored, read: known, ...progress }: typeof state.value) {
+		const count = { decided: progress.decided, total: progress.total }
+		const outOfStep = stored !== null && (count.decided !== stored.decided || count.total !== stored.total)
+		if (browse) {
+			counting ||= visit.counted(count) && outOfStep
+			return
+		}
+		counting ||= outOfStep
+		if (!tracking && known && stored === null && visit.decidedSince(count)) {
+			fileId.value = cull.focused()
+			tracking = fileId.value !== null
+		}
+	}
+
+	/** The position to store now, null for none; an unknown count misses the done folders, so only the stored one goes with the loupe's picture. */
+	function wantedPosition({ folderSet, decided, total, count, browse, stored }: typeof state.value): ResumePosition | null {
+		const final = count === COUNT_STATE.FINAL
+		const saved = final ? { decided, total } : count === COUNT_STATE.UNKNOWN ? stored : null
+		const wanted = (final && counting) || (tracking && !browse)
+		const file = browse ? storedFileId : fileId.value ?? storedFileId
+		return wanted && saved !== null && folderSet !== null && file !== null ? { folderSet, fileId: file, ...saved } : null
+	}
+
+	// After the render: a folder set opens in the Cull view for a moment before Browse puts its own back.
+	watch(state, (now, previous) => {
+		if (now.folderSet !== null && folderSetKey(now.folderSet) !== openedKey) {
+			reset()
+		}
+		visit.show(now.browse)
+		if (now.shownId !== null && !now.browse) {
+			fileId.value = now.shownId
 			tracking = true
 		}
-		if (shownId !== null || (previous !== undefined && decided !== previous[2])) {
+		if (now.shownId !== null || now.decided !== previous.decided) {
 			dismiss()
 		}
-		const final = state === COUNT_STATE.FINAL
-		counting ||= final && stored !== null && (decided !== stored.decided || total !== stored.total)
-		const file = fileId.value ?? storedFileId
-		// An unknown count misses the done folders, so only the stored one goes with the loupe's picture.
-		const count = final ? { decided, total } : state === COUNT_STATE.UNKNOWN ? stored : null
-		const wanted = final ? tracking || counting : tracking
-		const position = wanted && count !== null && folderSet !== null && file !== null ? { folderSet, fileId: file, ...count } : null
+		if (now.count === COUNT_STATE.FINAL) {
+			noteCount({ ...now, stored: storedCount.value, read: read.value })
+		}
+		const position = wantedPosition({ ...now, stored: storedCount.value })
 		if (position !== null && JSON.stringify(position) !== sent) {
 			sent = JSON.stringify(position)
 			storedCount.value = { decided: position.decided, total: position.total }
+			storedFileId = position.fileId
 			save(position)
 		}
-	})
+	}, { flush: AFTER_RENDER })
 
 	/** Forgets the stored position of the folder set opened before and returns the number of this open. */
 	function reset(): number {
@@ -107,6 +153,10 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		storedCount.value = null
 		storedFileId = null
 		counting = false
+		read.value = false
+		visit.end()
+		const set = cull.folderSet()
+		openedKey = set === null ? null : folderSetKey(set)
 		sent = ''
 		return ++opening
 	}
@@ -116,7 +166,11 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		api.loadPositions().then((answer) => {
 			const set = cull.folderSet()
 			const position = set === null ? null : positionOf(parsePositions(answer), set)
-			if (opened !== opening || position === null) {
+			if (opened !== opening) {
+				return
+			}
+			read.value = true
+			if (position === null) {
 				return
 			}
 			storedFileId = position.fileId

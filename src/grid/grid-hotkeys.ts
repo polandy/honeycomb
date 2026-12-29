@@ -6,11 +6,13 @@ import type { FocusMove } from '../logic/grid-layout.ts'
 import type { HotkeyIntent } from '../logic/hotkeys.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
 import type { Series } from '../logic/series.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { useSelectionMode } from './selection-mode.ts'
 
 import { stepRating } from '../logic/hotkeys.ts'
+import { positionFileId } from '../logic/resume-position.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
 
@@ -54,6 +56,12 @@ export function chosenAt<P extends Picture<SourceEntry>>({ selection, view }: Gr
 
 /** The focused tile's index, the first while the grid is not there. */
 const focusedOf = ({ grid }: Pick<GridCoreTargets<never>, 'grid'>) => grid()?.focusedIndex() ?? 0
+
+/** The file a position names the grid's focused photo by, null without one. */
+export function focusedFileId(view: Pictures, grid: Pick<GridFocus, 'focusedIndex'> | null): PictureId | null {
+	const picture = grid === null ? undefined : view[grid.focusedIndex()]
+	return picture === undefined ? null : positionFileId(picture)
+}
 
 /** The keys every source's grid shares: decide, move, the loupe, selection and fullscreen (KEYS-001.5, KEYS-001.6). */
 export function gridCoreHotkeys<P extends Picture<SourceEntry>>(targets: GridCoreTargets<P>): HotkeyHandlers {
