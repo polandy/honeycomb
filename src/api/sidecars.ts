@@ -11,7 +11,6 @@ import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/reques
 import { MAX_RETRY_AFTER_SECONDS, retryAfterSeconds } from '../logic/retry-after.ts'
 import { RequestTimeoutError, SIDECAR_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { logger } from '../shared/logger.ts'
 import { onBrowserPageHide } from '../shared/page-hide.ts'
 import { API, ApiResponseError, ApiStatusError, inParallel, isRecord, requestJson } from './core.ts'
 
@@ -72,7 +71,11 @@ async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: 
 	if (errors.length > 0 && !answeredBefore && answers.every((answer) => answer === undefined)) {
 		throw errors[0]!.error
 	}
-	errors.forEach(({ files, error }) => logger.warn('Could not look up some files; they answer failed', { files, error }))
+	if (errors.length > 0) {
+		// Loaded only on a failure: the logger reads `window` on import, and the API modules load without one.
+		const { logger } = await import('../shared/logger.ts')
+		errors.forEach(({ files, error }) => logger.warn('Could not look up some files; they answer failed', { files, error }))
+	}
 	return answers.map((answer) => answer ?? FAILED)
 }
 
