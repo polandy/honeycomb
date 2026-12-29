@@ -44,8 +44,9 @@ either switches it in place, keeping the folder, the photo and your place in the
 same, and so does *Switch to … view* in the loupe's ⋯ menu. The word and icon at the top of the
 toolbar and the loupe say which view you are in. Elsewhere *Browse* opens the folder and photo you
 last browsed, on any device (the first folder of your library the first time), and *Cull* your
-newest cull from **Recent** where you left it. A folder's ⋯ menu on *Folders* has **Browse** for
-that folder. From 1000 px wide a folder tree of your library
+newest cull from **Recent** where you left it. Looking at a folder in *Browse* does not add it to
+**Recent**; that starts once you decide in *Cull* or open a photo there. A folder's ⋯ menu on
+*Folders* has **Browse** for that folder. From 1000 px wide a folder tree of your library
 stands beside the grid, in the *Browse* and the *Cull* view alike. Choosing a folder in it opens
 that folder and keeps the view; **Include subfolders** adds the photos below it, and **Folder
 tree** in the toolbar hides and shows the tree. With the keyboard, ↑ ↓ move, → ← open and close,

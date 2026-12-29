@@ -84,8 +84,15 @@ continues on another, and *Recent* can list the last folder sets with their prog
   A folder set that cannot be listed, or whose listing does not answer within 30 s, is reported
   by a message with *Try again* and the cull stays as it is.
 - **Browse (ADR 0092).** Looking at a folder in *Browse* stores no resume position and adds
-  nothing to *Recent*; it has its own Browse position (BROWSE-004). Switching that folder to
-  *Cull* stores its resume position from then on as any cull does.
+  nothing to *Recent*; it has its own Browse position (BROWSE-004). A position stored by an earlier
+  cull stays as it is while looking; a decision in *Browse* saves its new count with the stored
+  picture (DECISIONS-002.24). Switching that folder to *Cull* stores its resume position from then
+  on: at the picture the loupe shows, else, for a folder set without a stored position, with the
+  first decision in the grid, also one that leaves the decided count as it is (a rating), at the
+  focused photo. With a stored position a grid decision keeps its picture, as in any cull
+  (DECISIONS-002.10).
+  A large subtree opened by section (BROWSE-005) keeps its stored count until the loupe shows a
+  photo in *Cull*, as its photos are still being listed.
 
 ## Acceptance criteria
 
@@ -234,17 +241,20 @@ continues on another, and *Recent* can list the last folder sets with their prog
   puts the open cull's address back; an address that names the open folder set, or a malformed
   one, opens nothing
 
-### DECISIONS-002.21 – Browsing stores no resume position (gap)
+### DECISIONS-002.21 – Browsing stores no resume position
 
 - **Given** *Browse* on `Photos/2026/B`, never culled
 - **When** the user steps through 20 photos
 - **Then** no position is stored for `B` and *Recent* does not list it
+- **And given** a folder an earlier cull left a position of, looking at it in *Browse* keeps that
+  position; a decision there saves the new count with the stored picture
 
-### DECISIONS-002.22 – Switching to Cull stores the resume position (gap)
+### DECISIONS-002.22 – Switching to Cull stores the resume position
 
-- **Given** *Browse* on `Photos/2026/B`
+- **Given** *Browse* on `Photos/2026/B`, never culled
 - **When** the user switches to *Cull* and decides a photo
-- **Then** the position of the folder set `B` is stored and *Recent* lists it
+- **Then** the position of the folder set `B` is stored, at the photo the loupe shows or else the
+  grid's focused one, and *Recent* lists it
 
 ### DECISIONS-002.23 – Deciding in the search results stores no resume position
 
@@ -326,3 +336,4 @@ The progress of the open cull (GRID-002).
 | 2026-12-25 | No decided number before it is final (DECISIONS-002.26) |
 | 2026-12-26 | A save while the count cannot be known keeps the stored count (DECISIONS-002.27) |
 | 2026-12-26 | A cache row of an older reader that states the decision makes the count final (DECISIONS-002.26) |
+| 2026-12-29 | Built: *Browse* stores no resume position, the switch to *Cull* does (DECISIONS-002.21, .22) |
