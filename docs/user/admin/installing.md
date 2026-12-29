@@ -30,7 +30,7 @@ What needs the most:
 
 The rest stays within 512 MB: reading ahead for *Selection folders* (about 100 MB, with very large
 selection folders an estimated 500 MB), opening a large folder (about 200 MB) and previews of RAW
-files (about 250 MB at 45 megapixels).
+files up to 45 megapixels (about 250 MB).
 
 ### Raise the limit
 
@@ -44,9 +44,10 @@ files (about 250 MB at 45 megapixels).
 
 ### When it was too little
 
-`nextcloud.log` (and the PHP error log) has `Allowed memory size of … bytes exhausted`, naming a
-file below `apps/honeycomb` or `custom_apps/honeycomb`; from cron also
-`Uncaught error when running job`. Your photos and sidecars are not touched.
+`nextcloud.log` (and the PHP error log) has `Allowed memory size of … bytes exhausted`; from cron
+also `Uncaught error when running job`. A web request's line names the address, under
+`apps/honeycomb` for honeycomb, and the file that asked for the last piece of memory, which need not
+be one of honeycomb's. Your photos and sidecars are not touched.
 
 - **A scan that cannot start:** the page shows an error and no scan starts. After raising the limit,
   wait five minutes before starting it again.
@@ -55,8 +56,9 @@ file below `apps/honeycomb` or `custom_apps/honeycomb`; from cron also
 - **In cron:** that cron run ends there, so the jobs after it, of any app, wait for the next run.
 
 The warning `The library is too large to read ahead for the selection folders` is different: there
-are more files than the reading ahead takes (more than 120,000 held at once, such as in the
-selection folders, or 1,000,000 in all). More memory does not change it; scans still work and read
+are more photos and sidecars than the reading ahead takes: more than 1,000,000 in all, or more than
+120,000 in the copies, their possible originals and the folders it lists at one time (about 5,000
+files, or one larger folder) together. More memory does not change it; scans still work and read
 the files themselves.
 
 ## Recommended apps
