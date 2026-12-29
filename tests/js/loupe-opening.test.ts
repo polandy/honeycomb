@@ -4,6 +4,7 @@
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { shallowRef } from 'vue'
 import { useLoupeOpening } from '../../src/loupe/loupe-opening.ts'
@@ -99,5 +100,67 @@ describe('useLoupeOpening over the results', () => {
 		expect(flow.loupe.value).toBeNull()
 		expect(flow.overResults.value).toBe(false)
 		expect(revealed).toEqual([2])
+	})
+})
+
+/** A loupe over the cull's own pictures, emptied after it opened on one. */
+async function emptied(keepsEmpty: boolean, passes: (picture: Picture<ListingEntry>) => boolean = () => true) {
+	const revealed: number[] = []
+	const flow = useLoupeOpening(async (index) => {
+		revealed.push(index)
+	}, passes, () => keepsEmpty)
+	const [photo, other] = pictures('/Day 1/IMG_1.jpg', '/Day 1/IMG_2.jpg')
+	flow.loupe.value = { pictures: [photo!], index: 0 }
+	flow.loupe.value = { pictures: [], index: 0 }
+	await flushPromises()
+	return { flow, photo: photo!, other: other!, revealed }
+}
+
+describe('useLoupeOpening on an empty view', () => {
+	// spec: LOUPE-002.31
+	it('stays open where the view keeps an empty loupe', async () => {
+		const { flow } = await emptied(true)
+
+		expect(flow.shown.value).toEqual({ pictures: [], index: 0 })
+		expect(flow.picture()).toBeNull()
+	})
+
+	// spec: LOUPE-002.31
+	it('closes elsewhere, revealing no tile', async () => {
+		const { flow, revealed } = await emptied(false)
+
+		expect(flow.loupe.value).toBeNull()
+		expect(revealed).toEqual([])
+	})
+
+	// spec: LOUPE-002.31
+	it('shows a photo that comes back into the view in place', async () => {
+		const { flow, photo } = await emptied(true)
+
+		flow.land({ kind: 'on', picture: photo })
+
+		expect(flow.shown.value).toEqual({ pictures: [photo], index: 0 })
+	})
+
+	// spec: LOUPE-002.31
+	it('stays empty for a photo the view does not show', async () => {
+		const { flow, photo } = await emptied(true, () => false)
+
+		flow.land({ kind: 'on', picture: photo })
+
+		expect(flow.shown.value).toEqual({ pictures: [], index: 0 })
+	})
+
+	// spec: LOUPE-002.31
+	it('brings the photo of a failed save back and says so in the status line', async () => {
+		const { flow, photo } = await emptied(true)
+		flow.status.barShown.value = true
+		let elsewhere = 0
+
+		flow.notSaved([photo], () => undefined, () => elsewhere++)
+
+		expect(flow.shown.value).toEqual({ pictures: [photo], index: 0 })
+		expect(flow.status.line.value).toEqual({ text: 'Not saved: IMG_1', failed: true })
+		expect(elsewhere).toBe(0)
 	})
 })
