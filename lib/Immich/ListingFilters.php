@@ -47,7 +47,7 @@ final class ListingFilters {
 		$this->takenAfter = self::time($raw['takenAfter'] ?? null);
 		$this->takenBefore = self::time($raw['takenBefore'] ?? null);
 		$this->devices = self::devices($raw['devices'] ?? []);
-		$this->kinds = array_map(static fn (string $kind): AssetKind => AssetKind::tryFrom($kind) ?? throw self::malformed(), self::strings($raw['kinds'] ?? []));
+		$this->kinds = array_map(static fn (string $kind): AssetKind => AssetKind::fromRequest($kind) ?? throw self::malformed(), self::strings($raw['kinds'] ?? []));
 		$this->flags = array_map(static fn (string $flag): Flag => Flag::tryFrom($flag) ?? throw self::malformed(), self::strings($raw['flags'] ?? []));
 		$this->rating = self::rating($raw['rating'] ?? null);
 		$this->colourLabels = array_map(static fn (string $label): ColourLabel => ColourLabel::tryFrom($label) ?? throw self::malformed(), self::strings($raw['colourLabels'] ?? []));

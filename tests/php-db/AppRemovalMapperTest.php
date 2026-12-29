@@ -9,6 +9,8 @@ namespace OCA\Honeycomb\DbTests;
 
 use OC\DB\Connection;
 use OC\DB\MigrationService;
+use OCA\Honeycomb\BackgroundJob\ClassifyImmichAssets;
+use OCA\Honeycomb\BackgroundJob\QueueImmichClassifications;
 use OCA\Honeycomb\BackgroundJob\ReadSelectionFoldersAhead;
 use OCA\Honeycomb\BackgroundJob\RenderPhotoTiers;
 use OCA\Honeycomb\BackgroundJob\ScanSelectionFolders;
@@ -84,6 +86,8 @@ final class AppRemovalMapperTest extends TestCase {
 		$this->jobs->add(ReadSelectionFoldersAhead::class);
 		$this->jobs->add(ScanSelectionFolders::class);
 		$this->jobs->add(TagSelectionFolders::class);
+		$this->jobs->add(QueueImmichClassifications::class);
+		$this->jobs->add(ClassifyImmichAssets::class, ClassifyImmichAssets::argument('alice', 'alice-phone'));
 		$this->config->setValueString(self::APP, 'connections_file', '/srv/immich.json');
 	}
 
@@ -121,6 +125,8 @@ final class AppRemovalMapperTest extends TestCase {
 		$this->assertSame(0, $this->rows('jobs', 'class', ReadSelectionFoldersAhead::class));
 		$this->assertSame(0, $this->rows('jobs', 'class', ScanSelectionFolders::class));
 		$this->assertSame(0, $this->rows('jobs', 'class', TagSelectionFolders::class));
+		$this->assertSame(0, $this->rows('jobs', 'class', QueueImmichClassifications::class));
+		$this->assertSame(0, $this->rows('jobs', 'class', ClassifyImmichAssets::class));
 		$this->assertSame([], $this->config->getKeys(self::APP));
 		$this->assertSame([], $removal->remove());
 	}
