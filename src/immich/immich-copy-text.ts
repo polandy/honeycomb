@@ -27,13 +27,13 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'stopped':
 			return n('honeycomb', 'Stopped: copied {done} of {total} photo to Nextcloud', 'Stopped: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.verified, total: progress.total })
 		case 'failed':
-			if (withoutSidecar(queue) === progress.failed) {
+			if (withoutSidecar(queue) === progress.failed && progress.notCopied === 0) {
 				return n('honeycomb', 'Copied, but could not write {count} sidecar. Nothing left Immich. Try again.', 'Copied, but could not write {count} sidecars. Nothing left Immich. Try again.', withoutSidecar(queue), { count: withoutSidecar(queue) })
 			}
 			if (withoutSidecar(queue) > 0) {
-				return n('honeycomb', 'Could not finish copying {count} photo. Nothing left Immich. Try again.', 'Could not finish copying {count} photos. Nothing left Immich. Try again.', progress.failed, { count: progress.failed })
+				return n('honeycomb', 'Could not finish copying {count} photo. Nothing left Immich. Try again.', 'Could not finish copying {count} photos. Nothing left Immich. Try again.', progress.failed + progress.notCopied, { count: progress.failed + progress.notCopied })
 			}
-			return t('honeycomb', 'Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+			return t('honeycomb', 'Could not copy the photos. Nothing left Immich. Try again.')
 	}
 }
 

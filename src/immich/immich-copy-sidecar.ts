@@ -7,11 +7,15 @@ import type { SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.t
 import type { XmpTime } from '../logic/xmp/model.ts'
 import type { CopyPicture } from './immich-copy-job.ts'
 
+import { UNDECIDED } from '../logic/decision.ts'
 import { embeddedSourceOf } from '../logic/embedded-xmp.ts'
 import { followsCopy } from '../logic/immich-copy-plan.ts'
 import { IDENTICAL, PICTURE_FAILED } from '../logic/immich-copy-queue.ts'
 import { CHANGED, SAVED } from '../logic/sidecar-sync.ts'
 import { decidedOverEmbedded } from '../logic/xmp/embedded-start.ts'
+import { writeSidecar } from '../logic/xmp/merge.ts'
+
+const SIDECAR = '.xmp'
 
 /** What the copy of a JPEG alone asks of the server besides the copy, and the clock. */
 export interface SidecarAfterCopy {
@@ -24,14 +28,12 @@ export interface SidecarAfterCopy {
 /** Thrown when the photo was placed but its sidecar is not there, so it stays in Immich (IMMICH-008.29). */
 export class SidecarNotWrittenError extends Error {}
 
-/** The copy request that writes the sidecar of a JPEG alone after the copy, from what the placed file embeds, and then asks again, so the server records the copy (IMMICH-008.28). */
+/** The copy request that writes the sidecar of a JPEG alone after the copy, from what the placed file embeds, and then asks again, so the server records the copy; any other request does so too when the server finds a JPEG still owed one (IMMICH-008.28, .29). */
 export function copyThenSidecar(api: SidecarAfterCopy): CopyPicture {
 	return async (connectionId, request) => {
 		const { picture, sidecar } = request
-		if (sidecar === null || picture.sidecar === null || !followsCopy(picture.sidecar)) {
-			return api.copy(connectionId, request)
-		}
-		const following: CopyRequest = { ...request, sidecar: null }
+		const isAlone = sidecar !== null && picture.sidecar !== null && followsCopy(picture.sidecar)
+		const following: CopyRequest = isAlone ? { ...request, sidecar: null } : request
 		const placed = await api.copy(connectionId, following)
 		if (placed.awaitsSidecar === undefined) {
 			return placed
@@ -49,7 +51,7 @@ export function copyThenSidecar(api: SidecarAfterCopy): CopyPicture {
 }
 
 /** Whether the sidecar was written, false when another program's is there; any failure is a `SidecarNotWrittenError`. */
-async function written(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string): Promise<boolean> {
+async function written(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string | null): Promise<boolean> {
 	try {
 		return await writeFollowing(api, placed, fileId, decided)
 	} catch (error) {
@@ -58,13 +60,19 @@ async function written(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number
 }
 
 /** Creates the sidecar beside the placed file, or replaces one a broken write cut short; one another program created meanwhile stays, answered as false (IMMICH-008.29, .30). */
-async function writeFollowing(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string): Promise<boolean> {
+async function writeFollowing(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string | null): Promise<boolean> {
 	const embedded = embeddedSourceOf((await api.lookupEmbeddedXmp([fileId]))[0])
 	if ('failure' in embedded) {
 		throw new SidecarNotWrittenError(`The embedded XMP of the copy could not be read: ${embedded.failure}`)
 	}
-	const bytes = decidedOverEmbedded(Uint8Array.from(atob(decided), (character) => character.charCodeAt(0)), embedded.packet, api.now())
-	const path = ['', placed.folder, placed.files.at(-1)].filter((part, index) => index === 0 || part !== '').join('/')
+	const time = api.now()
+	const own = decided === null ? writeSidecar(null, UNDECIDED, false, time) : Uint8Array.from(atob(decided), (character) => character.charCodeAt(0))
+	const bytes = decidedOverEmbedded(own, embedded.packet, time)
+	const jpeg = placed.files.find((name) => followsCopy(`${name.slice(name.lastIndexOf('.') + 1)}${SIDECAR}`))
+	if (jpeg === undefined) {
+		throw new SidecarNotWrittenError('The copy that awaits a sidecar has no JPEG.')
+	}
+	const path = ['', placed.folder, `${jpeg}${SIDECAR}`].filter((part, index) => index === 0 || part !== '').join('/')
 	const [answer] = await api.saveSidecars([placed.replacesSidecar === undefined ? { path, bytes } : { ...placed.replacesSidecar, bytes }])
 	if (answer?.result !== SAVED && answer?.result !== CHANGED) {
 		throw new SidecarNotWrittenError(`The sidecar after the copy was not saved: ${answer?.result}`)

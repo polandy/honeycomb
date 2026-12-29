@@ -34,4 +34,9 @@ final readonly class CopyRecord {
 	public function awaitsSidecar(): bool {
 		return $this->members === self::AWAITS_SIDECAR;
 	}
+
+	/** Whether the file is the one still owed its sidecar. */
+	public function isAwaitingFor(int $fileId): bool {
+		return $this->awaitsSidecar() && $this->fileId === $fileId;
+	}
 }
