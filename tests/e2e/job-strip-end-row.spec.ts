@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
-	await clearCopyJobs()
+	await clearCopyJobs(page)
 	await deleteUser(user.username, page)
 })
 

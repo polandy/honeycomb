@@ -19,8 +19,8 @@ const MANY = 20
 withoutSampleFiles()
 
 // A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
-test.afterEach(async () => {
-	await clearCopyJobs()
+test.afterEach(async ({ page }) => {
+	await clearCopyJobs(page)
 })
 
 // spec: MOVE-006.31, MOVE-006.35

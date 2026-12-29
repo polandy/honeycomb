@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder } from './cull.ts'
 import { apiHeaders, createFolder, etagOf, exists, JPEG, upload } from './files.ts'
-import { occ } from './server.ts'
+import { occ, requestsAnswered } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
@@ -12,7 +12,8 @@ test.beforeEach(async () => {
 	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 })
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
+	await requestsAnswered(page)
 	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 })
 

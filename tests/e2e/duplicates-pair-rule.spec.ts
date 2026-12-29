@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -130,6 +130,7 @@ test.describe('against the server', () => {
 	})
 
 	test.afterEach(async ({ page }) => {
+		await requestsAnswered(page)
 		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 		await deleteUser(user.username, page)
 	})

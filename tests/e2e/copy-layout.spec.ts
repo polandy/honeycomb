@@ -14,8 +14,8 @@ const SETUP_TIMEOUT_MS = 120_000
 const TOUCH_TARGET = 44
 
 // A job left queued would hold Copy… for the next test; an ended one shows its strip in later specs.
-test.afterEach(async () => {
-	await clearCopyJobs()
+test.afterEach(async ({ page }) => {
+	await clearCopyJobs(page)
 })
 
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {

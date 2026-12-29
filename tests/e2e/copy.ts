@@ -34,7 +34,9 @@ export async function runCopyJobs(): Promise<void> {
 }
 
 /** Runs what is queued, then forgets every copy job, so no later spec finds an ended strip. */
-export async function clearCopyJobs(): Promise<void> {
+export async function clearCopyJobs(page: Page): Promise<void> {
+	// A live page could still write between the runs and the statements below.
+	await requestsAnswered(page)
 	await runCopyJobs()
 	sql('DELETE FROM *PREFIX*honeycomb_copy_items')
 	sql('DELETE FROM *PREFIX*honeycomb_copy_jobs')
