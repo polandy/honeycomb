@@ -1,5 +1,79 @@
 # Changelog
 
+## [0.22.0](https://github.com/polandy/honeycomb/compare/v0.21.0...v0.22.0) (2026-12-29)
+
+
+### Features
+
+* **browse:** looking in Browse stores no resume position, the switch to Cull does ([#1156](https://github.com/polandy/honeycomb/issues/1156)) ([d62cc3d](https://github.com/polandy/honeycomb/commit/d62cc3d83d5805ffbb504b76942053686af2f06d))
+* **search:** starting a search writes the waiting sidecars ([#1158](https://github.com/polandy/honeycomb/issues/1158)) ([858da08](https://github.com/polandy/honeycomb/commit/858da08b1248c733844018e9e45994266daaa389))
+* **selection-folders:** a pair's thumbnails open the compare ([#1164](https://github.com/polandy/honeycomb/issues/1164)) ([db943ef](https://github.com/polandy/honeycomb/commit/db943ef5a05133b708b0e16a3b98673ee8b57c04))
+* **selection-folders:** edited copies and copies with only a DNG original can be moved too ([#1118](https://github.com/polandy/honeycomb/issues/1118)) ([2363928](https://github.com/polandy/honeycomb/commit/2363928603bdee868b05ba706d5338f355dccd5f))
+* **selection-folders:** tagging runs on the server and goes on with the page closed ([#1124](https://github.com/polandy/honeycomb/issues/1124)) ([a2b0ad9](https://github.com/polandy/honeycomb/commit/a2b0ad907cff43a7e42a59ffdf614fcaad66dacc))
+* **selection-folders:** tagging runs on the server and goes on with the page closed ([#1124](https://github.com/polandy/honeycomb/issues/1124)) ([3494600](https://github.com/polandy/honeycomb/commit/34946007f7f274d2d562f7e5f69112bbefc2a3c8))
+* **selection-folders:** the scan runs on the server and goes on with the page closed ([#1074](https://github.com/polandy/honeycomb/issues/1074)) ([50b83f5](https://github.com/polandy/honeycomb/commit/50b83f5d08210d89dbfc2c14ab6b779d718b399f))
+* **whatsnew:** release text, its reader, the check and the skill ([#1119](https://github.com/polandy/honeycomb/issues/1119)) ([73ca5b9](https://github.com/polandy/honeycomb/commit/73ca5b9b4a746d30f57792ea58f3c96542f5b725))
+* **whatsnew:** show once after an update what is new ([#1128](https://github.com/polandy/honeycomb/issues/1128)) ([e8927be](https://github.com/polandy/honeycomb/commit/e8927bec891fc545d1b78cbb9635f4aad04eb554))
+
+
+### Bug Fixes
+
+* a long user id no longer overflows the per-user lock keys ([#1089](https://github.com/polandy/honeycomb/issues/1089)) ([c81108a](https://github.com/polandy/honeycomb/commit/c81108a9907565b33a2419c68b84df0cf674df79))
+* **access:** a user reaches flags, quality and folder names only of files they may see ([#1097](https://github.com/polandy/honeycomb/issues/1097)) ([5ca1e95](https://github.com/polandy/honeycomb/commit/5ca1e956ae8a3ab14808dafae400d1b18de590c9))
+* **browse:** do not report a folder gone while a scan can still add it ([#1135](https://github.com/polandy/honeycomb/issues/1135)) ([97d1038](https://github.com/polandy/honeycomb/commit/97d1038a2e9392361fde97e0c7aad85900e4a312))
+* **ci:** answer right on a quiet pipe and a silent image host ([#1167](https://github.com/polandy/honeycomb/issues/1167)) ([fb60d49](https://github.com/polandy/honeycomb/commit/fb60d491f054ee1f28f463fcaf5067c6ff4466b1))
+* **ci:** the nightly mutation report gets past its initial test run ([#1151](https://github.com/polandy/honeycomb/issues/1151)) ([f16b17a](https://github.com/polandy/honeycomb/commit/f16b17ab977b6134aa8a0b826bc1b85f884b5d5a))
+* **copy:** tear the file system down before each copy job ([#1132](https://github.com/polandy/honeycomb/issues/1132)) ([e2de2e1](https://github.com/polandy/honeycomb/commit/e2de2e172e664c689800874141645fe9af82efd0))
+* **cull:** no decision is lost or turned back while a save is on its way ([#1106](https://github.com/polandy/honeycomb/issues/1106)) ([74a9648](https://github.com/polandy/honeycomb/commit/74a9648ecc191cd5f68b1f82f0854a0d7ba000c1))
+* **cull:** picks stay in step with sidecars after rescue and foreign edits ([#1105](https://github.com/polandy/honeycomb/issues/1105)) ([318da6b](https://github.com/polandy/honeycomb/commit/318da6b07d55443ddcf9e4cab9cc4a1db4d316cb))
+* **cull:** the library root settles without reading every sidecar again ([#1087](https://github.com/polandy/honeycomb/issues/1087)) ([f1f4d0f](https://github.com/polandy/honeycomb/commit/f1f4d0f0cb832bb1a55c5a1ba8d79ff1ecccb64d))
+* **delete:** a background delete puts every user's photos in that user's own trash bin ([#1092](https://github.com/polandy/honeycomb/issues/1092)) ([ce3fd1c](https://github.com/polandy/honeycomb/commit/ce3fd1ceb6166704b6838ce7e3146d67bc05cf4f))
+* **delete:** a delete takes only what the page showed and what can be restored ([#1103](https://github.com/polandy/honeycomb/issues/1103)) ([ba704c0](https://github.com/polandy/honeycomb/commit/ba704c0c6fdc9b6d35375cd0c9e29c478a1a0630))
+* **delete:** a delete that goes on in the background is attributed to the user ([#1091](https://github.com/polandy/honeycomb/issues/1091)) ([a86812f](https://github.com/polandy/honeycomb/commit/a86812f7c9ba450897b15b3ee2627190726ea354))
+* **delete:** Remove RAWs inside a folder keeps a RAW whose JPEG is gone ([#1112](https://github.com/polandy/honeycomb/issues/1112)) ([8ec96f5](https://github.com/polandy/honeycomb/commit/8ec96f508db1a005627221276d97e4a003b9c81f))
+* **deps:** update minimatch and glob past their advisories ([#1154](https://github.com/polandy/honeycomb/issues/1154)) ([feac81b](https://github.com/polandy/honeycomb/commit/feac81bb543e8eaf9e05b15a89eb113cb1f4c6e7))
+* **duplicates:** remove a folder as empty only when nothing is in it, not only nothing the user can see ([#1125](https://github.com/polandy/honeycomb/issues/1125)) ([68b8a57](https://github.com/polandy/honeycomb/commit/68b8a576c235db2509ed61bc05f705462dc18177))
+* **duplicates:** say the rule preview's merge counts can be incomplete ([#1129](https://github.com/polandy/honeycomb/issues/1129)) ([ade1709](https://github.com/polandy/honeycomb/commit/ade1709349fc5c981dd26f8007220531df7f0f5a))
+* **duplicates:** show no internal id in a pair rule choice's tooltip ([#1136](https://github.com/polandy/honeycomb/issues/1136)) ([a5e67f2](https://github.com/polandy/honeycomb/commit/a5e67f20ae0c612c2d817e4a997d707f0bcae6a5))
+* **duplicates:** the cleanup keeps the better file and its rating ([#1107](https://github.com/polandy/honeycomb/issues/1107)) ([7bd1dba](https://github.com/polandy/honeycomb/commit/7bd1dbacf48fa18e607c489f27bb23a63cc5f92b))
+* **edit:** every crop ratio is visible on desktop, and the loupe menu lines up ([#1099](https://github.com/polandy/honeycomb/issues/1099)) ([dd2f120](https://github.com/polandy/honeycomb/commit/dd2f12072262b6e9904e8d1f5c0880e1adfa2214))
+* **edit:** keep the capture metadata when exporting a RAW-only CR3 ([#1162](https://github.com/polandy/honeycomb/issues/1162)) ([58b1c42](https://github.com/polandy/honeycomb/commit/58b1c42e2c478bdbc1f94ba022e3388780282af5))
+* **edit:** Undo of a saved edit restores the sidecar ([#1090](https://github.com/polandy/honeycomb/issues/1090)) ([b4d5789](https://github.com/polandy/honeycomb/commit/b4d578979c1155e2f8e82a46906c0ab6e66ed90a))
+* **export:** an exported copy never pairs with the RAW it came from ([#1086](https://github.com/polandy/honeycomb/issues/1086)) ([72ef3ff](https://github.com/polandy/honeycomb/commit/72ef3ffc8ac60b60670b5f18f1581aacb5870b9b))
+* **export:** Original size works for photos over 33 megapixels ([#1085](https://github.com/polandy/honeycomb/issues/1085)) ([8588356](https://github.com/polandy/honeycomb/commit/8588356ad1b89d45c549b7e9d939a21e5868cfed))
+* **flags:** a pick in a sidecar appearing after an unflagged photo is taken over ([#1111](https://github.com/polandy/honeycomb/issues/1111)) ([e7193f4](https://github.com/polandy/honeycomb/commit/e7193f488decb1d4fe219c18445bff90f6f6bb16))
+* **folder-picker:** Choose folders stays in place while its folders load ([#1082](https://github.com/polandy/honeycomb/issues/1082)) ([873d695](https://github.com/polandy/honeycomb/commit/873d6950555e3c7a2d643b521395654ed151ac52))
+* **immich:** removals and shares without download keep every file safe ([#1104](https://github.com/polandy/honeycomb/issues/1104)) ([eeb56a9](https://github.com/polandy/honeycomb/commit/eeb56a99dd96c1ccd951bec68bc6d0cd6da31de9))
+* **loupe:** paging through photos never piles up lookalike look-ups on the server ([#1081](https://github.com/polandy/honeycomb/issues/1081)) ([2a5a9b9](https://github.com/polandy/honeycomb/commit/2a5a9b9d79c228df78cb081f7df56042d98ada71))
+* **loupe:** Right past the last photo answers at once, also while the folder tree is read ([#1096](https://github.com/polandy/honeycomb/issues/1096)) ([38b63ec](https://github.com/polandy/honeycomb/commit/38b63ec384fb64a6d5cb4cc7ad746ea01e9bcf4f))
+* **loupe:** the end never claims the library's last folder while the scan runs ([#1120](https://github.com/polandy/honeycomb/issues/1120)) ([555b76a](https://github.com/polandy/honeycomb/commit/555b76a51b1fe19c5433d991a0a5bb1a7959301c))
+* **move:** recover holds the name while it renames a stranded file ([#1133](https://github.com/polandy/honeycomb/issues/1133)) ([2baa443](https://github.com/polandy/honeycomb/commit/2baa443ae33cd4edf1949d388d563495a33b5dfc))
+* **move:** report a file already in place as moved, not moved back ([#1137](https://github.com/polandy/honeycomb/issues/1137)) ([e1d7d66](https://github.com/polandy/honeycomb/commit/e1d7d663bf883001163a25ea97b9310896d53819))
+* **release:** the release pull request folds pending schema rows into its own version ([#1083](https://github.com/polandy/honeycomb/issues/1083)) ([1f6bbbf](https://github.com/polandy/honeycomb/commit/1f6bbbff013ce4c5a9c7d2f661be4fd89a2356b8))
+* **selection-folders:** a scan never fails with "database is locked" ([#1115](https://github.com/polandy/honeycomb/issues/1115)) ([ecb21a8](https://github.com/polandy/honeycomb/commit/ecb21a80bc8f2fb0e4f79011378afadcad2a5b3b))
+* **selection-folders:** the reading ahead no longer runs out of memory on a large library ([#1159](https://github.com/polandy/honeycomb/issues/1159)) ([2316466](https://github.com/polandy/honeycomb/commit/2316466a4645985978881488f79491d1d4fe37fc))
+* **selection-folders:** the steps never end in a dead end, and a running step is visible ([#1075](https://github.com/polandy/honeycomb/issues/1075)) ([d52cd5a](https://github.com/polandy/honeycomb/commit/d52cd5ab84af419b7319d7c5ab171c508c67de86))
+* **sidecar:** a new sidecar never overwrites one that appears after the check ([#1113](https://github.com/polandy/honeycomb/issues/1113)) ([790a808](https://github.com/polandy/honeycomb/commit/790a808e2a1dcf4f34a0d5060504bfca3cd55201))
+* **sidecars:** read, merge and save a new sidecar once more when its path is taken ([#1131](https://github.com/polandy/honeycomb/issues/1131)) ([1859d53](https://github.com/polandy/honeycomb/commit/1859d53d231efc086040ec12735e0b7ae3f2e38f))
+* **stats:** count a moved picture once when it is sent again ([#1130](https://github.com/polandy/honeycomb/issues/1130)) ([78d9913](https://github.com/polandy/honeycomb/commit/78d99135b924c6ff19af55f151bce29654e9a239))
+* **stats:** count active time from the first decision of a Browse visit ([#1160](https://github.com/polandy/honeycomb/issues/1160)) ([8cfd6a3](https://github.com/polandy/honeycomb/commit/8cfd6a323b8a04646ca9d8101f432550398b562a))
+* **test:** the e2e names test no longer pipes into a grep that stops early ([#1122](https://github.com/polandy/honeycomb/issues/1122)) ([b6e6d6b](https://github.com/polandy/honeycomb/commit/b6e6d6b4e461bbb6d83dac91249af3fafc57518d))
+* **test:** the held decided count case waits for the sidecar read, so only the folder rows hold the count ([#1123](https://github.com/polandy/honeycomb/issues/1123)) ([4f278dc](https://github.com/polandy/honeycomb/commit/4f278dc4d535084f72d3960a786854e333528394))
+* **test:** the nested-folder delete case no longer copies sample files it never reads ([#1121](https://github.com/polandy/honeycomb/issues/1121)) ([c56f68e](https://github.com/polandy/honeycomb/commit/c56f68e2825cdb2558cb49f2cc7078749a38bab6))
+* **test:** wait for the compare's layout and the delete's answer before asserting ([#1116](https://github.com/polandy/honeycomb/issues/1116)) ([a9d8d85](https://github.com/polandy/honeycomb/commit/a9d8d8572eeb5df33981b0d04b2d36b005e54c3f))
+* the default verify run lints changed test files alone, and a busy database leaves no job locked ([#1095](https://github.com/polandy/honeycomb/issues/1095)) ([eb50e1f](https://github.com/polandy/honeycomb/commit/eb50e1f2169ab4652ad5fd419ce2097f2e221ff0))
+* **tree:** show the note of a user without folders outside the folder tree ([e558387](https://github.com/polandy/honeycomb/commit/e5583875084f0ffa07404efe4b3362fbb5185066))
+* **verify:** a UI push to an open PR without screenshots fails before it is pushed ([#1101](https://github.com/polandy/honeycomb/issues/1101)) ([067242f](https://github.com/polandy/honeycomb/commit/067242ff96d558e58ebf30f7979e0b4fed0b32e0))
+* **xmp:** an ambiguous single creates its own sidecar in a shared-naming folder ([#1098](https://github.com/polandy/honeycomb/issues/1098)) ([3b2d9ae](https://github.com/polandy/honeycomb/commit/3b2d9ae258f2f7f51f8db8045432701e4750b538))
+* **xmp:** paste, copy and move take in the sidecars saved since the page listed them ([#1108](https://github.com/polandy/honeycomb/issues/1108)) ([023f8e7](https://github.com/polandy/honeycomb/commit/023f8e7f7ef55e4c24bba54c1236ba3f092fb2e0))
+* **xmp:** seed a new shared sidecar from the JPEG's embedded XMP ([#1161](https://github.com/polandy/honeycomb/issues/1161)) ([4d1d0ee](https://github.com/polandy/honeycomb/commit/4d1d0ee4c416b400c41ccd6225a0fe17ddb625ad))
+* **xmp:** start a new sidecar from all of the JPEG's embedded XMP ([3faa99f](https://github.com/polandy/honeycomb/commit/3faa99f857fe7775b11fa36d3cbc8fa992399459))
+
+
+### Performance Improvements
+
+* **selection-folders:** photos are read ahead, so a scan only matches ([#1076](https://github.com/polandy/honeycomb/issues/1076)) ([f00cf3b](https://github.com/polandy/honeycomb/commit/f00cf3bdcd6d95cb8dc378fcd962694689ef8d1d))
+
 ## [0.21.0](https://github.com/polandy/honeycomb/compare/v0.20.0...v0.21.0) (2026-12-26)
 
 

@@ -111,6 +111,16 @@ commit 'test(grid): cover the thing' tests/js/a.test.ts
 commit 'feat(grid): the thing' src/a.ts docs/user/a.md
 expect 'unmapped code' pass
 
+# A long file list must not read as one without code.
+fresh
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+long=src/$(printf 'a%.0s' {1..100})
+mkdir -p "$work/src"
+for n in $(seq 3000); do : >"$work/$long$n.ts"; done
+git_ add src
+git_ commit -q -m 'feat(grid): the thing' -m 'Why: a fixture.'
+expect 'long code list without docs' fail
+
 fresh
 commit 'docs: a page' docs/user/a.md
 expect 'docs-only branch' pass

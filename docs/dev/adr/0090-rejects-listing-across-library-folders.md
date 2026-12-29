@@ -4,6 +4,8 @@
 - Date: 2026-12-08
 - Extended by: [0115](0115-removable-raws-listing-and-raw-run.md) (the removable-RAWs listing
   takes the same scope, checks and cap)
+- Amended by: [0135](0135-the-users-shares-read-once-per-listing.md) (the shares are read once per
+  listing)
 - Extends: [0049](0049-folders-to-cull-done-status-and-library-progress.md),
   [0040](0040-flags-per-picture-in-the-database.md), [0082](0082-the-entries-endpoint-caps-pictures.md)
 

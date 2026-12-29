@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Domain;
 
 use OCP\Files\File;
+use OCP\Files\FileInfo;
 
 /** Which files honeycomb lists: photos, videos and their XMP sidecars. */
 final class PhotoFiles {
@@ -18,7 +19,7 @@ final class PhotoFiles {
 
 	/** Whether the file is a photo or a video, the files a decision, a move or the trash acts on (ADR 0125). */
 	public static function isMedia(File $file): bool {
-		return self::isPhoto($file) || self::isVideo($file);
+		return self::isMediaNamed($file->getName(), $file->getMimetype());
 	}
 
 	/** Whether the file is a video; no pixel work (hashes, quality) runs on one. */
@@ -29,6 +30,11 @@ final class PhotoFiles {
 	/** Whether the file is an image, including RAW files Nextcloud does not type. */
 	public static function isPhoto(File $file): bool {
 		return self::isImageType($file->getMimetype()) || UntypedRaw::isNamed($file->getName());
+	}
+
+	/** Whether a file of this name and mime type is a photo or a video; a folder is neither. */
+	public static function isMediaNamed(string $name, string $mimetype): bool {
+		return self::isMediaType($mimetype) || ($mimetype !== FileInfo::MIMETYPE_FOLDER && UntypedRaw::isNamed($name));
 	}
 
 	/** Whether the mime type is an image type. */

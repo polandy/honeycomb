@@ -44,6 +44,7 @@ final class OrphanedSidecarTrash {
 		private FileAudit $audit,
 		private OriginalsGuard $originals,
 		private TrashBinArrival $arrival,
+		private OrphanedSidecarCheck $orphanCheck,
 	) {
 	}
 
@@ -97,14 +98,9 @@ final class OrphanedSidecarTrash {
 		if (!$file->isDeletable() || !OrphanedSidecarRule::isOwnStorage($file)) {
 			return TrashResult::NotPermitted;
 		}
-		try {
-			if (!OrphanedSidecarRule::isOrphan($file, $file->getParent()->getDirectoryListing())) {
-				return TrashResult::NotOrphaned;
-			}
-		} catch (NotFoundException) {
-			return TrashResult::NotFound;
-		} catch (NotPermittedException) {
-			return TrashResult::NotPermitted;
+		$orphan = $this->orphanCheck->check($file);
+		if ($orphan !== TrashResult::Trashed) {
+			return $orphan;
 		}
 		return $this->trashBinGuard->refusal($user->getUID(), $file) ?? TrashResult::Trashed;
 	}
