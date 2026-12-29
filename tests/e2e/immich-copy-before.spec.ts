@@ -66,19 +66,24 @@ for (const [device, viewport] of DEVICES) {
 
 		// spec: IMMICH-008.31
 		test('copies the first photo of a folder alone and then two at a time', async ({ page }) => {
-			const held: Route[] = []
-			await page.route(COPY, (route) => {
-				held.push(route)
+			const arrivals = NAMES.map(() => {
+				let arrive: (route: Route) => void = () => {}
+				return { route: new Promise<Route>((resolve) => {
+					arrive = resolve
+				}), arrive: (route: Route) => arrive(route) }
 			})
+			let sent = 0
+			await page.route(COPY, (route) => arrivals[sent++]!.arrive(route))
 			const panel = await copyThree(page, await openCopy(page, viewport !== undefined))
 			const copying = panel.locator('li[data-state="copying"]')
-			await expect.poll(() => held.length).toBe(1)
+			const first = await arrivals[0]!.route
 			await expect(copying).toHaveCount(1)
+			expect(sent).toBe(1)
 
-			await held[0]!.continue()
-			await expect.poll(() => held.length).toBe(3)
+			await first.continue()
+			const both = await Promise.all([arrivals[1]!.route, arrivals[2]!.route])
 			await expect(copying).toHaveCount(2)
-			await Promise.all([held[1]!.continue(), held[2]!.continue()])
+			await Promise.all(both.map((route) => route.continue()))
 
 			await expect(panel).toContainText('Copied 3 photos to Nextcloud · ready to remove from Immich')
 			expect(await Promise.all(NAMES.map((name) => aliceFile(page, `${FOLDER}/${name}`)))).toEqual([original(0), original(4), original(5)])

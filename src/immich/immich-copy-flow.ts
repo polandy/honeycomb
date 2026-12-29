@@ -9,7 +9,7 @@ import type { ImmichCopyJob } from './immich-copy-job.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { copySources } from '../logic/immich-copy-pictures.ts'
-import { BY_MONTH_AND_EVENT, copyCounts, DEFAULT_COPY_TARGET, followsCopy, landingFolders, planCopies, renderCopies, requestName } from '../logic/immich-copy-plan.ts'
+import { BY_MONTH_AND_EVENT, copyCounts, DEFAULT_COPY_TARGET, landingFolders, planCopies, renderCopies, requestName } from '../logic/immich-copy-plan.ts'
 import { createCopyQueue, IDENTICAL } from '../logic/immich-copy-queue.ts'
 import { jobCodeReady, usesJobCode } from '../logic/job-codes.ts'
 import { parseNameTemplate } from '../logic/name-template/parse.ts'
@@ -166,8 +166,8 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 			folder: planned.folder,
 			name: planned.requestName,
 			members: planned.source.members.map(({ assetId }, index) => ({ assetId, extension: planned.extensions[index]! })),
-			// The sidecar of an identical JPEG alone may be missing after a broken run; the server says so (IMMICH-008.29).
-			sidecar: planned.sidecar === null || !(planned.copies || planned.before !== null || (planned.state === IDENTICAL && followsCopy(planned.sidecar))) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
+			// The JPEG of an identical picture may still be owed its sidecar after a broken run; the server says so (IMMICH-008.29).
+			sidecar: planned.sidecar === null || !(planned.copies || planned.before !== null || planned.state === IDENTICAL) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
 			before: planned.before !== null,
 			conflict: planned.state === 'skipped' ? 'skip' as const : 'suffix' as const,
 			bytes: planned.source.bytes,

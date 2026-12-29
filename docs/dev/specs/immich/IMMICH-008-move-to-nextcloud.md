@@ -272,11 +272,14 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   sidecar without copying the file again, also after the decision changed in Immich
 - **And** the record tells a later run that the sidecar is owed, so a shared one or that of its RAW
   does not stand in for it; when the run finds the sidecar written, it carries the flag along
+- **And** any later copy that finds the photo owed its sidecar asks for it, also as part of a pair,
+  whose decision it then gets, or without a decision while a broken sidecar is there; without
+  either, nothing is owed any more
 - **And** a sidecar that is empty, zeros or a packet without its end is replaced, its bytes kept as
   a version; one that cannot be read is left and the photo waits
 - **And** a second copy request that fails keeps its own reason, as the sidecar is written
-- **And** when no photo was copied and one of several failures lacks its sidecar, the headline is
-  *Could not finish copying N photos. Nothing left Immich. Try again.*
+- **And** when no photo was copied, one lacks its sidecar and others failed otherwise or were not
+  sent, the headline is *Could not finish copying N photos. Nothing left Immich. Try again.*
 
 ### IMMICH-008.30 – A sidecar already there
 
@@ -310,6 +313,7 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   so the photo counts as verified and can leave Immich, also when it was removed and restored there
   since; a copy that no longer holds is copied as a new one, its decision with it. A decision made
   after the earlier copy is not carried over
+- **And** a check that names a malformed asset id is refused
 
 ### IMMICH-008.33 – Copy again
 

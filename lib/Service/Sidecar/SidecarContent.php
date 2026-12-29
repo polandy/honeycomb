@@ -20,6 +20,7 @@ final class SidecarContent {
 	private const string RDF_OPEN = '<rdf:RDF';
 	private const string RDF_CLOSE = '</rdf:RDF>';
 	private const string END = '>';
+	private const string COMMENT = '~<!--.*?-->~s';
 	/** The outermost element's name, and the slash of one that is empty. */
 	private const string ROOT = '~<([a-z_][\w.:-]*)[^>]*?(/?)>~i';
 
@@ -51,9 +52,10 @@ final class SidecarContent {
 
 	/** Whether the outermost element has its end, whatever its prefix, and the text ends in markup. */
 	private static function isClosed(string $text): bool {
+		$markup = (string)preg_replace(self::COMMENT, '', $text);
 		return str_ends_with($text, self::END)
-			&& preg_match(self::ROOT, $text, $root) === 1
-			&& ($root[2] !== '' || str_contains($text, '</' . $root[1] . self::END));
+			&& preg_match(self::ROOT, $markup, $root) === 1
+			&& ($root[2] !== '' || preg_match('~</' . preg_quote($root[1], '~') . '\s*>~', $markup) === 1);
 	}
 
 	private static function startsLikeAPacket(string $text): bool {

@@ -116,7 +116,7 @@ describe('the move to Nextcloud dialog', () => {
 	})
 
 	// spec: IMMICH-008.28, IMMICH-008.30
-	it('sends an identical JPEG alone with its sidecar to follow, an identical pair without one', async () => {
+	it('sends an identical JPEG alone with its sidecar to follow, an identical pair with its decision, for a JPEG still owed its sidecar', async () => {
 		const { copy, copies } = fakeCopy({ answers: (pictures) => pictures.map(() => ({ state: 'identical', suffix: null })) })
 		await copy.flow.start('family', [{ assetId: 'p1', decision: { ...SELECTION[1].decision, keepRaw: false } }, ...SELECTION.slice(1)], 'Summer trip')
 		await copy.flow.toNames()
@@ -124,7 +124,7 @@ describe('the move to Nextcloud dialog', () => {
 		copy.flow.copy()
 		await flushed()
 
-		expect(copies.map(({ picture, sidecar }) => [picture.sidecar, sidecar])).toEqual([['jpg.xmp', null], [null, null], [null, null]])
+		expect(copies.map(({ picture, sidecar }) => [picture.sidecar, sidecar === null])).toEqual([['jpg.xmp', true], ['RAF.xmp', false], [null, true]])
 		expect(copy.job.queue.value!.items[0]!.sidecar).toMatchObject({ extension: 'jpg.xmp', bytes: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/) })
 	})
 

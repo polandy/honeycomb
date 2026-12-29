@@ -168,7 +168,7 @@ describe('the copy job', () => {
 		paused.stop()
 
 		expect(endedJob.status.value).toBe('failed')
-		expect(endedJob.headline.value).toBe('Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+		expect(endedJob.headline.value).toBe('Could not copy the photos. Nothing left Immich. Try again.')
 		expect(paused.status.value).toBe('stopped')
 	})
 
@@ -190,7 +190,7 @@ describe('the copy job', () => {
 		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(stored), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a')]))
 		await settled(job)
-		expect(job.headline.value).toBe('Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
+		expect(job.headline.value).toBe('Could not copy the photos. Nothing left Immich. Try again.')
 
 		fail = false
 		job.again('failed')
