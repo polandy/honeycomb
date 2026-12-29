@@ -28,7 +28,8 @@ final class QueueImmichClassifications extends TimedJob {
 	) {
 		parent::__construct($time);
 		$this->setInterval(self::HOUR);
-		$this->setTimeSensitivity(IJob::TIME_INSENSITIVE);
+		// Not left to the maintenance window, so the admin's interval holds (IMMICH-006.18).
+		$this->setTimeSensitivity(IJob::TIME_SENSITIVE);
 	}
 
 	/** @param mixed $argument none, the job is registered by `info.xml` */

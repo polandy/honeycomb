@@ -14,7 +14,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 final class KindClassification {
 	/** The most assets one of Immich's search pages holds. */
 	public const int PAGE = 1000;
-	/** One run reads at most this many pages, so a library of 100000 assets takes five runs. */
+	/** One run reads at most this many pages, so a library of 100000 assets takes six runs. */
 	public const int PAGES_PER_RUN = 20;
 	/** A run reads no further page after this many seconds. */
 	public const int RUN_SECONDS = 120;
@@ -23,6 +23,8 @@ final class KindClassification {
 	/** A pass is due this much before its interval is over, as the hourly job never comes to the second. */
 	private const int SLACK_SECONDS = 1800;
 	private const int HOUR = 3600;
+	/** A run holds its connection this long at most, longer than its last page can take; a killed one lets go by it. */
+	private const int LEASE_SECONDS = 900;
 	/** The whole library is read again for a disagreement at most once in this time. */
 	private const int RECHECK_SECONDS = 86_400;
 	/** Oldest first; each page starts at the capture time the last one reached, so an asset leaving Immich during the pass shifts none. */
@@ -38,20 +40,35 @@ final class KindClassification {
 	) {
 	}
 
-	/** Whether a pass is under way or the connection's interval since the last one is over. */
+	/** Whether a pass is open or the connection's interval since the last one is over, and no run is at work on it. */
 	public function isDue(Connection $connection): bool {
+		if ($this->states->leasedUntil($connection) > $this->time->getTime()) {
+			return false;
+		}
 		$state = $this->stateOf($connection);
 		return $state->openPass !== null || $state->finishedPass === null
 			|| $this->time->getTime() - $state->finishedPass >= $connection->classifyEveryHours * self::HOUR - self::SLACK_SECONDS;
 	}
 
 	/**
-	 * Goes on with the open pass or opens one, for one bounded run.
+	 * Goes on with the open pass or opens one, for one bounded run; does nothing while another run is at work on the connection.
 	 * @return bool whether pages are left for another run
 	 * @throws ImmichException when Immich fails; the pass goes on from the capture time it reached
 	 */
 	public function run(Connection $connection): bool {
 		$started = $this->time->getTime();
+		if ($this->states->leasedUntil($connection) > $started) {
+			return false;
+		}
+		$this->states->lease($connection, $started + self::LEASE_SECONDS);
+		try {
+			return $this->pages($connection, $started);
+		} finally {
+			$this->states->lease($connection, 0);
+		}
+	}
+
+	private function pages(Connection $connection, int $started): bool {
 		$state = $this->stateOf($connection);
 		if ($state->openPass === null) {
 			$state = $state->opened($started, $state->finishedPass === null || $state->recheck ? null : $state->finishedPass - self::OVERLAP_SECONDS);
@@ -115,9 +132,9 @@ final class KindClassification {
 		}
 	}
 
-	/** The stored state; one whose assets left the table, with a changed connection or a clean-up, starts over. */
+	/** The stored state; one that has read assets the table no longer holds, after a changed connection or a clean-up, starts over. */
 	private function stateOf(Connection $connection): ClassificationState {
 		$state = $this->states->get($connection);
-		return $state->assets > 0 && $this->store->count($connection->user, $connection->id) === 0 ? new ClassificationState() : $state;
+		return ($state->assets > 0 || $state->from !== null) && $this->store->count($connection->user, $connection->id) === 0 ? new ClassificationState() : $state;
 	}
 }

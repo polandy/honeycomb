@@ -44,7 +44,7 @@ scope (ADR 0077, item 4). The owner picked no further kind for now; the best lat
   queues a run for each connection whose interval is over or whose pass is open. A run reads at
   most 20 pages, starts no page after 120 s and queues itself again while pages are left, so
   100000 assets take six runs of about 100 requests in all. The place of the open pass is stored
-  after every page.
+  after every page, and only one run at a time works on a connection.
 - **An asset gone from Immich** is in no answer. After each pass honeycomb compares its number of
   classified assets with Immich's own; when they differ, the next pass reads the whole library
   again, at most once a day, and forgets the assets it did not find. Without Immich's count (a key
@@ -206,7 +206,8 @@ the classification job above; accuracy is how often the rule is right without a 
   whole library was last read
 - **Then** the next pass reads the whole library and forgets the undecided ones; the decided one keeps
   its decision and counts no more, until the asset is found again; an asset that leaves Immich while
-  the library is read makes no other asset count as gone
+  the library is read makes no other asset count as gone (within one second that holds more than 1000
+  uploads, one may until the next full pass)
 
 ### IMMICH-006.18 – The admin's interval
 

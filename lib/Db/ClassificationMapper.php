@@ -55,8 +55,8 @@ final class ClassificationMapper implements ClassificationStore {
 					$facets = [$asset->takenAt, $asset->cameraModel, $asset->kind->value, $asset->rule];
 					if (!isset($known[$asset->assetId])) {
 						$new[$asset->assetId] = array_combine(array_keys(self::COLUMNS), [$connectionId, $asset->assetId, $userId, ...$facets, $asset->updatedAt, false, $pass]);
-					} elseif ($known[$asset->assetId] !== $facets) {
-						$this->reclassify($connectionId, $asset);
+					} elseif ($known[$asset->assetId] !== [...$facets, $pass, false]) {
+						$this->reclassify($connectionId, $asset, $pass);
 					}
 				}
 				$this->insertRows(new InsertStatements(self::ASSETS, self::COLUMNS), array_values($new));
@@ -117,29 +117,31 @@ final class ClassificationMapper implements ClassificationStore {
 	}
 
 	/**
-	 * The stored facets of those of the assets with a row, whoever kept it, as the unique index allows one.
+	 * What is stored of those of the assets with a row, whoever kept it, as the unique index allows one; a decision saved meanwhile may have put it anew, unseen.
 	 * @param list<string> $ids
-	 * @return array<string, array{int, ?string, string, ?string}> capture time, camera model, kind and rule by asset id
+	 * @return array<string, array{int, ?string, string, ?string, ?int, bool}> capture time, camera model, kind, rule, last pass and hidden mark by asset id
 	 */
 	private function known(string $connectionId, array $ids): array {
-		$query = $this->ofAssets($this->db->getQueryBuilder()->select('asset_id', 'taken_at', 'camera_model', 'kind', 'kind_rule')->from(self::ASSETS), $connectionId, $ids);
+		$query = $this->ofAssets($this->db->getQueryBuilder()->select('asset_id', 'taken_at', 'camera_model', 'kind', 'kind_rule', 'seen_at', 'hidden')->from(self::ASSETS), $connectionId, $ids);
 		$result = $query->executeQuery();
 		$known = [];
-		/** @var array<string, int|string|null> $row */
+		/** @var array<string, bool|int|string|null> $row */
 		foreach ($result->fetchAll() as $row) {
-			$known[(string)$row['asset_id']] = [(int)$row['taken_at'], $row['camera_model'] === null ? null : (string)$row['camera_model'], (string)$row['kind'], $row['kind_rule'] === null ? null : (string)$row['kind_rule']];
+			$known[(string)$row['asset_id']] = [(int)$row['taken_at'], $row['camera_model'] === null ? null : (string)$row['camera_model'], (string)$row['kind'], $row['kind_rule'] === null ? null : (string)$row['kind_rule'], $row['seen_at'] === null ? null : (int)$row['seen_at'], (bool)$row['hidden']];
 		}
 		$result->closeCursor();
 		return $known;
 	}
 
 	/** Leaves `asset_updated_at`, which says what the user decided on (IMMICH-004.18). */
-	private function reclassify(string $connectionId, ClassifiedAsset $asset): void {
+	private function reclassify(string $connectionId, ClassifiedAsset $asset, int $pass): void {
 		$query = $this->ofAssets($this->db->getQueryBuilder()->update(self::ASSETS), $connectionId, [$asset->assetId]);
 		$query->set('taken_at', $query->createNamedParameter($asset->takenAt, IQueryBuilder::PARAM_INT))
 			->set('camera_model', $query->createNamedParameter($asset->cameraModel, $asset->cameraModel === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_STR))
 			->set('kind', $query->createNamedParameter($asset->kind->value))
 			->set('kind_rule', $query->createNamedParameter($asset->rule, $asset->rule === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_STR))
+			->set('seen_at', $query->createNamedParameter($pass, IQueryBuilder::PARAM_INT))
+			->set('hidden', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
 			->executeStatement();
 	}
 

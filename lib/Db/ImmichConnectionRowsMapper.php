@@ -136,6 +136,12 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	 * @return array<string, array{kind: string, rule: ?string, seenAt: int, assetIds: list<string>}> the assets of each kind, rule and pass
 	 */
 	private function takeClassified(string $connectionId, array $assetIds): array {
+		// A write that changes nothing takes the rows' locks, so what is read next is what a running classification left.
+		$query = $this->db->getQueryBuilder();
+		$query->update(self::ASSETS)->set('connection_id', $query->createNamedParameter($connectionId))
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->executeStatement();
 		$query = $this->db->getQueryBuilder();
 		$query->select('asset_id', 'kind', 'kind_rule', 'seen_at')->from(self::ASSETS)
 			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))

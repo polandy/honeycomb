@@ -134,7 +134,8 @@ photos the user confirmed and never a photo file. Each works for at most four mi
 for all users together.
 
 For each [Immich connection](immich.md) an hourly job looks for screenshots and messenger images. It
-reads at most 20,000 assets per cron run, only reads Immich and goes on where it stopped.
+reads at most 20,000 assets per job run and queues itself while more are left, only reads Immich
+and goes on where it stopped.
 
 A daily background job removes honeycomb's rows of files that were deleted for good. Deleting a
 user removes all of their honeycomb data at once. Nextcloud's background jobs must run (cron is

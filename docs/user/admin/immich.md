@@ -92,8 +92,9 @@ number of decision rows and the days left.
 
 A background job tells screenshots and messenger images from photos by their file names and camera
 data. It only reads Immich's search, 1000 assets a request, and writes only honeycomb's own table;
-nothing in Immich changes. The first pass goes over the whole library, 20 requests per cron run, so
-100,000 assets take six runs. Later passes ask only for what changed, every `classifyEveryHours`
+nothing in Immich changes. The first pass goes over the whole library, 20 requests per job run, and
+queues itself again while assets are left, so 100,000 assets take six runs, some of them in the same
+cron run. Later passes ask only for what changed, every `classifyEveryHours`
 hours. When Immich counts other assets than honeycomb, because some were deleted, the next pass goes
 over the whole library again, at most once a day. A key without `asset.statistics` cannot tell, so
 then the whole library is read once a day.
