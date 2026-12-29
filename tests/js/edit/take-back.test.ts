@@ -135,6 +135,21 @@ describe('takeBack', () => {
 		expect(store.exposures(pair)).toEqual([0.2, 0.2])
 	})
 
+	// spec: EDIT-006.12
+	it('reads a locked sidecar again up to three times', async () => {
+		let refusals = 3
+		const read = async () => (refusals-- > 0 ? { failed: 'locked' as const } : { edit: writeOf(exposed(1)) })
+		const change = { picture: photo(1), before: writeOf(null), after: writeOf(exposed(1)) }
+		const { context } = fakeEditContext({ read })
+		expect((await takeBack([change], { context, ...go })).taken).toHaveLength(1)
+
+		refusals = 4
+		const stuck = await takeBack([change], { context, ...go })
+
+		expect(stuck.failed.map(({ reason }) => reason)).toEqual(['locked'])
+		expect(stuck.left).toEqual([change])
+	})
+
 	it('leaves the photos after a stop for another try', async () => {
 		const { context, calls } = fakeEditContext({ read: async () => ({ edit: writeOf(exposed(1)) }) })
 		const changes = [photo(1), photo(2)].map((picture) => ({ picture, before: writeOf(null), after: writeOf(exposed(1)) }))

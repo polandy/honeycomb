@@ -206,6 +206,7 @@ export function fakeEditContext({ stored = new Map(), write, traces = () => new 
 		},
 		pending: shallowRef(0),
 		flush: async () => undefined,
+		pause: async () => undefined,
 		effect: (step, back) => void calls.effects.push([step, back]),
 		open: shallowRef(null),
 		finishOpen: () => null,

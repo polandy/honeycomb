@@ -6,7 +6,7 @@ import { contrast, style, surface } from './contrast.ts'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } }
 
@@ -19,8 +19,8 @@ withoutSampleFiles()
 test.describe('the albums of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
-	test.beforeAll(() => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	test.beforeAll(async () => {
+		await addUser(ALICE)
 	})
 
 	test.afterAll(async () => {

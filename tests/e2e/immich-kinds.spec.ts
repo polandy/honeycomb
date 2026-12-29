@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, openFamilyNarrow } from './immich-grid.ts'
 import { nameUploads, resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ, runBackgroundJob, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, runBackgroundJob, withoutSampleFiles } from './server.ts'
 
 /** Whether nothing of the page or the filters reaches past its right edge. */
 async function fitsSideways(page: Page, filters: Locator): Promise<boolean> {
@@ -22,12 +22,14 @@ async function places(chips: Locator): Promise<string[]> {
 }
 
 /** Runs every queued background job `name` once, as the next cron run would. */
-function runQueuedJobs(name: string): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
+async function runQueuedJobs(name: string): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
 	if (jobs.length === 0) {
 		throw new Error(`expected a queued background job ${name}, found none`)
 	}
-	jobs.forEach(({ id }) => occ(['background-job:execute', String(id), '--force-execute']))
+	for (const { id } of jobs) {
+		await occ(['background-job:execute', String(id), '--force-execute'])
+	}
 }
 
 withoutSampleFiles()
@@ -38,7 +40,7 @@ test.describe('Immich kinds', () => {
 	test.beforeEach(async ({ page }) => {
 		await resetStub()
 		await nameUploads([4, 5, 6], [8, 9])
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
@@ -77,8 +79,8 @@ test.describe('Immich kinds', () => {
 				await expect(waiting.getByRole('button', { name: 'Screenshots' })).toHaveAttribute('aria-pressed', 'false')
 				expect(await fitsSideways(page, before)).toBe(true)
 
-				runBackgroundJob('QueueImmichClassifications')
-				runQueuedJobs('ClassifyImmichAssets')
+				await runBackgroundJob('QueueImmichClassifications')
+				await runQueuedJobs('ClassifyImmichAssets')
 				const filters = await openFilters(page)
 				const kinds = filters.getByRole('group', { name: 'Kind' })
 				await expect(kinds.getByRole('button')).toHaveText(['Photos 3,653', 'Motion photos 1', 'Videos 1', 'Screenshots 3', 'Messenger images 2'])

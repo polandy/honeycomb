@@ -5,7 +5,7 @@ import { putSettings } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { ALICE } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const ROOT = '/Library'
 const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } } as const
@@ -17,7 +17,7 @@ test.describe('the Nextcloud source\'s Folders page with an Immich connection', 
 
 	// A user per test: the folders it creates go with the user, so a repeat starts empty.
 	test.beforeEach(async ({ page }) => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await resetStub()
 		await logIn(page, ALICE)
 	})

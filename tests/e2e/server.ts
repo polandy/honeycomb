@@ -28,8 +28,10 @@ const CONTAINER = `honeycomb-e2e-${PORT}`
 /** Waits in the container on the journal of Apache's requests. */
 const OPEN_REQUESTS_SCRIPT = '/var/www/html/custom_apps/honeycomb/tests/e2e/nextcloud/apache/open-requests.sh'
 
-/** Runs `occ` in the e2e container as the web server user and returns its output; a failure names the exit code, stdout and stderr. */
-export function occ(args: string[], env: Record<string, string> = {}): string {
+/** Runs `occ` in the e2e container as the web server user once `requestsAnswered` and returns its output; a failure names the exit code, stdout and stderr. */
+export async function occ(args: string[], env: Record<string, string> = {}, onOpen?: (request: string) => void): Promise<string> {
+	// SQLite refuses occ while a request still writes (SQLSTATE 5, database is locked).
+	await requestsAnswered(undefined, onOpen)
 	const envArgs = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`])
 	const result = spawnSync('docker', ['exec', ...envArgs, '-u', 'www-data', CONTAINER, 'php', 'occ', ...args], { encoding: 'utf8' })
 	if (result.status !== 0) {
@@ -39,12 +41,12 @@ export function occ(args: string[], env: Record<string, string> = {}): string {
 }
 
 /** Runs honeycomb's timed background job `name` once now, as a cron run would. */
-export function runBackgroundJob(name: string): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
+export async function runBackgroundJob(name: string): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
 	if (jobs.length !== 1) {
 		throw new Error(`expected one background job ${name}, found ${jobs.length}`)
 	}
-	occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
+	await occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 }
 
 /** Runs a shell script in the e2e container as the web server user; a failure names the exit code and stderr. */
@@ -83,11 +85,11 @@ export function sql(statement: string, params: (number | string)[] = []): void {
 
 /** Gives the users a spec file creates an empty home, without the 63 MB of sample files Nextcloud copies at the first login; those take seconds and are scanned too. */
 export function withoutSampleFiles(): void {
-	test.beforeAll(() => {
-		occ(['config:system:set', 'skeletondirectory', '--value='])
+	test.beforeAll(async () => {
+		await occ(['config:system:set', 'skeletondirectory', '--value='])
 	})
-	test.afterAll(() => {
-		occ(['config:system:delete', 'skeletondirectory'])
+	test.afterAll(async () => {
+		await occ(['config:system:delete', 'skeletondirectory'])
 	})
 }
 
@@ -125,8 +127,13 @@ export async function requestsAnswered(page?: Page, onOpen: (request: string) =>
 	}
 }
 
-/** Deletes the user once `requestsAnswered`: SQLite refuses `occ` while a request still writes (SQLSTATE 5, database is locked). */
+/** Adds the user with its password. */
+export async function addUser(user: { username: string, password: string }, onOpen?: (request: string) => void): Promise<void> {
+	await occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password }, onOpen)
+}
+
+/** Deletes the user; `page`, if given, is stopped and left before the wait for the open requests. */
 export async function deleteUser(username: string, page?: Page, onOpen?: (request: string) => void): Promise<void> {
 	await requestsAnswered(page, onOpen)
-	occ(['user:delete', username])
+	await occ(['user:delete', username])
 }

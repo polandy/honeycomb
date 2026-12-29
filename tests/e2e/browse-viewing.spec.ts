@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, positionSaved, putSettings, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, pickLabel, upload } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { openNavigation, switchView } from './view-switch.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -32,7 +32,7 @@ let fileIds: number[] = []
 test.beforeEach(async ({ page }) => {
 	writes.length = 0
 	user = { username: `viewing-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)

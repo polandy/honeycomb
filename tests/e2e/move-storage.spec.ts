@@ -8,7 +8,7 @@ import { ADMIN } from './admin.ts'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, RAW } from './files.ts'
 import { chooseTarget } from './move-steps.ts'
-import { occ, PORT, withoutSampleFiles } from './server.ts'
+import { addUser, PORT, withoutSampleFiles } from './server.ts'
 
 const SCREENSHOT_VIEWPORTS = { 'ipad-mini-landscape': { width: 1133, height: 744 }, 'pixel-portrait': { width: 427, height: 952 } }
 /** OCS share type and permissions for a user share with full rights. */
@@ -19,7 +19,7 @@ withoutSampleFiles()
 /** Creates a user who shares `folder`, holding one JPG+NEF pair, with the admin. */
 async function shareWithAdmin(folder: string): Promise<APIRequestContext> {
 	const sharer = { username: `sharer-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	await addUser(sharer)
 	const api = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: sharer, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 	const dav = `/remote.php/dav/files/${sharer.username}/${folder}`
 	expect((await api.fetch(dav, { method: 'MKCOL' })).status()).toBe(201)

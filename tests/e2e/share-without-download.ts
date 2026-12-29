@@ -6,7 +6,7 @@ import { expect, request } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { JPEG } from './files.ts'
-import { occ, PORT } from './server.ts'
+import { addUser, PORT } from './server.ts'
 
 /** Nextcloud's share permission bits: read alone, and everything but sharing on. */
 export const SHARE = { READ: 1, EDIT: 15 } as const
@@ -14,7 +14,7 @@ export const SHARE = { READ: 1, EDIT: 15 } as const
 /** A folder `ViewOnly <id>` with one JPEG that a new user shares with the admin, download off. */
 export async function shareWithoutDownload(id: string, permissions: number = SHARE.READ) {
 	const sharer = { username: `sharer-${id}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	await addUser(sharer)
 	const api: APIRequestContext = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: { ...sharer, send: 'always' }, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 	const shared = `ViewOnly ${id}`
 	const dav = `/remote.php/dav/files/${sharer.username}/${shared}`
