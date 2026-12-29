@@ -208,7 +208,7 @@ final class RejectsTrashJob implements UserRuns {
 	 * @return array<int, string>
 	 */
 	private static function rowsWhenChosen(string $shown, array $rows): array {
-		return in_array($shown, $rows, true) ? $rows : array_map(static fn (): string => $shown, $rows);
+		return in_array($shown, $rows, true) ? $rows : array_fill_keys(array_keys($rows), $shown);
 	}
 
 	/**
