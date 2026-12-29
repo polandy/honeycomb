@@ -13,6 +13,7 @@ interface Box {
 /** The `ftyp` box with Canon's brand, behind the length at the start of a CR3. */
 const CR3_BRAND = 'ftypcrx '
 const TYPE_AT = 4
+const TYPE_LENGTH = 4
 /** The `uuid` under which Canon keeps its metadata boxes in `moov`. */
 const CANON_UUID = [0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48] as const
 const BOX_HEADER = 8
@@ -71,7 +72,7 @@ function boxesOf(bytes: Uint8Array): readonly Box[] {
 		if (size < header || at + size > bytes.length) {
 			break
 		}
-		boxes.push({ type: textAt(bytes, at + TYPE_AT, TYPE_AT), content: bytes.subarray(at + header, at + size) })
+		boxes.push({ type: textAt(bytes, at + TYPE_AT, TYPE_LENGTH), content: bytes.subarray(at + header, at + size) })
 		at += size
 	}
 	return boxes
