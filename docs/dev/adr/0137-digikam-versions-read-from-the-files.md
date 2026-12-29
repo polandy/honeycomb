@@ -22,7 +22,7 @@ cache holds what the client read from sidecars and knows nothing of this propert
 - **The server searches the bytes for the property name,** without parsing the XMP: ADR 0006 keeps
   XMP logic in TypeScript, and the question is only whether the property is there. A false hit keeps
   a copy too many, which is the safe side.
-- **At the listing, for the page asked for,** beside the check of ADR 0135, with the answer kept in
+- **At the listing, for the page asked for,** beside the check of ADR 0136, with the answer kept in
   Nextcloud's distributed cache per file id and etag for 30 days. No table: a lost cache costs a read.
 - **At the removal, from the file itself,** for the copies that go and for the kept one. It answers
   the new result `version`.
