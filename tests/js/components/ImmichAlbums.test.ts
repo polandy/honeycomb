@@ -25,7 +25,7 @@ const rows = (wrapper: ReturnType<typeof mountAlbums>['wrapper']) => wrapper.fin
 
 describe('ImmichAlbums', () => {
 	// spec: IMMICH-005.49, IMMICH-005.50
-	it('badges a done album with its day in place of Complete and counts its new photos in the line', () => {
+	it('badges a done album Marked done in place of Complete and counts its new photos in the line', () => {
 		const counted = { assetCount: 43, picked: 10, rejected: 5, undecided: 28, newestAt: 1_794_996_400 }
 		const summaries = {
 			[ICELAND.albumId]: { ...counted, done: { at: 1_795_000_000, assets: 40 } },
@@ -34,7 +34,7 @@ describe('ImmichAlbums', () => {
 
 		const { wrapper } = mountAlbums({ summaries })
 
-		expect(rows(wrapper).map((row) => row.findAll('.immich-albums__pill--complete').map((pill) => pill.text()))).toEqual([[], ['Done · 2026-11-18'], ['Done · 2026-11-18'], []])
+		expect(rows(wrapper).map((row) => row.findAll('.immich-albums__pill--complete').map((pill) => pill.text()))).toEqual([[], ['Marked done'], ['Marked done'], []])
 		expect(rows(wrapper).map((row) => row.text().includes('3 new'))).toEqual([false, true, false, false])
 	})
 

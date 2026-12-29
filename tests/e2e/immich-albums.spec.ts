@@ -92,7 +92,7 @@ test.describe('the albums of an Immich connection', () => {
 			await expect(page.getByText(`Marked ${OWN_ALBUM} done`)).toBeVisible()
 			await drawer()
 			await expect(navigation).toContainText('Immich albums done: 1 of 2')
-			const pill = album.getByText(/^Done · /)
+			const pill = album.getByText('Marked done', { exact: true })
 			expect(contrast(await style(pill, 'color'), await surface(pill))).toBeGreaterThanOrEqual(4.5)
 			await drawer()
 
@@ -100,7 +100,7 @@ test.describe('the albums of an Immich connection', () => {
 			await expect(main.getByRole('button', { name: 'Mark done' })).toBeVisible()
 			await drawer()
 			await expect(navigation).toContainText('Immich albums done: 0 of 2')
-			await expect(album).not.toContainText('Done')
+			await expect(album).not.toContainText('Marked done')
 			expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
 		})
 	}
