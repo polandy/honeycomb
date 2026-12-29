@@ -102,7 +102,7 @@ const stayed = computed(() => (stayedOnly.value ? new Set(folders.value.filter((
 const removingFolder = computed(() => preview.value?.folders.find((one) => one.folder.folderId === removing.value) ?? null)
 const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
 // A pair asked for must not open over another folder, screen or confirm (SELFOLDERS-003.16).
-watch([openFolderId, showScope, confirming, confirmingTrash, removing], () => props.module.viewer.drop())
+watch([openFolderId, showScope, confirming, confirmingTrash, removing, tripMove.confirming], () => props.module.viewer.drop())
 const stepBusy = computed(() => active.value || taggingBusy.value || trashBusy.value || moveBusy.value)
 /** Why *Remove these tags* cannot start; null when it can. */
 const untagBlocked = computed(() => (stepBusy.value ? stillRunningText() : removable.value ? null : noTagsToRemoveText()))
