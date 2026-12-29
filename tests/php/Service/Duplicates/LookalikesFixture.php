@@ -30,6 +30,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeKeptCopies;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeLibraryHashes;
 use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
@@ -74,6 +75,7 @@ trait LookalikesFixture {
 	private FakeFolderKindStore $kinds;
 	private FakeReleasedFolders $released;
 	private FakeFolderDoneStore $done;
+	private FakeKeptCopies $kept;
 	private DuplicateFinder $library;
 	private FakeLibraryHashes $libraryHashes;
 	/** @var array<int, IFilesMetadata> */
@@ -106,6 +108,7 @@ trait LookalikesFixture {
 		$this->kinds = new FakeFolderKindStore();
 		$this->released = new FakeReleasedFolders();
 		$this->done = new FakeFolderDoneStore();
+		$this->kept = new FakeKeptCopies();
 	}
 
 	/** A photo in the folder `$parent`, with a stored content and visual hash of its current etag where given. */
@@ -148,7 +151,7 @@ trait LookalikesFixture {
 		$this->libraryHashes = new FakeLibraryHashes($this->files, $this->contentHashes, $this->visualHashes);
 		$finder = new PhotoCopyFinder($this->library, $this->libraryHashes, $this->dismissals, $rules);
 		$photos = new UserPhotos($folders);
-		return new Lookalikes($finder, $this->spot(), new LookalikeFolders($photos), $this->files, $this->visualHashes, $facts, $settings, $this->kinds, new FolderLocks($this->released), $this->done);
+		return new Lookalikes($finder, $this->spot(), new LookalikeFolders($photos), $this->files, $this->visualHashes, $facts, $settings, $this->kinds, new FolderLocks($this->released), $this->done, $this->kept);
 	}
 
 	/**
