@@ -230,6 +230,28 @@ describe('LoupeStage zoom while the stage settles', () => {
 	})
 
 	// spec: LOUPE-001.49
+	it('moves only the spot by a drag on a photo the zoom was carried to', async () => {
+		const pictures = picturesOf([
+			listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 }),
+			listingEntry(2, '/P/IMG_2.JPG', { width: 2000, height: 3000 }),
+		])
+		const { wrapper, resize, shown, percent } = mountUnmeasured({ pictures, keepZoom: true, qualityOf: () => null })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.setProps({ index: 1 })
+		const stage = wrapper.find('.loupe-stage')
+		await pointer(stage, 'pointerdown', { x: 700, y: 500, time: 0 })
+		await pointer(stage, 'pointermove', { x: 700, y: 400, time: 100 })
+		await pointer(stage, 'pointerup', { x: 700, y: 400, time: 200 })
+
+		await resize(1000, 1000)
+		await wrapper.setProps({ index: 0 })
+
+		expect(shown().attributes('style')).toContain('translate(0px, -100px) scale(3)')
+		expect(percent()).toBe(100)
+	})
+
+	// spec: LOUPE-001.49
 	it('goes on with a drag at the new size when the stage changes under it', async () => {
 		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
 		await resize(1500, 1000)
