@@ -97,6 +97,8 @@ final class SidecarContentTest extends TestCase {
 			'whole with an empty RDF element' => ['<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF ' . $rdf . '/></x:xmpmeta>', false],
 			'whole with another RDF prefix' => ['<?xml version="1.0"?><r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></r:RDF>', false],
 			'whole, an empty element alone' => ['<?xml version="1.0"?><rdf:RDF ' . $rdf . '/>', false],
+			'whole with a space in its end' => ['<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF ' . $rdf . '/></x:xmpmeta >', false],
+			'whole after a comment with a tag' => ['<?xml version="1.0"?><!-- by <tool> --><rdf:RDF ' . $rdf . '></rdf:RDF>', false],
 			'without its outer end' => [substr(self::META, 0, (int)strpos(self::META, '</x:xmpmeta>')), true],
 			'within its last tag' => [substr(self::META, 0, -1), true],
 			'only its first line' => ['<?xml version="1.0"?>', true],

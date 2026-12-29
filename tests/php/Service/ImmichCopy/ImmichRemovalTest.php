@@ -287,6 +287,20 @@ final class ImmichRemovalTest extends TestCase {
 		$this->assertSame([], $this->trashBodies());
 	}
 
+	// spec: IMMICH-008.29
+	public function testAMemberThatAwaitsItsSidecarKeepsThePictureWhicheverRecordComesFirst(): void {
+		$this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
+		foreach ([self::RAW, self::JPEG] as $awaiting) {
+			$rows = $this->copyRecords->rows;
+			$row = $rows['alice/alice-phone/' . $awaiting];
+			$this->copyRecords->rows['alice/alice-phone/' . $awaiting] = new CopyRecord($row->assetId, $row->pictureId, CopyRecord::AWAITS_SIDECAR, $row->fileId, $row->size, $row->checksum, $row->etag, false);
+
+			$this->assertSame(['results' => array_map(static fn (string $id): array => ['assetId' => $id, 'state' => 'kept', 'reason' => 'notCopied'], [self::RAW, self::JPEG])], $this->remove([self::RAW, self::JPEG]));
+			$this->copyRecords->rows = $rows;
+		}
+		$this->assertSame([], $this->trashBodies());
+	}
+
 	private function copySingle(): void {
 		$this->asset(self::SINGLE, 'IMG.JPG', 'single bytes');
 		$this->copier()->copyPicture($this->alice(), $this->connection(), ['target' => '/Photos', 'picture' => ['folder' => 'x', 'name' => 'img', 'files' => [['assetId' => self::SINGLE, 'extension' => 'JPG']], 'sidecar' => null], 'sidecar' => null, 'conflict' => 'suffix']);
