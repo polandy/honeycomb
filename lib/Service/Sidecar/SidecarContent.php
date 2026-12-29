@@ -20,6 +20,8 @@ final class SidecarContent {
 	private const string RDF_OPEN = '<rdf:RDF';
 	private const string RDF_CLOSE = '</rdf:RDF>';
 	private const string END = '>';
+	/** The outermost element's name, and the slash of one that is empty. */
+	private const string ROOT = '~<([a-z_][\w.:-]*)[^>]*?(/?)>~i';
 
 	/** Whether the bytes can be an XMP packet: a plain text check, no parser. */
 	public static function isPacket(string $bytes): bool {
@@ -44,7 +46,14 @@ final class SidecarContent {
 		$text = trim(str_starts_with($bytes, self::BYTE_ORDER_MARK) ? substr($bytes, strlen(self::BYTE_ORDER_MARK)) : $bytes, self::WHITESPACE . self::NUL);
 		$starts = self::startsLikeAPacket($text) || array_filter(self::STARTS, static fn (string $start): bool => str_starts_with($start, $text)) !== [];
 		$isForbidden = array_filter(self::FORBIDDEN, static fn (string $markup): bool => stripos($text, $markup) !== false) !== [];
-		return $starts && !$isForbidden && (!str_contains($text, self::RDF_CLOSE) || !str_ends_with($text, self::END));
+		return $starts && !$isForbidden && !self::isClosed($text);
+	}
+
+	/** Whether the outermost element has its end, whatever its prefix, and the text ends in markup. */
+	private static function isClosed(string $text): bool {
+		return str_ends_with($text, self::END)
+			&& preg_match(self::ROOT, $text, $root) === 1
+			&& ($root[2] !== '' || str_contains($text, '</' . $root[1] . self::END));
 	}
 
 	private static function startsLikeAPacket(string $text): bool {
