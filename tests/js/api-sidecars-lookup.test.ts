@@ -173,6 +173,60 @@ describe('a lookup the server is too slow for', () => {
 	})
 
 	// spec: XMP-003.66
+	it('does not cut a pack of 32 files or fewer, so a save waits for one time-out only', async () => {
+		const { schedule, timeOut } = slowServer('sidecars', () => true)
+
+		const { error, timeouts } = await timeOut(lookupSidecars(range(1, 32), new Map(), schedule)) as { error: unknown, timeouts: number }
+
+		expect(error).toBeInstanceOf(RequestTimeoutError)
+		expect(timeouts).toBe(1)
+	})
+
+	// spec: XMP-003.66
+	it('cuts a pack a little over 32 files into pieces of 32, not smaller', async () => {
+		const { schedule, timeOut } = slowServer('sidecars', (ids) => ids.length > 32)
+
+		await timeOut(lookupSidecars(range(1, 40), new Map(), schedule))
+
+		expect(asked().map((batch) => batch.length)).toEqual([40, 32, 8])
+	})
+
+	// spec: XMP-003.66
+	it('goes on past four time-outs while answers come in between', async () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const hanging = [1, 126, 251, 376]
+		const { schedule, timeOut } = slowServer('sidecars', (ids) => ids.some((id) => hanging.includes(id)))
+
+		const { answers, timeouts } = await timeOut(lookupSidecars(range(1, 500), new Map(), schedule)) as { answers: { result: string }[], timeouts: number }
+
+		expect(timeouts).toBe(9)
+		expect(answers.filter(({ result }) => result === 'failed')).toHaveLength(4 * 32)
+	})
+
+	// spec: XMP-003.66
+	it('counts only time-outs in a row: another failure between them starts the count again', async () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const { schedule, fire } = fakeScheduler()
+		post.mockImplementation((_url, body) => (body.fileIds[0] === 33 ? Promise.reject(new Error('offline')) : body.fileIds[0]! > 125 ? Promise.resolve({ sidecars: body.fileIds.map(() => ({ result: 'notFound' })) }) : new Promise(() => undefined)))
+		const lookup = lookupSidecars(range(1, 500), new Map(), schedule)
+		for (let timeouts = 0; timeouts < 5; timeouts++) {
+			await flushPromises()
+			fire()
+		}
+
+		expect((await lookup).slice(125).map(({ result }) => result)).toEqual(range(1, 375).map(() => 'notFound'))
+	})
+
+	// spec: XMP-003.66
+	it('keeps the sidecars read when the round for the deferred ones fails', async () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		post.mockResolvedValueOnce({ sidecars: [{ fileId: 1, result: 'notFound' }, { fileId: 2, result: 'deferred' }] })
+		post.mockRejectedValueOnce(new Error('offline'))
+
+		expect(await lookupSidecars([1, 2])).toEqual([{ result: 'notFound' }, { result: 'failed' }])
+	})
+
+	// spec: XMP-003.66
 	it('ends after four time-outs in a row when the server answers nothing, and rejects', async () => {
 		const { schedule, timeOut } = slowServer('sidecars', () => true)
 

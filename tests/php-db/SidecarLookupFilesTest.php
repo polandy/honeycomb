@@ -17,6 +17,7 @@ use OCP\Files\Folder;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -97,7 +98,7 @@ final class SidecarLookupFilesTest extends DbTestCase {
 		$this->assertSame($few, $this->ownQueries($files));
 	}
 
-	// spec: XMP-002.1, XMP-002.2
+	// spec: XMP-002.25
 	public function testAnswersOwnAndSharedSidecarsAndNothingElse(): void {
 		$own = $this->sidecars(1)[0];
 		$own->putContent('own bytes');
@@ -116,7 +117,43 @@ final class SidecarLookupFilesTest extends DbTestCase {
 		$this->assertSame([$fresh->getEtag(), $fresh->getSize(), $fresh->getMTime()], [$answers[3]['etag'] ?? null, $answers[3]['size'] ?? null, $answers[3]['mtime'] ?? null]);
 	}
 
-	// spec: XMP-002.16, XMP-002.26
+	/** The answers of a lookup while another request holds the files' exclusive lock, which any read under a lock would refuse. @return list<SidecarResult> */
+	private function resultsWhileLocked(File ...$files): array {
+		array_walk($files, static fn (File $file) => $file->lock(ILockingProvider::LOCK_EXCLUSIVE));
+		try {
+			return array_column(self::reader()->lookup($this->user(), array_values(array_map(static fn (File $file): int => $file->getId(), $files))), 'result');
+		} finally {
+			array_walk($files, static fn (File $file) => $file->unlock(ILockingProvider::LOCK_EXCLUSIVE));
+		}
+	}
+
+	private function fileOf(string $path): File {
+		$file = $this->home($this->uid)->get($path);
+		assert($file instanceof File);
+		return $file;
+	}
+
+	// spec: XMP-002.25
+	public function testReadsOwnSidecarsThoseInASharedFolderAndOneSharedAloneWithoutALock(): void {
+		$this->sidecars(1);
+		$other = $this->files($this->otherUid, ['Shared/Deep/S.NEF.xmp', 'Private/X.NEF.xmp']);
+		$this->share($other->get('Shared'), Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE, '/P/Theirs');
+		$this->share($other->get('Private/X.NEF.xmp'), Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE, '/P/Alone.NEF.xmp');
+
+		$results = $this->resultsWhileLocked($this->fileOf('P/0/IMG_000.NEF.xmp'), $this->fileOf('P/Theirs/Deep/S.NEF.xmp'), $this->fileOf('P/Alone.NEF.xmp'));
+
+		$this->assertSame([SidecarResult::Read, SidecarResult::Read, SidecarResult::Read], $results);
+	}
+
+	// spec: XMP-002.26
+	public function testASidecarBeingWrittenAnswersLocked(): void {
+		$file = $this->sidecars(1)[0];
+		$this->writeOnDisk($file, 'half', 60);
+
+		$this->assertSame([SidecarResult::Locked], $this->resultsWhileLocked($file));
+	}
+
+	// spec: XMP-002.26
 	public function testASidecarChangedOnTheDiskAmongOthersAnswersItsBytesAndANewEtag(): void {
 		$files = $this->sidecars(4);
 		[$untouched, $newer, $older, $gone] = [$files[0], $files[1], $files[2], $files[3]];
