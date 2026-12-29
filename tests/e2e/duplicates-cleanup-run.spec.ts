@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -35,7 +35,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `cleanup-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user, APP)
 	await resetViewState(page)
 	for (const folder of ['Photos', 'Photos/2020', TRIP, BACKUP]) {
@@ -54,7 +54,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	await requestsAnswered(page)
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	await deleteUser(user.username, page)
 })
 
@@ -240,7 +241,7 @@ test('ends at once when the admin protects the originals during the run', async 
 	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
 	await expect(page.locator('[data-duplicates-cleanup]').getByRole('progressbar')).toBeVisible()
 
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	release()
 
 	await expect(page.locator('[data-duplicates-cleanup]')).toContainText('Removing is switched off by your admin')

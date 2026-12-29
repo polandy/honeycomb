@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { settled } from './a11y.ts'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { IPAD_MINI } from './touch-targets.ts'
 import { expectDialogFits } from './viewports.ts'
 
@@ -40,7 +40,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `selmove-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -259,7 +259,7 @@ test('does not offer a folder with a hidden file and the endpoint refuses it', a
 // spec: SELFOLDERS-006.9
 test('offers neither the move nor Remove empty folder while the originals are protected', async ({ page }, testInfo) => {
 	await resolved(page)
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
 		await page.goto('/index.php/apps/honeycomb/selection-folders')
 		await expect(page.locator('[data-result-card]')).toBeVisible()
@@ -270,6 +270,6 @@ test('offers neither the move nor Remove empty folder while the originals are pr
 		const refused = await page.request.post(`/index.php/apps/honeycomb/api/v1/selection-folders/folders/${latest.folders[0]!.folderId}/trash`, { headers: await apiHeaders(page) })
 		expect(refused.status()).toBe(403)
 	} finally {
-		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
 })

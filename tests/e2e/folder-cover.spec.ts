@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, launchOptions: SOFTWARE_WEBGL })
@@ -18,7 +18,7 @@ const SIZES = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `cover-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)

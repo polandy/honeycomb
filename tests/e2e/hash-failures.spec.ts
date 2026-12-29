@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
@@ -23,7 +23,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `hashfail-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -34,14 +34,14 @@ test.afterEach(async ({ page }) => {
 })
 
 /** Runs the user's queued server hash run of `path` now, as cron would. */
-function runServerRunOf(path: string): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${SERVER_RUN_JOB}`, '--output=json'])) as { id: number, argument: string }[]
+async function runServerRunOf(path: string): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${SERVER_RUN_JOB}`, '--output=json'])) as { id: number, argument: string }[]
 	const job = jobs.find(({ argument }) => {
 		const parsed = JSON.parse(argument) as { userId: string, path: string }
 		return parsed.userId === user.username && parsed.path === path
 	})
 	expect(job, `no ${SERVER_RUN_JOB} job for ${path}`).toBeDefined()
-	occ(['background-job:execute', String(job?.id), '--force-execute'])
+	await occ(['background-job:execute', String(job?.id), '--force-execute'])
 }
 
 // spec: DUPLICATES-003.8, SERIES-011.4
@@ -65,7 +65,7 @@ test('a file without a preview ends the Duplicates run at its total and is liste
 
 	const queued = await page.request.post(`${API}/visual-hashes/runs`, { data: { paths: [`/${ROOT}`] }, headers })
 	expect(queued.status(), await queued.text()).toBe(200)
-	runServerRunOf(`/${ROOT}`)
+	await runServerRunOf(`/${ROOT}`)
 	const runs = (await (await page.request.get(`${API}/visual-hashes/runs`, { headers })).json() as { runs: ServerRun[] }).runs
 	expect(runs).toEqual([expect.objectContaining({ path: `/${ROOT}`, status: 'done', found: 1, hashed: 0, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })])
 })

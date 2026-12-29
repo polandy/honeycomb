@@ -36,6 +36,18 @@ echo '-A' >>"$REQUEST_JOURNAL"
 wait "$waiter"
 check ends-once-answered 0 $?
 
+# The logger may be halfway through a line when the waiter starts.
+printf '%s\n' '+A GET /a' '+M GET /robots.txt?settled=3' >"$REQUEST_JOURNAL"
+printf '%s' '-' >>"$REQUEST_JOURNAL"
+mkfifo "$work/half"
+bash tests/e2e/nextcloud/apache/open-requests.sh settled=3 >"$work/half" &
+waiter=$!
+exec 5<"$work/half"
+read -r named <&5
+printf '%s\n' 'A' '-M' >>"$REQUEST_JOURNAL"
+wait "$waiter"
+check completes-a-half-written-line 'GET /a|0' "$named|$?"
+
 check needs-marker "open-requests.sh: name the marker of the request to wait up to|1" "$(run | tr -d '\n')"
 
 exit $failed
