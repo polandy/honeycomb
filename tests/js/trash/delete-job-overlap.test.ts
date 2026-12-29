@@ -239,6 +239,52 @@ describe('a second delete while it is checked', () => {
 		expect(job.actions.value).toEqual(['restore', 'retry', 'close'])
 	})
 
+	// spec: DELETE-005.27, DELETE-005.29
+	it('joins the run also when it finished on the server before this tab heard of it', async () => {
+		const server = fakeRejectsRun(3, { 1: 'locked' })
+		const { job } = setup(server)
+		let second = Promise.resolve()
+		duringNextStep(server, async () => {
+			second = job.startPlanned(OSLO, planOf(OSLO))
+			await flushPromises()
+		})
+
+		await job.startPlanned(ROME, planOf(ROME))
+		await second
+		await flushPromises()
+
+		expect(server.state.runs).toBe(1)
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['partial', 4, 1])
+	})
+
+	// spec: DELETE-005.27, DELETE-005.53
+	it('starts a run of its own when another device closed the finished one meanwhile', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan)
+		server.state.id = ''
+
+		oslo.release()
+		await second
+
+		expect([server.state.runs, server.state.log]).toEqual([2, [9, 10]])
+		expect([job.phase.value, job.progress.value.moved]).toEqual(['done', 2])
+	})
+
+	// spec: DELETE-002.10, DELETE-005.29
+	it('Try again sends the photos of a refused start also when the run beside them was closed elsewhere', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan)
+		vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
+		oslo.release()
+		await second
+		server.state.id = ''
+
+		await job.retry()
+
+		expect(server.state.log).toEqual([9, 10])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['done', 2, 0])
+	})
+
 	// spec: DELETE-005.14, DELETE-005.27
 	it('keeps the question about a file the trash bin would not keep while the other delete joins', async () => {
 		const oslo = heldPlan(OSLO)
