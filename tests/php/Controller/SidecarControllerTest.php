@@ -35,6 +35,7 @@ use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Node;
 use OCP\Files\Storage\IStorage;
 use OCP\IRequest;
@@ -64,6 +65,9 @@ final class SidecarControllerTest extends TestCase {
 		$sidecar->method('getContent')->willReturn('old');
 		$sidecar->method('getStorage')->willReturn($this->unchangedStorage());
 		$sidecar->method('getInternalPath')->willReturn('files/Photos/IMG_0001.NEF.xmp');
+		$mount = $this->createStub(IMountPoint::class);
+		$mount->method('getInternalPath')->willReturn('files/Photos/IMG_0001.NEF.xmp');
+		$sidecar->method('getMountPoint')->willReturn($mount);
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $id === 9 ? $sidecar : null);
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch(static fn (int $id): ?Node => $id === 9 ? $sidecar : null));

@@ -22,6 +22,7 @@ use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\Storage\IStorage;
@@ -130,6 +131,9 @@ trait FakeSidecarFolder {
 		$file->method('getParent')->willReturn($folder);
 		$file->method('getStorage')->willReturn($this->storage());
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
+		$mount = $this->createStub(IMountPoint::class);
+		$mount->method('getInternalPath')->willReturn("files/Photos/$name");
+		$file->method('getMountPoint')->willReturn($mount);
 		return $file;
 	}
 

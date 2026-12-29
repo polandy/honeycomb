@@ -27,6 +27,7 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
 use OCP\Files\IRootFolder;
+use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -78,6 +79,10 @@ final class SidecarReaderTest extends TestCase {
 		});
 		$file->method('getStorage')->willReturn($this->storage($id, $onStorage !== null, $storageFailure, $failure !== null ? false : $halfWritten ?? $content, $writtenMeanwhile));
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
+		$file->method('getPath')->willReturn("/alice/files/Photos/$name");
+		$mount = $this->createStub(IMountPoint::class);
+		$mount->method('getInternalPath')->willReturnCallback(static fn (string $path): string => substr($path, strlen('/alice/')));
+		$file->method('getMountPoint')->willReturn($mount);
 		return $file;
 	}
 
@@ -99,7 +104,8 @@ final class SidecarReaderTest extends TestCase {
 		$storage->method('hasUpdated')->willReturnCallback(function () use (&$read, $failure, $changed, $id, $writtenMeanwhile): bool {
 			return $failure !== null ? throw $failure : ($changed && !in_array($id, $this->rescanned, true)) || ($read && $writtenMeanwhile && $this->locked === []);
 		});
-		$storage->method('file_get_contents')->willReturnCallback(static function () use (&$read, $unlocked): string|false {
+		$storage->method('file_get_contents')->willReturnCallback(function (string $path) use (&$read, $unlocked): string|false {
+			$this->assertStringStartsWith('files/Photos/', $path);
 			$read = true;
 			return $unlocked;
 		});
@@ -144,6 +150,7 @@ final class SidecarReaderTest extends TestCase {
 	// spec: XMP-002.2
 	public function testReportsWhatItCannotRead(): void {
 		$image = $this->createStub(File::class);
+		$image->method('getId')->willReturn(2);
 		$image->method('getName')->willReturn('IMG_0001.JPG');
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->anything(), $this->callback(

@@ -118,7 +118,8 @@ final class SidecarLookupFilesTest extends DbTestCase {
 
 	// spec: XMP-002.16, XMP-002.26
 	public function testASidecarChangedOnTheDiskAmongOthersAnswersItsBytesAndANewEtag(): void {
-		[$untouched, $newer, $older, $gone] = $this->sidecars(4);
+		$files = $this->sidecars(4);
+		[$untouched, $newer, $older, $gone] = [$files[0], $files[1], $files[2], $files[3]];
 		$before = [$newer->getEtag(), $older->getEtag()];
 		$this->writeOnDisk($newer, 'y', 60);
 		$this->writeOnDisk($older, 'zz', -3600);
