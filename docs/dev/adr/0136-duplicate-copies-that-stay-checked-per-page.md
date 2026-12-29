@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0135 – Duplicate copies that stay are checked per page and named in the listing
+# 0136 – Duplicate copies that stay are checked per page and named in the listing
 
 - Status: accepted
 - Date: 2026-12-29

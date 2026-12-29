@@ -90,7 +90,7 @@ just before, the last copy is never removed and everything can be restored.
   slideshow and backup still loses its backup copy and the locked copy stays. A kept locked copy
   stays kept. `POST /api/v1/duplicates/trash` refuses a request in which any removed copy's lead lies
   in a locked folder with `400 locked` and touches nothing of any group, as for a malformed body.
-- **Copies that stay** (ADR 0135). A copy that could not go to the trash bin whole is never offered:
+- **Copies that stay** (ADR 0136). A copy that could not go to the trash bin whole is never offered:
   the listing and the loupe's look-up (DUPLICATES-009) check every file of each copy they answer,
   sidecars included, and give the copy `kept`, null or the first reason met:
 
@@ -424,4 +424,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
 | 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |
-| 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0135) |
+| 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0136) |

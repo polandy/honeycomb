@@ -16,7 +16,7 @@ use OCP\Files\File;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Checks for the listing what `TrashService` checks again at the removal: whether the user may delete every file of a copy and the trash bin would keep it (DUPLICATES-006.27, ADR 0135). */
+/** Checks for the listing what `TrashService` checks again at the removal: whether the user may delete every file of a copy and the trash bin would keep it (DUPLICATES-006.27, ADR 0136). */
 final class CopyRemovalCheck implements KeptCopies {
 	private const string TRASH_BIN_APP = 'files_trashbin';
 
