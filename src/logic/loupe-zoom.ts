@@ -83,6 +83,23 @@ export function toggleZoom(zoom: Zoom, spot: Point, maxScale: number, fitted: Si
 	return isZoomed(zoom) ? FIT : clampPan({ scale: maxScale, x: -spot.x * maxScale, y: -spot.y * maxScale }, fitted, stage)
 }
 
+/** A photo's fitted size and its scale at 100 %. */
+export interface Fit {
+	readonly fitted: Size
+	readonly maxScale: number
+}
+
+/** The zoom at the same percentage and spot of the photo after its fit changed from `from` to `to`. */
+export function refitZoom(zoom: Zoom, from: Fit, to: Fit, stage: Size): Zoom {
+	if (!isZoomed(zoom)) {
+		return zoom
+	}
+	const scale = zoom.scale * (to.maxScale / from.maxScale)
+	const x = zoom.x * (to.fitted.width * scale) / (from.fitted.width * zoom.scale)
+	const y = zoom.y * (to.fitted.height * scale) / (from.fitted.height * zoom.scale)
+	return clampPan({ scale, x, y }, to.fitted, stage)
+}
+
 /** The fraction of the photo's middle along each side. */
 const MIDDLE = 0.5
 

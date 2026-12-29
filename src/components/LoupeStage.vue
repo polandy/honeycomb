@@ -24,7 +24,7 @@ import { useEditContext } from '../edit/edit-context.ts'
 import { useShownEdits } from '../edit/shown-edits.ts'
 import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
-import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom, zoomPercent } from '../logic/loupe-zoom.ts'
+import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, refitZoom, spotOf, toggleZoom as toggledZoom, zoomPercent } from '../logic/loupe-zoom.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { focusTileCentre } from '../logic/sharpness.ts'
 import { isVideoEntry } from '../logic/video.ts'
@@ -73,6 +73,8 @@ const size = ref<Size>({ width: 0, height: 0 })
 /** Counts the fits to the stage's size, for tests to wait on. */
 const fitSeq = ref(0)
 const zoom = ref<Zoom>(FIT)
+/** A zoom asked for before the stage had a size; the first size applies it (LOUPE-001.49). */
+let zoomWaits = false
 const dragX = ref(0)
 const liftY = ref(0)
 /** The swipe releasing the lifted photo now makes, null when it settles back. */
@@ -148,6 +150,7 @@ function sourceOf(shown: SourceEntry, current: boolean): string | null {
 watch(() => props.index, () => {
 	if (!props.keepZoom) {
 		zoom.value = FIT
+		zoomWaits = false
 	}
 	dragX.value = 0
 	liftY.value = 0
@@ -169,6 +172,16 @@ let pinchFrom: { zoom: Zoom, centre: PinchCentre } = { zoom: FIT, centre: { x: 0
 /** A centre relative to the stage's middle, as zooming counts it. */
 function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
+}
+
+/** Makes a change that may fit the shown photo anew, keeping the zoom's percentage and spot. */
+function refit(change: () => void) {
+	const from = { fitted: fitted.value, maxScale: maxScale.value }
+	change()
+	const kept = (each: Zoom) => refitZoom(each, from, { fitted: fitted.value, maxScale: maxScale.value }, size.value)
+	zoom.value = kept(zoom.value)
+	panFrom = kept(panFrom)
+	pinchFrom = { ...pinchFrom, zoom: kept(pinchFrom.zoom) }
 }
 
 /** Shows the next state of the info overlay, where the stage has one. */
@@ -256,7 +269,7 @@ function onLoad(fileId: PictureId, event: Event) {
 	loaded.add(fileId)
 	images.take(fileId, { element: image, edited: false })
 	if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-		aspects.set(fileId, image.naturalWidth / image.naturalHeight)
+		refit(() => aspects.set(fileId, image.naturalWidth / image.naturalHeight))
 	}
 }
 
@@ -269,27 +282,37 @@ function onDrawn(fileId: PictureId, canvas: HTMLCanvasElement) {
 let stopObserving = () => undefined as void
 onMounted(() => {
 	stopObserving = props.observeSize(stage.value!, (width, height) => {
-		if (width === size.value.width && height === size.value.height) {
+		const empty = width === 0 || height === 0
+		if (empty || (width === size.value.width && height === size.value.height)) {
 			return
 		}
-		size.value = { width, height }
+		refit(() => {
+			size.value = { width, height }
+		})
 		fitSeq.value++
+		if (zoomWaits) {
+			zoomWaits = false
+			toggleZoom()
+		}
 	})
 })
 onBeforeUnmount(() => stopObserving())
 
-defineExpose({
-	stepInfoOverlay,
-	/** Toggles between fit and 100 % on the focus tile, else the middle; with `from`, only when zoomed is `from`, saying whether it did. */
-	toggleZoom(from = zoomed.value): boolean {
-		if (from !== zoomed.value || isVideoEntry(member.value)) {
-			return false
-		}
-		const spot = focusTile.value === null || edited.value?.cropped === true ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
-		zoom.value = toggleZoom(zoom.value, spot, maxScale.value, fitted.value, size.value)
+/** Toggles between fit and 100 % on the focus tile, else the middle; with `from`, only when zoomed is `from`, saying whether it did. */
+function toggleZoom(from = zoomed.value || zoomWaits): boolean {
+	if (from !== (zoomed.value || zoomWaits) || isVideoEntry(member.value)) {
+		return false
+	}
+	if (size.value.width === 0) {
+		zoomWaits = !zoomWaits
 		return true
-	},
-})
+	}
+	const spot = focusTile.value === null || edited.value?.cropped === true ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
+	zoom.value = toggledZoom(zoom.value, spot, maxScale.value, fitted.value, size.value)
+	return true
+}
+
+defineExpose({ stepInfoOverlay, toggleZoom })
 </script>
 
 <template>
