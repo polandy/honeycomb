@@ -139,7 +139,8 @@ final class RejectsTrashRun {
 			}
 			$results[$id] = $own + ($results[$id] ?? []);
 			$unsent = array_diff_key($files, $own, array_intersect($results[$id], self::GONE));
-			if ($unsent === [] || !in_array($id, $this->queued, true)) {
+			if ($unsent === [] || $this->stop || !in_array($id, $this->queued, true)) {
+				$results[$id] += array_fill_keys($unsent, TrashResult::Skipped->value);
 				$answered[] = $id;
 			}
 		}
