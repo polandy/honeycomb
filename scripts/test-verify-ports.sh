@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 failed=0
-# verify.sh exports its own ports to the tests it runs; each case here starts from none.
+# A caller may export its own e2e port; each case here starts from none.
 unset HONEYCOMB_E2E_PORT HONEYCOMB_E2E_OLDEST_PORT
 
 # Fakes: a port is busy when listed, a process alive when listed, and each clock reading is four seconds later.
