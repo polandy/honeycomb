@@ -17,8 +17,9 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
+use OCA\Honeycomb\Domain\Store\PairingLists;
 use OCA\Honeycomb\Domain\Store\VersionHistories;
-use OCA\Honeycomb\Service\Files\FolderSidecars;
+use OCA\Honeycomb\Service\Files\FolderPictures;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Support\UserJobLock;
@@ -45,6 +46,7 @@ final class DuplicateTrash {
 		private FolderLocks $locks,
 		private UserJobLock $lock,
 		private VersionHistories $histories,
+		private PairingLists $pairing,
 	) {
 	}
 
@@ -78,11 +80,11 @@ final class DuplicateTrash {
 		$hashes = $this->hashes->find(array_merge(...array_map(self::fileIds(...), $groups)));
 		$pictures = [];
 		$stays = [];
-		$sidecars = new FolderSidecars();
+		$folders = new FolderPictures($this->pairing->pairing($user->getUID()));
 		foreach ($groups as $index => $group) {
 			$reason = $this->keeperHolds($userFolder, $group, $hashes) ? null : TrashResult::KeeperChanged;
-			$reason ??= $this->isVersion($userFolder, $group['keeper'], $sidecars) ? TrashResult::KeeperChanged : null;
-			$stays[$index] = array_map(fn (array $copy): ?TrashResult => $reason ?? ($this->isVersion($userFolder, $copy, $sidecars) ? TrashResult::Version : null), $group['copies']);
+			$reason ??= $this->isVersion($userFolder, $group['keeper'], $folders) ? TrashResult::KeeperChanged : null;
+			$stays[$index] = array_map(fn (array $copy): ?TrashResult => $reason ?? ($this->isVersion($userFolder, $copy, $folders) ? TrashResult::Version : null), $group['copies']);
 			array_push($pictures, ...array_values(array_intersect_key($group['copies'], array_filter($stays[$index], is_null(...)))));
 		}
 		$results = $pictures === [] ? [] : $this->trash->trash($user, $pictures, duplicates: true);
@@ -118,19 +120,20 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * Whether one of the files or a sidecar beside them is a digiKam version of another photo, or cannot be read for it, as the files are now (DUPLICATES-006.28).
+	 * Whether a file of the pictures the files belong to is a digiKam version of another photo, or cannot be read for it, as the files are now (DUPLICATES-006.28).
 	 * @param list<DuplicateFile> $files
 	 */
-	private function isVersion(Folder $userFolder, array $files, FolderSidecars $sidecars): bool {
+	private function isVersion(Folder $userFolder, array $files, FolderPictures $pictures): bool {
+		$toRead = [];
 		foreach ($files as ['fileId' => $fileId]) {
 			$file = $this->photos->listed($userFolder, $fileId);
-			if ($file === null) {
-				continue;
+			foreach ($file === null ? [] : $pictures->of($file) as $member) {
+				$toRead[$member->getId()] = $member;
 			}
-			foreach ([$file, ...(PhotoFiles::isSidecar($file) ? [] : $sidecars->of($file))] as $each) {
-				if ($this->histories->fresh($each) !== null) {
-					return true;
-				}
+		}
+		foreach ($toRead as $file) {
+			if ($this->histories->fresh($file) !== null) {
+				return true;
 			}
 		}
 		return false;
