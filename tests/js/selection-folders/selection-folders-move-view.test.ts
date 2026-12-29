@@ -159,6 +159,32 @@ describe('the result card', () => {
 	})
 })
 
+describe('a pair asked for before a confirm', () => {
+	// spec: SELFOLDERS-003.16
+	it.each<[string, Parameters<typeof setup>[0], string]>([
+		['move', {}, 'Move into trip folders…'],
+		['remove-folder', { empty: [200], scan: scanned(false) }, 'Remove empty folder…'],
+		['trash', { run: runOf(true, true) }, '[data-step-trash]'],
+	])('does not open once the %s confirm is shown', async (_name, options, opener) => {
+		let answer!: (entries: never[]) => void
+		const fixture = setup(options)
+		fixture.api.photos = () => new Promise((resolve) => (answer = resolve))
+		const { wrapper, module } = await mountView(fixture)
+		await wrapper.find('.folder-list__open').trigger('click')
+		await wrapper.find('button.pair-card__open').trigger('click')
+		expect(module.viewer.opening.value).not.toBeNull()
+
+		const button = opener.startsWith('[') ? wrapper.element.querySelector<HTMLElement>(opener)! : buttonIn(wrapper.element, opener)!
+		button.click()
+		await flushPromises()
+
+		expect([document.body.querySelector('[role="dialog"]') !== null, module.viewer.opening.value]).toEqual([true, null])
+		answer([])
+		await flushPromises()
+		expect(module.viewer.shown.value).toBeNull()
+	})
+})
+
 describe('a folder with nothing to trash', () => {
 	// spec: SELFOLDERS-006.10
 	it('reaches step 3 right after step 1 and says what stays and why', async () => {
