@@ -68,6 +68,12 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
 	ArrowDown: [0, -1],
 }
 
+/** The commands that write a decision or take one back. */
+const DECIDING: Partial<Record<CompareCommand['kind'], true>> = { flag: true, winner: true, 'next-candidate': true, undo: true }
+
+/** Whether the command decides, which a compare that only looks leaves out. */
+export const decides = (command: CompareCommand) => DECIDING[command.kind] === true
+
 /** A key with Ctrl or ⌘: Z undoes, / lists the keys. */
 function modifiedCommand(press: KeyPress): CompareCommand | null {
 	if (press.key === '/') {

@@ -12,7 +12,7 @@ import { orderedPair, seriesCandidates, skipCandidate, swapCandidates, winnerDec
 import { t } from '../shared/l10n.ts'
 
 /** Where the two-photo compare was opened from. */
-export type CompareOrigin = 'selection' | 'series' | 'loupe'
+export type CompareOrigin = 'selection' | 'series' | 'loupe' | 'folders'
 
 /** What the two-photo compare reads from the cull and hands to it. */
 export interface ComparePairContext<P> {

@@ -54,6 +54,7 @@ function setup(initial: TagRun | null = null, { failing = false, gate, gone = []
 	}
 	const ask = (state: TagStatus['state']) => async () => (current = { ...current!, state })
 	const api: SelectionFoldersApi = {
+		photos: async () => Promise.reject(new Error('unused')),
 		candidates: async () => [],
 		readAhead: async () => null,
 		folder: async () => Promise.reject(new Error('unused')),

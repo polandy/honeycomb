@@ -76,6 +76,8 @@ export interface PhotoLoupeProps {
 	folderSet?: FolderSet | undefined
 	/** What the source offers beside deciding; everything unless given (IMMICH-002.17). */
 	capabilities?: SourceCapabilities
+	/** Decides nothing, so no first-use guide to culling is shown (SELFOLDERS-003.15). */
+	viewOnly?: boolean
 	/** The place against the source's own total, for a source that pages (IMMICH-002.9). */
 	counter?: LoupeCounter | null
 	/** Whether a download is being prepared, which disables its entries (DOWNLOAD-001.15). */

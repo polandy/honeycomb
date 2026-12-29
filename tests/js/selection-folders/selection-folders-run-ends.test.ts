@@ -43,6 +43,7 @@ async function page(scan: LatestScan, run: TagRun | null, calls: Partial<Selecti
 	const reads = { scan: 0 }
 	const toasts: string[] = []
 	const api: SelectionFoldersApi = {
+		photos: async () => Promise.reject(new Error('unused')),
 		candidates: async () => [],
 		folder: unused,
 		readAhead: async () => null,
