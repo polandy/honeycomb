@@ -30,6 +30,8 @@ export interface CopyRequest {
 	readonly picture: CopyPictureRequest
 	readonly sidecar: string | null
 	readonly conflict: 'suffix' | 'skip'
+	/** Set once the browser wrote the sidecar that follows, so the server carries the flag along (IMMICH-008.28). */
+	readonly sidecarWritten?: true
 }
 
 /** What a copy needs of the assets, the motion parts of live photos with them, in blocks of 100. */
@@ -64,10 +66,15 @@ export async function immichCopyCheck(connectionId: string, target: string, pict
 export async function immichCopy(connectionId: string, request: CopyRequest): Promise<CopyAnswer> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/copy`, { connectionId }), request)
 	const status = isRecord(data) ? COPY_STATUSES.find((each) => each === data.status) : undefined
-	if (!isRecord(data) || status === undefined || typeof data.folder !== 'string' || !Array.isArray(data.files) || !data.files.every((file) => typeof file === 'string') || !(data.awaitsSidecar === undefined || Number.isInteger(data.awaitsSidecar))) {
+	if (!isRecord(data) || status === undefined || typeof data.folder !== 'string' || !Array.isArray(data.files) || !data.files.every((file) => typeof file === 'string') || !(data.awaitsSidecar === undefined || Number.isInteger(data.awaitsSidecar)) || !(data.replacesSidecar === undefined || isReplaced(data.replacesSidecar))) {
 		throw new ApiResponseError('The copy came without a status; check the server\'s version.')
 	}
-	return { status, folder: data.folder, files: data.files, ...(typeof data.reason === 'string' ? { reason: data.reason } : {}), ...(typeof data.awaitsSidecar === 'number' ? { awaitsSidecar: data.awaitsSidecar } : {}) }
+	return { status, folder: data.folder, files: data.files, ...(typeof data.reason === 'string' ? { reason: data.reason } : {}), ...(typeof data.awaitsSidecar === 'number' ? { awaitsSidecar: data.awaitsSidecar } : {}), ...(isReplaced(data.replacesSidecar) ? { replacesSidecar: data.replacesSidecar } : {}) }
+}
+
+/** Whether the value names the sidecar a save replaces, as the checked save needs it. */
+function isReplaced(value: unknown): value is NonNullable<CopyAnswer['replacesSidecar']> {
+	return isRecord(value) && Number.isInteger(value.fileId) && typeof value.etag === 'string' && Number.isInteger(value.size)
 }
 
 /** Moves one block of at most 100 assets whose copy is verified to Immich's trash and answers each asset (IMMICH-009). */

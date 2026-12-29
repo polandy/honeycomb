@@ -82,3 +82,6 @@ sidecar endpoint and asks the copy again. The server records the copy only when 
 a whole sidecar, so the removal of ADR 0103, which needs the record, is refused by the server whatever
 happened to the tab. A state *pending* in the record table was the alternative; it needs a migration
 and says nothing the files do not say.
+
+While the sidecar is awaited the server writes no flag row either: a row honeycomb wrote itself could
+not be told from a decision made in Nextcloud, which keeps an identical file without a new sidecar.

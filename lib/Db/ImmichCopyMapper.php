@@ -99,6 +99,18 @@ final class ImmichCopyMapper implements CopyRecordStore {
 	}
 
 	#[\Override]
+	public function forget(string $userId, string $connectionId, array $assetIds): void {
+		foreach (array_chunk($assetIds, self::CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->delete(self::TABLE)
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+				->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))
+				->executeStatement();
+		}
+	}
+
+	#[\Override]
 	public function keepOnly(array $kept): int {
 		$query = $this->db->getQueryBuilder();
 		$query->selectDistinct(['user_id', 'connection_id'])->from(self::TABLE);
