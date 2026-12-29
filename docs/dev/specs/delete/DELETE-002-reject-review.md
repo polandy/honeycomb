@@ -417,7 +417,7 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
   DELETE-002.11 words it); a partial or failed end brings a hidden strip back; no end offers an
   Undo (DELETE-002.12) and no end shows a toast
 - *Restore* lists the open folder set again when a photo that came back lies in it, also after a
-  reload or in a second tab
+  reload or in a second tab; behind the folders list or a page that waits until the grid shows
 
 ### DELETE-002.47 – A stalled run says so
 
