@@ -85,6 +85,24 @@ describe('the one-line groups of ImmichFilterBar', () => {
 	})
 
 	// spec: IMMICH-007.7
+	it('follows no unticked kind when the devices change, but the one still ticked', async () => {
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+			const [left, width] = { Photos: [-300, 100], 'Messenger images': [450, 100] }[this.getAttribute('aria-label') ?? ''] ?? [0, 500]
+			return new DOMRect(left, 0, width, 34)
+		})
+		const wrapper = mountBar({ kinds: new Set(['photo', 'messenger']) })
+		await nextTick()
+		await group(wrapper, 'Kind').find('[aria-label="Photos"]').trigger('click')
+		await wrapper.setProps({ filters: wrapper.emitted<[ImmichFilters]>('update:filters')![0]![0] })
+		const line = group(wrapper, 'Kind').find('.filter-bar__line').element
+		line.scrollLeft = 120
+		await wrapper.setProps({ choices: { ...CHOICES, devices: [{ value: 'Pixel 7', count: 3 }] } })
+		await nextTick()
+		expect(line.scrollLeft).toBe(170)
+		vi.restoreAllMocks()
+	})
+
+	// spec: IMMICH-007.7
 	it('keeps the space of the last numbers while counting again, unseen, so no chip slides in its line', async () => {
 		const uncounted: ImmichFilterChoices = { ...CHOICES, kinds: CHOICES.kinds.map((choice) => ({ ...choice, count: null })), devices: CHOICES.devices.map((choice) => ({ ...choice, count: null })) }
 		const numbers = (bar: Bar, label: string) => group(bar, label).findAll('.immich-filter-bar__count').map((number) => [number.text(), number.classes().includes('immich-filter-bar__count--held')])
