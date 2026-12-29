@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { request as httpRequest } from 'node:http'
-import { deleteUser, occ, OPEN_REQUESTS, PORT } from './server.ts'
+import { addUser, deleteUser, occ, OPEN_REQUESTS, PORT } from './server.ts'
 
 const HELD = '/status.php?held'
 const BODY = 'a=1'
@@ -23,16 +23,19 @@ async function holdOnServer(): Promise<{ release: () => void, answered: Promise<
 	return { release: () => held.end(BODY), answered }
 }
 
+/** A user nobody has added yet. */
+const freshUser = () => ({ username: `deleted-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` })
+
 /** Adds a fresh user and returns its name. */
-function addUser(): string {
-	const username = `deleted-${randomUUID().slice(0, 8)}`
-	occ(['user:add', '--password-from-env', username], { OC_PASS: `e2e-${randomUUID()}` })
-	return username
+async function addFreshUser(): Promise<string> {
+	const user = freshUser()
+	await addUser(user)
+	return user.username
 }
 
 // The page never sent the held request, as a request of an earlier spec's closed page (search-keys.spec.ts, 2026-12-20).
 test('deletes the user only after a request held open on the server is answered, and names that request', async ({ page }) => {
-	const username = addUser()
+	const username = await addFreshUser()
 	await page.goto('/status.php')
 	const { release, answered } = await holdOnServer()
 	const events: string[] = []
@@ -52,12 +55,34 @@ test('deletes the user only after a request held open on the server is answered,
 	expect(events).toEqual([`waits for POST ${HELD}`, 'answered', 'deleted'])
 	// A case that times out in the wait shows in its report what it waited for.
 	expect(test.info().annotations).toContainEqual({ type: OPEN_REQUESTS, description: `POST ${HELD}` })
-	expect(occ(['user:list'])).not.toContain(username)
+	expect(await occ(['user:list'])).not.toContain(username)
+})
+
+// Every occ run waits, so none can fail with `database is locked` behind a request of an earlier page.
+test('runs occ only after a request held open on the server is answered', async () => {
+	const user = freshUser()
+	const { release, answered } = await holdOnServer()
+	const events: string[] = []
+	let waits = (): void => {}
+	const waiting = new Promise<void>((resolve) => (waits = resolve))
+
+	const added = addUser(user, (open) => {
+		if (isOwn(open)) {
+			events.push(`waits for ${open}`)
+			waits()
+		}
+	}).then(() => events.push('added'))
+	await Promise.race([waiting, added])
+	release()
+	await Promise.all([answered.then(() => events.push('answered')), added])
+
+	expect(events).toEqual([`waits for POST ${HELD}`, 'answered', 'added'])
+	await deleteUser(user.username)
 })
 
 // A held route is never answered and never reaches the server, as the later search pages of search-keys.spec.ts.
 test('deletes the user without waiting for a request a route holds or the page aborted', async ({ page }) => {
-	const username = addUser()
+	const username = await addFreshUser()
 	await page.goto('/status.php')
 	await page.route(`**${HELD}*`, () => new Promise<void>(() => {}))
 	const sent = (query: string) => page.waitForEvent('request', (request) => request.url().endsWith(`${HELD}=${query}`))
@@ -77,5 +102,5 @@ test('deletes the user without waiting for a request a route holds or the page a
 	await deleteUser(username, page, (open) => waits.push(open))
 
 	expect(waits.filter(isOwn)).toEqual([])
-	expect(occ(['user:list'])).not.toContain(username)
+	expect(await occ(['user:list'])).not.toContain(username)
 })
