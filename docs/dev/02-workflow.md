@@ -421,7 +421,10 @@ commit body, word for word. So:
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged (the release
-  pull request's light run is the exception: its re-run is the full set).
+  pull request's light run is the exception: its re-run is the full set). One more exception: an e2e
+  job red with `Slow machine: the build took <n> s … No test ran.` (`scripts/slow-machine.sh`), and
+  only with that message, may be started again with `gh run rerun --job <job id>`, because no test
+  ran. Every other red job keeps the rule.
 - 2026-12-05: `CI gate` was red on `main` at `14f43009` (run 47485286948) with no code defect: the
   `PHP mappers on mariadb` job hung in the `docker pull` of the pinned MariaDB image after its last
   layer and hit the 10-minute job timeout (it takes about 2 minutes), so the gate counted it as
