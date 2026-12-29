@@ -42,7 +42,6 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] CI time limit: move it from the job to the test step, so a slow setup does not eat the tests' budget (2026-12-28)
 - [ ] Radio options: the tooltip of a chosen option can lie over the next option (2026-12-28)
 - [ ] The verify-honeycomb map needs its upkeep pass (2026-12-28)
 - [ ] A user without any folder: the folder tree is a `tree` with only its note *This folder has no subfolders.*, which axe rejects as `aria-required-children` (critical), on the navigation and in Settings About (`src/components/FolderTree.vue`); e2e did not see it while new users had Nextcloud's sample files (2026-12-29)
