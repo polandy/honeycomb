@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\DbTests\SelectionFolders;
 
+use OCA\Honeycomb\SelectionFolders\ExifReader;
+use OCA\Honeycomb\SelectionFolders\MemoryRoom;
 use OCA\Honeycomb\SelectionFolders\PixelHash;
 use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\TestCase;
@@ -61,5 +63,58 @@ final class PixelHashTest extends TestCase {
 		$this->assertNull((new PixelHash(191))->of(self::fixture('camera.jpg')));
 		$this->assertNotNull((new PixelHash(192))->of(self::fixture('camera.jpg')));
 		$this->assertSame(60_000_000, PixelHash::MAX_PIXELS);
+	}
+
+	// spec: SELFOLDERS-002.5
+	public function testTheHashIsThatOfTheWholePictureInOnePiece(): void {
+		$photo = self::fixture('camera.jpg');
+		$image = imagecreatefromstring($photo);
+		$this->assertNotFalse($image);
+		ob_start();
+		imagegd($image);
+		$pixels = (string)ob_get_clean();
+
+		$this->assertSame('2:' . base64_encode(hash('sha256', "1\n" . $pixels, true)), (new PixelHash())->of($photo));
+	}
+
+	/** @psalm-suppress ForbiddenCode Only another process can run out of memory without ending the test. */
+	// spec: SELFOLDERS-002.46
+	public function testALargePhotoIsHashedInTheMemoryOfOnePicture(): void {
+		// 24 megapixels decode to 96 MB; the limit has no room for a second copy of them.
+		$code = 'require $argv[1]; $image = imagecreatetruecolor(6000, 4000); imagefilledrectangle($image, 9, 9, 3000, 900, 0x3366aa);'
+			. 'ob_start(); imagejpeg($image); $jpeg = ob_get_clean(); unset($image); echo (new ' . PixelHash::class . '())->of($jpeg) ?? "none";';
+		$command = [PHP_BINARY, '-d', 'memory_limit=170M', '-d', 'display_errors=stderr', '-r', $code, '--', dirname(__DIR__, 3) . '/vendor/autoload.php'];
+		$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		$this->assertIsResource($process);
+		$output = stream_get_contents($pipes[1]);
+		$errors = stream_get_contents($pipes[2]);
+
+		$this->assertSame([0, ''], [proc_close($process), $errors]);
+		$this->assertMatchesRegularExpression('/^2:[A-Za-z0-9+\/]{43}=$/', (string)$output);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoTheMemoryLeftHasNoRoomForIsNotDecoded(): void {
+		$photo = self::fixture('camera.jpg');
+		$hash = static fn (int $free): ?string => (new PixelHash(room: new MemoryRoom(0, memory_get_usage() + $free)))->of($photo);
+
+		$this->assertNull($hash(500));
+		$this->assertSame((new PixelHash())->of($photo), $hash(1_000_000));
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPngCountsTwiceTheMemoryOfAJpeg(): void {
+		$image = imagecreatetruecolor(1000, 1000);
+		$this->assertNotFalse($image);
+		ob_start();
+		imagepng($image);
+		$png = (string)ob_get_clean();
+		ob_start();
+		imagejpeg($image);
+		$jpeg = (string)ob_get_clean();
+		$hash = static fn (string $photo): ?string => (new PixelHash(PixelHash::MAX_PIXELS, new ExifReader(), new MemoryRoom(0, memory_get_usage() + 7_000_000)))->of($photo);
+
+		$this->assertNull($hash($png));
+		$this->assertNotNull($hash($jpeg));
 	}
 }

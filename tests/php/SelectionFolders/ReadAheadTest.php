@@ -325,6 +325,63 @@ final class ReadAheadTest extends TestCase {
 		$this->assertNull($this->readAhead()->progress($this->user()));
 	}
 
+	/** Runs the reading ahead until the photo being decoded ends the process. */
+	private function runUntilKilled(): void {
+		try {
+			$this->readAhead()->run($this->user(), self::BUDGET);
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->locks->held = [];
+		}
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoThatEndsTheProcessIsSkippedByTheNextRun(): void {
+		$this->reader->killing = [30];
+		$this->runUntilKilled();
+		$this->assertSame([40, 30], $this->reader->pixelReads);
+		$this->assertSame('p30', $this->ahead->all('anna')[40]->pixelHash);
+		$this->assertTrue($this->ahead->all('anna')[30]->isPixelTryOpen());
+
+		$this->forgetReads();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertEquals([true, false, null], [$this->ahead->all('anna')[30]->hasPixelHash(), $this->ahead->all('anna')[30]->isPixelTryOpen(), $this->ahead->all('anna')[30]->pixelHash]);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAScanTriesAPhotoItselfThatEndedTheReadingAhead(): void {
+		$this->reader->killing = [30];
+		$this->runUntilKilled();
+		$this->reader->killing = [];
+		$this->forgetReads();
+
+		$this->assertSame(['document-id', [30], 'equal'], $this->scan()[40]);
+		$this->assertSame([30], $this->reader->pixelReads);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoThatEndedAScanIsClosedOnceByTheReadingAhead(): void {
+		$this->reader->killing = [30];
+		try {
+			$this->scan();
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->forgetReads();
+		}
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([], $this->reader->pixelReads);
+		$this->assertTrue($this->ahead->all('anna')[30]->hasPixelHash());
+		$saves = count($this->ahead->saves);
+
+		$this->listing->addLibrary(50, '/Archive/IMG_50.jpg', 'h50');
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[50]], array_slice($this->ahead->saves, $saves));
+	}
+
 	// spec: SELFOLDERS-002.33
 	public function testOneUsersFilesAreNeverUsedForAnother(): void {
 		$this->readAhead()->run($this->user('bert'), self::BUDGET);

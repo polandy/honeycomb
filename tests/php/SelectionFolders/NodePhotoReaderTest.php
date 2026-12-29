@@ -12,6 +12,7 @@ use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\NodePhotoReader;
+use OCA\Honeycomb\SelectionFolders\PixelHash;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Tests\Fixture;
@@ -35,6 +36,11 @@ final class NodePhotoReaderTest extends TestCase {
 	/** How often the file was opened. */
 	private int $opened = 0;
 	private bool $opens = true;
+	private int $size = 100;
+	/** How often the whole file was loaded. */
+	private int $loaded = 0;
+	/** @var list<array{string, array<array-key, mixed>}> */
+	private array $logged = [];
 
 	#[\Override]
 	protected function setUp(): void {
@@ -43,7 +49,22 @@ final class NodePhotoReaderTest extends TestCase {
 	}
 
 	private function read(FileRow $row, bool $hash): FileRow {
+		return $this->reader()->read($this->user(), $row, $hash);
+	}
+
+	private function user(): IUser {
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('anna');
+		return $user;
+	}
+
+	private function reader(): NodePhotoReader {
 		$file = $this->createStub(File::class);
+		$file->method('getSize')->willReturnCallback(fn (): int => $this->size);
+		$file->method('getContent')->willReturnCallback(function (): string {
+			$this->loaded++;
+			return 'no photo';
+		});
 		$file->method('getId')->willReturn(self::PHOTO);
 		$file->method('getName')->willReturn('IMG_7.jpg');
 		$file->method('getMimetype')->willReturn('image/jpeg');
@@ -57,9 +78,11 @@ final class NodePhotoReaderTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($home);
 		$folders = new UserFolderResolver($root);
-		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('anna');
-		return (new NodePhotoReader($folders, new UserPhotos($folders), $this->hashes, $this->stored, $this->createStub(LoggerInterface::class)))->read($user, $row, $hash);
+		$logger = $this->createStub(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message, array $context): void {
+			$this->logged[] = [(string)$message, $context];
+		});
+		return new NodePhotoReader($folders, new UserPhotos($folders), $this->hashes, $this->stored, $logger);
 	}
 
 	private static function listed(): FileRow {
@@ -108,5 +131,25 @@ final class NodePhotoReaderTest extends TestCase {
 
 		$this->assertEquals(self::listed()->withRead(new DocumentIds(), null, null, true), $this->read(self::listed(), true));
 		$this->assertSame([], $this->hashes->calls);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoWhoseDecodingEndedTheProcessIsNamedAndNotTriedAgain(): void {
+		$tried = self::listed()->withPixelTry();
+
+		$this->assertEquals(self::listed()->withPixelHash(null), $this->reader()->withPixelHash($this->user(), $tried));
+		$this->assertSame(0, $this->loaded);
+		$this->assertSame([['Decoding a photo of the selection-folders scan ended the process; it is skipped and its pair stays.', ['fileId' => self::PHOTO, 'path' => '/IMG_7.jpg']]], $this->logged);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAFileAboveTheMemoryBudgetIsNotEvenLoaded(): void {
+		$this->size = PixelHash::MAX_BYTES + 1;
+		$this->assertEquals(self::listed()->withPixelHash(null), $this->reader()->withPixelHash($this->user(), self::listed()));
+		$this->assertSame(0, $this->loaded);
+
+		$this->size = 100;
+		$this->assertEquals(self::listed()->withPixelHash(null), $this->reader()->withPixelHash($this->user(), self::listed()));
+		$this->assertSame(1, $this->loaded);
 	}
 }

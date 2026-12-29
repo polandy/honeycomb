@@ -190,6 +190,25 @@ final class ScanServiceTest extends TestCase {
 		$this->assertSame('not-comparable', $copies[5]);
 	}
 
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoThatEndsTheProcessIsNotComparableInTheNextChunk(): void {
+		$this->reader->killing = [11];
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		try {
+			$this->runToEnd($service, 'scan0000000000000001');
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->assertSame([2, 11], $this->reader->pixelReads);
+		}
+
+		$status = $this->runToEnd($service, 'scan0000000000000001');
+
+		$this->assertSame([2, 11], $this->reader->pixelReads);
+		$this->assertSame([200, 100], $status['finished']);
+		$this->assertSame('not-comparable', array_column($service->latest($this->user())['copies'], 'pixels', 'fileId')[2]);
+	}
+
 	// spec: SELFOLDERS-002.9
 	public function testAnAmbiguousMatchTakesNoPixelHash(): void {
 		$this->listing->addLibrary(15, '/Photos/c/IMG_3111.jpg', 'dup3111', ids: new DocumentIds(['did:3111']), pixel: 'p3111');

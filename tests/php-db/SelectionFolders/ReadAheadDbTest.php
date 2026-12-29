@@ -68,6 +68,18 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->assertEquals([$read], $this->scans()->files('anna'));
 	}
 
+	// spec: SELFOLDERS-002.46
+	public function testATryWrittenBeforeAPhotoIsDecodedOutlivesTheProcessInBothTables(): void {
+		$tried = self::read(self::library(1, '/P/a.jpg'))->withPixelTry();
+		$this->ahead()->save('anna', [$tried]);
+		$this->assertTrue($this->ahead()->find('anna', [1])[1]->isPixelTryOpen());
+		$this->scans()->replaceFiles('anna', [self::library(1, '/P/a.jpg')]);
+		$this->assertFalse($this->scans()->files('anna')[0]->hasPixelHash());
+
+		$this->scans()->saveFiles('anna', [$tried]);
+		$this->assertEquals([$tried], $this->scans()->files('anna'));
+	}
+
 	// spec: SELFOLDERS-002.30
 	public function testAStartedScanHoldsWhatWasReadAheadAndKeepsItsOwnValues(): void {
 		$scanned = self::read(self::library(1, '/P/a.jpg'), str_repeat('1', 64));
