@@ -157,8 +157,9 @@ verdict stands:
 - **Kept: too large for the trash bin.** One of its files is larger than your trash bin or your free
   space allows.
 
-The other copies of the group can still go, and except for a digiKam version you can still choose
-such a copy as the one to keep. The server checks all of this again right before it moves a file.
+The other copies of the group can still go. You can still choose such a copy as the one to keep,
+except for a digiKam version and a photo whose edit history could not be read. The server checks
+all of this again right before it moves a file.
 
 ## Clean up many groups at once
 

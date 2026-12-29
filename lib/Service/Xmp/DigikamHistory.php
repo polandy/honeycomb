@@ -23,13 +23,13 @@ final class DigikamHistory implements VersionHistories {
 	private const array JPEG = ['jpg', 'jpeg', 'jpe', 'jfif'];
 	/** The other formats digiKam saves, and its sidecar; it writes no camera RAW. */
 	private const array SCANNED = ['xmp', 'heic', 'heif', 'hif', 'avif', 'png', 'tif', 'tiff', 'jp2', 'j2k', 'jpx', 'jxl', 'webp', 'pgf'];
-	/** XMP the scan cannot see into: packed in a PNG or a JPEG XL. */
-	private const string PACKED_XMP = '/XML:com\.adobe\.xmp\x00\x01|Raw profile type xmp|brobxml /';
+	/** XMP the scan cannot see into: packed in a PNG, a JPEG XL or a HEIF item that names an encoding. */
+	private const string PACKED_XMP = '/zTXtXML:com\.adobe\.xmp|XML:com\.adobe\.xmp\x00\x01|Raw profile type xmp|brobxml |application\/rdf\+xml\x00[a-z]/i';
 	private const string HEIF_XMP_ITEM = 'application/rdf+xml';
 	private const int BOX_HEADER_BYTES = 8;
 	private const int CHUNK_BYTES = 1_048_576;
 	/** Longer than anything searched for, so a match over two chunks is found. */
-	private const int OVERLAP_BYTES = 32;
+	private const int OVERLAP_BYTES = 64;
 	private const string CACHE_PREFIX = 'honeycomb/digikam-history/';
 	private const int CACHE_SECONDS = 2_592_000;
 	private const string NO_VERSION = 'none';

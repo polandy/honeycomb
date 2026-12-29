@@ -104,15 +104,16 @@ just before, the last copy is never removed and everything can be restored.
 
   Its verdict stands in place of *Remove*, as for a locked copy, which reads *Locked* whatever else
   holds. The removal, the batch and `savedBytes` leave it out; the other copies of the group go as
-  before. A digiKam version has no choice; every other copy that stays can be chosen with *Keep this
-  one instead* or *Keep this one too* (*Keep this one* while nothing is kept), and a suggested
-  keeper that stays is still the keeper; it has no *Remove this copy*. A group of which no copy may
-  go shows no saving, its tick is off with "No copy is marked Remove", and it offers no removal. The
-  trash endpoint checks each file again right before the move and leaves the copy whole when one is
-  refused (DELETE-001). It also reads each copy and the kept one for a digiKam history, with the
-  sidecars beside their photos also when the request leaves them out, from the files and not from what
-  the listing remembers: a version or an unreadable copy stays whole with the result `version`, and
-  a group whose kept copy is one answers `keeperChanged` and stays whole.
+  before. A copy that is `version` or `unreadable` has no choice, and reads so even as the kept one of
+  a group of versions; every other copy that stays can be chosen with *Keep this one instead* or
+  *Keep this one too* (*Keep this one* while nothing is kept), and a suggested keeper that stays is
+  still the keeper; it has no *Remove this copy*. A group of which no copy may go shows no saving,
+  its tick is off with "No copy is marked Remove", and it offers no removal. The trash endpoint
+  checks each file again right before the move and leaves the copy whole when one is refused
+  (DELETE-001). It also reads each copy and the kept one for a digiKam history, with the sidecars
+  beside their photos also when the request leaves them out, from the files and not from what the
+  listing remembers: a version or an unreadable copy stays whole with the result `version`, and a
+  group whose kept copy is one answers `keeperChanged` and stays whole.
 - **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
   `trashed` copy for it, SELFOLDERS-006) and no copy in it waits any more, its remaining copies are
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits

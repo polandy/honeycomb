@@ -18,7 +18,6 @@ use OCP\IUser;
 final class UserPhotos {
 	/** The one photo type that embeds XMP the client reads (ADR 0023). */
 	private const string JPEG_MIME = 'image/jpeg';
-	private const array SIDECAR_ENDINGS = ['.xmp', '.XMP'];
 	/** A folder whose files may be flagged: XMP is written there, as a new sidecar or into the file (ADR 0039). */
 	private const int RATEABLE = Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE;
 
@@ -142,25 +141,6 @@ final class UserPhotos {
 	/** The photo or sidecar with `$fileId` in `$userFolder`, or null for a missing, foreign, folder or other id. */
 	public function listed(Folder $userFolder, int $fileId): ?File {
 		return self::fileOf($userFolder, $fileId, PhotoFiles::isListedType(...));
-	}
-
-	/**
-	 * The sidecars of a photo in its folder: `IMG.jpg.xmp` and `IMG.xmp`, the ending in small letters or capitals.
-	 * @return list<File>
-	 * @throws \OCP\Files\NotFoundException
-	 */
-	public function sidecarsBeside(File $photo): array {
-		$folder = $photo->getParent();
-		$sidecars = [];
-		foreach ([$photo->getName(), pathinfo($photo->getName(), PATHINFO_FILENAME)] as $name) {
-			foreach (self::SIDECAR_ENDINGS as $ending) {
-				$sidecar = $folder->nodeExists($name . $ending) ? $folder->get($name . $ending) : null;
-				if ($sidecar instanceof File) {
-					$sidecars[] = $sidecar;
-				}
-			}
-		}
-		return $sidecars;
 	}
 
 	/**
