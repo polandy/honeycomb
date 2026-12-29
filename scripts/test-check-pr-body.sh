@@ -39,7 +39,7 @@ body() {
 shots() {
   local name=$1 want=$2 comments=$3 got
   shift 3
-  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments PULL_REQUEST_BODY=${SHOTS_BODY-} ./check-pr-screenshots.sh >/dev/null 2>&1
+  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments SCREENSHOT_WAIT=true PULL_REQUEST_BODY=${SHOTS_BODY-} ./check-pr-screenshots.sh >/dev/null 2>&1
   then got=pass; else got=fail; fi
   check "screenshots $name" "$want" "$got"
 }

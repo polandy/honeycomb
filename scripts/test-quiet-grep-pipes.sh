@@ -40,6 +40,15 @@ case_ group hit "a $p { grep -q x; }"
 case_ to-dev-null hit "a $p grep x >/dev/null"
 case_ next-line hit "a $p"$'\n  grep -q x'
 case_ backslash hit "a \\"$'\n'"  $p grep -q x"
+case_ glued hit "a $p grep -q x&&b"
+case_ glued-flag hit "a $p grep -q&&b"
+case_ first-match hit "a $p grep -m1 x"
+case_ max-count hit "a $p grep --max-count=1 x"
+case_ names-only hit "a $p grep -l x"
+case_ negated hit "a $p ! grep -q x"
+case_ condition hit "a $p if grep -q x; then :; fi"
+case_ quoted-dev-null hit "a $p grep x >\"/dev/null\""
+case_ comment-between hit "a $p"$'\n# why\n\n  grep -q x'
 case_ here-string clean 'grep -q x <<<"$out"'
 case_ or-list clean "a $p$p grep -q x file"
 case_ reads-all clean "a $p grep -c x"

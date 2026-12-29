@@ -115,8 +115,9 @@ asks() {
   got_asks=$(cat "$work/answers.asks" 2>/dev/null | wc -l)
   got_waits=$(cat "$work/answers.waits" 2>/dev/null | wc -l)
   [ "$got_asks $got_waits" = "$want_asks $want_waits" ] || { echo "FAIL $name: $got_asks asks, $got_waits waits"; failed=1; }
+  ! grep -qvx 5 "$work/answers.waits" 2>/dev/null || { echo "FAIL $name: a wait is not 5 seconds"; failed=1; }
 }
-gave_up='the host did not answer, asked 3 times:'
+gave_up='the host did not answer, asked 3 time(s):'
 asks missing-is-red-at-once 1 'a.png (404 text/html)' 1 0 '0|404 text/html' '0|200 image/png'
 asks wrong-type-is-red-at-once 1 'a.png (200 text/html)' 1 0 '0|200 text/html' '0|200 image/png'
 asks forbidden-is-red-at-once 1 'a.png (403 text/plain)' 1 0 '0|403 text/plain' '0|200 image/png'
@@ -129,5 +130,10 @@ asks host-stays-busy 1 "a.png ($gave_up 429 text/plain)" 3 2 '0|429 text/plain'
 asks request-timeout 1 "a.png ($gave_up 408 text/plain)" 3 2 '0|408 text/plain'
 # An image type from a transfer that failed proves nothing.
 asks cut-off-image 1 "a.png ($gave_up no answer: 200 image/png)" 3 2 '18|200 image/png'
+# Once one image used up its asks, the next ones are asked once: a silent host must not outlast the job.
+rm -f "$work"/answers*
+echo '0|429 text/plain' >"$work/answers"
+CURL_ANSWERS="$work/answers" SCREENSHOT_WAIT=$work/wait check later-images-asked-once 'https://example.org/a.png) ![b](https://example.org/b.png' 1 "b.png (the host did not answer, asked 1 time(s): 429 text/plain)"
+[ "$(wc -l <"$work/answers.asks")" = 4 ] || { echo "FAIL later-images-asked-once: $(wc -l <"$work/answers.asks") asks"; failed=1; }
 WAIT=exit asks wait-that-fails 1 "a.png ($gave_up 429 text/plain)" 3 0 '0|429 text/plain'
 exit $failed
