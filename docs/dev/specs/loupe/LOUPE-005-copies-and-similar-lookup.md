@@ -77,10 +77,10 @@ keeps the button. Closing the group stops the asking; the run goes on.
 **Copies** (heading "Copies (n)", n the other copies, as the chip counts them) are the copy rows of
 DUPLICATES-005: the preview, the path of the lead file shortened in the middle by the window's
 width budget (its full path in the `title` and in the text a screen reader reads), the folder's
-kind in words, the verdict in words (*Keep*, *Remove*, *Locked: selection folder*, *Decide*), the
-*Suggested* mark, the *Why* line and the facts. The shown photo's own row carries *This photo*. The
-verdicts are the suggested ones; overriding them is a later step. Moving copies to the trash bin is
-below.
+kind in words, the verdict in words (*Keep*, *Remove*, *Locked: selection folder*, *Kept: …*
+for a copy that stays, DUPLICATES-006.27, *Decide*), the *Suggested* mark, the *Why* line and the
+facts. The shown photo's own row carries *This photo*. The verdicts are the suggested ones;
+overriding them is a later step. Moving copies to the trash bin is below.
 
 **Similar** (heading "Similar (n)", n the cards in the chosen scope) are cards in a fluid grid, the
 shown photo first as *This photo*, then the similar photos in the server's order, closest first.
@@ -159,12 +159,12 @@ step changed keeps that flag.
 ## Copies to the trash bin
 
 **The action.** Below the copy rows stands *Move n copies to trash…*, n the copies whose verdict is
-*Remove*; a locked copy is never among them. The button keeps its place while the section shows:
-it is disabled while nothing would go (no keeper suggested, every row *Decide*), while a duplicates
-cleanup runs (from here or from Duplicates) and after a run of this group until the group is opened
-again, as its rows still show what was there before. While the admin protects the originals
-(`protect_originals`, ADR 0079) the note "Removing is switched off by your admin" stands in its
-place.
+*Remove*; a locked copy or one that stays is never among them. The button keeps its place while the
+section shows: it is disabled while nothing would go (no keeper suggested, every row *Decide*),
+while a duplicates cleanup runs (from here or from Duplicates) and after a run of this group until
+the group is opened again, as its rows still show what was there before. While the admin protects
+the originals (`protect_originals`, ADR 0079) the note "Removing is switched off by your admin"
+stands in its place.
 
 **The confirmation** is the one of DUPLICATES-006 for this one group: *Move n copies to the trash
 bin?*, the copies, files and space, "From {folder}" per source folder, "Kept in {folder}", what the

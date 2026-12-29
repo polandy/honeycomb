@@ -458,6 +458,7 @@ final class DuplicateGroupsTest extends TestCase {
 					'colourLabel' => 'blue',
 					'tags' => ['Alps'],
 					'locked' => false,
+					'kept' => null,
 				],
 				[
 					'lead' => 20,
@@ -474,6 +475,7 @@ final class DuplicateGroupsTest extends TestCase {
 					'colourLabel' => null,
 					'tags' => [],
 					'locked' => false,
+					'kept' => null,
 				],
 			],
 		], $groups[0]->jsonSerialize());
