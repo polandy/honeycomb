@@ -46,6 +46,11 @@ export interface FlagTakenBack {
 	readonly to: Flag
 }
 
+/** Writes that answer together: one rows' flags and sidecars, or everything a retry starts. */
+interface Round {
+	failed: boolean
+}
+
 /** How the write of each file ended: failed when one of its sidecars was not written, else saved but for what a sidecar states otherwise. */
 function outcomesOf(failed: readonly SidecarFailure[]): (fileId: PictureId) => WriteOutcome {
 	const outcomes = new Map<PictureId, WriteOutcome>()
@@ -68,15 +73,14 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
 	/** What failed since the last write that succeeded, for *Try again* (BROWSE-003.32). */
 	const failed = shallowRef<FailedWrites>(new Map())
+	/** The round of the retry whose writes are being started. */
+	let retryRound: Round | null = null
 	const planned = () => retryPlan(failed.value, (fileId) => (state.pictureOf(fileId) === undefined ? null : state.decisions.decided.value.get(fileId) ?? UNDECIDED))
 	const retrySave = computed(() => (planned() === null ? null : retry))
 
 	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back: a flag to the server's state where it holds another, a field to what the sidecars last held (XMP-003.37, .38, .44, .61, XMP-008.15, .17, .28, STATS-001). */
 	function write(rows: readonly StoredDecision[], before: ReadonlyMap<PictureId, Decision>, sign: CountSign) {
-		let roundFailed = false
-		const answered = (bad: boolean) => {
-			settled(bad, roundFailed ||= bad)
-		}
+		const answered = answeredIn(retryRound ?? { failed: false })
 		const fields = changedFields(rows, before)
 		const written = [...new Set(rows.flatMap(({ fileId }) => state.pictureOf(fileId) ?? []))].filter((picture) => state.writesThrough(picture))
 		const after = decisionsAt(state.decisions.decided.value, written.flatMap(memberIds))
@@ -119,6 +123,11 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		return { failed: notSavedIds.filter((fileId) => !flags.wasSkipped(fileId)), skipped: notSavedIds.filter(flags.wasSkipped) }
 	}
 
+	/** Records the answers of one round's writes, which stays not saved once one of them failed. */
+	function answeredIn(round: Round) {
+		return (bad: boolean) => settled(bad, round.failed ||= bad)
+	}
+
 	/** Records a write's answer; a success forgets what failed before it. */
 	function settled(bad: boolean, stillNotSaved: boolean) {
 		failures.value += bad ? 1 : 0
@@ -145,21 +154,24 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 			return
 		}
 		failed.value = new Map()
+		// All writes of one retry share a round, so a later success hides no failure.
+		retryRound = { failed: false }
 		for (const { field, to, fileIds } of plan.redo) {
 			state.redo(field, to, picturesOf(fileIds))
 		}
-		rewrite(plan.rewrite)
+		rewrite(plan.rewrite, answeredIn(retryRound))
+		retryRound = null
 	}
 
 	/** Writes the sidecars that only lag behind what is shown. */
-	function rewrite({ fields, fileIds }: RetryPlan['rewrite']) {
+	function rewrite({ fields, fileIds }: RetryPlan['rewrite'], answered: (bad: boolean) => void) {
 		const pictures = picturesOf(fileIds).filter((picture) => state.writesThrough(picture))
 		if (pictures.length === 0) {
 			return
 		}
 		const rows = pictures.flatMap((picture) => memberIds(picture).map((fileId) => ({ fileId, ...decisionOf(picture) })))
 		const ended = (bad: boolean, outcomeOf: (fileId: PictureId) => WriteOutcome) => {
-			settled(bad, bad)
+			answered(bad)
 			noteUnsaved(rows, fields, outcomeOf)
 		}
 		sidecars.write(pictures, decisionOf, fields).then(({ failed: unsaved }) => ended(unsaved.length > 0, outcomesOf(unsaved)), (error: unknown) => {
