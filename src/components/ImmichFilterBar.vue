@@ -7,13 +7,14 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
 import type { ImmichFilters } from '../logic/immich-filters.ts'
 
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ImmichTimeFilter from './ImmichTimeFilter.vue'
 import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel } from '../immich/immich-filter-text.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { revealPressed } from '../shared/reveal-chip.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
@@ -46,7 +47,8 @@ const groups = computed(() => {
 		label: t('honeycomb', 'Kind'),
 		chips: choices.kinds.map(({ value, count }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
 	}]
-	if (choices.devices.length > 0) {
+	// While counting the group keeps its place, so the grid below does not move when the counts bring the devices.
+	if (choices.devices.length > 0 || props.counts === null) {
 		shown.push({
 			label: t('honeycomb', 'Device'),
 			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, pressed: filters.devices.has(value), choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
@@ -63,6 +65,18 @@ const summaryRest = computed(() => {
 	const { total, decided } = props.counts
 	return ` ${n('honeycomb', 'of {total} photo', 'of {total} photos', total, { total: formatNumber(total) }, PLAIN_TEXT)} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
 })
+
+const lines = useTemplateRef<HTMLElement[]>('lines')
+
+/** Brings the first ticked chip of each line into view, so no filter applies unseen. */
+async function revealTicked() {
+	await nextTick()
+	lines.value?.forEach(revealPressed)
+}
+
+onMounted(revealTicked)
+// Only a changed list moves a line; ticking a chip leaves it where the user scrolled it.
+watch(() => JSON.stringify(props.choices.devices.map(({ value }) => value)), revealTicked)
 
 /** Emits the filters with the changes applied. */
 function update(changes: Partial<ImmichFilters>) {
@@ -85,11 +99,12 @@ function update(changes: Partial<ImmichFilters>) {
 		<div
 			v-for="group in groups"
 			:key="group.label"
-			class="filter-bar__group"
+			class="filter-bar__group immich-filter-bar__group"
+			:class="{ 'immich-filter-bar__group--reserved': group.chips.length === 0 }"
 			role="group"
 			:aria-label="group.label">
 			<span class="filter-bar__label" aria-hidden="true">{{ group.label }}</span>
-			<div class="filter-bar__chips">
+			<div ref="lines" class="filter-bar__chips filter-bar__line">
 				<button
 					v-for="chip in group.chips"
 					:key="chip.key"
@@ -131,6 +146,22 @@ function update(changes: Partial<ImmichFilters>) {
 @container immich-screen (max-width: 599px) {
 	.filter-bar__summary {
 		display: block;
+	}
+}
+
+.immich-filter-bar__group--reserved {
+	visibility: hidden;
+}
+
+/* In the panel a group's width and height do not depend on its chips, so counts and devices never wrap it or move the grid. */
+@media (min-width: 900px) {
+	.filter-bar {
+		align-items: flex-start;
+	}
+
+	.immich-filter-bar__group {
+		flex: 1 1 440px;
+		min-width: 0;
 	}
 }
 

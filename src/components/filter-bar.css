@@ -35,6 +35,23 @@
 	gap: var(--default-grid-baseline);
 }
 
+/* One line of chips over the grid that scrolls sideways; its height holds the scrollbar whether it shows or not. */
+@media (min-width: 900px) {
+	.filter-bar__line {
+		flex-wrap: nowrap;
+		align-items: flex-start;
+		min-height: 56px;
+		/* With the chip's own margin, room for its focus ring. */
+		padding: 1px;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+
+	.filter-bar__line .filter-bar__chip {
+		flex: none;
+	}
+}
+
 .filter-bar__chip {
 	display: inline-flex;
 	align-items: center;
@@ -106,6 +123,10 @@
 		min-width: 44px;
 		min-height: 44px;
 		border-radius: 22px;
+	}
+
+	.filter-bar__line {
+		min-height: 66px;
 	}
 }
 

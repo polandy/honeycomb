@@ -82,6 +82,9 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .chip:disabled{opacity:.45}
 .panel .end{margin-left:auto;align-self:flex-end}
 .btn{min-height:var(--chip);padding:0 14px;border:1px solid var(--border);border-radius:var(--chip);background:var(--card-2);font-weight:600}
+/* from 900 px Kind and Device are one line each that scrolls sideways, so the counts move nothing (IMMICH-007.7) */
+.disc .panel .chips{flex-wrap:nowrap;overflow-x:auto;padding:4px;scrollbar-width:thin}
+.disc .panel .chips .chip{flex:none}
 /* time A: year row and fixed month row */
 .timewrap{display:flex;flex-direction:column;gap:6px;min-width:0}
 .yearrow{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:thin;mask-image:linear-gradient(90deg,#000 92%,transparent)}

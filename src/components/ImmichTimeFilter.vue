@@ -11,6 +11,7 @@ import { monthLabel, timeLabel } from '../immich/immich-filter-text.ts'
 import { sameTimeOption } from '../logic/immich-filters.ts'
 import { rovingIndex } from '../logic/roving-keys.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { revealChip, revealPressed } from '../shared/reveal-chip.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
@@ -58,27 +59,15 @@ function rove(event: KeyboardEvent) {
 	if (next !== null) {
 		event.preventDefault()
 		chips[next]!.focus()
-		revealChip(chips[next]!)
-	}
-}
-
-/** Scrolls the row sideways only as far as a cut-off chip needs, never the page around it. */
-function revealChip(chip: Element) {
-	const row = years.value!.getBoundingClientRect()
-	const box = chip.getBoundingClientRect()
-	if (box.left < row.left) {
-		years.value!.scrollLeft += box.left - row.left
-	} else if (box.right > row.right) {
-		years.value!.scrollLeft += box.right - row.right
+		revealChip(years.value!, chips[next]!)
 	}
 }
 
 /** Brings the chosen year's chip into the narrow row. */
 async function revealChosen() {
 	await nextTick()
-	const chosen = years.value?.querySelector('[aria-pressed="true"]')
-	if (chosen) {
-		revealChip(chosen)
+	if (years.value) {
+		revealPressed(years.value)
 	}
 }
 
@@ -91,7 +80,7 @@ watch(() => props.choices.year, revealChosen)
 		<span class="filter-bar__label" aria-hidden="true">{{ t('honeycomb', 'Time') }}</span>
 		<div
 			ref="years"
-			class="immich-time__years"
+			class="immich-time__years filter-bar__line"
 			role="group"
 			:aria-label="t('honeycomb', 'Year')"
 			@keydown="rove">
