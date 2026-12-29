@@ -7,6 +7,12 @@
 languages: en
 since: 0.22.0
 
+## 0.24.0
+
+### en
+
+- **Stay in the loupe.** Delete or move the last photo of a Cull view and the loupe stays open, its buttons in place, with Back to the grid. `Loupe`
+
 ## 0.23.0
 
 ### en
