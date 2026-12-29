@@ -41,6 +41,11 @@ final readonly class ClassificationStates {
 		$this->config->setValueString($connection->user, Application::APP_ID, self::key($connection, self::PREFIX), $state->toJson());
 	}
 
+	/** Forgets the connection's state of every user, so one it is given back to starts over. */
+	public function forget(Connection $connection): void {
+		$this->config->deleteKey(Application::APP_ID, self::key($connection, self::PREFIX));
+	}
+
 	/** Read anew, as another cron process may have written it since this one filled its cache. */
 	private function read(Connection $connection, string $prefix): string {
 		$this->config->clearCache($connection->user);

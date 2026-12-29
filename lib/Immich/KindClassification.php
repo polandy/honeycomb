@@ -70,6 +70,10 @@ final class KindClassification {
 
 	private function pages(Connection $connection, int $started): bool {
 		$state = $this->stateOf($connection);
+		if ($state->openPass === null && $state->finishedPass === null) {
+			// A first pass takes over an earlier user's assets, so their state no longer says what the table holds.
+			$this->states->forget($connection);
+		}
 		if ($state->openPass === null) {
 			$state = $state->opened($started, $state->finishedPass === null || $state->recheck ? null : $state->finishedPass - self::OVERLAP_SECONDS);
 		}
@@ -135,6 +139,7 @@ final class KindClassification {
 	/** The stored state; one that has read assets the table no longer holds, after a changed connection or a clean-up, starts over. */
 	private function stateOf(Connection $connection): ClassificationState {
 		$state = $this->states->get($connection);
-		return ($state->assets > 0 || $state->from !== null) && !$this->store->holds($connection->id) ? new ClassificationState() : $state;
+		$swept = $state->assets > 0 && $this->store->count($connection->user, $connection->id) === 0;
+		return $swept || ($state->from !== null && !$this->store->holds($connection->id)) ? new ClassificationState() : $state;
 	}
 }

@@ -77,6 +77,8 @@ an index on `(connection_id, taken_at)` instead of the flag index.
 `user_id` is in the row although the file maps a connection to its user: `forgetUser` must work
 while the file is missing or invalid, a deleted user's rows go at once, and a connection id the
 admin later gives to another user leaves the old rows to the sweep instead of handing them over.
+(2026-12-29: that holds for decisions; the classification hands over the assets without one,
+which say nothing about the first user, IMMICH-006.13.)
 
 `taken_at`, `camera_model` and `kind` are a copy of the asset's facets at the time of the
 decision. The browser only ever holds a page, so the server counts and filters the decided assets

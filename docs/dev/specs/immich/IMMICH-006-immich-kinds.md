@@ -180,7 +180,8 @@ the classification job above; accuracy is how often the rule is right without a 
 - **Given** a connection the admin gave to another user after it was classified
 - **When** the passes of the new user run
 - **Then** they finish and take over the assets the previous user left undecided; the decided ones stay
-  with that user until the sweep (ADR 0043, IMMICH-003.30)
+  with that user until the sweep (ADR 0043, IMMICH-003.32); a connection given back starts over
+  the same way
 
 ### IMMICH-006.14 – A malformed kind
 
@@ -250,4 +251,4 @@ the classification job above; accuracy is how often the rule is right without a 
 |---|---|
 | 2026-12-05 | Draft from ADR 0077 |
 | 2026-12-07 | Accepted by the owner; no further kind picked for now, the ADR 0044 amendment approved |
-| 2026-12-29 | The classification job is built: passes ordered by capture time as Immich cannot order by `updatedAt`, deletions found by the count, criteria 15 to 20; the facet follows |
+| 2026-12-29 | The classification job is built: passes ordered by capture time as Immich cannot order by `updatedAt`, deletions found by the count, criteria 15 to 20; a connection given to another user hands over its undecided assets (.13); the facet follows |
