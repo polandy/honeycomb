@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const ORIGINAL = 'Library/01-city-a/IMG_3107.jpg'
@@ -34,7 +34,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `seltrash-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -177,7 +177,7 @@ test.describe('on an iPad in landscape', () => {
 
 // spec: SELFOLDERS-001.7, SELFOLDERS-005.10
 test('shows the admin\'s switch in place of step 2 while the originals are protected', async ({ page }, testInfo) => {
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
 		await scannedAndTagged(page, 'protected')
 		await expect(page.locator('[data-step-protected]')).toHaveText('Moving and removing is switched off by your admin')
@@ -187,6 +187,6 @@ test('shows the admin\'s switch in place of step 2 while the originals are prote
 		expect(refused.status()).toBe(403)
 		expect(await exists(page, COPY, user.username)).toBe(true)
 	} finally {
-		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
 })

@@ -19,11 +19,11 @@ async function compare(page: Page, folder: string) {
 }
 
 /** Runs the queued header job of the file now. */
-function runJobOf(fileId: number): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number, argument: string }[]
+async function runJobOf(fileId: number): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number, argument: string }[]
 	const job = jobs.find(({ argument }) => (JSON.parse(argument) as { fileIds: number[] }).fileIds.includes(fileId))
 	expect(job, `no ${JOB} job for file ${fileId}`).toBeDefined()
-	occ(['background-job:execute', String(job?.id), '--force-execute'])
+	await occ(['background-job:execute', String(job?.id), '--force-execute'])
 }
 
 // spec: LISTING-004.14, LISTING-004.17
@@ -38,7 +38,7 @@ test('reads the header of a RAW file written before honeycomb once the folder is
 	sql('DELETE FROM *PREFIX*files_metadata WHERE file_id = ?', [raw])
 
 	await expect((await compare(page, folder)).locator('.series-compare__card')).toHaveCount(2)
-	runJobOf(raw)
+	await runJobOf(raw)
 
 	const dialog = await compare(page, folder)
 	await expect(dialog.locator('.series-compare__card')).toHaveCount(3)

@@ -66,6 +66,13 @@ final class ConnectionsTest extends TestCase {
 		$this->assertFalse($this->connections()->find('alice', 'alice-phone')->picksAsFavorites);
 	}
 
+	// spec: IMMICH-006.18
+	public function testTheClassificationIntervalIsAnHourUnlessTheFileNamesAnother(): void {
+		$this->files->files[self::PATH] = $this->file([$this->entry('alice-phone', 'alice'), $this->entry('alice-camera', 'alice', ['classifyEveryHours' => 168])]);
+
+		$this->assertSame([1, 168], array_map(static fn ($connection): int => $connection->classifyEveryHours, $this->connections()->forUser('alice')));
+	}
+
 	/** @return array<string, array{string, string}> */
 	public static function badFiles(): array {
 		$good = ['id' => 'x', 'user' => 'alice', 'label' => 'Phone', 'url' => 'http://immich:2283', 'keyFile' => '/k'];
@@ -79,6 +86,9 @@ final class ConnectionsTest extends TestCase {
 			'unknown field' => [$file([array_replace($good, ['apiKey' => 'secret'])]), 'connections[0]: unknown field apiKey'],
 			'missing field' => [$file([array_diff_key($good, ['label' => true])]), 'connections[0]: label is missing'],
 			'wrong type' => [$file([array_replace($good, ['picksAsFavorites' => 'yes'])]), 'connections[0]: picksAsFavorites must be a boolean'],
+			'no interval' => [$file([array_replace($good, ['classifyEveryHours' => 0])]), 'connections[0]: classifyEveryHours must be a whole number from 1 to 168'],
+			'an interval over a week' => [$file([array_replace($good, ['classifyEveryHours' => 169])]), 'connections[0]: classifyEveryHours must be a whole number from 1 to 168'],
+			'an interval that is no number' => [$file([array_replace($good, ['classifyEveryHours' => '6'])]), 'connections[0]: classifyEveryHours must be a whole number from 1 to 168'],
 			'empty label' => [$file([array_replace($good, ['label' => ''])]), 'connections[0]: label must be a non-empty string'],
 			'duplicate id' => [$file([$good, array_replace($good, ['user' => 'bob'])]), 'connections[1]: id x is not unique'],
 			'id with capitals' => [$file([array_replace($good, ['id' => 'Alice'])]), 'connections[0]: id must be 1 to 64 of a-z, 0-9 and -'],

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ, runBackgroundJob, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, runBackgroundJob, withoutSampleFiles } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
@@ -38,7 +38,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `seltag-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -195,7 +195,7 @@ test('writes the tags with the page closed, and opens step 2 once the user retur
 	await leaveDuringTagging(page)
 	expect(await exists(page, `${ORIGINAL}.xmp`, user.username)).toBe(false)
 
-	runBackgroundJob(TAG_JOB)
+	await runBackgroundJob(TAG_JOB)
 	expect(await textOf(page, `${ORIGINAL}.xmp`)).toContain(TAG)
 	expect(await textOf(page, `${EDITED}.xmp`)).toContain('Derivative')
 

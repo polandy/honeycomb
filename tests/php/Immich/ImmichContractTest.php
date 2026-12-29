@@ -20,6 +20,7 @@ use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
+use OCA\Honeycomb\Immich\KindClassification;
 use OCA\Honeycomb\Immich\ListingCursors;
 use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Fixture;
@@ -102,6 +103,16 @@ final class ImmichContractTest extends TestCase {
 		$this->listing($decisions)->page($this->connection(), ['flags' => ['picked']], null, 100);
 
 		$this->assertSame([], $this->schema->requestViolations('POST', '/search/metadata', $this->lastImmichBody('POST /search/metadata')));
+	}
+
+	public function testTheSearchesOfTheClassificationFitTheSchema(): void {
+		foreach ([[null, null], [1_795_000_000, 1_700_000_000]] as [$changedSince, $takenFrom]) {
+			$filter = (new ImmichSearchFilter())->changedUploads(1_796_000_000, $changedSince, $takenFrom);
+			$body = ['filter' => $filter, 'orderBy' => ['field' => 'fileCreatedAt', 'direction' => 'asc'], 'size' => KindClassification::PAGE, 'withExif' => true, 'withStacked' => true];
+
+			$this->assertSame([], $this->schema->requestViolations('POST', '/search/metadata', $body));
+			$this->assertSame([], $this->schema->requestViolations('POST', '/search/statistics', ['filter' => $filter]));
+		}
 	}
 
 	public function testTheSearchOfTheWriteCheckFitsTheSchema(): void {

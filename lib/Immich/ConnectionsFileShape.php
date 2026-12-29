@@ -13,6 +13,9 @@ final class ConnectionsFileShape {
 	private const array TOP_FIELDS = ['version', 'connections'];
 	private const array STRING_FIELDS = ['id', 'user', 'label', 'url', 'keyFile'];
 	private const string FAVOURITES = 'picksAsFavorites';
+	private const string CLASSIFY = 'classifyEveryHours';
+	/** The longest interval, a week. */
+	private const int MAX_CLASSIFY_HOURS = 168;
 	/** What a connection id may be: lower-case letters, digits and hyphens. */
 	public const string ID = '/^[a-z0-9-]{1,64}$/';
 	private const array SCHEMES = ['http', 'https'];
@@ -57,7 +60,7 @@ final class ConnectionsFileShape {
 			throw new ConnectionsFileViolation("$where is not an object");
 		}
 		$fields = get_object_vars($entry);
-		$this->checkKnown($fields, [...self::STRING_FIELDS, self::FAVOURITES], "$where: ");
+		$this->checkKnown($fields, [...self::STRING_FIELDS, self::FAVOURITES, self::CLASSIFY], "$where: ");
 		$strings = [];
 		foreach (self::STRING_FIELDS as $name) {
 			if (!array_key_exists($name, $fields)) {
@@ -73,6 +76,10 @@ final class ConnectionsFileShape {
 		if (!is_bool($favourites)) {
 			throw new ConnectionsFileViolation("$where: " . self::FAVOURITES . ' must be a boolean');
 		}
+		$hours = $fields[self::CLASSIFY] ?? Connection::CLASSIFY_EVERY_HOURS;
+		if (!is_int($hours) || $hours < 1 || $hours > self::MAX_CLASSIFY_HOURS) {
+			throw new ConnectionsFileViolation("$where: " . self::CLASSIFY . ' must be a whole number from 1 to ' . self::MAX_CLASSIFY_HOURS);
+		}
 		if (preg_match(self::ID, $strings['id']) !== 1) {
 			throw new ConnectionsFileViolation("$where: id must be 1 to 64 of a-z, 0-9 and -");
 		}
@@ -82,7 +89,7 @@ final class ConnectionsFileShape {
 		if (!str_starts_with($strings['keyFile'], '/')) {
 			throw new ConnectionsFileViolation("$where: keyFile must be an absolute path");
 		}
-		return new Connection($strings['id'], $strings['user'], $strings['label'], $strings['url'], $strings['keyFile'], $favourites);
+		return new Connection($strings['id'], $strings['user'], $strings['label'], $strings['url'], $strings['keyFile'], $favourites, $hours);
 	}
 
 	/**

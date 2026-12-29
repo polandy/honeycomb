@@ -33,9 +33,28 @@ scope (ADR 0077, item 4). The owner picked no further kind for now; the best lat
   `received_…`) and the asset has no camera make or model. Each row of the table names its rule;
   the matched rule is stored with the kind.
 - **The classification job** is a background job in the pattern of ADR 0072: per connection it
-  pages Immich's metadata search 1000 assets a page, ordered by `updatedAt`, and writes `kind`
-  and the rule to `honeycomb_immich_assets`; later runs ask only for assets changed since the
-  last run. The interval is the admin's, in the connections file (ADR 0042).
+  pages Immich's metadata search 1000 assets a page and writes `kind` and the rule to
+  `honeycomb_immich_assets`; later passes ask only for assets changed since the last one. It
+  only reads Immich and writes only honeycomb's own table. The interval is the admin's, in the
+  connections file (`classifyEveryHours`, ADR 0042), one hour by default.
+- **A pass** goes over the uploads received before it started, oldest capture time first, as
+  Immich's search cannot order by `updatedAt`; a later pass filters by `updatedAt` instead, from 5
+  minutes before the last pass started. Each page starts at the capture time the last one reached,
+  not at an offset, so an asset leaving Immich during a pass hides no other one. An hourly job
+  queues a run for each connection whose interval is over or whose pass is open. A run reads at
+  most 20 pages, starts no page after 120 s and queues itself again while pages are left, so
+  100000 assets take six runs of about 100 requests in all. The place of the open pass is stored
+  after every page, and only one run at a time works on a connection.
+- **An asset gone from Immich** is in no answer. After each pass honeycomb compares its number of
+  classified assets with Immich's own; when they differ, the next pass reads the whole library
+  again, at most once a day, and forgets the assets it did not find. Without Immich's count (a key
+  without `asset.statistics`) the whole library is read once a day. A decision stays until the
+  daily sweep of IMMICH-003.30 removes it, but its asset no longer counts.
+- **A PNG** is told by the extension of its file name. A screenshot name wins over camera data.
+- **The rules' names** are `screenshot-name`, `png-without-camera`, `whatsapp-name`,
+  `signal-name`, `facebook-name`, `telegram-name` and `messenger-name`.
+- **A decision keeps the classified kind:** once a pass has seen an asset, a save from a listing
+  that still showed the old kind does not change it back.
 - **Until the job has finished its first run** for a connection the two options answer
   *not available yet* in the counts (`null`, never `0`) and are not selectable. An asset the grid
   lists before the job reaches it is classified when its page is joined; the grid never shows an
@@ -158,12 +177,65 @@ the classification job above; accuracy is how often the rule is right without a 
 - **Given** two connections, each with screenshots
 - **When** the counts of one are asked
 - **Then** only its own assets are counted, and one user's decisions never enter another user's counts
+- **Given** a connection the admin gave to another user after it was classified
+- **When** the passes of the new user run
+- **Then** they finish and take over the assets the previous user left undecided; the decided ones stay
+  with that user until the sweep (ADR 0043, IMMICH-003.32); a connection given back starts over
+  the same way
 
 ### IMMICH-006.14 – A malformed kind
 
 - **Given** `kinds: ["panorama"]`
 - **When** the listing or the counts are asked
 - **Then** the answer is `400` `request`
+
+### IMMICH-006.15 – A pass that is cut off goes on
+
+- **Given** a pass that stopped half way: Immich became unreachable or busy, refused the key or
+  answered in a shape honeycomb does not know, or the run was ended
+- **When** the next run starts
+- **Then** it goes on at the capture time the pass reached and reads no earlier page again; the failure
+  is logged with the connection's id and nothing already classified is lost
+
+### IMMICH-006.16 – A large library stays bounded
+
+- **Given** a library of 100000 assets
+- **When** the first pass runs
+- **Then** it takes six runs of at most 20 pages of 1000 assets, the memory of a run does not grow
+  with the library, and a run on a slow Immich starts no page after 120 s and goes on in the next
+
+### IMMICH-006.17 – An asset gone from Immich
+
+- **Given** classified assets, one of them decided, that were deleted in Immich
+- **When** a pass finds Immich counting fewer assets than honeycomb, and a day has passed since the
+  whole library was last read
+- **Then** the next pass reads the whole library and forgets the undecided ones; the decided one keeps
+  its decision and counts no more, until the asset is found again; an asset that leaves Immich while
+  the library is read makes no other asset count as gone (within one second that holds more than 1000
+  uploads, one may until the next full pass)
+
+### IMMICH-006.18 – The admin's interval
+
+- **Given** connections without `classifyEveryHours` and with `"classifyEveryHours": 6`
+- **When** the hourly job runs
+- **Then** the first is classified every hour and the second every six hours, never queued twice at
+  once; a value that is no whole number from 1 to 168 invalidates the file (IMMICH-001.3)
+
+### IMMICH-006.19 – The classification only reads Immich
+
+- **Given** a connection
+- **When** its passes run
+- **Then** they send only searches and counts to Immich, and no asset, file or sidecar is changed,
+  moved or deleted
+
+### IMMICH-006.20 – Moving decisions onto classified assets
+
+- **Given** decisions under an old connection, and a new connection that has classified the same
+  assets but decided none
+- **When** an administrator adopts the old connection (IMMICH-003.33)
+- **Then** every decision moves; assets that are only classified are no decisions, so they are neither
+  counted as moved nor as skipped, their kind and rule stay with the moved decision, and a connection
+  with nothing else is not listed as retired
 
 ## Out of scope
 
@@ -179,3 +251,4 @@ the classification job above; accuracy is how often the rule is right without a 
 |---|---|
 | 2026-12-05 | Draft from ADR 0077 |
 | 2026-12-07 | Accepted by the owner; no further kind picked for now, the ADR 0044 amendment approved |
+| 2026-12-29 | The classification job is built: passes ordered by capture time as Immich cannot order by `updatedAt`, deletions found by the count, criteria 15 to 20; a connection given to another user hands over its undecided assets (.13); the facet follows |

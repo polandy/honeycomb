@@ -206,6 +206,8 @@
             "hidden": "boolean null default false",
             "id": "bigint notnull autoincrement",
             "kind": "string(16) notnull",
+            "kind_rule": "string(32) null",
+            "seen_at": "bigint null",
             "taken_at": "bigint notnull",
             "user_id": "string(64) notnull",
             "written_flag": "string(16) null",
@@ -214,6 +216,7 @@
         },
         "indexes": {
             "honeycomb_immich_assets_connection_id_asset_id": "unique(connection_id, asset_id)",
+            "honeycomb_immich_assets_connection_id_kind_taken_at": "index(connection_id, kind, taken_at)",
             "honeycomb_immich_assets_connection_id_taken_at": "index(connection_id, taken_at)",
             "honeycomb_immich_assets_user_id": "index(user_id)",
             "primary": "primary(id)"

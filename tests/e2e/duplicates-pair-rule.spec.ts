@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -112,7 +112,7 @@ test.describe('against the server', () => {
 	let user = { username: '', password: '' }
 	test.beforeEach(async ({ page }) => {
 		user = { username: `rule-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-		occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+		await addUser(user)
 		await logIn(page, user)
 		await page.goto(APP)
 		await resetViewState(page)
@@ -130,7 +130,8 @@ test.describe('against the server', () => {
 	})
 
 	test.afterEach(async ({ page }) => {
-		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+		await requestsAnswered(page)
+		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 		await deleteUser(user.username, page)
 	})
 
@@ -156,7 +157,7 @@ test.describe('against the server', () => {
 
 	// spec: DUPLICATES-007.13
 	test('saves a rule while the admin protects the originals', async ({ page }) => {
-		occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+		await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 		await page.goto(PAGE)
 		await page.locator('[data-folder-pair]').click()
 

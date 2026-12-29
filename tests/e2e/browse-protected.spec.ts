@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder } from './cull.ts'
 import { apiHeaders, createFolder, etagOf, exists, JPEG, upload } from './files.ts'
-import { occ } from './server.ts'
+import { occ, requestsAnswered } from './server.ts'
 import { switchView } from './view-switch.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -16,12 +16,13 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 	'phone-360': { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true },
 }
 
-test.beforeEach(() => {
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+test.beforeEach(async () => {
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 })
 
-test.afterEach(() => {
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+test.afterEach(async ({ page }) => {
+	await requestsAnswered(page)
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 })
 
 /** Opens a new folder of two photos in the Browse view and answers its name and the first photo's path. */

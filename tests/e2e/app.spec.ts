@@ -8,13 +8,13 @@ import { createFolder, JPEG, upload } from './files.ts'
 import { occ } from './server.ts'
 
 // A background job in a page request keeps the shared locks of the files it read until it ends, so a trash meanwhile fails.
-test('runs background jobs only when a test asks for one, never inside a page request', () => {
-	expect(occ(['config:app:get', 'core', 'backgroundjobs_mode', '--default-value=ajax']).trim()).toBe('cron')
+test('runs background jobs only when a test asks for one, never inside a page request', async () => {
+	expect((await occ(['config:app:get', 'core', 'backgroundjobs_mode', '--default-value=ajax'])).trim()).toBe('cron')
 })
 
-// With internet on, every `user:add` asks HaveIBeenPwned and a runner's slow DNS stalls the test for minutes.
-test('runs Nextcloud without the internet, so no test waits on the runner\'s DNS', () => {
-	expect(occ(['config:system:get', 'has_internet_connection', '--default-value=true']).trim()).toBe('false')
+// With internet on, every new user asks HaveIBeenPwned and a runner's slow DNS stalls the test for minutes.
+test('runs Nextcloud without the internet, so no test waits on the runner\'s DNS', async () => {
+	expect((await occ(['config:system:get', 'has_internet_connection', '--default-value=true'])).trim()).toBe('false')
 })
 
 // spec: APP-001.3

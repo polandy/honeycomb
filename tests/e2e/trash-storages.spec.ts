@@ -34,23 +34,23 @@ async function trash(page: Page, picture: { fileId: number, etag: string, perman
 
 /** Runs `body` with a Team folder of the admin's group mounted at `name`, removed afterwards. */
 async function withTeamFolder(name: string, body: () => Promise<void>): Promise<void> {
-	const id = occ(['groupfolders:create', name]).trim()
+	const id = (await occ(['groupfolders:create', name])).trim()
 	try {
-		occ(['groupfolders:group', id, ADMIN.username, 'write', 'share', 'delete'])
+		await occ(['groupfolders:group', id, ADMIN.username, 'write', 'share', 'delete'])
 		await body()
 	} finally {
-		occ(['groupfolders:delete', '--force', id])
+		await occ(['groupfolders:delete', '--force', id])
 	}
 }
 
 /** Runs `body` with local External Storage mounted for the admin at `name`, removed afterwards. */
 async function withExternalStorage(name: string, body: () => Promise<void>): Promise<void> {
-	const created = occ(['files_external:create', `/${name}`, 'local', 'null::null', '-c', `datadir=${EXTERNAL_DIR}`, `--applicable-user=${ADMIN.username}`])
+	const created = await occ(['files_external:create', `/${name}`, 'local', 'null::null', '-c', `datadir=${EXTERNAL_DIR}`, `--applicable-user=${ADMIN.username}`])
 	const id = /\d+/.exec(created)?.[0] ?? ''
 	try {
 		await body()
 	} finally {
-		occ(['files_external:delete', '--yes', id])
+		await occ(['files_external:delete', '--yes', id])
 	}
 }
 
@@ -121,14 +121,14 @@ test('refuses a file marked permanent while the admin forbids permanent deletion
 	await withExternalStorage(mount, async () => {
 		const [jpeg, raw] = await uploadPair(page, mount)
 		await withSmallTrashBin(async () => {
-			occ(['config:app:set', 'honeycomb', 'allow_permanent_delete', '--value=no'])
+			await occ(['config:app:set', 'honeycomb', 'allow_permanent_delete', '--value=no'])
 			try {
 				expect(await trash(page, [{ ...jpeg!, permanent: true }, { ...raw!, permanent: true }])).toEqual(['tooLarge', 'tooLarge'])
 				for (const name of PAIR) {
 					expect(await exists(page, `${mount}/${name}`)).toBe(true)
 				}
 			} finally {
-				occ(['config:app:delete', 'honeycomb', 'allow_permanent_delete'])
+				await occ(['config:app:delete', 'honeycomb', 'allow_permanent_delete'])
 			}
 			// The storage's folder is shared by the tests, so the pair must not stay behind.
 			expect(await trash(page, [{ ...jpeg!, permanent: true }, { ...raw!, permanent: true }])).toEqual(['deleted', 'deleted'])

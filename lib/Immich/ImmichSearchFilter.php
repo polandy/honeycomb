@@ -25,6 +25,21 @@ final class ImmichSearchFilter {
 	}
 
 	/**
+	 * The uploads received up to the time, when given only those changed since the second one and taken from the third one on (IMMICH-006).
+	 * @return array<string, mixed>
+	 */
+	public function changedUploads(int $receivedBefore, ?int $changedSince = null, ?int $takenFrom = null): array {
+		$filter = [...$this->uploads(), 'createdAt' => ['lte' => $this->date($receivedBefore)]];
+		if ($changedSince !== null) {
+			$filter['updatedAt'] = ['gte' => $this->date($changedSince)];
+		}
+		if ($takenFrom !== null) {
+			$filter['takenAt'] = ['gte' => $this->date($takenFrom)];
+		}
+		return $filter;
+	}
+
+	/**
 	 * The uploads among the assets; Immich's id filter knows no list, so each id is a branch.
 	 * @param non-empty-list<string> $assetIds
 	 * @return array<string, mixed>
@@ -129,7 +144,7 @@ final class ImmichSearchFilter {
 	/** @return array<string, mixed> */
 	private function kindAtom(AssetKind $kind): array {
 		return match ($kind) {
-			AssetKind::Photo => ['type' => ['eq' => 'IMAGE'], 'isMotion' => ['eq' => false]],
+			AssetKind::Photo, AssetKind::Screenshot, AssetKind::Messenger => ['type' => ['eq' => 'IMAGE'], 'isMotion' => ['eq' => false]],
 			AssetKind::Live => ['type' => ['eq' => 'IMAGE'], 'isMotion' => ['eq' => true]],
 			AssetKind::Video => ['type' => ['eq' => 'VIDEO']],
 		};

@@ -307,7 +307,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   connection the file names for that user
 - **When** an administrator runs `occ honeycomb:immich:adopt <user> <old> <new>`
 - **Then** the rows of the old connection move to the new one, except those of assets the new one
-  already has a row for, the position moves unless the new one has one, and the counts are
+  already has a decision for, the position moves unless the new one has one, and the counts are
   printed; `--dry-run` prints the counts and moves nothing; a second run moves nothing; an old
   connection the file still names for the user, or a new one it does not name for the user, is
   refused with nothing moved; `occ honeycomb:immich:retired` lists each recorded connection with

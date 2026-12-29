@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, exists, JPEG, upload } from './files.ts'
-import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, containerShell, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const READ_ONLY = 'Photos/Family'
@@ -23,23 +23,25 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 
 /** Sets the rights of the folder on the server's disk and lets Nextcloud read them. */
-function setFolderRights(rights: 'a-w' | 'u+w'): void {
+async function setFolderRights(rights: 'a-w' | 'u+w'): Promise<void> {
 	containerShell(`chmod ${rights} '/var/www/html/data/${user.username}/files/${READ_ONLY}'`)
-	occ(['files:scan', '--path', `/${user.username}/files/Photos`])
+	await occ(['files:scan', '--path', `/${user.username}/files/Photos`])
 }
 
 const fitsTheWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 
 test.beforeEach(async ({ page }) => {
 	user = { username: `kept-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 })
 
 test.afterEach(async ({ page }) => {
-	setFolderRights('u+w')
+	// The rescan is an occ run, and the page is still live.
+	await requestsAnswered(page)
+	await setFolderRights('u+w')
 	await deleteUser(user.username, page)
 })
 
@@ -51,7 +53,7 @@ test('says why a copy in a read-only folder stays and moves only the other one i
 	await upload(page, 'Photos/IMG_0001.jpg', JPEG, user.username)
 	await upload(page, 'Photos/Backup/IMG_0001.jpg', JPEG, user.username)
 	await upload(page, `${READ_ONLY}/IMG_0001.jpg`, JPEG, user.username)
-	setFolderRights('a-w')
+	await setFolderRights('a-w')
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(PAGE)
 	await scanAndHash(page, 'Scan library')

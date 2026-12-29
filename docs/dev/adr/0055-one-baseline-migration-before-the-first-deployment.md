@@ -235,6 +235,13 @@ and the values read of that etag, unique on `user_id, file_id`) and adds the nul
 name has 29 characters with the `oc_` prefix; `createTable` and `addColumn` are guarded, the fixture
 `honeycomb.json` gains both and the frozen fixtures stay.
 
+## Amendment 2026-12-29: the classified kinds of Immich assets
+
+`Version000224Date20261229120000` adds the nullable columns `kind_rule` `string(32)` (the matched
+rule) and `seen_at` `bigint` (the last classification pass that saw the asset) to
+`honeycomb_immich_assets` and the index `(connection_id, kind, taken_at)` (ADR 0077). Each step is
+guarded, the fixture `honeycomb.json` gains all three and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by
