@@ -42,6 +42,8 @@ export interface ResumeCull {
 	readonly pageView: () => PageView
 	/** The file of the grid's focused photo, null without one. */
 	readonly focused: () => PictureId | null
+	/** How many decisions the cull recorded, also those that leave the count as it is. */
+	readonly recorded: () => number
 	/** The whole active seconds since the last take (STATS-001.39). */
 	readonly takeActiveSeconds: () => number
 	/** Books the seconds back that a failed save did not carry. */
@@ -94,11 +96,11 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	const state = computed(() => {
 		const shown = cull.shown()
 		const { decided, total } = cull.progress()
-		return { shownId: shown === null ? null : positionFileId(shown), folderSet: cull.folderSet(), decided, total, count: cull.countState?.() ?? COUNT_STATE.FINAL, browse: cull.pageView() === BROWSE_VIEW, stored: storedCount.value, read: read.value }
+		return { shownId: shown === null ? null : positionFileId(shown), folderSet: cull.folderSet(), decided, total, count: cull.countState?.() ?? COUNT_STATE.FINAL, browse: cull.pageView() === BROWSE_VIEW, stored: storedCount.value, read: read.value, recorded: cull.recorded() }
 	})
 
 	/** Notes what a final count says: the stored one is out of step, or the first decision after Browse makes a position (DECISIONS-002.22). */
-	function noteCount({ browse, stored, read: known, ...progress }: typeof state.value) {
+	function noteCount({ browse, stored, read: known, recorded, ...progress }: typeof state.value) {
 		const count = { decided: progress.decided, total: progress.total }
 		const outOfStep = stored !== null && (count.decided !== stored.decided || count.total !== stored.total)
 		if (browse) {
@@ -106,7 +108,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 			return
 		}
 		counting ||= outOfStep
-		if (!tracking && known && stored === null && visit.decidedSince(count)) {
+		if (!tracking && known && stored === null && visit.decidedSince(recorded)) {
 			fileId.value = cull.focused()
 			tracking = fileId.value !== null
 		}
@@ -124,9 +126,10 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	// After the render: a folder set opens in the Cull view for a moment before Browse puts its own back.
 	watch(state, (now, previous) => {
 		if (now.folderSet !== null && folderSetKey(now.folderSet) !== openedKey) {
-			reset()
+			// Opened without an offer, such as by section: its stored position is still unread.
+			readStored(reset(), false)
 		}
-		visit.show(now.browse)
+		visit.show(now.browse, now.recorded)
 		if (now.shownId !== null && !now.browse) {
 			fileId.value = now.shownId
 			tracking = true

@@ -23,10 +23,16 @@ export function useBrowseVisit(time: VisitTime) {
 	/** Whether a cull may have left seconds not saved yet. */
 	let culled = false
 	let last: DecidedCount | null = null
+	/** How many decisions were recorded when Browse last showed the folder set. */
+	let seen = 0
 	let decided = false
+	/** Whether Browse showed the open folder set. */
+	let visited = false
 
 	/** Starts a visit; without a cull before it the seconds so far belong to none. */
-	function enter() {
+	function enter(recorded: number) {
+		seen = recorded
+		visited = true
 		const before = time.take()
 		held = culled ? before : 0
 		last = null
@@ -46,13 +52,18 @@ export function useBrowseVisit(time: VisitTime) {
 	}
 
 	return {
-		/** Notes the view the open folder set shows. */
-		show(browse: boolean) {
+		/** Notes the view the open folder set shows and the decisions recorded so far. */
+		show(browse: boolean, recorded: number) {
 			if (!browse) {
 				leave()
 				culled = true
-			} else if (held === null) {
-				enter()
+				return
+			}
+			if (held === null) {
+				enter(recorded)
+			} else {
+				decided ||= recorded > seen
+				seen = recorded
 			}
 		},
 		/** Notes a final count shown in Browse and returns whether the visit has decided. */
@@ -61,12 +72,13 @@ export function useBrowseVisit(time: VisitTime) {
 			last = count
 			return decided
 		},
-		/** Whether the count changed since Browse showed the folder set; false without a visit. */
-		decidedSince: (count: DecidedCount) => last !== null && isChanged(last, count),
+		/** Whether a decision was recorded since Browse showed the folder set; false without a visit. */
+		decidedSince: (recorded: number) => visited && recorded > seen,
 		/** Ends the visit as another folder set opens. */
 		end() {
 			leave()
 			last = null
+			visited = false
 		},
 	}
 }

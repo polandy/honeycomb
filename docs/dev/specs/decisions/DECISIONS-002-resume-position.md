@@ -87,8 +87,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
   nothing to *Recent*; it has its own Browse position (BROWSE-004). A position stored by an earlier
   cull stays as it is while looking; a decision in *Browse* saves its new count with the stored
   picture (DECISIONS-002.24). Switching that folder to *Cull* stores its resume position from then
-  on as any cull does: at the picture the loupe shows, else with the first decision in the grid, at
-  the focused photo.
+  on: at the picture the loupe shows, else with the first decision in the grid, also one that leaves
+  the decided count as it is (a rating), at the focused photo.
 
 ## Acceptance criteria
 
