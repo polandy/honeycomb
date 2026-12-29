@@ -17,26 +17,30 @@ export interface PackAnswers<A> {
 	readonly errors: { readonly files: number, readonly error: unknown }[]
 }
 
+/** The time-outs in a row so far and the latest failure; one lookup keeps it over all its rounds. */
+export interface TimeoutStreak {
+	count: number
+	error: unknown
+}
+
 /** Sends the packs one after another; one that times out is sent again in smaller pieces, and a failed one leaves the others' answers; no more is sent after `TIMEOUTS_IN_A_ROW` (XMP-003.66). */
-export async function askInPieces<T, A>(packs: readonly (readonly T[])[], send: (pack: readonly T[]) => Promise<readonly A[]>): Promise<PackAnswers<A>> {
+export async function askInPieces<T, A>(packs: readonly (readonly T[])[], send: (pack: readonly T[]) => Promise<readonly A[]>, streak: TimeoutStreak): Promise<PackAnswers<A>> {
 	const answers: (A | undefined)[] = []
 	const errors: { files: number, error: unknown }[] = []
 	const waiting = [...packs]
-	let timeouts = 0
-	let lastTimeout: unknown = null
 	for (let items = waiting.shift(); items !== undefined; items = waiting.shift()) {
-		if (timeouts === TIMEOUTS_IN_A_ROW) {
-			errors.push({ files: items.length, error: lastTimeout })
+		if (streak.count === TIMEOUTS_IN_A_ROW) {
+			errors.push({ files: items.length, error: streak.error })
 			answers.push(...items.map(() => undefined))
 			continue
 		}
 		try {
 			answers.push(...await send(items))
-			timeouts = 0
+			streak.count = 0
 		} catch (error) {
 			const timedOut = error instanceof RequestTimeoutError
-			timeouts = timedOut ? timeouts + 1 : 0
-			lastTimeout = timedOut ? error : lastTimeout
+			streak.count = timedOut ? streak.count + 1 : 0
+			streak.error = error
 			if (timedOut && items.length > SMALLEST_PIECE) {
 				waiting.unshift(...inChunks(items, Math.max(SMALLEST_PIECE, Math.ceil(items.length / PIECES))))
 			} else {

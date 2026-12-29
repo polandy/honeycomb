@@ -703,7 +703,7 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   a pack or piece of at most 32 files that times out is not asked again, and its files answer
   `failed`
 - **When** four requests in a row time out
-- **Then** no more is sent and the files without an answer answer `failed`
+- **Then** no more is sent and the files without an answer, deferred ones included, answer `failed`
 - **When** a pack fails for another reason
 - **Then** its files answer `failed`, it is not asked again, and the other packs are still asked
 - **And** the answers that arrived are kept, each failure is logged with its cause and the number of

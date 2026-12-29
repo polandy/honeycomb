@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { EmbeddedXmpAnswer } from '../logic/embedded-xmp.ts'
 import type { Schedule } from '../logic/long-press.ts'
+import type { TimeoutStreak } from '../logic/lookup-pieces.ts'
 import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.ts'
 import type { OnPageHide } from '../shared/page-hide.ts'
 
@@ -43,11 +44,12 @@ const encoder = new TextEncoder()
 export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map(), schedule: Schedule = browserSchedule): Promise<SidecarLookupAnswer[]> {
 	const results = new Map<number, SidecarLookupAnswer>()
 	const deferredBefore = new Set<number>()
+	const streak: TimeoutStreak = { count: 0, error: null }
 	let pending = [...fileIds]
 	while (pending.length > 0) {
 		const packs = packRequests(pending, (fileId) => sizes.get(fileId) ?? 0)
 		const alone = new Set(packs.filter((pack) => pack.length === 1).flat())
-		const answers = await answersOfPacks('sidecars/lookup', 'sidecars', packs, schedule, results.size > 0)
+		const answers = await answersOfPacks('sidecars/lookup', 'sidecars', packs, schedule, streak, results.size > 0)
 		const deferred: number[] = []
 		pending.forEach((fileId, index) => {
 			const answer = answers[index]!
@@ -66,8 +68,8 @@ export async function lookupSidecars(fileIds: readonly number[], sizes: Readonly
 }
 
 /** The wire answer of each id of the packs, `failed` and logged for those whose request failed; rejects with the first error when none answered and nothing was `answeredBefore` (XMP-003.66). */
-async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: readonly (readonly number[])[], schedule: Schedule, answeredBefore = false): Promise<Record<string, unknown>[]> {
-	const { answers, errors } = await askInPieces(packs, async (pack) => answersOf(await post(path, pack, schedule), key, pack.length))
+async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: readonly (readonly number[])[], schedule: Schedule, streak: TimeoutStreak, answeredBefore = false): Promise<Record<string, unknown>[]> {
+	const { answers, errors } = await askInPieces(packs, async (pack) => answersOf(await post(path, pack, schedule), key, pack.length), streak)
 	if (errors.length > 0 && !answeredBefore && answers.every((answer) => answer === undefined)) {
 		throw errors[0]!.error
 	}
@@ -91,7 +93,7 @@ function lookupAnswerOf(answer: Record<string, unknown>): SidecarLookupAnswer {
 
 /** The XMP packet each JPEG embeds, or why there is none, in the order asked (ADR 0023). */
 export async function lookupEmbeddedXmp(fileIds: readonly number[], schedule: Schedule = browserSchedule): Promise<EmbeddedXmpAnswer[]> {
-	const answers = await answersOfPacks('embedded-xmp/lookup', 'packets', packRequests(fileIds, () => 0), schedule)
+	const answers = await answersOfPacks('embedded-xmp/lookup', 'packets', packRequests(fileIds, () => 0), schedule, { count: 0, error: null })
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
