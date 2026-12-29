@@ -60,8 +60,7 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(bar(wrapper).findAll('button').map((each) => each.attributes('aria-label'))).toEqual(['Undo', 'Reject', 'Next'])
 		expect(button(wrapper, 'Unflag').exists()).toBe(false)
 		expect(wrapper.find('.flag-buttons').exists()).toBe(false)
-		expect(bar(wrapper).text()).toContain('X')
-		expect(bar(wrapper).text()).toContain('Space')
+		expect(bar(wrapper).findAll('kbd').map((cap) => cap.attributes('data-key'))).toEqual(['X', 'Space'])
 	})
 
 	// spec: SETTINGS-001.40
@@ -354,7 +353,7 @@ describe('PhotoLoupe: an empty view', () => {
 	it('reads that the folder has no photos, counts none and keeps the bar with only Undo enabled', async () => {
 		const { wrapper } = await mountEmpty()
 
-		const state = wrapper.find('.photo-loupe__empty')
+		const state = wrapper.find('.loupe-empty')
 		expect(state.text()).toContain('No photos in this folder')
 		expect(state.text()).toContain('Nothing to cull here. The controls stay in place and are off.')
 		await state.findAll('button').find((each) => each.text() === 'Back to the grid')!.trigger('click')
@@ -417,7 +416,7 @@ describe('PhotoLoupe: an empty view', () => {
 		await flushPromises()
 		await paint(wrapper)
 
-		expect(wrapper.find('.photo-loupe__empty').exists()).toBe(false)
+		expect(wrapper.find('.loupe-empty').exists()).toBe(false)
 		expect(button(wrapper, 'Reject').attributes('aria-disabled')).not.toBe('true')
 	})
 })
