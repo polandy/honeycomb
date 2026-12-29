@@ -18,6 +18,8 @@ export interface StartSends<J, T> {
 	readonly later: (items: readonly T[], job: J) => Promise<unknown>
 	readonly reread: (job: J) => Promise<J | null>
 	readonly lost: (error: unknown) => void
+	/** Whether no further part may go; the rest then comes back as unsent without an error. */
+	readonly stopped?: () => boolean
 }
 
 /** Starts a server job of `items` in parts of at most 16 KiB; throws when the first part fails, and stops at a later part that fails (DELETE-005.53, XMP-009.25). */
@@ -28,6 +30,9 @@ export async function startInParts<J, T>(items: readonly T[], sends: StartSends<
 		return { job, unsent: [], error: null }
 	}
 	for (const [index, part] of rest.entries()) {
+		if (sends.stopped?.() === true) {
+			return { job: await reread(job, sends), unsent: rest.slice(index).flat(), error: null }
+		}
 		try {
 			await sendAgainIfUnanswered(() => sends.later(part, job), sends.lost)
 		} catch (error) {

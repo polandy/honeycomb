@@ -58,7 +58,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	const outcome = shallowRef<Outcome | null>(null)
 	const nameOf = (fileId: PictureId) => names.get(fileId) ?? String(fileId)
 	const unkept = useUnkeptAsk(nameOf)
-	const { restoring, restored, restore: restoreMoved } = useDeleteRestore(hooks.restore, nameOf)
+	const { restoring, restored, problems: notRestored, restore: restoreMoved, leave: leaveRestore } = useDeleteRestore(hooks.restore, nameOf)
 	const problems = shallowRef<string[]>([])
 	const hidden = ref(false)
 	const expanded = ref(false)
@@ -89,8 +89,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	const tone = computed(() => phaseTone(phase.value))
 	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.restorable, facts.value.protectedEnd ? 0 : progress.value.failed))
 	const restoreLabel = computed(() => restoreLabelText(progress.value.restorable))
-	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value, problems.value, outcome.value === null || queue.value === null ? [] : stayedLines(queue.value, (fileId) => names.get(fileId) ?? null)))
-	const marks = computed(() => (isLocal(queue.value) && outcome.value === null ? NO_MARKS : runMarks(queue.value, outcome.value !== null)))
+	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value, [...notRestored.value, ...problems.value], outcome.value === null || queue.value === null ? [] : stayedLines(queue.value, (fileId) => names.get(fileId) ?? null)))
 
 	/** Keeps the queue's next state, tells which files went, announces each quarter and asks about files the trash bin would not keep. */
 	function changed(next: DeleteQueue) {
@@ -119,17 +118,6 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 		cursor = run.answered
 		changed(run.state === 'stopping' || run.state === 'stopped' ? stopQueue(answered) : answered)
-	}
-
-	/** Whether the server's run ended, and shows how; only an end seen live is announced and refreshes the folders. */
-	function endedBy(run: ServerRun, live: boolean): boolean {
-		if (!SERVER_ENDS.has(run.state)) {
-			return false
-		}
-		const ended = run.state === 'failed' ? endRest(queue.value!, TRASH_STOPS.notSent) : queue.value!
-		changed(ended)
-		conclude(run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended), run.reason === PROTECTED, live)
-		return true
 	}
 
 	/** Shows an end; one with a problem brings a hidden strip back. */
@@ -165,6 +153,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		forget,
 		requestStop,
 	})
+	const marks = computed(() => (isLocal(queue.value) && outcome.value === null ? NO_MARKS : runMarks(queue.value === null ? null : starts.withoutChecked(queue.value), outcome.value !== null)))
 
 	/** Shows the run in full, as the server holds it, with the photos only this tab knows; another run starts its counts afresh. */
 	function show(run: ServerRun) {
@@ -176,6 +165,18 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		outcome.value = null
 		quarter = 0
 		changed(starts.withOwn(queueOfRun(run)))
+	}
+
+	/** Whether the server's run ended, and shows how; only an end seen live is announced and refreshes the folders. */
+	function endedBy(run: ServerRun, live: boolean): boolean {
+		if (!SERVER_ENDS.has(run.state)) {
+			return false
+		}
+		const own = starts.withoutChecked(queue.value!)
+		const ended = run.state === 'failed' ? endRest(own, TRASH_STOPS.notSent) : own
+		changed(ended)
+		conclude(run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended), run.reason === PROTECTED, live)
+		return true
 	}
 
 	/** Reads the run in full and shows it; one the server no longer knows leaves the strip. */
@@ -242,7 +243,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 
 	/** Shows the run at once, then checks the photos by `plan` and has the server move them (DELETE-002.13, DELETE-005.27, .44). */
 	async function startPlanned(shown: readonly QueuedPicture[], plan: () => Promise<PlannedDelete>): Promise<void> {
-		restored.value = null
+		leaveRestore()
 		problems.value = []
 		await starts.start(shown, plan)
 		await goOn()
@@ -284,8 +285,11 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			forget()
 			return
 		}
-		// Another device may have replaced the run; what never started then goes as a start of its own.
-		if (!await starts.resend(run.id === runId ? runId : null)) {
+		if (run.id === runId) {
+			await reread()
+			await starts.resend(runId)
+		} else if (!await starts.resend(null)) {
+			// Another device replaced the run; what never started went as a start of its own, or there was nothing.
 			await reread()
 		}
 		await goOn()
@@ -319,13 +323,13 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			return
 		}
 		problems.value = []
-		const { problems: left, fileIds, answered } = await restoreMoved(queue.value)
-		problems.value = left
+		const { mixed } = facts.value
+		const { fileIds, folders, count } = await restoreMoved(queue.value)
 		if (fileIds.size > 0) {
-			hooks.restored(fileIds)
+			hooks.restored(fileIds, folders)
 		}
-		if (answered) {
-			hooks.announce(restoredAnnouncement(restored.value ?? 0, facts.value.mixed))
+		if (count !== null) {
+			hooks.announce(restoredAnnouncement(count, mixed))
 			hooks.ended()
 		}
 	}
@@ -334,7 +338,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	function forget(): void {
 		queue.value = null
 		outcome.value = null
-		restored.value = null
+		leaveRestore()
 		unkept.reset()
 		problems.value = []
 		expanded.value = false

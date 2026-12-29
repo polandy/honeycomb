@@ -126,9 +126,9 @@ While your admin protects the originals, none of this shows.
 
 A storage without a trash bin (for example some external storages), or a file larger than the
 trash bin allows (`trashbin_size`, by default the free quota left), cannot go to the trash bin.
-Instead of the report, a warning opens first: *N files will be deleted permanently*, each file
+While the delete runs, a warning opens: *N files will be deleted permanently*, each file
 with its reason. The focus is on **Cancel**: it sends nothing more, the files stay and the
-report lists them with the same reasons.
+strip's result lists them with the same reasons.
 No key confirms the warning: `Enter` acts on the focused **Cancel**.
 **Delete permanently** deletes them for good, with the other files of their photos; they cannot be
 restored. The result then counts the files deleted permanently apart, and **Restore** leaves

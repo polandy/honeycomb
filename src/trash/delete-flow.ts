@@ -6,9 +6,10 @@ import type { Decision } from '../logic/decision.ts'
 import type { QueuedPicture } from '../logic/delete-queue.ts'
 import type { PictureFile } from '../logic/delete-summary.ts'
 import type { FolderRun } from '../logic/end-summary.ts'
-import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
+import type { FolderSet } from '../logic/folder-set.ts'
+import type { DecisionFlow } from '../logic/fresh-check.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
-import type { FolderMode, Picture } from '../logic/pairing.ts'
+import type { FolderMode, PairingSettings, Picture } from '../logic/pairing.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TrashResponseFile } from '../logic/trash-report.ts'
 import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
@@ -16,8 +17,9 @@ import type { ToastAction } from '../shared/toast.ts'
 import type { PlannedDelete } from './delete-start.ts'
 
 import { computed, shallowRef, toRaw } from 'vue'
-import { isRejected } from '../logic/decision.ts'
+import { isRejected, UNDECIDED } from '../logic/decision.ts'
 import { filesOf, rejectedPictures } from '../logic/delete-summary.ts'
+import { showsFolder } from '../logic/folder-set.ts'
 import { SKIP_REASON } from '../logic/fresh-check.ts'
 import { fileNames, queuedCullRaw, queuedWhole } from '../logic/grid-delete.ts'
 import { memberIds } from '../logic/pairing.ts'
@@ -65,12 +67,14 @@ export interface DeleteFlowContext {
 	readonly flush: () => Promise<void>
 	/** The picture with its sidecars as honeycomb last saved them since the listing (DELETE-002.17). */
 	readonly current: (picture: Picture<ListingEntry>) => Picture<ListingEntry>
-	/** Lists the pictures afresh and keeps those whose members are unchanged (ADR 0032, ADR 0040). */
-	readonly check: (pictures: Pictures, flow: DecisionFlow) => Promise<FreshCheck>
+	/** Lists the pictures afresh, paired by `pairing`, and keeps those whose members are unchanged (ADR 0032, ADR 0040). */
+	readonly check: (pictures: Pictures, flow: DecisionFlow, pairing: PairingSettings) => Promise<FreshCheck>
 	/** Shows the run at once and hands the photos `plan` passes to the server's delete run (DELETE-002.49). */
 	readonly start: (shown: readonly QueuedPicture[], plan: () => Promise<PlannedDelete>) => Promise<void>
-	/** Where a picture's members sit, which names the subfolders the JPEG may lie in. */
-	readonly folderMode: () => FolderMode
+	/** How the open folder set pairs, which names the subfolders the JPEG may lie in. */
+	readonly pairing: () => PairingSettings
+	/** The open folder set, null while none is. */
+	readonly folderSet: () => FolderSet | null
 	/** Takes the files out of the listing; returns what each affected picture became. */
 	readonly removeFiles: (fileIds: ReadonlySet<number>) => ReadonlyMap<Picture<ListingEntry>, Picture<ListingEntry> | null>
 	readonly loupe: Ref<LoupeSnapshot | null>
@@ -86,6 +90,16 @@ export interface DeleteFlowContext {
 	/** How far the background delete got in each folder (BROWSE-003.21). */
 	readonly queueFolders?: () => readonly FolderRun[]
 }
+
+/** What the cull said when the user confirmed: the kind of delete, each photo's flag and how the folder set paired. */
+interface Confirm {
+	readonly kind: DeleteKind
+	readonly flags: ReadonlyMap<Picture<ListingEntry>, Decision['flag']>
+	readonly pairing: PairingSettings
+}
+
+/** Why a photo decided anew since the confirm stays, by the kind of delete. */
+const ANEW = { [DELETE_KIND.rejects]: SKIP_REASON.notRejected, [DELETE_KIND.chosen]: SKIP_REASON.decided, [DELETE_KIND.raws]: SKIP_REASON.notRemovable } as const
 
 /** Reject review, delete summary, *Remove RAWs* and the hand-over to the delete run (`docs/dev/plan.md` Culling workflow, Keep RAW and Remove RAWs, Q11). */
 export function useDeleteFlow(context: DeleteFlowContext) {
@@ -150,13 +164,22 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		context.decide({ kind: 'flag', flag: 'unflagged' }, [picture])
 	}
 
-	/** The picture as the run takes it for this kind of delete. */
-	function queuedAs(kind: DeleteKind, picture: Picture<ListingEntry>): QueuedPicture | null {
-		return kind === DELETE_KIND.raws ? queuedCullRaw(picture, context.folderMode()) : queuedWhole(picture, kind === DELETE_KIND.chosen ? context.decisionOf(picture).flag : undefined)
+	/** The picture as the run takes it for this kind of delete, a chosen one with the flag it shows. */
+	function queuedAs(kind: DeleteKind, picture: Picture<ListingEntry>, flag: Decision['flag'], mode: FolderMode): QueuedPicture | null {
+		return kind === DELETE_KIND.raws ? queuedCullRaw(picture, mode) : queuedWhole(picture, kind === DELETE_KIND.chosen ? flag : undefined)
+	}
+
+	/** Whether the cull still holds the picture, so it knows its decision; another folder set forgets it, and the server's own check decides. */
+	function isOpen(picture: Picture<ListingEntry>): boolean {
+		const ids = new Set(memberIds(picture))
+		return context.pictures().some((each) => memberIds(each).some((fileId) => ids.has(fileId)))
 	}
 
 	/** Whether the cull still says of the picture what the delete was confirmed for. */
 	function stillMeant(kind: DeleteKind, picture: Picture<ListingEntry>, flagBefore: Decision['flag'] | undefined): boolean {
+		if (!isOpen(picture)) {
+			return true
+		}
 		const decision = context.decisionOf(picture)
 		switch (kind) {
 			case DELETE_KIND.rejects:
@@ -168,21 +191,30 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		}
 	}
 
-	/** Writes what waits, checks the photos afresh when they go by decision, and leaves out those decided anew since the confirm, which found `flags`. */
-	async function plan(pictures: Pictures, kind: DeleteKind, flags: readonly Decision['flag'][]): Promise<PlannedDelete> {
+	/** Writes what waits, checks the photos afresh when they go by decision, and leaves out those decided anew since the confirm. */
+	async function plan(pictures: Pictures, { kind, flags, pairing }: Confirm): Promise<PlannedDelete> {
 		await context.flush()
-		const checked: FreshCheck = kind === DELETE_KIND.chosen
-			? { passed: pictures.filter((picture, index) => stillMeant(kind, picture, flags[index])).map(context.current), skipped: pictures.filter((picture, index) => !stillMeant(kind, picture, flags[index])).map((picture) => ({ picture, reason: SKIP_REASON.decided })) }
-			: await context.check(pictures, kind)
-		const passed = kind === DELETE_KIND.chosen ? checked.passed : checked.passed.filter((picture) => stillMeant(kind, picture, undefined))
-		const undone = checked.passed.filter((picture) => !passed.includes(picture)).map((picture): SkippedPicture => ({ picture, reason: kind === DELETE_KIND.raws ? SKIP_REASON.notRemovable : SKIP_REASON.notRejected }))
-		const queued = passed.flatMap((picture) => queuedAs(kind, picture) ?? [])
+		const checked = kind === DELETE_KIND.chosen ? { passed: pictures, skipped: [] } : await context.check(pictures, kind, pairing)
+		const queued: QueuedPicture[] = []
+		const skipped = [...checked.skipped]
+		for (const picture of checked.passed) {
+			const flagBefore = flags.get(picture)
+			if (stillMeant(kind, picture, flagBefore)) {
+				const sent = kind === DELETE_KIND.chosen ? context.current(picture) : picture
+				const each = queuedAs(kind, sent, isOpen(picture) ? context.decisionOf(picture).flag : flagBefore ?? UNDECIDED.flag, pairing.folderMode)
+				if (each !== null) {
+					queued.push(each)
+				}
+			} else {
+				skipped.push({ picture, reason: ANEW[kind] })
+			}
+		}
 		queued.forEach(({ files }) => files.forEach(({ fileId }) => confirmed.set(fileId, kind)))
 		return {
 			pictures: queued,
-			names: fileNames([...pictures, ...passed]),
-			skipped: [...checked.skipped, ...undone].flatMap(({ picture, reason }) => {
-				const each = queuedAs(kind, picture)
+			names: fileNames([...pictures, ...checked.passed]),
+			skipped: skipped.flatMap(({ picture, reason }) => {
+				const each = queuedAs(kind, picture, UNDECIDED.flag, pairing.folderMode)
 				return each === null ? [] : [{ picture: each, reason }]
 			}),
 		}
@@ -201,9 +233,9 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			return
 		}
 		dialog.value = null
-		// Read now: the check may wait for an earlier delete, or run again on *Try again*.
-		const flags = pictures.map((picture) => context.decisionOf(picture).flag)
-		await context.start(pictures.flatMap((picture) => queuedAs(kind, picture) ?? []), () => plan(pictures, kind, flags))
+		// Read now: the check may wait for an earlier delete, or run again on *Try again* with another folder set open.
+		const read: Confirm = { kind, flags: new Map(pictures.map((picture) => [picture, context.decisionOf(picture).flag])), pairing: context.pairing() }
+		await context.start(pictures.flatMap((picture) => queuedAs(kind, picture, read.flags.get(picture)!, read.pairing.folderMode) ?? []), () => plan(pictures, read))
 	}
 
 	/** Takes the files an answer moved out of the listing and the loupe, which follows (DELETE-002.8, .42). */
@@ -232,10 +264,11 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		}
 	}
 
-	/** Lists the open folders again when a restore brought back files they lost. */
-	function restored(fileIds: ReadonlySet<number>) {
+	/** Lists the open folders again when a restore brought back files they lost, also those of a run this page took up. */
+	function restored(fileIds: ReadonlySet<number>, folders: ReadonlySet<string>) {
+		const open = context.folderSet()
 		const back = [...fileIds].filter((fileId) => taken.delete(fileId))
-		if (back.length > 0) {
+		if (back.length > 0 || (fileIds.size > 0 && open !== null && [...folders].some((folder) => showsFolder(open, folder)))) {
 			context.reload()
 		}
 	}

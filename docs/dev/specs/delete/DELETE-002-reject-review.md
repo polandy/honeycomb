@@ -133,6 +133,8 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - Photos the server holds go with the files and flags of the start; photos whose start failed are
   checked again first, so one rescued or decided anew since the confirm stays; a delete from the
   *Library* screen saves the waiting decisions before each try, and the server checks them
+- With another folder set open the cull no longer knows their decisions: they go with the flag and
+  the pairing of the confirm, and the server's own check decides (DELETE-005.28)
 
 ### DELETE-002.11 – A refused start changes nothing
 
@@ -156,6 +158,10 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   run (`Checking the photos…`, then `Moving to trash · 0 of N`), also while the waiting sidecars
   are written and the photos checked; the count rises with each answer until the last arrives
   (DELETE-002.45). How the server splits the run into chunks is DELETE-005.45
+- A delete confirmed beside a run counts in the strip from the press; its photos are dimmed once
+  the server holds them. A run that ends before that shows its end without them
+- A delete confirmed while *Restore* runs takes over the strip, with *Stop*; the restore goes on,
+  and the panel still lists what could not come back
 
 ### DELETE-002.14 – A later request fails (removed)
 
@@ -387,7 +393,10 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
   no other, and the run ends *stopped* as DELETE-005.12: `Stopped: moved X of N`, *Restore X* and
   *Close*; the photos not moved stay in the grid as they were, and what moved stays moved
 - A delete still being checked at that press is not sent: its photos count as skipped, with *Stopped
-  before it was sent*, and are no longer dimmed; one confirmed after the press goes
+  before it was sent*, and are no longer dimmed; one confirmed after the press goes, without the
+  photos stopped before it (DELETE-005.27)
+- *Stop* while a large start is sent in parts sends no further part; when it is unknown whether the
+  start arrived, the server is asked to stop as well
 
 ### DELETE-002.45 – The run view counts
 
@@ -405,6 +414,8 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
   again*, *Restore X*), *stopped* (DELETE-002.44) or *failed* (nothing was moved: the reason, as
   DELETE-002.11 words it); a partial or failed end brings a hidden strip back; no end offers an
   Undo (DELETE-002.12) and no end shows a toast
+- *Restore* lists the open folder set again when a photo that came back lies in it, also after a
+  reload or in a second tab
 
 ### DELETE-002.47 – A stalled run says so
 
@@ -499,3 +510,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-29 | A tile says *Series* for a picture rejected with its series, by the one-pick rule (.52) |
 | 2026-12-29 | The server run holds a chosen photo decided anew, and *Restore* gives it back its flag (.49, ADR 0138) |
 | 2026-12-29 | The grid delete joins the server run and the job strip; the run dialog and *Run in background* are gone (.8, .9, .11, .13, .16, .21, .29, .33, .34, .42 to .47, .49 built, .7, .10, .31, .38 reworded, .14, .40, .41 withdrawn, ADR 0138) |
+| 2026-12-29 | Overlapping deletes: a second one counts from the press, *Stop* reaches a start in parts, a restore beside a new run, *Try again* with another folder set open (.10, .13, .44, .46) |

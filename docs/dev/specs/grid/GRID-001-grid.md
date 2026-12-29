@@ -265,9 +265,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** a trash run in progress (DELETE-002.13)
 - **When** its photos' tiles render
-- **Then** a photo still waiting for its answer is dimmed, the next one to be answered also shows a
-  spinner, and a photo whose files were not moved stays with a red *Not moved* badge, also in its
-  label; a moved photo has left the grid; the spinner stops under `prefers-reduced-motion`
+- **Then** a photo still waiting for its answer is dimmed with a clock badge, one on its way has
+  a dashed frame (DELETE-005.26), and a photo whose files were not moved stays with a red *Not
+  moved* badge, also in its label; a moved photo has left the grid
 
 ### GRID-001.33 – The chip reads the same in both themes
 
@@ -494,3 +494,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-23 | GRID-001.31: a cull's hash or measure waiting behind the cull's own jobs holds no image request; the budget is also measured with two cores |
 | 2026-12-24 | A tile shows its photo's edit and the *Edited* mark (EDIT-007, task T18) |
 | 2026-12-25 | GRID-001.30: from 360 px, also while *Resume* is offered: its icon alone, and below 390 px without the mode label (honeycomb-717) |
+| 2026-12-29 | GRID-001.32: the queue's badges in place of the spinner (ADR 0138) |

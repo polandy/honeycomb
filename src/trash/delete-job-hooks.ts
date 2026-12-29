@@ -23,7 +23,7 @@ export interface DeleteJobHooks {
 	readonly schedule: Schedule
 	/** The files an answer took out of their folders, each told once. */
 	readonly answered: (files: readonly TrashResponseFile[]) => void
-	/** The files a restore brought back. */
-	readonly restored: (fileIds: ReadonlySet<PictureId>) => void
+	/** The files a restore brought back and the folders of their photos. */
+	readonly restored: (fileIds: ReadonlySet<PictureId>, folders: ReadonlySet<string>) => void
 	readonly ended: () => void
 }

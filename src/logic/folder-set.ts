@@ -52,6 +52,11 @@ export function tickAbove(set: Pick<FolderSet, 'paths' | 'excluded'>, path: stri
 	return null
 }
 
+/** Whether the folder set lists the photos lying in the folder at `path`. */
+export function showsFolder(set: FolderSet, path: string): boolean {
+	return set.paths.includes(path) || (set.subfolders && !(set.excluded ?? []).includes(path) && tickAbove(set, path) !== null)
+}
+
 /** The excluded folders that leave something out: each below a ticked folder, none inside another, sorted. */
 export function effectiveExclusions(set: FolderSet): string[] {
 	const excluded = set.subfolders ? set.excluded ?? [] : []

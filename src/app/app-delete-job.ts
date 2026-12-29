@@ -43,7 +43,7 @@ export interface AppDeleteJobParts {
 	/** Hears that a run ended while the page was open. */
 	readonly ended: () => void
 	/** Shows files a restore brought back. */
-	readonly restored: (fileIds: ReadonlySet<number>) => void
+	readonly restored: (fileIds: ReadonlySet<number>, folders: ReadonlySet<string>) => void
 	/** Lists the folders again without a visible scan, so their counts drop in place. */
 	readonly refresh: () => Promise<void>
 	/** Writes the waiting decisions before the server checks them. */
@@ -90,7 +90,7 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 		announce: context.announce,
 		schedule: context.schedule,
 		answered: (files) => connected().takeOut(files),
-		restored: (fileIds) => connected().restored(fileIds),
+		restored: (fileIds, folders) => connected().restored(fileIds, folders),
 		ended: () => {
 			connected().ended()
 			refresh()
