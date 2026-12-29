@@ -37,10 +37,10 @@ final class FollowingSidecar {
 	}
 
 	/**
-	 * The file that awaits its sidecar, with one a broken write cut short to replace, or null when none is to be written; a file placed just now awaits its own, whatever else its picture has.
+	 * The file that awaits its sidecar, with one a broken write cut short to replace, or null when none is to be written; a file honeycomb placed or began a sidecar for (`$owed`) awaits its own, whatever else its picture has.
 	 * @return Awaited|null
 	 */
-	public function awaited(Connection $connection, CopyPicture $picture, Folder $folder, ?int $suffix, File $file, bool $placedNow): ?array {
+	public function awaited(Connection $connection, CopyPicture $picture, Folder $folder, ?int $suffix, File $file, bool $owed): ?array {
 		$name = $picture->fileName((string)$picture->sidecar, $suffix);
 		$cut = null;
 		try {
@@ -55,7 +55,7 @@ final class FollowingSidecar {
 			$this->logger->warning('The sidecar of an Immich copy could not be read', ['exception' => $unread]);
 			return ['awaitsSidecar' => $file->getId()];
 		}
-		if (!$placedNow && ($this->isDecidedHere($connection, $picture, $file) || self::hasOther($folder, $name, pathinfo($file->getName(), PATHINFO_FILENAME)))) {
+		if (!$owed && ($this->isDecidedHere($connection, $picture, $file) || self::hasOther($folder, $name, pathinfo($file->getName(), PATHINFO_FILENAME)))) {
 			return null;
 		}
 		return ['awaitsSidecar' => $file->getId(), ...($cut === null ? [] : ['replacesSidecar' => ['fileId' => $cut->getId(), 'etag' => $cut->getEtag(), 'size' => $cut->getSize()]])];

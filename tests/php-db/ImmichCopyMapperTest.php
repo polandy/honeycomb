@@ -64,16 +64,12 @@ final class ImmichCopyMapperTest extends DbTestCase {
 	}
 
 	// spec: IMMICH-008.29
-	public function testAForgottenRecordGoesAloneForItsUserAndConnection(): void {
-		$this->mapper->put('alice', 'phone', [$this->record(self::RAW, 11), $this->record(self::JPEG, 12)], 100);
-		$this->mapper->put('alice', 'camera', [$this->record(self::RAW, 13)], 100);
-		$this->mapper->put('bob', 'phone', [$this->record(self::RAW, 14)], 100);
+	public function testARecordThatAwaitsItsSidecarReplacesAnEarlierOneAndIsReadBackAsSuch(): void {
+		$this->mapper->put('alice', 'phone', [$this->record(self::JPEG, 12)], 100);
 
-		$this->mapper->forget('alice', 'phone', [self::RAW]);
+		$this->mapper->put('alice', 'phone', [new CopyRecord(self::JPEG, self::JPEG, CopyRecord::AWAITS_SIDECAR, 12, 3, 'c', 'e', false)], 200);
 
-		$this->assertSame([self::JPEG], array_keys($this->mapper->find('alice', 'phone', [self::RAW, self::JPEG])));
-		$this->assertCount(1, $this->mapper->find('alice', 'camera', [self::RAW]));
-		$this->assertCount(1, $this->mapper->find('bob', 'phone', [self::RAW]));
+		$this->assertTrue($this->mapper->find('alice', 'phone', [self::JPEG])[self::JPEG]->awaitsSidecar());
 	}
 
 	// spec: IMMICH-009.20
