@@ -72,17 +72,12 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	/** The folder set open when a folder was opened from the results, while their entry waits for that folder; null when none is owed. */
 	let owed: { readonly before: FolderSet | null } | null = null
 
-	/** The entry a search was added as, and the address it was added after. */
+	/** The entry added last if a search added it, and the address before it. */
 	let added: { readonly entry: number, readonly after: string } | null = null
-	/** The entry of a closed search that repeats the folder before it, which the next search takes. */
-	let vacated: number | null = null
 
 	/** Writes the address of the page over the shown entry. */
 	function replace() {
 		const hash = locatedHash(cull)
-		if (namesSearch(api.read()) && added?.entry === api.entry() && added.after === hash) {
-			vacated = added.entry
-		}
 		api.write(hash)
 		cull.search?.written(namesSearch(hash))
 	}
@@ -91,17 +86,19 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	function add(hash: string) {
 		const after = api.read()
 		api.push(hash)
-		vacated = null
-		if (namesSearch(hash)) {
-			added = { entry: api.entry(), after }
+		added = namesSearch(hash) ? { entry: api.entry(), after } : null
+		if (added !== null) {
 			cull.search?.written(true)
 		}
 	}
 
+	/** Whether the shown entry is that of a closed search and only repeats the folder before it, so the next search takes it. */
+	const repeats = () => added?.entry === api.entry() && added.after === api.read()
+
 	/** Writes the address of the page: a new history entry for another folder or the first results, else in place (BROWSE-006). */
 	function follow() {
 		const hash = locatedHash(cull)
-		if (addsHistoryEntry(api.read(), hash, cull.search?.aside()) && !(namesSearch(hash) && vacated === api.entry())) {
+		if (addsHistoryEntry(api.read(), hash, cull.search?.aside()) && !(namesSearch(hash) && repeats())) {
 			add(hash)
 		} else {
 			replace()
