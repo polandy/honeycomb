@@ -6,8 +6,8 @@ import { RequestTimeoutError } from './timed-request.ts'
 
 /** Into how many pieces a pack that timed out is cut. */
 const PIECES = 4
-/** How often a pack is cut again, so 500 files end in pieces of 32. */
-const CUTS = 2
+/** The fewest files a piece has; a pack this small is not cut, so a save of a few sidecars waits for one time-out only. */
+const SMALLEST_PIECE = 32
 /** After how many time-outs in a row the server counts as not answering. */
 const TIMEOUTS_IN_A_ROW = 4
 
@@ -21,11 +21,10 @@ export interface PackAnswers<A> {
 export async function askInPieces<T, A>(packs: readonly (readonly T[])[], send: (pack: readonly T[]) => Promise<readonly A[]>): Promise<PackAnswers<A>> {
 	const answers: (A | undefined)[] = []
 	const errors: { files: number, error: unknown }[] = []
-	const waiting = packs.map((items) => ({ items, cuts: 0 }))
+	const waiting = [...packs]
 	let timeouts = 0
 	let lastTimeout: unknown = null
-	for (let pack = waiting.shift(); pack !== undefined; pack = waiting.shift()) {
-		const { items, cuts } = pack
+	for (let items = waiting.shift(); items !== undefined; items = waiting.shift()) {
 		if (timeouts === TIMEOUTS_IN_A_ROW) {
 			errors.push({ files: items.length, error: lastTimeout })
 			answers.push(...items.map(() => undefined))
@@ -36,12 +35,10 @@ export async function askInPieces<T, A>(packs: readonly (readonly T[])[], send: 
 			timeouts = 0
 		} catch (error) {
 			const timedOut = error instanceof RequestTimeoutError
-			if (timedOut) {
-				timeouts++
-				lastTimeout = error
-			}
-			if (timedOut && cuts < CUTS && items.length > 1) {
-				waiting.unshift(...inChunks(items, Math.ceil(items.length / PIECES)).map((piece) => ({ items: piece, cuts: cuts + 1 })))
+			timeouts = timedOut ? timeouts + 1 : 0
+			lastTimeout = timedOut ? error : lastTimeout
+			if (timedOut && items.length > SMALLEST_PIECE) {
+				waiting.unshift(...inChunks(items, Math.max(SMALLEST_PIECE, Math.ceil(items.length / PIECES))))
 			} else {
 				errors.push({ files: items.length, error })
 				answers.push(...items.map(() => undefined))

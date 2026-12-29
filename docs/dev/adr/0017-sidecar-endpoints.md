@@ -138,8 +138,11 @@ locks are kept in the database), and 3 inside the read. The options:
 
 What it gives up: a write that starts and ends within the second of the cached time and leaves the
 same length is not noticed. The client then holds newer bytes under an older ETag, which the ETag
-check of the save answers with `changed`, as in the window between ETag and read before.
+check of the save answers with `changed`, as in the window between ETag and read before. Primary
+object storage reports no modification time of its own, so there any overwrite of the same length
+during the lookup ends this way; its objects are replaced whole, never read half written.
 
 honeycomb dispatches core's `BeforeNodeReadEvent` itself for these reads, so the audit log is
-unchanged. The `files_lock` app still runs two queries per file inside its storage wrapper; there is
-no public API to avoid them.
+unchanged; the legacy `read` hook and the untyped `\OCP\Files::preRead` events are not sent for
+them. The `files_lock` app still runs two queries per file inside its storage wrapper; there is no
+public API to avoid them.

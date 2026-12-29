@@ -67,7 +67,7 @@ export async function lookupSidecars(fileIds: readonly number[], sizes: Readonly
 }
 
 /** The wire answer of each id of the packs, `failed` and logged for those whose request failed; rejects with the first error when none answered and nothing was `answeredBefore` (XMP-003.66). */
-async function answersOfPacks(path: string, key: string, packs: readonly (readonly number[])[], schedule: Schedule, answeredBefore = false): Promise<Record<string, unknown>[]> {
+async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: readonly (readonly number[])[], schedule: Schedule, answeredBefore = false): Promise<Record<string, unknown>[]> {
 	const { answers, errors } = await askInPieces(packs, async (pack) => answersOf(await post(path, pack, schedule), key, pack.length))
 	if (errors.length > 0 && !answeredBefore && answers.every((answer) => answer === undefined)) {
 		throw errors[0]!.error

@@ -265,7 +265,8 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 
 ### XMP-002.25 – A lookup runs no queries of its own per sidecar
 
-- **Given** a lookup of 5 and one of 60 unchanged sidecars in several folders
+- **Given** a lookup of 5 and one of 60 unchanged sidecars in several folders, the user's own, in a
+  shared folder or shared alone
 - **When** the server answers them
 - **Then** both run the same number of database queries beyond those the storage itself runs to hand
   out the bytes (the `files_lock` app checks each file there), and take no file lock
@@ -275,7 +276,8 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 ### XMP-002.26 – A sidecar written while it is looked up is never answered half
 
 - **Given** a sidecar that another request or program is writing: the storage hands out fewer bytes
-  than the file cache states, or its modification time moves while it is read
+  than the file cache states, or its modification time differs from the cached one before or after
+  the read (object storage replaces a file whole, so there only the size is compared)
 - **When** the client looks it up
 - **Then** it is read again under Nextcloud's file lock and answers its whole bytes, or `locked`
 
