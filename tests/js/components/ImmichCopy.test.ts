@@ -227,6 +227,40 @@ describe('the copy panel', () => {
 		expect(panel.find('.immich-copy-panel__hint').text()).toBe('You can go on culling. A reload stops the restore; Restore in Immich then takes back the rest.')
 	})
 
+	// spec: IMMICH-009.22
+	it('restores also while the admin protects the originals', async () => {
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal: [{ key: 'x', label: 'X.jpg', assetIds: ['x'], state: 'removed', reason: null }], kept: false }) }
+		const { copy, restores } = fakeCopy({ stored, protect: true })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {}, removeAllowed: copy.confirm.allowed } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect([copy.confirm.allowed, restores]).toEqual([false, [['x']]])
+	})
+
+	// spec: IMMICH-009.23
+	it('does not count a photo gone from Immich\'s trash as in it, and offers no restore once all are gone', async () => {
+		const removal = ['x', 'y'].map((key) => ({ key, label: `${key}.jpg`, assetIds: [key], state: 'removed', reason: null }))
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal, kept: false }) }
+		const gone = new Set(['x'])
+		const { copy } = fakeCopy({ stored, restore: (assetIds) => assetIds.map((assetId) => ({ assetId, state: 'removed', reason: gone.has(assetId) ? 'gone' : 'failed' })) })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {} } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Could not restore the photos in Immich')
+		expect(panel.find('.immich-copy-panel__restore').text()).toContain('Removed 1 photo from Immich. It is in Immich’s trash for 30 days.')
+		gone.add('y')
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+		expect(panel.find('.immich-copy-panel__restore').exists()).toBe(false)
+		expect(panel.findAll('li[data-removal="removed"]').map((row) => row.text())).toEqual([expect.stringContaining('no longer holds'), expect.stringContaining('no longer holds')])
+	})
+
 	// spec: IMMICH-009.22, IMMICH-009.23
 	it('offers Restore in Immich once photos left, names one that did not come back, then offers the removal again', async () => {
 		let gone = true

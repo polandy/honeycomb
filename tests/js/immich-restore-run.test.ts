@@ -118,13 +118,13 @@ describe('Restore in Immich', () => {
 	})
 
 	// spec: IMMICH-009.23
-	it('ends failed when nothing came back, the photos still in the trash', async () => {
+	it('ends failed when nothing came back, the photos still marked removed', async () => {
 		const { made } = job(moved(['a']), () => new RequestTimeoutError(1))
 
 		made.restore()
 		await settled(made)
 
-		expect([made.status.value, made.headline.value]).toEqual(['failed', 'Could not restore the photos in Immich. They are still in its trash.'])
+		expect([made.status.value, made.headline.value]).toEqual(['failed', 'Could not restore the photos in Immich'])
 		expect(made.run.value!.items[0]).toMatchObject({ state: 'removed', reason: 'noAnswer' })
 	})
 
