@@ -10,7 +10,7 @@ import type { SavedSidecar } from '../logic/sidecar-sync.ts'
 import type { TrashExpectation, TrashReport } from '../logic/trash-report.ts'
 
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withKnown, withSaved, withStep } from '../logic/cull-session.ts'
+import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withKnown, withLook, withSaved, withStep } from '../logic/cull-session.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { ACTIVE_INPUTS } from '../statistics/active-time-run.ts'
 
@@ -34,6 +34,7 @@ export function useCullFinished(context: CullFinishedContext) {
 	let session: CullSession | null = null
 	let pending = false
 	let blocked = () => false
+	let looking = () => false
 
 	/** The folder set's session, started with its pictures the first time it has some. */
 	function current(): CullSession | null {
@@ -87,7 +88,8 @@ export function useCullFinished(context: CullFinishedContext) {
 	/** Counts an input towards active time. */
 	function input() {
 		const started = current()
-		session = started === null ? null : withInput(started, context.now())
+		const count = looking() ? withLook : withInput
+		session = started === null ? null : count(started, context.now())
 	}
 
 	/** Opens the card when it waits, nothing it waits for is open and no picture is undecided. */
@@ -102,6 +104,11 @@ export function useCullFinished(context: CullFinishedContext) {
 	/** Holds the card while `screens` says a screen it waits for is open: the loupe, the series compare or a delete dialog. */
 	function waitWhile(screens: () => boolean) {
 		blocked = screens
+	}
+
+	/** Counts no active time while `browsing` says Browse shows the folder set and has not decided (STATS-001.93). */
+	function lookWhile(browsing: () => boolean) {
+		looking = browsing
 	}
 
 	/** Closes the card. */
@@ -136,5 +143,5 @@ export function useCullFinished(context: CullFinishedContext) {
 	})
 	onBeforeUnmount(() => ACTIVE_INPUTS.forEach((type) => window.removeEventListener(type, input, { capture: true })))
 
-	return { numbers, watching, deleted, saved, waitWhile, close, leave, back }
+	return { numbers, watching, deleted, saved, waitWhile, lookWhile, close, leave, back }
 }

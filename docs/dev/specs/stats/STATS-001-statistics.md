@@ -33,7 +33,7 @@ paths. The day is the calendar day in the user's Nextcloud time zone, UTC withou
 | Series done | `series_done` | A series write sets a stored open series to done or creates a series as done |
 | Folders done | `folders_done` | A *Mark done* request succeeds (FOLDERS-006); a reopen subtracts nothing |
 | Photos moved | `pictures_moved` | A move reports every file of a picture as moved and moved at least one of them |
-| Active time | `active_seconds` | Seconds of the cull with an input at most 2 minutes earlier |
+| Active time | `active_seconds` | Seconds of the cull with an input at most 2 minutes earlier; a *Browse* visit counts from its first decision (STATS-001.93) |
 
 Only successful results count. A day's net counter never goes below zero. An Immich decision
 counts when *Write to Immich* writes it, not when it is saved (STATS-001.89). The server counts
@@ -66,7 +66,8 @@ moved to the trash bin and deleted for good by the session's deletes, *Remove RA
 the space freed; the sidecars created and updated, each once; before and after (pictures and bytes
 of the folder set when the session started and now); active time and, from one active minute on,
 pictures a minute. A session starts when a folder set opens with pictures. Active time adds the time
-between two inputs (a pointer press, a key, a wheel turn), at most 2 minutes each. *Statistics*
+between two inputs (a pointer press, a key, a wheel turn), at most 2 minutes each, without those
+of a *Browse* visit before its first decision. *Statistics*
 opens the statistics page and comes with it (metrics PR 6); *Close* closes the card.
 Where the folder may be marked done and holds RAWs to remove, the card also shows the RAW section
 of FOLDERS-008.26 above its buttons (STATS-001.100).
@@ -925,13 +926,14 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 
 - **Given** *Browse* on a folder for 10 minutes of stepping without a decision, then one decision
 - **When** the active time is stored
-- **Then** it holds no time from before the decision
+- **Then** it holds no time from before the decision, and neither does the active time of
+  *Cull finished*
 
 ### STATS-001.94 – A decision in the results counts
 
 - **Given** a photo rejected from the results of a search
 - **When** the statistics are read
-- **Then** the rejection counts as one decision of its folder
+- **Then** the rejection counts as one picture decided and one rejected
 
 ### STATS-001.95 – Browse never opens Cull finished
 
@@ -1042,3 +1044,4 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 | 2026-12-13 | Built: the bar of rejected, unflagged and picked with *Review n rejects* on *Cull finished*, the keep rate of what stays, the reject rate in the hero; .60 removed, replaced by .97 (STATS-001.96–.98, reject-first R6) |
 | 2026-12-26 | An undo that leaves another program's value counts nothing (.36) |
 | 2026-12-28 | A picture sent again after it moved counts no second move (.102) |
+| 2026-12-29 | Built: the stored active time and the card's leave out a *Browse* visit before its first decision (.93–.95) |
