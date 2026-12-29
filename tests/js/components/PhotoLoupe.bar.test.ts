@@ -5,7 +5,7 @@ import type { DecisionIntent } from '../../../src/logic/decision-change.ts'
 import type { Decision } from '../../../src/logic/decision.ts'
 import type { Settings } from '../../../src/logic/settings.ts'
 
-import { enableAutoUnmount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 import { VIEW_PRESETS } from '../../../src/logic/browse-preset.ts'
@@ -60,8 +60,7 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(bar(wrapper).findAll('button').map((each) => each.attributes('aria-label'))).toEqual(['Undo', 'Reject', 'Next'])
 		expect(button(wrapper, 'Unflag').exists()).toBe(false)
 		expect(wrapper.find('.flag-buttons').exists()).toBe(false)
-		expect(bar(wrapper).text()).toContain('X')
-		expect(bar(wrapper).text()).toContain('Space')
+		expect(bar(wrapper).findAll('kbd').map((cap) => cap.attributes('data-key'))).toEqual(['X', 'Space'])
 	})
 
 	// spec: SETTINGS-001.40
@@ -341,5 +340,83 @@ describe('the title row over the bar loupe', () => {
 
 		expect(wrapper.find('.loupe-title-row__count').text()).toBe('7 / 10 results')
 		expect(wrapper.find('.loupe-title-row__flags').exists()).toBe(false)
+	})
+})
+
+describe('PhotoLoupe: an empty view', () => {
+	const EMPTY = { pictures: [], undoable: true }
+
+	/** The bar loupe on a view without photos. */
+	const mountEmpty = (props: Record<string, unknown> = {}, settings: Partial<Settings> = {}) => mountBar(0, { ...EMPTY, ...props }, settings, false)
+
+	// spec: LOUPE-002.31
+	it('reads that the folder has no photos, counts none and keeps the bar with only Undo enabled', async () => {
+		const { wrapper } = await mountEmpty()
+
+		const state = wrapper.find('.loupe-empty')
+		expect(state.text()).toContain('No photos in this folder')
+		expect(state.text()).toContain('Nothing to cull here. The controls stay in place and are off.')
+		await state.findAll('button').find((each) => each.text() === 'Back to the grid')!.trigger('click')
+		expect(wrapper.emitted('close')).toHaveLength(1)
+		expect(wrapper.find('.loupe-title-row__count').text()).toBe('0 photos')
+		expect(wrapper.find('.loupe-stage').exists()).toBe(false)
+		expect(bar(wrapper).findAll('button').map((each) => [each.attributes('aria-label'), each.attributes('aria-disabled') === 'true'])).toEqual([['Undo', false], ['Reject', true], ['Next', true]])
+		expect(wrapper.find('button.pick-toggle').attributes('aria-disabled')).toBe('true')
+
+		await button(wrapper, 'Undo').trigger('click')
+		expect(wrapper.emitted('undo')).toHaveLength(1)
+	})
+
+	// spec: LOUPE-002.31
+	it('decides, goes on and opens nothing by click or key', async () => {
+		const { wrapper, decided } = await mountEmpty()
+		await button(wrapper, 'Reject').trigger('click')
+		await button(wrapper, 'Next').trigger('click')
+
+		for (const key of ['x', 'p', 'u', '3', ' ', 'ArrowRight', 'ArrowLeft', 'End', 'z', 't', 'c', 'i']) {
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+		}
+		await flushPromises()
+
+		expect(decided).toEqual([])
+		expect(indices(wrapper)).toBeUndefined()
+		expect(wrapper.emitted('tag')).toBeUndefined()
+		expect(wrapper.emitted('toast')).toBeUndefined()
+		expect(card(wrapper).exists()).toBe(false)
+		expect(wrapper.find('.loupe-info').exists()).toBe(false)
+	})
+
+	// spec: LOUPE-002.31
+	it('takes no tags, rating or Keep RAW from the greyed rating row', async () => {
+		const { wrapper, decided } = await mountEmpty()
+		const greyed = wrapper.findAll('.action-bar button[aria-disabled="true"]')
+		expect(greyed.map((each) => each.text())).toContain('Tags')
+
+		for (const each of greyed) {
+			await each.trigger('click')
+		}
+
+		expect(wrapper.emitted('tag')).toBeUndefined()
+		expect(decided).toEqual([])
+	})
+
+	// spec: LOUPE-002.31
+	it('greys the flag buttons of the other layout too', async () => {
+		const { wrapper } = await mountEmpty({}, { flagButtons: 'pickUnflagReject' })
+
+		expect(button(wrapper, 'Pick').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Reject').attributes('aria-disabled')).toBe('true')
+	})
+
+	// spec: LOUPE-002.31
+	it('shows the photo again once the view has one', async () => {
+		const { wrapper } = await mountEmpty()
+
+		await wrapper.setProps({ pictures: PICTURES.slice(0, 1) })
+		await flushPromises()
+		await paint(wrapper)
+
+		expect(wrapper.find('.loupe-empty').exists()).toBe(false)
+		expect(button(wrapper, 'Reject').attributes('aria-disabled')).not.toBe('true')
 	})
 })

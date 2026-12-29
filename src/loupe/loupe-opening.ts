@@ -4,8 +4,9 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { CompareLanding } from '../series/series-compare.ts'
 
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { keptIndex, landingTarget, narrowSnapshot, snapshotIndex, switchedSnapshot } from '../logic/loupe-pictures.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { notSavedLine, useLoupeStatus } from './loupe-status.ts'
 
 /** The search results the loupe pages through: every one found and those that pass their filters. */
@@ -18,7 +19,7 @@ export interface PagedResults {
 const NO_RESULTS: PagedResults = { found: () => [], filtered: () => [] }
 
 /** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid; or the loupe over the search results, which grow while it shows them (SEARCH-003.6). */
-export function useLoupeOpening(reveal: (index: number) => Promise<void> | undefined, passes: (picture: Picture<ListingEntry>) => boolean) {
+export function useLoupeOpening(reveal: (index: number) => Promise<void> | undefined, passes: (picture: Picture<ListingEntry>) => boolean, keepsEmpty: () => boolean = () => false) {
 	const loupe = shallowRef<{ pictures: readonly Picture<ListingEntry>[], index: number } | null>(null)
 	/** Whether the loupe shows the search results, not the cull's pictures. */
 	const overResults = ref(false)
@@ -65,6 +66,12 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 		if (shown.value === null) {
 			return
 		}
+		if (loupe.value!.pictures.length === 0) {
+			if ('picture' in landing && passes(landing.picture)) {
+				loupe.value = { pictures: [landing.picture], index: 0 }
+			}
+			return
+		}
 		const target = landingTarget(loupe.value!.pictures, shown.value.pictures, landing)
 		const at = shown.value.pictures.indexOf(target)
 		if (at >= 0) {
@@ -93,7 +100,8 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 
 	/** Closes the loupe and focuses its last picture in the grid. */
 	async function close() {
-		const index = overResults.value ? keptIndex(results.found(), results.filtered(), loupe.value!.index) : loupe.value!.index
+		const kept = overResults.value ? keptIndex(results.found(), results.filtered(), loupe.value!.index) : loupe.value!.index
+		const index = loupe.value!.pictures.length === 0 ? -1 : kept
 		loupe.value = null
 		status.clear()
 		status.barShown.value = false
@@ -103,6 +111,9 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 			await reveal(index)
 		}
 	}
+
+	// Only the Cull view's loupe stays on a view without photos (LOUPE-002.31).
+	watch(() => loupe.value?.pictures.length === 0 && (overResults.value || !keepsEmpty()), (leaves) => leaves && fireAndLog(close(), 'close the loupe of an empty view'))
 
 	return { loupe, shown, overResults, picture, openResults, page, land, keepOn, close, status, notSaved }
 }
