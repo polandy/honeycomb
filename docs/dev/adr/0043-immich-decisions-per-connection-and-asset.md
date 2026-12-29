@@ -198,7 +198,8 @@ constructor, the migration number), as ADR 0041's hotspot rule demands.
 - Rows of assets deleted in Immich linger, invisible, until the connection leaves the file or the
   user is deleted. Accepted in Phase 1 rather than a job that holds a key.
 - A connection id the admin gives to another user starts without decisions for that user; the old
-  decisions go with the sweep within a day. Keeping the id for the same account is ADR 0042's rule anyway.
+  decisions go 30 days after the daily sweep first finds the connection gone (ADR 0085). Keeping
+  the id for the same account is ADR 0042's rule anyway.
 - Phase 2's conflict check works across devices and reloads, because the baseline travels with the
   decision; the price is one string per row and one field in every save.
 - A user who culls only Immich sees unchanged statistics in Phase 1; the numbers mean the same as
