@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, folderIdOf, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ, requestsAnswered } from './server.ts'
+import { deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const ROOT = '/Library'
@@ -22,6 +22,7 @@ const VIEWPORTS = [
 const MENU = ['Cull with subfolders', 'Mark done', 'Browse', 'Open in Files', 'Move folder…', 'Check as selection folder…', '—', 'Delete folder…']
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 /** A fresh user with `Library/Alps`, `Library/Beach/Auswahl` and the folder of the long name, each with one photo. */

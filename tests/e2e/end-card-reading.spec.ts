@@ -8,7 +8,7 @@ import { accessibilityFaults } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons } from './end-card.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Library'
 /** A title of two lines, so a shorter one in its place would show as a jump. */
@@ -37,6 +37,7 @@ const READS = [
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const FIXTURES = 'tests/fixtures/selection-folders'
@@ -25,6 +25,7 @@ const FILES: readonly (readonly [string, Buffer, string])[] = [
 ]
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 /** The file ids and etags of the user's folder, as the cull lists them. */

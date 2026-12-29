@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** Whether the first element's box lies within the second's. */
 async function inside(inner: Locator, outer: Locator): Promise<boolean> {
@@ -28,6 +28,8 @@ async function rejectNewest(page: Page): Promise<void> {
 	await page.keyboard.press('x')
 	expect((await saved).status()).toBe(200)
 }
+
+withoutSampleFiles()
 
 test.describe('Immich acceptance', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

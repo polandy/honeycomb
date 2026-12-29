@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { apiHeaders } from './files.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { deleteUser, logIn, occ, STUB_URL } from './server.ts'
+import { deleteUser, logIn, occ, STUB_URL, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1/immich'
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
@@ -23,6 +23,8 @@ async function openImmich(page: Page): Promise<void> {
 function connectionEntry(page: Page, label: string) {
 	return page.getByRole('navigation').locator('.list-item__wrapper').filter({ hasText: label })
 }
+
+withoutSampleFiles()
 
 test.describe('as a user with two Immich connections', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

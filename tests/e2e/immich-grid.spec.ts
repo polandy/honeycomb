@@ -4,7 +4,9 @@
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, openLoupe, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+
+withoutSampleFiles()
 
 test.describe('the grid and the loupe of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

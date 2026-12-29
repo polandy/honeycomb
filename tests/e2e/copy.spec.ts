@@ -9,12 +9,14 @@ import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, run
 import { cullFolder, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, entryCount, etagOf, exists, folderIdOf, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { deleteUser, occ, PORT } from './server.ts'
+import { deleteUser, occ, PORT, withoutSampleFiles } from './server.ts'
 import { shareWithoutDownload } from './share-without-download.ts'
 import { expectDialogFits } from './viewports.ts'
 
 // The fewest photos that make a copy a big job, which shows the strip.
 const MANY = 20
+
+withoutSampleFiles()
 
 // A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
 test.afterEach(() => {

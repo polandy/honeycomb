@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const VIEWPORTS = [
@@ -16,6 +16,7 @@ const VIEWPORTS = [
 const LONG = 'a-very-long-folder-name-'.repeat(4)
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -34,6 +35,7 @@ for (const viewport of VIEWPORTS) {
 	// spec: DUPLICATES-005.8
 	test(`stacks four copies with long paths without sideways scroll on a ${viewport.name}`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height })
+		await createFolder(page, 'Photos', user.username)
 		for (const letter of ['A', 'B', 'C', 'D']) {
 			await createFolder(page, `Photos/${LONG}${letter}`, user.username)
 			await upload(page, `Photos/${LONG}${letter}/IMG_0001.jpg`, JPEG, user.username)

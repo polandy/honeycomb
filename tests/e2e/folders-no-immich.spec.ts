@@ -5,10 +5,12 @@ import { putSettings } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { ALICE } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const ROOT = '/Library'
 const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } } as const
+
+withoutSampleFiles()
 
 test.describe('the Nextcloud source\'s Folders page with an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

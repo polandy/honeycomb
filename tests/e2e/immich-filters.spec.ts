@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 768, height: 1024 }
@@ -43,6 +43,8 @@ async function wheel(page: Page, deltaY: number, over: 'middle' | 'top' = 'middl
 	await page.mouse.move(box.x + box.width / 2, over === 'top' ? box.y + 100 : box.y + box.height / 2)
 	await page.mouse.wheel(0, deltaY)
 }
+
+withoutSampleFiles()
 
 test.describe('Immich filters', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

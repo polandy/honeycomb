@@ -6,7 +6,7 @@ import { SCHEMES } from './a11y.ts'
 import { contrast, style, surface } from './contrast.ts'
 import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { openStatistics } from './statistics.ts'
 
 // WCAG 1.4.11: a part of a graphic needs 3:1 against what it stands on; WCAG 1.4.3: text 4.5:1.
@@ -15,6 +15,8 @@ const MIN_TEXT_CONTRAST = 4.5
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
 const READ = { pictures: 100, picked: 40, rejected: 30, rated: 10 }
 const ANSWER = { counters: [], firstDay: null, today: '2026-11-26', seriesDoneBefore: 0, read: READ }
+
+withoutSampleFiles()
 
 for (const scheme of SCHEMES) {
 	test.describe(`in the ${scheme} theme`, () => {

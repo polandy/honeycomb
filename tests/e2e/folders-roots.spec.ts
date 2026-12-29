@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { WEBKIT } from './webkit.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1/library'
@@ -12,6 +12,7 @@ const VIEWPORTS = [{ name: 'a phone', width: 390, height: 844 }, { name: 'an iPa
 const FOLDERS = ['Photos/Trip', 'Photos-old/Trip', 'Other/Trip']
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

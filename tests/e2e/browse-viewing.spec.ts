@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, positionSaved, putSettings, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, pickLabel, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { openNavigation, switchView } from './view-switch.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -23,6 +23,7 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 const writes: string[] = []
