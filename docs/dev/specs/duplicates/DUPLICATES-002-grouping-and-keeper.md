@@ -70,7 +70,7 @@ stored and nothing is changed.
   when a `same` group has a copy without capture time (reason `no-capture-time`); else `clear`. A
   `decide` group has no keeper, whatever the folder rules say. Last, a keeper that is a digiKam
   version changes it (reason `version`, see *digiKam versions*).
-- **digiKam versions** (ADR 0136). When digiKam saves an edited photo as a new version, it writes the
+- **digiKam versions** (ADR 0137). When digiKam saves an edited photo as a new version, it writes the
   steps and the files the version came from into the new file's own XMP, as the property
   `digiKam:ImageHistory` (see *Source*). A copy with a file that holds this property, in the photo or
   in a sidecar, is a **version**: a deliberate edit, not a spare copy. Its `kept` is `version`, it
@@ -344,4 +344,4 @@ stored and nothing is changed.
 | 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |
 | 2026-12-26 | The rule `pair` counts photo files only; `other-larger` whichever rule chose the keeper; `exact` needs every removed photo file among the keeper's, else `raw-differs` (.19, .20) |
 | 2026-12-29 | Each copy says whether it stays (`kept`), and `savedBytes` leaves it out (DUPLICATES-006.27, ADR 0135) |
-| 2026-12-29 | digiKam versions are told by `digiKam:ImageHistory` and kept, checked in digiKam's source (.21, .22, .23, ADR 0136) |
+| 2026-12-29 | digiKam versions are told by `digiKam:ImageHistory` and kept, checked in digiKam's source (.21, .22, .23, ADR 0137) |

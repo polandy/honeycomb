@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0136 – digiKam versions are told by reading the files of the page
+# 0137 – digiKam versions are told by reading the files of the page
 
 - Status: accepted
 - Date: 2026-12-29

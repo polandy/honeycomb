@@ -436,4 +436,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
 | 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |
 | 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0135) |
-| 2026-12-29 | digiKam versions stay too, read again at the removal (.28, ADR 0136) |
+| 2026-12-29 | digiKam versions stay too, read again at the removal (.28, ADR 0137) |

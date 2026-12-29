@@ -15,7 +15,7 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
 
-/** Finds `digiKam:ImageHistory`, which digiKam writes into a saved version of another photo and into nothing else (DUPLICATES-002.21, ADR 0136). */
+/** Finds `digiKam:ImageHistory`, which digiKam writes into a saved version of another photo and into nothing else (DUPLICATES-002.21, ADR 0137). */
 final class DigikamHistory implements VersionHistories {
 	private const string PROPERTY = 'ImageHistory';
 	/** The property in UTF-16, of either byte order. */
