@@ -539,7 +539,7 @@ final class RejectsTrashJobTest extends TestCase {
 	public function testAChosenPhotoDecidedAnewWhileItIsQueuedStays(?Flag $atStart, ?Flag $atMove, bool $goes): void {
 		$this->rejectedFiles(1, 2);
 		$this->setRow(1, $atStart);
-		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), ...self::pictures(2)]);
+		$this->job()->start($this->user(), [self::chosen(1, $atStart?->value ?? 'rejected'), ...self::pictures(2)]);
 		$this->setRow(1, $atMove);
 
 		$run = self::runOf($this->job()->step($this->user(), 10));
@@ -547,6 +547,20 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame($goes, in_array(1, $this->trashed, true));
 		$this->assertContains(2, $this->trashed);
 		$this->assertSame([1, [$goes ? 'trashed' : 'decisionChanged']], self::answers($run)[0]);
+	}
+
+	// spec: DELETE-002.49, DELETE-005.53
+	public function testAPhotoDecidedAnewBeforeItsPartArrivedStays(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$run = self::runOf($this->job()->start($this->user(), [self::chosen(1, 'rejected')]));
+		$this->setRow(2, Flag::Picked);
+		$this->setRow(3, Flag::Unflagged);
+		$this->job()->add($this->user(), $run['id'], [self::chosen(2, 'unflagged'), self::chosen(3, 'picked')]);
+
+		$end = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [2, ['decisionChanged']], [3, ['decisionChanged']]], self::answers($end));
 	}
 
 	// spec: DELETE-002.49

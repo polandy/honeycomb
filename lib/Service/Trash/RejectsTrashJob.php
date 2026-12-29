@@ -199,7 +199,16 @@ final class RejectsTrashJob implements UserRuns {
 	private function withRows(array $pictures): array {
 		$fileIds = array_merge([], ...array_map(static fn (array $picture): array => isset($picture['flag']) ? array_column($picture['files'], 'fileId') : [], $pictures));
 		$rows = $fileIds === [] ? [] : array_map(static fn (FileFlag $row): string => $row->flag->value, $this->flags->find($fileIds));
-		return array_map(static fn (array $picture): array => isset($picture['flag']) ? ['rows' => array_intersect_key($rows, array_flip(array_column($picture['files'], 'fileId')))] + $picture : $picture, $pictures);
+		return array_map(static fn (array $picture): array => isset($picture['flag']) ? ['rows' => self::rowsWhenChosen($picture['flag'], array_intersect_key($rows, array_flip(array_column($picture['files'], 'fileId'))))] + $picture : $picture, $pictures);
+	}
+
+	/**
+	 * The flags a chosen picture's rows had when the user chose it: when none says the flag they saw, it was decided anew before it arrived, so the flag they saw stands for each.
+	 * @param array<int, string> $rows by file id
+	 * @return array<int, string>
+	 */
+	private static function rowsWhenChosen(string $shown, array $rows): array {
+		return in_array($shown, $rows, true) ? $rows : array_map(static fn (): string => $shown, $rows);
 	}
 
 	/**
