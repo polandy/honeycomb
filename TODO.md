@@ -33,6 +33,7 @@ Add items with `/todo`.
 - [ ] Photo editing R11 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R11): Export of a RAW up to 2560 px; spec EDIT-012.5, .6, .8; after R07; model sonnet
 - [ ] Photo editing R17 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R17): Fit the RAW look: fixtures of developed RAFs, the head's constants, the Standard profile; spec EDIT-002.8 for the RAW fixtures; after R04, owner's exports; model fable or opus
 - [ ] Photo editing R18 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R18): RAW documentation and release notes; specs EDIT-010 to EDIT-012 set to implemented; no criterion of its own; after R07 to R11, R17; model sonnet
+- [ ] Selection folders scan memory (SELFOLDERS-002, `docs/user/admin/installing.md` *How much memory it needs*): starting a scan lists the whole library at once and the match holds every row below the searched folder, so 100,000 photos as RAW, JPEG and sidecar fail with a 512 MB limit (about 800 MB; 2.3 GB at 300,000). List and match in blocks like the reading ahead (002.45) (2026-12-29)
 
 ## Later
 
