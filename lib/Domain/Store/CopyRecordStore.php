@@ -42,6 +42,13 @@ interface CopyRecordStore extends UserRowStore {
 	public function markRemoved(string $userId, string $connectionId, array $assetIds, int $at): void;
 
 	/**
+	 * Marks the assets as back from Immich's trash.
+	 * @param list<string> $assetIds
+	 * @throws \OCP\DB\Exception
+	 */
+	public function markRestored(string $userId, string $connectionId, array $assetIds): void;
+
+	/**
 	 * Removes the records of every pair of connection and user not in `$kept`.
 	 * @param list<array{string, string}> $kept each [connectionId, userId]
 	 * @return int the rows removed

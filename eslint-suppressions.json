@@ -24,7 +24,7 @@
   },
   "src/api/immich-copy.ts": {
     "literals/no-magic-string": {
-      "count": 2
+      "count": 1
     }
   },
   "src/api/immich.ts": {
@@ -1257,7 +1257,7 @@
   },
   "src/logic/immich-remove-queue.ts": {
     "literals/no-magic-string": {
-      "count": 27
+      "count": 20
     }
   },
   "src/logic/immich-write-plan.ts": {

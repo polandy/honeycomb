@@ -24,10 +24,10 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Offer:** when the copy ends with verified pictures, the panel's primary action is *Remove N
   from Immich…* (N counts the verified and the identical pictures), next to *Keep in Immich*.
 - **Confirm:** a red `ConfirmDialog`, the focus on *Cancel*, title *Remove N photos from Immich?*,
-  the facts one per line: only photos whose copy in Nextcloud is verified; Immich's trash, restorable
-  there for 30 days; pairs and live photos leave whole; a live photo copied without its motion part
-  stays in Immich; each shared album by name. The confirm
-  button is *Remove N from Immich*.
+  the facts one per line: only photos whose copy in Nextcloud is verified; Immich's trash,
+  restorable there for 30 days; pairs and live photos leave whole; a live photo copied without its
+  motion part stays in Immich; each shared album by name. The confirm button is *Remove N from
+  Immich*.
 - **The run:** the same job and strip as the copy, *Removing X of N photos from Immich…*, in blocks
   of at most 100 asset ids that never split a picture. *Stop* ends after the block in flight; a
   reload pauses the run and *Resume* sends the rest.
@@ -38,6 +38,8 @@ Immich*, and later on every *In Nextcloud* tile.
 - **The motion part:** the recheck then asks Immich for each still. A live photo whose motion part
   has no record stays with *No verified copy is recorded for it; kept in Immich*, also when an
   earlier version wrote the record. A still Immich no longer shows stays as `gone`.
+- **Restore:** while the panel shows the end, *Restore in Immich* takes the removed photos back
+  (IMMICH-009.22), also while `protect_originals` is on, as it deletes nothing.
 - **Never for good:** `DELETE /assets` with `force: false`, motion parts left out.
 - **`protect_originals`:** while it is on, no removal shows and the server refuses it.
 
@@ -63,8 +65,9 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Given** *Remove N from Immich…*
 - **When** the user chooses it
 - **Then** a red confirmation opens with the focus on *Cancel*, titled *Remove N photos from
-  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole, a live photo copied
-  without its motion part staying, and each shared album by name; its button says *Remove N from Immich*
+  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole, a live photo
+  copied without its motion part staying, and each shared album by name; its button says *Remove N
+  from Immich*
 
 ### IMMICH-009.4 – Cancel sends nothing
 
@@ -175,7 +178,7 @@ Immich*, and later on every *In Nextcloud* tile.
 
 ### IMMICH-009.19 – Request validation
 
-- **Given** a removal request with no ids, more than 100, a duplicate or a malformed id
+- **Given** a removal or restore request with no ids, more than 100, a duplicate or a malformed id
 - **When** it reaches the route
 - **Then** the server answers `400` and calls Immich not at all
 
@@ -190,13 +193,38 @@ Immich*, and later on every *In Nextcloud* tile.
 
 - **Given** a live photo copied with *Include the motion part of live photos* off
 - **When** its removal is asked
-- **Then** it stays in Immich with the reason `notCopied`, *Not every part of it has a verified copy;
-  kept in Immich.*, and no trash request names it, since Immich would trash the motion part too; once
-  a later copy takes the motion part along, it leaves whole
+- **Then** it stays in Immich with the reason `notCopied`, *Not every part of it has a verified
+  copy; kept in Immich.*, and no trash request names it, since Immich would trash the motion part
+  too; once a later copy takes the motion part along, it leaves whole
 
 A record written before 2026-12-26 does not count the left-out motion part; the question to Immich
 of IMMICH-009.8 keeps such a live photo too.
 
+### IMMICH-009.22 – Restore in Immich
+
+- **Given** an ended removal with photos in Immich's trash
+- **When** the user chooses *Restore in Immich* in the panel
+- **Then** the run takes the removed pictures back out of the trash, whole, in blocks of at most 100
+  asset ids, a live photo by its still, and their records and counts say *in Immich* again; the
+  copies in Nextcloud stay. A record not marked removed answers `restored` without a call
+- **And** once every photo is back, a copy run ends as *Copied N photos to Nextcloud · restored in
+  Immich*, *The photos are back in Immich*, with *Remove N from Immich…* offered again; one with
+  failed or uncopied photos ends as that copy did, and *Try again* there is a copy again; a removal
+  from the tiles ends as *Restored N photos in Immich*
+
+### IMMICH-009.23 – A photo that does not come back
+
+- **Given** a restore Immich refuses, does not answer, or that names a photo no longer in its trash
+- **When** it runs
+- **Then** that photo stays marked removed with its reason, an unknown asset repeats the call per
+  picture, and the run ends *partial* (*Restored X of N photos in Immich*) or *failed* (*Could not
+  restore the photos in Immich*); after Stop or a reload it ends *stopped* (*Stopped: restored X of
+  N photos in Immich*); *Restore in Immich* tries only those left
+- **And** its row reads *Not restored* with the reason, and a photo no longer in Immich's trash is
+  not counted as in it; *Restore in Immich* stays, as the next try looks again
+- **And** when *Try again* removes a kept photo after that, the restored ones stay *Back in Immich*
+  and out of its counts
+
 ## Out of scope
 
-*Restore in Immich* from the end panel (TODO.md).
+Restoring photos trashed in Immich itself, or after the panel is dismissed: Immich's own trash does.

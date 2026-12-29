@@ -49,6 +49,20 @@ final class ImmichCopyMapperTest extends DbTestCase {
 		$this->assertSame(200, $this->mapper->find('alice', 'phone', [self::JPEG])[self::JPEG]->removedAt);
 	}
 
+	// spec: IMMICH-009.22
+	public function testARestoredRecordCountsAsInImmichAgainForItsUserAndConnectionOnly(): void {
+		foreach ([['alice', 'phone'], ['alice', 'camera'], ['bob', 'phone']] as [$user, $connection]) {
+			$this->mapper->put($user, $connection, [$this->record(self::RAW, 11)], 100);
+			$this->mapper->markRemoved($user, $connection, [self::RAW], 200);
+		}
+
+		$this->mapper->markRestored('alice', 'phone', [self::RAW]);
+
+		$this->assertEquals($this->record(self::RAW, 11), $this->mapper->find('alice', 'phone', [self::RAW])[self::RAW]);
+		$this->assertSame(200, $this->mapper->find('alice', 'camera', [self::RAW])[self::RAW]->removedAt);
+		$this->assertSame(200, $this->mapper->find('bob', 'phone', [self::RAW])[self::RAW]->removedAt);
+	}
+
 	// spec: IMMICH-008.29
 	public function testARecordThatAwaitsItsSidecarReplacesAnEarlierOneAndIsReadBackAsSuch(): void {
 		$this->mapper->put('alice', 'phone', [$this->record(self::JPEG, 12)], 100);
