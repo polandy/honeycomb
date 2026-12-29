@@ -32,7 +32,9 @@ final class ImmichListingQuery {
 			$query->andWhere($expr->orX(...$devices));
 		}
 		if ($filters->kinds !== []) {
-			$query->andWhere($expr->in('a.kind', $query->createNamedParameter(array_map(static fn (AssetKind $kind): string => $kind->value, $filters->kinds), IQueryBuilder::PARAM_STR_ARRAY)));
+			// Until the facet offers the classified kinds their assets count as photos (IMMICH-006).
+			$kinds = in_array(AssetKind::Photo, $filters->kinds, true) ? [...$filters->kinds, ...AssetKind::CLASSIFIED] : $filters->kinds;
+			$query->andWhere($expr->in('a.kind', $query->createNamedParameter(array_map(static fn (AssetKind $kind): string => $kind->value, $kinds), IQueryBuilder::PARAM_STR_ARRAY)));
 		}
 	}
 

@@ -9,7 +9,7 @@ import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { ALICE, STUB_TODAY, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
 import { answerLookalikes } from './loupe-open.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { IPAD_MINI } from './touch-targets.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -67,8 +67,8 @@ withoutSampleFiles()
 test.describe('the loupe\'s source in the title row', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
-	test.beforeAll(() => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	test.beforeAll(async () => {
+		await addUser(ALICE)
 	})
 
 	test.afterAll(async () => {

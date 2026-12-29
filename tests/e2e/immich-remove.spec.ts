@@ -6,7 +6,7 @@ import { apiHeaders } from './files.ts'
 import { copyThree, FOLDER, NAMES, openCopy, PHONE, replaceAliceFile, selectTiles } from './immich-copy-steps.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectDialogFits } from './viewports.ts'
 
 /** The stub's asset id of the upload at the index (`tests/e2e/upstream/immich.php`). */
@@ -26,7 +26,7 @@ test.describe('The confirmation on every screen', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await resetStub()
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
@@ -55,7 +55,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		// A new Alice per test starts with no files and nothing copied.
 		test.beforeEach(async ({ page }) => {
 			await resetStub()
-			occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+			await addUser(ALICE)
 			await logIn(page, ALICE)
 			await page.goto('/index.php/apps/honeycomb/')
 			await resetViewState(page)
@@ -126,7 +126,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 
 		// spec: IMMICH-009.16
 		test('shows no removal while the admin protects the originals, and the server refuses one', async ({ page }) => {
-			occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+			await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 			try {
 				const panel = await copyThree(page, await openCopy(page, viewport !== undefined))
 				await expect(panel).toContainText('Copied 3 photos to Nextcloud · ready to remove from Immich')
@@ -140,7 +140,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 				expect([refused.status(), await refused.json()]).toEqual([403, { error: 'protected' }])
 				expect(await trashCalls()).toEqual([])
 			} finally {
-				occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+				await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 			}
 		})
 	})

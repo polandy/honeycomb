@@ -9,13 +9,13 @@ const JOB = 'OCA\\Honeycomb\\BackgroundJob\\HashLibraryFiles'
 const MOST_PASSES = 8
 
 /** Runs the queued hashing jobs of the Duplicates scan now, as cron would, until none is left. */
-export function runHashing(): void {
+export async function runHashing(): Promise<void> {
 	for (let pass = 0; pass < MOST_PASSES; pass++) {
-		const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
+		const jobs = JSON.parse(await occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
 		if (jobs.length === 0) {
 			return
 		}
-		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
+		await occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 	}
 	throw new Error(`the hashing job was still queued after ${MOST_PASSES} runs`)
 }
@@ -25,7 +25,7 @@ export async function scanAndHash(page: Page, button: 'Scan again' | 'Scan libra
 	const queued = page.waitForResponse((response) => response.url().endsWith('/api/v1/duplicates/run') && response.request().method() === 'POST')
 	await page.getByRole('button', { name: button }).click()
 	expect((await queued).ok()).toBe(true)
-	runHashing()
+	await runHashing()
 }
 
 /** Shows the group list: the page opens on the folder pairs (DUPLICATES-004.13). */

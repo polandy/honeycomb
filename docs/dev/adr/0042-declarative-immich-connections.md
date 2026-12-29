@@ -69,6 +69,7 @@ Those answers are binding here; this ADR adds the shape and the rules.
    | `url` | the Immich origin: scheme `http` or `https`, host, optional port; no path, query or fragment (Immich serves at the root), a trailing slash is stripped |
    | `keyFile` | the absolute path of a file whose content is the API key; surrounding whitespace is trimmed, an empty file is an error |
    | `picksAsFavorites` | optional, default `false`: a *Picked* asset becomes an Immich favourite in *Write to Immich* (ADR 0041) |
+   | `classifyEveryHours` | optional, default `1`: the hours between two classification passes, a whole number from 1 to 168 (ADR 0077, added 2026-12-29) |
 
    An unknown field, a missing required field, a wrong type, a duplicate `id` or a `url` with a
    path is an error. **The file is valid as a whole or not at all**: one bad entry invalidates the

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { compareMeasured, cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -25,7 +25,7 @@ const BRIGHT = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:r
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `thumbs-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)

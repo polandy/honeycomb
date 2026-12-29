@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
 import { orphanedJobEnded, rejectsRunEnded } from './run-ends.ts'
-import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Photos'
@@ -39,7 +39,7 @@ let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	test.setTimeout(LARGE_RUN_TIMEOUT_MS)
 	user = { username: `large-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -50,10 +50,10 @@ test.afterEach(async ({ page }) => {
 })
 
 /** Writes `files` (names below each folder, `$i` the number 1…count) into every folder of the user and scans them. */
-function writeFiles(count: number, names: string[]) {
+async function writeFiles(count: number, names: string[]) {
 	const loops = FOLDERS.map((folder) => `mkdir -p '${folder}' && for i in $(seq 1 ${count}); do ${names.map((name) => `printf "$i" > '${folder}/'"${name}"`).join('; ')}; done`)
 	containerShell([`mkdir -p /var/www/html/data/${user.username}/files && cd /var/www/html/data/${user.username}/files`, ...loops].join('\n'))
-	occ(['files:scan', user.username])
+	await occ(['files:scan', user.username])
 }
 
 /** Fails every POST to `path` whose body is over 16 KiB the way a proxy's body limit does: no answer, nothing reaches Nextcloud; answers what each POST carried. */
@@ -97,7 +97,7 @@ async function filesLeft(page: Page): Promise<number> {
 
 // spec: DELETE-005.53
 test('a delete of 400 rejected pictures across subfolders starts in parts, moves every file to the trash bin and ends green @webkit', async ({ page }, testInfo) => {
-	writeFiles(PER_FOLDER, ['IMG_$i.jpg', 'IMG_$i.cr3', 'IMG_$i.cr3.xmp'])
+	await writeFiles(PER_FOLDER, ['IMG_$i.jpg', 'IMG_$i.cr3', 'IMG_$i.cr3.xmp'])
 	const headers = await apiHeaders(page)
 	const fileIds: number[] = []
 	for (const folder of FOLDERS) {
@@ -144,7 +144,7 @@ test.describe('orphaned sidecars', () => {
 
 	// spec: XMP-009.25
 	test('a move of 400 orphaned sidecars across subfolders starts in parts and moves every one to the trash bin @webkit', async ({ page }, testInfo) => {
-		writeFiles(ORPHANS_PER_FOLDER, ['IMG_$i.cr3.xmp'])
+		await writeFiles(ORPHANS_PER_FOLDER, ['IMG_$i.cr3.xmp'])
 		await page.goto('/index.php/apps/honeycomb/')
 		const posts = await limitBodies(page, '/api/v1/sidecars/orphaned/job')
 

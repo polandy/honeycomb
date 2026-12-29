@@ -25,6 +25,7 @@ Review 2026-12-02 (A9) listed four small architecture findings.
   50,000 decisions. The join and sort cost named in `docs/dev/performance.md` stays measured, not
   guessed: 19–150 ms a page at 50,000 decisions, with the plan to keep the sort key in the table
   only once a measurement past several hundred thousand decisions says so.
+  *Changed 2026-12-29 (ADR 0077):* the classification job keeps one row per asset of the library.
 - **`files_trashbin` stays a runtime check.** `info.xml` has no element that declares a dependency
   on another app, so none can be added. Deleting checks the user's trash bin and answers
   `trash-bin-disabled` (409) without touching a file when it is off (ADR 0030, ADR 0036); the

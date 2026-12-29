@@ -11,11 +11,11 @@ since: 0.22.0
 
 ### en
 
-- **Save a failed change again.** Tap Try again on the card after the last photo, which the info panel no longer covers on a phone or tablet. `Loupe`
+- **Finish what is left over.** The card after the last photo, clear of the info panel, has Try again for failed saves, counts series not done and opens the first. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
-- **Some copies are never removed.** Not offered: read-only ones or ones the trash bin would not keep (they say why), digiKam edits, unreadable edit histories. `Duplicates`
+- **Duplicates spares some copies.** digiKam-edited or unreadable-history photos stay, as do copies in read-only folders or ones the trash bin won't keep, saying why. `Duplicates`
 - **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
-- **Follow your series.** The card after the last photo opens the first one not done; in Review rejects, Series marks photos rejected for one pick. `everywhere`
+- **See which rejects were a series.** In Review rejects, a tile reads Series for a photo rejected in favour of one pick of its series. `Cull > Review rejects`
 
 ## 0.22.0
 

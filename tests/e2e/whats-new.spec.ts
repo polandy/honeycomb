@@ -8,7 +8,7 @@ import { withoutWhatsNew } from '../smoke/without-whats-new.ts'
 import { accessibilityFaults, SCHEMES, settled } from './a11y.ts'
 import { appSettled, focusTaken, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, JPEG } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -38,7 +38,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `new-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await page.clock.setFixedTime(NO_YEAR_REVIEW)
 	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: FOLDERS, nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.route(`**/apps/honeycomb/api/v1/image?fileId=${COVER.fileId}&**`, (route) => route.fulfill({ contentType: 'image/jpeg', body: JPEG }))

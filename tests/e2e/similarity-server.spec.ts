@@ -10,11 +10,11 @@ const JOB = 'OCA\\Honeycomb\\BackgroundJob\\ComputeVisualHashes'
 const HASH = /^[0-9a-f]{16}$/
 
 /** Runs the queued hash run of the folder now, as cron would. */
-function runJobOf(path: string): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number, argument: string }[]
+async function runJobOf(path: string): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number, argument: string }[]
 	const job = jobs.find(({ argument }) => (JSON.parse(argument) as { path: string }).path === path)
 	expect(job, `no ${JOB} job for ${path}`).toBeDefined()
-	occ(['background-job:execute', String(job?.id), '--force-execute'])
+	await occ(['background-job:execute', String(job?.id), '--force-execute'])
 }
 
 // spec: SERIES-011.17, SERIES-011.13, SERIES-011.14, SERIES-011.19
@@ -34,7 +34,7 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 
 	const row = card.locator('[data-server-run]', { hasText: `/${folder}` })
 	await expect(row).toContainText('Waiting')
-	runJobOf(`/${folder}`)
+	await runJobOf(`/${folder}`)
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	await expect(row).toContainText('Hashed 2 photos')
 	await expect(card.getByRole('link', { name: 'Series show in the cull' })).toBeVisible()
@@ -64,7 +64,7 @@ test('lists a photo without a preview as failed, with its coverage, on both view
 	await card.getByRole('button', { name: 'Run on the server' }).click()
 	const row = card.locator('[data-server-run]', { hasText: `/${folder}` })
 	await expect(row).toContainText('Waiting')
-	runJobOf(`/${folder}`)
+	await runJobOf(`/${folder}`)
 	await page.goto('/index.php/apps/honeycomb/similarity')
 
 	await expect(row).toContainText('Hashed 1 photo · 1 cannot be compared')

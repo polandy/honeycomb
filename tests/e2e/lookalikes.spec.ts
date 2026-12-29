@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { runHashing } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
@@ -15,7 +15,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `lookalikes-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -38,7 +38,7 @@ test('answers the copy and the similar photo of one photo from a real Nextcloud'
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	const run = await page.request.post(`${API}/duplicates/run`, { headers: await apiHeaders(page) })
 	expect(run.status(), await run.text()).toBeLessThan(300)
-	runHashing()
+	await runHashing()
 
 	const response = await page.request.get(`${API}/photos/${shown}/lookalikes`, { params: { scope: 'own,siblings,parent' }, headers: await apiHeaders(page) })
 

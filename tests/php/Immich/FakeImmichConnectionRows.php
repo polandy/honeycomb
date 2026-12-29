@@ -11,9 +11,14 @@ use OCA\Honeycomb\Immich\Adoption;
 use OCA\Honeycomb\Immich\ImmichConnectionRows;
 use OCA\Honeycomb\Immich\ImmichPosition;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
+use OCA\Honeycomb\Tests\Service\FakeDbException;
+use OCP\DB\Exception as DbException;
 
 /** The connections' rows across the fake decision, position, album and copy stores. */
 final class FakeImmichConnectionRows implements ImmichConnectionRows {
+	/** How many `adopt()` calls still fail, as the classification job winning the rows would. */
+	public int $conflicts = 0;
+
 	public function __construct(
 		private FakeImmichDecisionStore $decisions,
 		private FakeImmichPositionStore $positions,
@@ -54,6 +59,10 @@ final class FakeImmichConnectionRows implements ImmichConnectionRows {
 
 	#[\Override]
 	public function adopt(string $userId, string $from, string $to): Adoption {
+		if ($this->conflicts > 0) {
+			--$this->conflicts;
+			throw new FakeDbException(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION);
+		}
 		$adoption = $this->plan($userId, $from, $to);
 		foreach ($this->moving($userId, $from, $to) as $key => $assetId) {
 			$this->decisions->rows["$to/$assetId"] = ['connection' => $to] + $this->decisions->rows[$key];

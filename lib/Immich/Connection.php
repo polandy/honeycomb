@@ -9,6 +9,9 @@ namespace OCA\Honeycomb\Immich;
 
 /** One user's Immich connection from the connections file (IMMICH-001). */
 final class Connection {
+	/** How often the kinds are classified when the file does not say (IMMICH-006). */
+	public const int CLASSIFY_EVERY_HOURS = 1;
+
 	public function __construct(
 		public readonly string $id,
 		public readonly string $user,
@@ -16,6 +19,7 @@ final class Connection {
 		public readonly string $url,
 		public readonly string $keyFile,
 		public readonly bool $picksAsFavorites,
+		public readonly int $classifyEveryHours = self::CLASSIFY_EVERY_HOURS,
 	) {
 	}
 

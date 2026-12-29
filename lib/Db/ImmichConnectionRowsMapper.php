@@ -13,7 +13,7 @@ use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The connections with rows in the decision, facet, copy, album and position tables, and moving their decisions, facets and position to another connection (ADR 0085). */
+/** The connections with rows in the decision, copy, album and position tables, and moving their decisions, facets and position to another connection (ADR 0085). */
 final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	use TTransactional;
 
@@ -35,7 +35,8 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	#[\Override]
 	public function connections(): array {
 		$pairs = [];
-		foreach ([self::DECISIONS, self::ASSETS, self::COPIES, self::ALBUMS_DONE] as $table) {
+		// A connection with only classified assets is not listed: the next pass finds them again, so nothing waits for them.
+		foreach ([self::DECISIONS, self::COPIES, self::ALBUMS_DONE] as $table) {
 			$query = $this->db->getQueryBuilder();
 			$query->selectDistinct(['connection_id', 'user_id'])->from($table);
 			if ($table === self::DECISIONS) {
@@ -70,12 +71,14 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 		return $this->atomic(function () use ($userId, $from, $to): Adoption {
 			[$adoption, $moving] = $this->planned($userId, $from, $to);
 			foreach (array_chunk($moving, self::IN_CHUNK) as $chunk) {
+				$classified = $this->takeClassified($to, $chunk);
 				foreach ([self::DECISIONS, self::ASSETS] as $table) {
 					$query = $this->owned($this->db->getQueryBuilder()->update($table), $table, $userId, $from);
 					$query->set('connection_id', $query->createNamedParameter($to))
 						->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))
 						->executeStatement();
 				}
+				$this->putClassified($to, $classified);
 			}
 			if ($adoption->positions === 1) {
 				$query = $this->db->getQueryBuilder();
@@ -90,15 +93,13 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	}
 
 	/**
-	 * The counts, and the user's assets under the old connection that the new one has no row of.
+	 * The counts, and the user's decided assets under the old connection that the new one has no decision of.
 	 * @return array{Adoption, list<string>}
 	 */
 	private function planned(string $userId, string $from, string $to): array {
 		$decided = $this->assetIds(self::DECISIONS, $userId, $from);
-		$own = array_values(array_unique([...$decided, ...$this->assetIds(self::ASSETS, $userId, $from)]));
-		$taken = $this->takenUnder($to, $own);
-		$moving = array_values(array_diff($own, $taken));
-		$moved = count(array_diff($decided, $taken));
+		$moving = array_values(array_diff($decided, $this->decidedUnder($to, $decided)));
+		$moved = count($moving);
 		$position = $this->hasPosition($userId, $from) && !$this->hasPosition($userId, $to);
 		return [new Adoption($moved, count($decided) - $moved, $position ? 1 : 0), $moving];
 	}
@@ -110,24 +111,69 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	}
 
 	/**
-	 * Those of the assets with a row under the connection in either table, whoever kept it, as the unique indexes allow one.
+	 * Those of the assets with a decision under the connection, whoever made it, as the unique index allows one.
 	 * @param list<string> $assetIds
 	 * @return list<string>
 	 */
-	private function takenUnder(string $connectionId, array $assetIds): array {
-		$taken = [];
+	private function decidedUnder(string $connectionId, array $assetIds): array {
+		$decided = [];
 		foreach (array_chunk($assetIds, self::IN_CHUNK) as $chunk) {
-			foreach ([self::DECISIONS, self::ASSETS] as $table) {
-				$query = $this->db->getQueryBuilder();
-				$query->select('asset_id')->from($table)
-					->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
-					->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
-				foreach ($this->rows($query) as $row) {
-					$taken[] = (string)$row['asset_id'];
-				}
+			$query = $this->db->getQueryBuilder();
+			$query->select('asset_id')->from(self::DECISIONS)
+				->where($query->expr()->eq('source', $query->createNamedParameter(self::SOURCE)))
+				->andWhere($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+				->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
+			foreach ($this->rows($query) as $row) {
+				$decided[] = (string)$row['asset_id'];
 			}
 		}
-		return array_values(array_unique($taken));
+		return $decided;
+	}
+
+	/**
+	 * Removes the rows the new connection's classification has of the assets, as the decided ones take their place, and answers what it found.
+	 * @param list<string> $assetIds
+	 * @return array<string, array{kind: string, rule: ?string, seenAt: int, assetIds: list<string>}> the assets of each kind, rule and pass
+	 */
+	private function takeClassified(string $connectionId, array $assetIds): array {
+		// A write that changes nothing takes the rows' locks, so what is read next is what a running classification left.
+		$query = $this->db->getQueryBuilder();
+		$query->update(self::ASSETS)->set('connection_id', $query->createNamedParameter($connectionId))
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->executeStatement();
+		$query = $this->db->getQueryBuilder();
+		$query->select('asset_id', 'kind', 'kind_rule', 'seen_at')->from(self::ASSETS)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($query->expr()->isNotNull('seen_at'));
+		$classified = [];
+		foreach ($this->rows($query) as $row) {
+			[$kind, $rule, $seenAt] = [(string)$row['kind'], $row['kind_rule'] === null ? null : (string)$row['kind_rule'], (int)$row['seen_at']];
+			$key = "$kind/$rule/$seenAt";
+			$classified[$key] ??= ['kind' => $kind, 'rule' => $rule, 'seenAt' => $seenAt, 'assetIds' => []];
+			$classified[$key]['assetIds'][] = (string)$row['asset_id'];
+		}
+		$query = $this->db->getQueryBuilder();
+		$query->delete(self::ASSETS)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->executeStatement();
+		return $classified;
+	}
+
+	/** @param array<string, array{kind: string, rule: ?string, seenAt: int, assetIds: list<string>}> $classified what `takeClassified()` answered */
+	private function putClassified(string $connectionId, array $classified): void {
+		foreach ($classified as $found) {
+			$query = $this->db->getQueryBuilder();
+			$query->update(self::ASSETS)
+				->set('kind', $query->createNamedParameter($found['kind']))
+				->set('kind_rule', $query->createNamedParameter($found['rule'], $found['rule'] === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_STR))
+				->set('seen_at', $query->createNamedParameter($found['seenAt'], IQueryBuilder::PARAM_INT))
+				->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+				->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($found['assetIds'], IQueryBuilder::PARAM_STR_ARRAY)))
+				->executeStatement();
+		}
 	}
 
 	private function hasPosition(string $userId, string $connectionId): bool {

@@ -44,11 +44,13 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 		'taken_at' => IQueryBuilder::PARAM_INT,
 		'camera_model' => IQueryBuilder::PARAM_STR,
 		'kind' => IQueryBuilder::PARAM_STR,
+		'kind_rule' => IQueryBuilder::PARAM_STR,
 		'asset_updated_at' => IQueryBuilder::PARAM_STR,
 		'written_flag' => IQueryBuilder::PARAM_STR,
 		'written_rating' => IQueryBuilder::PARAM_INT,
 		'written_immich_rating' => IQueryBuilder::PARAM_INT,
 		'hidden' => IQueryBuilder::PARAM_BOOL,
+		'seen_at' => IQueryBuilder::PARAM_INT,
 	];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -63,11 +65,14 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 		$this->atomic(function () use ($userId, $connectionId, $decisions, $updatedAt): void {
 			$written = [];
 			$hidden = [];
+			$classified = [];
 			foreach (array_chunk(array_map(static fn (AssetDecision $decision): string => $decision->assetId, $decisions), self::IN_CHUNK) as $chunk) {
 				// A write before the first read, so SQLite takes its write lock rather than failing to upgrade a read lock.
 				$this->deleteChunk(self::DECISIONS, $connectionId, $chunk);
+				$this->lockAssets($connectionId, $chunk);
 				$written += $this->writtenOf($connectionId, $chunk);
 				$hidden += $this->hiddenOf($connectionId, $chunk);
+				$classified += $this->classifiedOf($connectionId, $chunk);
 				$this->deleteChunk(self::ASSETS, $connectionId, $chunk);
 			}
 			$this->insertRows(new InsertStatements(self::DECISIONS, self::DECISION_COLUMNS), array_map(static fn (AssetDecision $decision): array => [
@@ -88,12 +93,14 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 				'user_id' => $userId,
 				'taken_at' => $decision->takenAt,
 				'camera_model' => $decision->cameraModel,
-				'kind' => $decision->kind->value,
+				'kind' => $classified[$decision->assetId]['kind'] ?? $decision->kind->value,
+				'kind_rule' => $classified[$decision->assetId]['rule'] ?? null,
 				'asset_updated_at' => $decision->assetUpdatedAt,
 				'written_flag' => ($written[$decision->assetId] ?? null)?->flag->value,
 				'written_rating' => ($written[$decision->assetId] ?? null)?->rating,
 				'written_immich_rating' => ($written[$decision->assetId] ?? null)?->immichRating,
 				'hidden' => isset($hidden[$decision->assetId]),
+				'seen_at' => $classified[$decision->assetId]['seenAt'] ?? null,
 			], $decisions));
 		}, $this->db);
 	}
@@ -291,6 +298,36 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
 			->andWhere($query->expr()->eq('hidden', $query->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));
 		return array_fill_keys(array_map(static fn (array $row): string => (string)$row['asset_id'], $this->rows($query)), true);
+	}
+
+	/**
+	 * What the classification stored for those of the assets it has seen; its kind outlives a save from an older listing (IMMICH-006).
+	 * @param list<string> $assetIds
+	 * @return array<string, array{kind: string, rule: ?string, seenAt: int}> by asset id
+	 */
+	private function classifiedOf(string $connectionId, array $assetIds): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('asset_id', 'kind', 'kind_rule', 'seen_at')->from(self::ASSETS)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($query->expr()->isNotNull('seen_at'));
+		$classified = [];
+		foreach ($this->rows($query) as $row) {
+			$classified[(string)$row['asset_id']] = ['kind' => (string)$row['kind'], 'rule' => $row['kind_rule'] === null ? null : (string)$row['kind_rule'], 'seenAt' => (int)$row['seen_at']];
+		}
+		return $classified;
+	}
+
+	/**
+	 * Takes the asset rows' locks by a write that changes nothing, so what is read next is what a running classification left.
+	 * @param list<string> $assetIds
+	 */
+	private function lockAssets(string $connectionId, array $assetIds): void {
+		$query = $this->db->getQueryBuilder();
+		$query->update(self::ASSETS)->set('connection_id', $query->createNamedParameter($connectionId))
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->executeStatement();
 	}
 
 	/**
