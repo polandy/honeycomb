@@ -50,7 +50,7 @@ describe('LoupeEndCard: series', () => {
 	it('says it is checking while the series status is not held yet', async () => {
 		const wrapper = mountCard({ series: null })
 
-		expect(line(wrapper)).toBe('All 5 photos shown · all saved · checking series…')
+		expect(line(wrapper)).toBe('All saved · checking series…')
 		expect(button(wrapper, 'Open the first')).toBeUndefined()
 		expect(await seriesRow(wrapper)).toBe('…')
 	})

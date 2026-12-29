@@ -400,7 +400,7 @@ and .24 (FOLDERS-008.35).
   photos not shown yet, and the compare opens on the first of them; *Details* has the row *Series*
   "⟨total⟩ · ⟨done⟩ done", a series with fewer than two unrejected photos counted in neither. While
   the stored series or the visual hashes are still read, no warning shows, the check line ends
-  "· checking series…" and the row shows "…"; nothing moves when the figures land
+  reads "✓ All saved · checking series…", the same while the sidecars are read, and the row shows "…"; nothing moves when the figures land
 
 ## Out of scope
 

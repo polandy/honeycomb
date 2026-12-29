@@ -79,6 +79,19 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		test.use(device)
 
 		// spec: BROWSE-003.33
+		test('says it is checking series, uncut, while the stored series are still read', async ({ page }) => {
+			// Never answered: the status stays unread.
+			await page.route('**/apps/honeycomb/api/v1/series/lookup', () => undefined)
+			const loupe = await openCullLoupe(page)
+			await page.keyboard.press('ArrowRight')
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await page.keyboard.press('ArrowRight')
+			const line = loupe.locator('.loupe-end-card .end-card-summary__point')
+			await expect(line).toContainText('checking series…')
+			expect(await line.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+		})
+
+		// spec: BROWSE-003.33
 		test('warns of the series not done on the end card and opens the first', async ({ page }, testInfo) => {
 			const loupe = await openCullLoupe(page)
 			await page.keyboard.press('ArrowRight')
