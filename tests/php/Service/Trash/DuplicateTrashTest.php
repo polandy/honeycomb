@@ -348,9 +348,15 @@ final class DuplicateTrashTest extends TestCase {
 		$this->assertCount(2, $this->library->hashCalls);
 	}
 
+	/** @return array<string, array{KeptReason}> */
+	public static function keptReasonsOfAKeeper(): array {
+		return ['a version' => [KeptReason::Version], 'its history cannot be read' => [KeptReason::Unreadable]];
+	}
+
 	// spec: DUPLICATES-006.28
-	public function testNoCopyGoesWhileTheKeptOneIsAVersion(): void {
-		$this->histories->reasons = [1 => KeptReason::Version];
+	#[DataProvider('keptReasonsOfAKeeper')]
+	public function testNoCopyGoesWhileTheKeptOneIsAVersion(KeptReason $reason): void {
+		$this->histories->reasons = [1 => $reason];
 
 		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
 

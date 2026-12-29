@@ -21,13 +21,13 @@ trait UserFiles {
 	}
 
 	/**
-	 * Creates the files at `$paths` in the user's files, with their folders.
+	 * Creates the files at `$paths` in the user's files, with their folders; `$content` is no JPEG unless given.
 	 * @param list<string> $paths
 	 */
-	private function files(string $uid, array $paths): Folder {
+	private function files(string $uid, array $paths, string $content = 'x'): Folder {
 		$home = $this->home($uid);
 		foreach ($paths as $path) {
-			$this->folderAt($home, dirname($path))->newFile(basename($path), 'x');
+			$this->folderAt($home, dirname($path))->newFile(basename($path), $content);
 		}
 		return $home;
 	}
