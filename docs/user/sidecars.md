@@ -37,7 +37,7 @@ nothing can be rated, and a single photo shared with you without the *Edit* righ
   sidecars, and a JPEG's embedded XMP, already say.
 - **When.** Changes to a photo are saved when you go on to another photo, or two seconds after the
   last change; until then its tile in the grid and the loupe's title row show *Not saved yet*.
-  Leaving the page saves at once.
+  Leaving the page saves at once, and so does starting a search, which waits for the save.
 - **Rotation.** *Rotate left* and *Rotate right* in the loupe's ⋯ menu, or `,` and `.`, turn a
   photo at once and store the orientation as `tiff:Orientation` in its sidecars; the image file is
   never written, also when your admin protects the originals. digiKam, which reads the same tag

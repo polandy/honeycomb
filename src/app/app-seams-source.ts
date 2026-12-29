@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Folder, PairingExtensions } from '../api/index.ts'
+import type { SearchPage, SearchPageRequest } from '../api/search.ts'
 import type { ListEntries } from '../folders/folder-count.ts'
 import type { FolderDoneApi } from '../folders/folder-done.ts'
 import type { LibraryApi } from '../folders/folders.ts'
@@ -19,6 +20,7 @@ import type { DeleteJobApi } from './app-delete-job.ts'
 import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../api/immich-copy.ts'
 import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, keepFolderRaws, listImmichConnections, listLibraryFolders, listRaws, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
 import { rejectsRunApi } from '../api/rejects-run.ts'
+import { searchPage } from '../api/search.ts'
 import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
 
@@ -26,6 +28,8 @@ import { browserLocation } from '../shared/browser-location.ts'
 export interface SourceSeams {
 	listFolders?: (path: string, extensions?: PairingExtensions) => Promise<Folder[]>
 	listEntries?: ListEntries
+	/** One page of a search (SEARCH-004). */
+	searchPage?: (request: SearchPageRequest, signal: AbortSignal) => Promise<SearchPage>
 	positions?: ResumeApi
 	/** The library roots' folder list (FOLDERS-005). */
 	library?: LibraryApi & FolderDoneApi
@@ -53,6 +57,7 @@ export interface SourceSeams {
 export const SOURCE_SEAMS = {
 	listFolders: apiListFolders,
 	listEntries: apiListEntries,
+	searchPage,
 	positions: () => ({ loadPositions, savePosition }),
 	library: () => ({ listLibraryFolders, checkLibraryRoot, scanLibrary, markFolderDone, reopenFolder, markFoldersDone, reopenFolders }),
 	raws: (): LibraryRawsApi => ({ list: (root, folder, subfolders) => listRaws(root, folder, subfolders), saveFlags: (items) => saveFlags(items), keepRaws: keepFolderRaws }),

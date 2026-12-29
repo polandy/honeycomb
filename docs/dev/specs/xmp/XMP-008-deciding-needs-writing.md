@@ -238,11 +238,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 - **And** the folder picker's button says *Opening…* until then and takes no second press
 
-### XMP-008.25 – Opening the search writes waiting sidecars (gap)
+### XMP-008.25 – Opening the search writes waiting sidecars
 
 - **Given** a decision whose sidecar waits for its 2 s write
 - **When** the user starts a search
-- **Then** the sidecar is written at once and the search runs
+- **Then** the sidecar is written at once and the search runs: it asks the server only once the
+  write answered, so its results hold the decision; a failed write is taken back with its toast as
+  in XMP-008.15, and the search runs all the same
 
 ### XMP-008.26 – A failed write on a folder switch asks
 

@@ -8,6 +8,7 @@ import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { FolderMode, PairingSettings, Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
+import type { SearchOptions } from '../search/search-flow.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
 import { folderSetName } from '../folders/recent-text.ts'
@@ -80,6 +81,10 @@ export interface BrowseTreeOptions {
 	openSections(node: FolderNode): Promise<boolean>
 	/** Whether a folder set chosen elsewhere in the page is on its way to open. */
 	opening(): boolean
+	/** Writes what waits to be written, before a search asks the server (XMP-008.25). */
+	flush(): Promise<void>
+	/** Asks the server for one page of a search; the search endpoint without one. */
+	fetchPage?: SearchOptions['fetchPage']
 	/** How the found files pair into pictures, the open cull's. */
 	pairing?(): PairingSettings
 }
@@ -301,6 +306,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		roots: options.roots,
 		scanning: options.scanning,
 		announce: options.announce,
+		flush: options.flush,
+		fetchPage: options.fetchPage,
 	})
 
 	return {
