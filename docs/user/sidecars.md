@@ -35,10 +35,11 @@ nothing can be rated, and a single photo shared with you without the *Edit* righ
   the sidecar stays, also when it edited the file directly on the storage: such an edit is noticed
   at the next save and merged in. A new sidecar starts from the stars, flag and colour label the
   photo's other sidecars already state; a tag change or an edit takes their tags over too, and a
-  rotation writes only the orientation. A JPEG's new sidecar starts from everything the JPEG's
-  embedded XMP holds, such as title, description, tags and faces, because digiKam reads only the
-  sidecar once there is one. Only develop settings and the *extended XMP* some programs add for very
-  large data stay in the JPEG.
+  rotation writes only the orientation, unless the JPEG has embedded XMP. A JPEG's new sidecar
+  starts from everything the JPEG's embedded XMP holds, such as title, description, tags and faces,
+  because digiKam reads only the sidecar once there is one, and the RAW's sidecar created with it
+  always gets the same stars, flag, colour label and orientation. Only develop settings and the
+  *extended XMP* some programs add for very large data stay in the JPEG.
 - **When.** Changes to a photo are saved when you go on to another photo, or two seconds after the
   last change; until then its tile in the grid and the loupe's title row show *Not saved yet*.
   Leaving the page saves at once, and so does starting a search, which waits for the save.
