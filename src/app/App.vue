@@ -210,7 +210,7 @@ const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => vie
 /** Steps to the next folder that is not done, for the end card, the end row and Alt+Shift+Down. */
 const stepOpenFolder = useFolderStep({ step: browseTree.stepOpen, loupe, view: () => view.value })
 const cleanup = useLibraryCleanup(props.rejects, props.raws, { toastError: toast.showError, start: deleteJob.start, refresh: home.refreshQuietly, listing: folderPictures, seed: sidecarFlow.sync.seed, toast, openTrashBin: props.openTrashBin })
-deleteJob.connect({ takeOut: deleting.takeOut, ended: deleting.ended, restored: deleting.restored, refresh: home.refreshQuietly })
+deleteJob.connect({ flush: flushWrites, takeOut: deleting.takeOut, ended: deleting.ended, restored: deleting.restored, refresh: home.refreshQuietly })
 const finishedCard = useFinishedCard({ pictures: () => pictures.value, decisionOf: cull.decisionOf, flush: flushWrites, check, start: deleteJob.start, folderMode: () => cull.pairing.value.folderMode, keepRaws: props.raws.keepRaws, toastError: toast.showError, home, capped: () => cull.capped.value !== null, rejected: () => deleting.rejected.value.length, originalsProtected, session: cullFinished, deleting })
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepOpenFolder(1), pageView: () => cull.pageView.value })
 recent.refresh()

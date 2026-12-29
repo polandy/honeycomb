@@ -131,7 +131,8 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **When** the user taps *Try again* in the panel
 - **Then** only the failed photos go again, each whole; skipped photos are not sent again
 - Photos the server holds go with the files and flags of the start; photos whose start failed are
-  checked again first, so one rescued or decided anew since the confirm stays
+  checked again first, so one rescued or decided anew since the confirm stays; a delete from the
+  *Library* screen saves the waiting decisions before each try, and the server checks them
 
 ### DELETE-002.11 – A refused start changes nothing
 
@@ -385,8 +386,8 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
 - **Then** the strip reads `Stopping…` at once, the server finishes the chunk in flight and starts
   no other, and the run ends *stopped* as DELETE-005.12: `Stopped: moved X of N`, *Restore X* and
   *Close*; the photos not moved stay in the grid as they were, and what moved stays moved
-- A delete still being checked at that press is not sent and its photos count as not moved; one
-  confirmed after the press goes
+- A delete still being checked at that press is not sent: its photos count as skipped, with *Stopped
+  before it was sent*, and are no longer dimmed; one confirmed after the press goes
 
 ### DELETE-002.45 – The run view counts
 

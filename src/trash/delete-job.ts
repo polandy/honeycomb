@@ -39,6 +39,8 @@ const SERVER_ENDS: ReadonlySet<string> = new Set(['done', 'stopped', 'failed'])
 export interface DeleteJobHooks {
 	readonly run: RejectsRunApi
 	readonly restore: (request: readonly RestoreRequest[]) => Promise<RestoreResponseFile[][]>
+	/** Writes the waiting decisions, so the server checks what the user says now. */
+	readonly flush: () => Promise<void>
 	readonly wait: (seconds: number) => Promise<void>
 	readonly now: () => number
 	readonly permanentDelete: () => boolean
@@ -63,7 +65,7 @@ interface Outcome {
 	readonly protectedEnd: boolean
 }
 
-const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, restorable: 0, deletedFiles: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
+const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, restorable: 0, heldBack: 0, deletedFiles: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
 
 /** The app's delete-rejected run on the server, mirrored in the tab: its strip, panel, marks and job row (ADR 0108, DELETE-005.23 to .29, .44 to .49). */
 export function useDeleteJob(hooks: DeleteJobHooks) {
@@ -254,8 +256,11 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		return driving
 	}
 
-	/** Starts the confirmed pictures as they are (DELETE-005.23). */
-	const start = (pictures: readonly QueuedPicture[], pictureNames: ReadonlyMap<PictureId, string>) => startPlanned(pictures, async () => ({ pictures, names: pictureNames, skipped: [] }))
+	/** Starts the confirmed pictures as they are, once the waiting decisions are saved (DELETE-005.23, DELETE-002.10). */
+	const start = (pictures: readonly QueuedPicture[], pictureNames: ReadonlyMap<PictureId, string>) => startPlanned(pictures, async () => {
+		await hooks.flush()
+		return { pictures, names: pictureNames, skipped: [] }
+	})
 
 	/** Shows the run at once, then checks the photos by `plan` and has the server move them (DELETE-002.13, DELETE-005.27, .44). */
 	async function startPlanned(shown: readonly QueuedPicture[], plan: () => Promise<PlannedDelete>): Promise<void> {
@@ -296,11 +301,13 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			await goOn()
 			return
 		}
-		if (await hooks.run.retry(cursor) === null) {
+		const run = await hooks.run.retry(cursor)
+		if (run === null) {
 			forget()
 			return
 		}
-		if (!await starts.resend(runId)) {
+		// Another device may have replaced the run; what never started then goes as a start of its own.
+		if (!await starts.resend(run.id === runId ? runId : null)) {
 			await reread()
 		}
 		await goOn()

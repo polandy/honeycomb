@@ -46,6 +46,8 @@ export interface AppDeleteJobParts {
 	readonly restored: (fileIds: ReadonlySet<number>) => void
 	/** Lists the folders again without a visible scan, so their counts drop in place. */
 	readonly refresh: () => Promise<void>
+	/** Writes the waiting decisions before the server checks them. */
+	readonly flush: () => Promise<void>
 }
 
 /** The app's background delete, the one *trash* row under Background jobs, for the *Library* screen and the grid (DELETE-005.25, DELETE-002.49). */
@@ -80,6 +82,7 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 	const queue = useDeleteJob({
 		run: context.api.run,
 		restore: context.api.restore,
+		flush: () => connected().flush(),
 		wait: context.wait,
 		now: context.now,
 		permanentDelete: context.permanentDelete,

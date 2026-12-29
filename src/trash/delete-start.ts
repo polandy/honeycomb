@@ -11,6 +11,7 @@ import type { PartedStart } from './start-in-parts.ts'
 import { computed, ref } from 'vue'
 import { PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, unsentEntry, withUnsent } from '../logic/delete-queue.ts'
 import { isUnanswered } from '../logic/flag-settle.ts'
+import { TRASH_STOPS } from '../logic/trash-report.ts'
 import { logger } from '../shared/logger.ts'
 import { startFailure, StartUnknownError } from './start-failure.ts'
 import { startInParts } from './start-in-parts.ts'
@@ -191,15 +192,8 @@ export function useDeleteStart(job: DeleteStartJob) {
 
 	/** Keeps the photos *Stop* held back before they were sent, as not moved. */
 	function holdBack(pictures: readonly QueuedPicture[]) {
-		const queue = job.queue.value
-		if (queue === null || isLocal(queue)) {
-			if (queue !== null && !job.ended()) {
-				job.conclude(QUEUE_END.stopped, false, true)
-			}
-			return
-		}
-		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.queued, null)))
-		showUnsent(false)
+		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.skipped, TRASH_STOPS.heldBack)))
+		showUnsent(false, QUEUE_END.stopped)
 	}
 
 	/** Keeps photos whose start failed, each with the reason and its check for *Try again*. */
@@ -217,13 +211,13 @@ export function useDeleteStart(job: DeleteStartJob) {
 	}
 
 	/** Shows the photos only this tab knows: beside the server's run, or as an ended run of their own. */
-	function showUnsent(protectedEnd: boolean) {
+	function showUnsent(protectedEnd: boolean, end?: QueueEnd) {
 		const queue = job.queue.value
 		const alone = queue === null || isLocal(queue)
 		const next = withUnsent(alone ? queueOfRun(localRun([])) : { ...queue, entries: held(queue) }, unsent)
 		job.changed(next)
 		if (alone || job.ended()) {
-			job.conclude(queueEnd(next), protectedEnd, true)
+			job.conclude(end ?? queueEnd(next), protectedEnd, true)
 		}
 	}
 

@@ -7,7 +7,7 @@ import type { TrashMark } from './trash-mark.ts'
 import type { TrashFailure, TrashRequestFile, TrashResponseFile } from './trash-report.ts'
 
 import { TRASH_MARK } from './trash-mark.ts'
-import { DELETED, isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS } from './trash-report.ts'
+import { DELETED, isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS, TRASH_STOPS } from './trash-report.ts'
 
 /** One picture of a delete run: its folder, every file with its ETag, and its size. */
 export interface QueuedPicture {
@@ -83,6 +83,8 @@ export interface QueueProgress {
 	readonly failed: number
 	/** The moved photos with a file in the trash bin, which *Restore* can bring back. */
 	readonly restorable: number
+	/** The skipped photos *Stop* held back before they were sent. */
+	readonly heldBack: number
 	/** The files deleted for good (DELETE-002.21). */
 	readonly deletedFiles: number
 	readonly files: number
@@ -148,8 +150,8 @@ export function endRest(queue: DeleteQueue, reason: TrashFailure): DeleteQueue {
 	return { ...queue, entries: queue.entries.map((entry) => (entry.state === PICTURE_STATE.queued ? { ...entry, state: PICTURE_STATE.failed, reason } : entry)) }
 }
 
-/** A picture the server never got: failed when its start did, skipped when the fresh check left it out, still queued when *Stop* held it back (DELETE-005.53, DELETE-002.16, .44). */
-export function unsentEntry(picture: QueuedPicture, state: 'failed' | 'skipped' | 'queued', reason: StayReason | null): QueueEntry {
+/** A picture the server never got: failed when its start did, skipped when the fresh check left it out or *Stop* held it back (DELETE-005.53, DELETE-002.16, .44). */
+export function unsentEntry(picture: QueuedPicture, state: 'failed' | 'skipped', reason: StayReason): QueueEntry {
 	return { ...queued(picture), state, reason }
 }
 
@@ -167,7 +169,7 @@ export function goneFiles(queue: DeleteQueue): TrashResponseFile[] {
 /** How a run that is no longer running ended: stopped with pictures left, partial or failed with failures, else done. */
 export function queueEnd(queue: DeleteQueue): QueueEnd {
 	const count = (state: PictureState) => queue.entries.filter((entry) => entry.state === state).length
-	if (count(PICTURE_STATE.queued) > 0) {
+	if (queue.stopping && count(PICTURE_STATE.queued) > 0) {
 		return QUEUE_END.stopped
 	}
 	if (count(PICTURE_STATE.failed) === 0 && (count(PICTURE_STATE.moved) > 0 || queue.entries.length === 0)) {
@@ -192,6 +194,7 @@ export function queueProgress(queue: DeleteQueue): QueueProgress {
 	return {
 		...counts(queue.entries),
 		restorable: restorable(queue).length,
+		heldBack: queue.entries.filter(({ reason }) => reason === TRASH_STOPS.heldBack).length,
 		deletedFiles: queue.entries.flatMap(({ results }) => results).filter(({ result }) => result === DELETED).length,
 		files: moved.reduce((sum, { picture }) => sum + picture.files.length, 0),
 		bytes: moved.reduce((sum, { picture }) => sum + picture.bytes, 0),

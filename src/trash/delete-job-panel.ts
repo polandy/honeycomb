@@ -50,7 +50,7 @@ export function deletePanel(phase: DeletePhase | null, progress: QueueProgress, 
 		moved: withDeleted(movedSizeText(progress.files, progress.bytes), progress),
 		timeLeft: ended ? '' : timeLeft,
 		note: phase === 'partial' ? partialNote(progress.failed, facts.mixed) : (ended ? '' : runningNote()),
-		stayed: ended ? stayedNote(progress.skipped) : '',
+		stayed: ended ? stayedNote(progress.skipped - progress.heldBack) : '',
 		folders: progress.folders.map((folder) => ({
 			name: folderName(folder.folder),
 			count: `${folder.done} of ${folder.total}`,

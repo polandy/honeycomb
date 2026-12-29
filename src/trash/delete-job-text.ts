@@ -111,7 +111,7 @@ export function stripLines(phase: DeletePhase, progress: QueueProgress, facts: S
 		case 'partial':
 			return [partialText(progress), withSkipped(t('honeycomb', 'Tap for details and Try again'), progress)]
 		case 'stopped':
-			return [t('honeycomb', 'Stopped: moved {moved} of {total}', { moved: formatNumber(progress.moved), total }), notMovedLine(progress.total - progress.done, facts.mixed)]
+			return [t('honeycomb', 'Stopped: moved {moved} of {total}', { moved: formatNumber(progress.moved), total }), notMovedLine(progress.total - progress.done + progress.heldBack, facts.mixed)]
 		case 'failed':
 			return [t('honeycomb', 'Not moved'), facts.protectedEnd ? originalsProtectedText() : failedLine(progress, facts.cause)]
 		case 'restoring':
