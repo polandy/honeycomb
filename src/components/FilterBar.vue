@@ -22,7 +22,8 @@ const props = defineProps<{
 	filters: Filters
 	/** The folders of the cull's pictures, in name order. */
 	folders: readonly string[]
-	folderSet: FolderSet
+	/** The folder set the folder chips are named within; without one a chip shows the whole path. */
+	folderSet?: FolderSet | undefined
 	shown: number
 	total: number
 	/** The tags the tag filter offers. */
@@ -61,7 +62,8 @@ const textGroups = computed(() => {
 		] },
 	]
 	if (props.folders.length > 1) {
-		const chips = props.folders.map((folder) => ({ value: folder, label: folderLabel(folder, props.folderSet) }))
+		const set = props.folderSet
+		const chips = props.folders.map((folder) => ({ value: folder, label: set === undefined ? folder : folderLabel(folder, set) }))
 		groups.push({ group: 'folders', label: t('honeycomb', 'Folder'), chips })
 	}
 	return groups
