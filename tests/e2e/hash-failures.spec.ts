@@ -9,7 +9,6 @@ import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
-/** A root of its own: the skeleton's Photos folder would add its photos to the counts. */
 const ROOT = 'Unreadable'
 const SERVER_RUN_JOB = 'OCA\\Honeycomb\\BackgroundJob\\ComputeVisualHashes'
 /** Bytes no preview provider can render, in a file named like a JPEG. */
