@@ -61,15 +61,17 @@ function app(sidecars: Readonly<Record<number, string>>) {
 	const at = server(Object.keys(sidecars).map(Number))
 	const put = (fileId: number, text: string) => at.put(fileId, new TextEncoder().encode(text))
 	Object.entries(sidecars).forEach(([fileId, text]) => put(Number(fileId), text))
-	const errors: { text: string, again: () => void }[] = []
+	const errors: { text: string, details: readonly string[], again: () => void }[] = []
+	/** The waits before a locked sidecar is tried again; `during` runs in each. */
+	const pauses = { count: 0, during: () => undefined as unknown }
 	let rotation: Rotation | undefined
 	let context: EditContext | undefined
 	mount(defineComponent({ setup() {
 		rotation = useAppRotation(at.sync)
 		context = provideEditContext({
 			sync: at.sync,
-			toast: { show: () => () => undefined, showError: (text, action) => {
-				errors.push({ text, again: () => action!.run() })
+			toast: { show: () => () => undefined, showError: (text, action, details = []) => {
+				errors.push({ text, details, again: () => action!.run() })
 				return () => undefined
 			} },
 			imageUrl: (fileId, size) => `/${fileId}/${size}`,
@@ -83,6 +85,10 @@ function app(sidecars: Readonly<Record<number, string>>) {
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,
 			jobs: { register: () => undefined },
+			pause: async () => {
+				pauses.count++
+				await pauses.during()
+			},
 		})
 		return () => null
 	} }))
@@ -98,7 +104,7 @@ function app(sidecars: Readonly<Record<number, string>>) {
 		await flushPromises()
 	}
 	const rate = (picture: Picture<ListingEntry>, rating: 4 | 5) => at.sync.write([picture], () => ({ ...UNDECIDED, rating }), ['rating'])
-	return { at, put, errors, context: context!, rotation: rotation!, save, run, rate }
+	return { at, put, errors, pauses, context: context!, rotation: rotation!, save, run, rate }
 }
 
 beforeEach(() => {
@@ -286,6 +292,202 @@ describe('undo of a saved edit that one sidecar refuses', () => {
 	})
 })
 
+describe('undo of a saved edit while a sidecar is locked', () => {
+	// spec: EDIT-004.22
+	it.each([['undo', true], ['redo', false]])('tries the %s again once the lock is gone, without a word', async (_name, back) => {
+		const { at, save, run, errors, pauses } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		const saved = at.text(CR3)
+		if (!back) {
+			await run(step, true)
+		}
+		at.locked.add(CR3)
+		pauses.during = () => at.locked.clear()
+
+		await run(step, back)
+
+		const wanted = back ? RATED : saved
+		expect([at.text(JPG), at.text(CR3)]).toEqual([wanted, wanted])
+		expect(pauses.count).toBe(1)
+		expect(errors).toEqual([])
+	})
+
+	// spec: EDIT-004.22
+	it('gives up after three more tries and names the sidecar that keeps the edit', async () => {
+		const { at, save, run, errors, pauses } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		const saved = at.text(CR3)
+		at.locked.add(CR3)
+
+		await run(step, true)
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, saved])
+		expect(pauses.count).toBe(3)
+		expect(errors.map(({ text, details }) => [text, details])).toEqual([['Could not undo the edit in IMG_1.CR3.xmp. The sidecar is locked (another process is writing to it)', []]])
+	})
+
+	// spec: EDIT-004.22
+	it('names every sidecar that keeps the edit, each with its reason', async () => {
+		const { at, save, run, errors } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		at.locked.add(CR3)
+		at.drop(JPG)
+
+		await run(step, true)
+
+		expect(errors.map(({ text, details }) => [text, details])).toEqual([[
+			'Could not undo the edit in 2 sidecars',
+			['IMG_1.JPG.xmp: The sidecar is gone; reload the folder', 'IMG_1.CR3.xmp: The sidecar is locked (another process is writing to it)'],
+		]])
+	})
+
+	// spec: EDIT-004.22
+	it('leaves a sidecar it has written alone when the same edit is saved again while it waits', async () => {
+		const { at, put, save, run, pauses } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		const saved = at.text(JPG)
+		at.locked.add(CR3)
+		pauses.during = () => {
+			at.locked.clear()
+			put(JPG, saved)
+			return at.sync.readEdit(PAIR, SIZE, { kind: 'rendered' }, 1, {})
+		}
+
+		await run(step, true)
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([saved, RATED])
+	})
+
+	// spec: EDIT-004.22
+	it.each([['undo', true, 3], ['redo', false, 6]])('keeps a turn the loupe makes while the %s of a turn waits, and shows it', async (_name, back, orientation) => {
+		const { at, save, run, rotation, pauses, errors } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1), 6))])
+		if (!back) {
+			await run(step, true)
+		}
+		at.locked.add(CR3)
+		pauses.during = () => {
+			at.locked.clear()
+			return rotation.rotate(PAIR, 'right')
+		}
+
+		await run(step, back)
+
+		expect(errors).toEqual([])
+		expect([at.property(JPG, 'tiff:Orientation'), at.property(CR3, 'tiff:Orientation')]).toEqual([String(orientation), String(orientation)])
+		expect([at.property(JPG, 'crs:Exposure2012'), at.property(CR3, 'crs:Exposure2012')]).toEqual(back ? [undefined, undefined] : ['+1.00', '+1.00'])
+		expect(rotation.turnOf(PAIR)).toEqual(displayTurn(orientation, 1))
+	})
+
+	// spec: EDIT-004.22
+	it('keeps a rating set while it waits', async () => {
+		const { at, save, run, rate, pauses } = app({ [JPG]: RATED })
+		const step = editStep([await save(LONE, writeOf(null), writeOf(exposed(1)))])
+		at.locked.add(JPG)
+		pauses.during = () => {
+			at.locked.clear()
+			return rate(LONE, 5)
+		}
+
+		await run(step, true)
+
+		expect(at.text(JPG)).toBe(RATED.replace('xmp:Rating="3"', 'xmp:Rating="5"'))
+	})
+})
+
+describe('undo of an edit whose save the server failed on after it wrote', () => {
+	/** Saves the edit of a pair whose RAW sidecar is written but answered as failed, then saves it again as *Done* does. */
+	async function savedTwice() {
+		const shown = app({ [JPG]: RATED, [CR3]: RATED })
+		const after = writeOf(exposed(1))
+		shown.at.failsAfterWrite.add(CR3)
+		const first = await shown.context.write([{ picture: PAIR, edit: after }])
+		shown.at.failsAfterWrite.clear()
+		expect(first.failed.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_1.CR3.xmp', 'failed']])
+		const second = await shown.save(PAIR, writeOf(null), after)
+		return { ...shown, step: editStep([{ ...second, traces: [...first.traces.get(PAIR) ?? [], ...second.traces] }]) }
+	}
+
+	// spec: EDIT-004.22
+	it('takes the edit back in both sidecars', async () => {
+		const { at, run, step } = await savedTwice()
+
+		await run(step, true)
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
+	})
+
+	// spec: EDIT-004.22
+	it('redoes both when the undo was written but answered as failed', async () => {
+		const { at, save, run, errors } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		const saved = at.text(CR3)
+		at.failsAfterWrite.add(CR3)
+		await run(step, true)
+		expect(errors.map(({ text }) => text)).toEqual(['Could not undo the edit in IMG_1.CR3.xmp. The server failed on the sidecar; the Nextcloud log names the cause'])
+		at.failsAfterWrite.clear()
+		errors[0]!.again()
+		await flushPromises()
+
+		await run(step, false)
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([saved, saved])
+	})
+})
+
+describe('undo of a saved edit whose sidecar changes under it', () => {
+	// spec: EDIT-004.22
+	it('names the sidecar that changes under every write, and takes it back by Try again', async () => {
+		const { at, save, run, errors } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		at.hooks.beforeSave = () => at.put(CR3, new TextEncoder().encode(at.text(CR3)))
+
+		await run(step, true)
+
+		expect(at.text(JPG)).toBe(RATED)
+		expect(errors.map(({ text }) => text)).toEqual(['Could not undo the edit in IMG_1.CR3.xmp. The sidecar changed again while honeycomb wrote it'])
+		at.hooks.beforeSave = undefined
+		errors[0]!.again()
+		await flushPromises()
+		expect(at.text(CR3)).toBe(RATED)
+	})
+
+	// spec: EDIT-004.22
+	it('names both sidecars when the request breaks off, and takes both back by Try again', async () => {
+		const { at, save, run, errors } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		at.beforeNextSave(() => {
+			throw new Error('aborted')
+		})
+
+		await run(step, true)
+
+		expect(errors.map(({ details }) => details)).toEqual([['IMG_1.JPG.xmp: Could not reach the server', 'IMG_1.CR3.xmp: Could not reach the server']])
+		errors[0]!.again()
+		await flushPromises()
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
+	})
+})
+
+describe('what an undo tells the history', () => {
+	// spec: EDIT-004.22
+	it('is that it failed, and once Try again wrote the rest that it is done', async () => {
+		const { at, save, errors, context } = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await save(PAIR, writeOf(null), writeOf(exposed(1)))])
+		const heard: boolean[] = []
+		at.locked.add(CR3)
+		context.effect(step, true, (isDone) => heard.push(isDone))
+		await flushPromises()
+		expect(heard).toEqual([false])
+		at.locked.clear()
+
+		errors[0]!.again()
+		await flushPromises()
+
+		expect(heard).toEqual([false, true])
+	})
+})
+
 describe('undo of a turn of several photos that one refuses', () => {
 	const other = photo(2)
 
@@ -390,6 +592,22 @@ describe('undo of a paste onto several photos', () => {
 		expect([at.text(JPG), at.text(CR3)]).toEqual(pasted)
 		await run(step, false)
 		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, WITH_SETTINGS])
+	})
+
+	// spec: EDIT-006.12
+	it('tries a locked sidecar again, and leaves the photo for another try when the lock stays', async () => {
+		const { at, save, context, pauses } = app({ [JPG]: RATED, [CR3]: RATED })
+		const change = await save(PAIR, writeOf(null), writeOf(exposed(1)))
+		at.locked.add(CR3)
+
+		const stuck = await takeBack([change], { context, ...go })
+		expect(stuck.failed.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_1.CR3.xmp', 'locked']])
+		expect(pauses.count).toBe(3)
+		pauses.during = () => at.locked.clear()
+		const { taken, failed } = await takeBack(stuck.left, { context, ...go })
+
+		expect([taken.length, failed, pauses.count]).toEqual([1, [], 4])
+		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, RATED])
 	})
 
 	// spec: EDIT-004.13

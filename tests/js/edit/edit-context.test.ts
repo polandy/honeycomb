@@ -192,7 +192,7 @@ describe('undo and redo of a saved edit', () => {
 		await flushPromises()
 
 		expect(context.edits.editOf(picture)).toEqual(after)
-		expect(errors.map(({ message, action }) => [message, action?.label])).toEqual([['Could not save the edit. The sidecar is locked (another process is writing to it)', 'Try again']])
+		expect(errors.map(({ message, action }) => [message, action?.label])).toEqual([['Could not undo the edit in IMG_1.JPG.xmp. The sidecar is locked (another process is writing to it)', 'Try again']])
 
 		failed = []
 		errors[0]!.action!.run()

@@ -23,6 +23,7 @@ const BRIGHT = write({ values: { exposure: 1 }, grayscale: false, crop: null })
 /** An open cull that records the edit steps it puts into effect. */
 async function openCull(isEdited?: CullApi['isEdited']) {
 	const effects: [names: readonly string[], back: boolean][] = []
+	const settle: ((isDone: boolean) => void)[] = []
 	const cull = useCull({
 		hashImage: () => new Promise(() => undefined),
 		saveVisualHashes: async () => undefined,
@@ -35,11 +36,16 @@ async function openCull(isEdited?: CullApi['isEdited']) {
 		saveSeries: SAVED_SERIES,
 		tags: NO_TAGS,
 		...(isEdited && { isEdited }),
-	}, fakeStorage(), () => DEFAULT_SETTINGS, NO_SIDECARS, undefined, (step, back) => effects.push([step.names, back]))
+	}, fakeStorage(), () => DEFAULT_SETTINGS, NO_SIDECARS, undefined, (step, back, settled) => {
+		effects.push([step.names, back])
+		if (settled !== undefined) {
+			settle.push(settled)
+		}
+	})
 	cull.open(SET, ENTRIES)
 	await flushPromises()
 	const pair = cull.pictures.value.find((picture) => picture.raw !== null)!
-	return { cull, effects, pair, step: editStep([{ picture: pair, before: NONE, after: BRIGHT }]) }
+	return { cull, effects, settle, pair, step: editStep([{ picture: pair, before: NONE, after: BRIGHT }]) }
 }
 
 describe('the note of a history', () => {
@@ -58,6 +64,106 @@ describe('the note of a history', () => {
 		expect(history.redo()).toBeNull()
 		expect(history.undo()).toBe('edit')
 		expect(applied).toEqual([['edit', true]])
+	})
+})
+
+describe('an undo that could not be written', () => {
+	/** A history whose undos are answered by hand. */
+	function answered() {
+		const answers: ((isDone: boolean) => void)[] = []
+		const history = useCullHistory<string>((_step, _back, settled) => void (settled && answers.push(settled)))
+		history.note('pick')
+		history.note('edit')
+		return { history, answers }
+	}
+
+	// spec: EDIT-004.22
+	it('is the next step undo takes back again, until another try wrote it', () => {
+		const { history, answers } = answered()
+		history.undo()
+
+		answers[0]!(false)
+		expect(history.undo()).toBe('edit')
+		answers[1]!(false)
+		answers[1]!(true)
+
+		expect(history.undo()).toBe('pick')
+		expect([history.redo(), history.redo(), history.redo()]).toEqual(['pick', 'edit', null])
+	})
+
+	// spec: EDIT-004.22
+	it('comes back after a step recorded meanwhile', () => {
+		const { history, answers } = answered()
+		history.undo()
+		history.note('rating')
+
+		answers[0]!(false)
+
+		expect([history.undo(), history.undo(), history.undo()]).toEqual(['edit', 'rating', 'pick'])
+	})
+
+	// spec: EDIT-004.22
+	it('leaves a step alone that was redone before the answer', () => {
+		const { history, answers } = answered()
+		history.undo()
+		history.redo()
+
+		answers[0]!(true)
+		expect(history.redo()).toBeNull()
+		answers[0]!(false)
+
+		expect([history.undo(), history.undo(), history.undo()]).toEqual(['edit', 'pick', null])
+	})
+
+	// spec: EDIT-004.22
+	it('is judged by the latest undo of the step, not by the answer of one before', () => {
+		const { history, answers } = answered()
+		history.undo()
+		history.redo()
+		history.undo()
+
+		answers[0]!(false)
+		answers[1]!(true)
+
+		expect([history.undo(), history.undo()]).toEqual(['pick', null])
+		expect([history.redo(), history.redo(), history.redo()]).toEqual(['pick', 'edit', null])
+	})
+
+	// spec: EDIT-004.22
+	it('is not put on the redo side by another try once a newer step is recorded', () => {
+		const { history, answers } = answered()
+		history.undo()
+		answers[0]!(false)
+		history.note('rating')
+
+		answers[0]!(true)
+
+		expect(history.redo()).toBeNull()
+		expect([history.undo(), history.undo(), history.undo()]).toEqual(['rating', 'pick', null])
+	})
+
+	// spec: EDIT-004.22
+	it('does not come back into the history of another folder', () => {
+		const { history, answers } = answered()
+		history.undo()
+		history.reset()
+
+		answers[0]!(false)
+
+		expect(history.undoable.value).toBe(false)
+		expect(history.undo()).toBeNull()
+	})
+
+	// spec: EDIT-004.22
+	it('is heard by the cull from the edit it hands the step to', async () => {
+		const { cull, settle, step } = await openCull()
+		cull.note(step)
+		cull.undo()
+		expect(cull.undoable.value).toBe(false)
+
+		settle[0]!(false)
+
+		expect(cull.undo()).toBe(step)
 	})
 })
 

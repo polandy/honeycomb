@@ -84,7 +84,7 @@ describe('useCullSteps', () => {
 		expect(steps.record(tags)).toBe(tags)
 		steps.undo()
 
-		expect(effects.mock.calls).toEqual([[tags, false], [tags, true]])
+		expect(effects.mock.calls).toEqual([[tags, false, undefined], [tags, true, expect.any(Function)]])
 		expect(writes).toEqual([])
 	})
 
