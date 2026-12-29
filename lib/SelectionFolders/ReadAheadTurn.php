@@ -13,50 +13,60 @@ use OCP\AppFramework\Utility\ITimeFactory;
 final class ReadAheadTurn {
 	private int $taken = 0;
 
-	/** @param array<int, FileRow> $rows every listed row by file id, updated with what is read */
 	public function __construct(
 		private readonly ReadAheadStore $store,
 		private readonly UserWork $work,
 		private readonly ITimeFactory $time,
 		private readonly string $userId,
 		private readonly int $until,
-		private array $rows,
 	) {
 	}
 
-	/** @return array<int, FileRow> */
-	public function rows(): array {
-		return $this->rows;
-	}
-
 	/**
-	 * Reads the files in their order; answers whether none is left.
-	 * @param list<int> $fileIds
+	 * Reads the files in their order, taking a batch at a time from `$rows`; answers whether none is left.
+	 * @param iterable<FileRow> $rows
+	 * @param int $left how many files `$rows` gives
 	 * @param \Closure(FileRow): FileRow $read
 	 * @param \Closure(int): mixed $report told how many files are left after each save
 	 */
-	public function read(array $fileIds, \Closure $read, \Closure $report): bool {
-		foreach (array_chunk($fileIds, ReadAhead::BATCH) as $index => $batch) {
-			$left = count($fileIds) - $index * ReadAhead::BATCH;
-			if ($this->taken > 0 && $this->work->isWorking($this->userId)) {
-				$report($left);
-				return false;
-			}
-			$found = [];
-			foreach ($batch as $fileId) {
-				if ($this->isSpent()) {
-					break;
+	public function read(iterable $rows, int $left, \Closure $read, \Closure $report): bool {
+		$batch = [];
+		foreach ($rows as $row) {
+			$batch[] = $row;
+			if (count($batch) === ReadAhead::BATCH) {
+				if (!$this->batch($batch, $left, $read, $report)) {
+					return false;
 				}
-				$found[] = $this->rows[$fileId] = $read($this->rows[$fileId]);
-				$this->taken++;
-			}
-			$this->store->save($this->userId, $found);
-			$report($left - count($found));
-			if (count($found) < count($batch)) {
-				return false;
+				$left -= count($batch);
+				$batch = [];
 			}
 		}
-		return true;
+		return $batch === [] || $this->batch($batch, $left, $read, $report);
+	}
+
+	/**
+	 * Reads and saves the batch; answers whether all of it was read.
+	 * @param non-empty-list<FileRow> $batch
+	 * @param \Closure(FileRow): FileRow $read
+	 * @param \Closure(int): mixed $report
+	 */
+	private function batch(array $batch, int $left, \Closure $read, \Closure $report): bool {
+		if ($this->taken > 0 && $this->work->isWorking($this->userId)) {
+			$report($left);
+			return false;
+		}
+		$found = [];
+		foreach ($batch as $row) {
+			if ($this->isSpent()) {
+				break;
+			}
+			$found[] = $read($row);
+			$this->taken++;
+		}
+		$this->store->save($this->userId, $found);
+		// A file that changed since they were counted must not take the number below none.
+		$report(max(0, $left - count($found)));
+		return count($found) === count($batch);
 	}
 
 	/** Every turn reads one file at least, so many users or a slow listing never stop it for good. */

@@ -39,7 +39,9 @@ ahead for a faster scan starts soon". Once everything is read the line is gone, 
 seconds. New and changed photos are read later in the same way.
 
 You need not wait for it: a scan started earlier reads what is still missing itself and finds the
-same matches. The reading ahead pauses while you scan and never changes a photo.
+same matches. The reading ahead pauses while you scan and never changes a photo. It stops at a
+library of more than 1,000,000 photos and sidecars, and when the copies, the largest folder and the
+possible originals together hold more than 120,000; a scan then reads what is missing itself.
 
 ## The scan
 
