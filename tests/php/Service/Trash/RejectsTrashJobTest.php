@@ -19,6 +19,7 @@ use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\IUser;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -304,6 +305,37 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame('done', self::runOf($this->job()->retry($this->user(), 0))['state']);
 		$this->job()->step($this->user(), 10);
 		$this->assertSame([...range(1, 10), 13], $this->trashed);
+	}
+
+	/** @return iterable<string, array{string, string}> what holds photo 1 back in a stopped run, and the answer after the confirm */
+	public static function confirmsAfterStop(): iterable {
+		yield 'delete for good' => ['permanently', 'deleted'];
+		yield 'try again' => ['retry', 'trashed'];
+	}
+
+	// spec: DELETE-005.12, DELETE-005.14, DELETE-005.29
+	#[DataProvider('confirmsAfterStop')]
+	public function testAConfirmAfterStopSendsOnlyThePhotoItNamesAndNoneThatStopHeldBack(string $confirm, string $after): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->nodes[1] = $confirm === 'permanently'
+			? $this->file(1, 'IMG_1.JPG', size: 5000)
+			: $this->file(1, 'IMG_1.JPG', onDelete: static fn () => throw new LockedException('IMG_1.JPG'));
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function (): void {
+			$this->job()->stop($this->user(), 0);
+		});
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+		$this->assertSame('stopped', self::runOf($this->job()->step($this->user(), 10))['state']);
+		if ($confirm === 'retry') {
+			$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		}
+
+		$confirm === 'permanently' ? $this->job()->permanently($this->user(), [1], 0) : $this->job()->retry($this->user(), 0);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([...range(2, 10), 1], $this->trashed);
+		$this->assertSame('done', $run['state']);
+		$answers = array_column(self::answers($run), 1, 0);
+		$this->assertSame([[$after], ['skipped'], ['skipped']], [$answers[1], $answers[11], $answers[12]]);
 	}
 
 	// spec: DELETE-005.33
