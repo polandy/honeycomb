@@ -2449,3 +2449,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   a condition instead of by ids read before, or start with a delete the change needs anyway, then
   read. No retry, no longer timeout. The start of a selection folders scan does this
   (SELFOLDERS-002.37); `ProbesWriteLock` tests it.
+- 2026-12-29: npm `overrides` in `package.json` move a dependency past an advisory only where no
+  parent release does. They are keyed by version range, as `scripts/pins.sh` takes no per-parent
+  form, and cover: `minimatch` 9 for `webdav` and `@vue/language-core`, `minimatch` 10 for
+  `editorconfig`, `glob` 13 for `js-beautify`. Drop one once its parents reach a patched release.
