@@ -18,7 +18,7 @@ const SUMMARY: AlbumSummary = { assetCount: 40, picked: 10, rejected: 5, undecid
 const DONE: AlbumDone = { at: 1_795_000_000, assets: 40 }
 
 /** The flow over one listed album, with a server that answers at once unless told otherwise. */
-async function flowOn(summary: AlbumSummary = SUMMARY, once: () => AlbumSummary | undefined = () => summary, fails = false) {
+async function flowOn(summary: AlbumSummary = SUMMARY, once: () => AlbumSummary | Promise<AlbumSummary> | undefined = () => summary, fails = false) {
 	const api = {
 		done: vi.fn<ImmichAlbumDoneApi['done']>(async (_connection, _album, assets) => ({ at: DONE.at, assets })),
 		reopen: vi.fn<ImmichAlbumDoneApi['reopen']>(async () => undefined),
@@ -136,14 +136,26 @@ describe('useImmichAlbumDone', () => {
 	})
 
 	// spec: IMMICH-005.50
-	it('is blocked while the album is counted again and marks with the new count', async () => {
-		const counts = [SUMMARY]
+	it('stays blocked when an older count lands after it was asked again, then marks with the new one', async () => {
+		let older!: (summary: AlbumSummary) => void
+		let newer!: (summary: AlbumSummary) => void
+		const counts = [SUMMARY, new Promise<AlbumSummary>((resolve) => (older = resolve)), new Promise<AlbumSummary>((resolve) => (newer = resolve))]
 		const { api, albums, flow } = await flowOn(SUMMARY, () => counts.shift())
 
 		albums.recount(ID)
+		albums.recount(ID)
+		older(SUMMARY)
+		await flushPromises()
+
 		expect(flow.mark.value).toMatchObject({ blocked: 'Counting…' })
 		await flow.toggle()
 		expect(api.done).not.toHaveBeenCalled()
+
+		newer({ ...SUMMARY, assetCount: 43 })
+		await flushPromises()
+		await flow.toggle()
+
+		expect(api.done).toHaveBeenCalledWith('andy-phone', ID, 43)
 	})
 
 	// spec: IMMICH-005.50
