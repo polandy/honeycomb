@@ -1,0 +1,172 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\DbTests;
+
+use OCA\Honeycomb\Db\ClassificationMapper;
+use OCA\Honeycomb\Db\ImmichConnectionRowsMapper;
+use OCA\Honeycomb\Db\ImmichDecisionMapper;
+use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Immich\Adoption;
+use OCA\Honeycomb\Immich\AssetDecision;
+use OCA\Honeycomb\Immich\AssetKind;
+use OCA\Honeycomb\Immich\ClassifiedAsset;
+use OCA\Honeycomb\Immich\ListingFilters;
+
+/** The classified kinds beside the decided assets' facets, against a real database (IMMICH-006). */
+final class ClassificationMapperTest extends DbTestCase {
+	/** More rows than one `IN` list takes. */
+	private const int BEYOND_CHUNK = 2_500;
+	private const string TABLE = 'honeycomb_immich_assets';
+
+	private ClassificationMapper $kinds;
+	private ImmichDecisionMapper $decisions;
+
+	#[\Override]
+	protected function setUp(): void {
+		parent::setUp();
+		$this->kinds = new ClassificationMapper($this->db);
+		$this->decisions = new ImmichDecisionMapper($this->db);
+	}
+
+	public function testRecordsNewAssetsAndReplacesTheKindOfKnownOnes(): void {
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1), self::asset(2, AssetKind::Screenshot, 'screenshot-name')], 100);
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Messenger, 'signal-name', 'Pixel 7'), self::asset(2)], 200);
+
+		$this->assertSame([
+			[self::id(1), 'messenger', 'signal-name', 'Pixel 7', 200],
+			[self::id(2), 'photo', null, null, 200],
+		], $this->rows('alice-phone'));
+	}
+
+	public function testRecordsAndForgetsMoreAssetsThanOneInListTakes(): void {
+		$this->kinds->record('alice', 'alice-phone', array_map(self::asset(...), range(1, self::BEYOND_CHUNK)), 100);
+		$this->assertSame(self::BEYOND_CHUNK, $this->kinds->count('alice', 'alice-phone'));
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(7)], 200);
+		$this->kinds->forgetUnseen('alice', 'alice-phone', 200);
+
+		$this->assertSame([self::id(7)], array_column($this->rows('alice-phone'), 0));
+	}
+
+	// spec: IMMICH-006.17
+	public function testADecidedAssetGoneFromImmichKeepsItsDecisionAndCountsNoMore(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1), self::decision(3)], 100);
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1), self::asset(2)], 100);
+		$this->kinds->forgetUnseen('alice', 'alice-phone', 200);
+
+		$this->assertSame([self::id(1), self::id(3)], array_keys($this->decisions->find('alice', 'alice-phone', [self::id(1), self::id(2), self::id(3)])));
+		$this->assertSame([self::id(1), self::id(3)], array_column($this->rows('alice-phone'), 0));
+		$this->assertSame(0, $this->kinds->count('alice', 'alice-phone'));
+		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters([])), 'count'), 'Only the asset no pass has seen still counts.');
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 300);
+
+		$this->assertSame(1, $this->kinds->count('alice', 'alice-phone'));
+	}
+
+	public function testClassifyingADecidedAssetKeepsTheDecisionAndWhatItWasMadeOn(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1)], 100);
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 200);
+
+		$found = $this->decisions->find('alice', 'alice-phone', [self::id(1)])[self::id(1)];
+		$this->assertSame([Flag::Picked, 4, AssetKind::Screenshot, 'decided-on'], [$found->flag, $found->rating, $found->kind, $found->assetUpdatedAt]);
+	}
+
+	public function testADecisionFromAnOlderListingKeepsTheClassifiedKind(): void {
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 200);
+
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1), self::decision(2)], 300);
+
+		$this->assertSame([
+			[self::id(1), 'screenshot', 'screenshot-name', null, 200],
+			[self::id(2), 'photo', null, null, null],
+		], $this->rows('alice-phone'));
+		$this->assertSame(1, $this->kinds->count('alice', 'alice-phone'));
+	}
+
+	public function testUntilTheFacetOffersThemClassifiedAssetsCountAsPhotos(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1), self::decision(2)], 100);
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name'), self::asset(2, AssetKind::Video)], 200);
+
+		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters(['kinds' => ['photo']])), 'count'));
+		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters(['kinds' => ['video']])), 'count'));
+	}
+
+	public function testConnectionsAndUsersAreApart(): void {
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 100);
+		$this->kinds->record('bob', 'bob-phone', [self::asset(1), self::asset(2)], 100);
+
+		$this->kinds->forgetUnseen('alice', 'alice-phone', 200);
+
+		$this->assertSame(0, $this->kinds->count('alice', 'alice-phone'));
+		$this->assertSame(0, $this->kinds->count('alice', 'bob-phone'));
+		$this->assertSame(2, $this->kinds->count('bob', 'bob-phone'));
+	}
+
+	// spec: IMMICH-006.20
+	public function testAdoptingMovesADecisionOverAnAssetTheNewConnectionOnlyClassified(): void {
+		$this->decisions->save('alice', 'alice-old', [self::decision(1), self::decision(2), self::decision(4)], 100);
+		$this->kinds->record('alice', 'alice-old', [self::asset(3)], 100);
+		$this->kinds->record('alice', 'alice-new', [self::asset(1, AssetKind::Screenshot, 'screenshot-name'), self::asset(2), self::asset(3)], 200);
+		$connections = new ImmichConnectionRowsMapper($this->db);
+
+		$this->assertEquals(new Adoption(3, 0, 0), $connections->adopt('alice', 'alice-old', 'alice-new'));
+
+		$this->assertSame([self::id(1), self::id(2), self::id(4)], array_keys($this->decisions->find('alice', 'alice-new', array_map(self::id(...), [1, 2, 3, 4]))));
+		$this->assertSame([
+			[self::id(1), 'screenshot', 'screenshot-name', null, 200],
+			[self::id(2), 'photo', null, null, 200],
+			[self::id(3), 'photo', null, null, 200],
+			[self::id(4), 'photo', null, null, null],
+		], $this->rows('alice-new'));
+	}
+
+	public function testAConnectionWithOnlyClassifiedAssetsWaitsForNoAdoptionAndIsSwept(): void {
+		$this->kinds->record('alice', 'alice-old', [self::asset(1)], 100);
+
+		$this->assertSame([], (new ImmichConnectionRowsMapper($this->db))->connections());
+		$this->assertSame(0, $this->decisions->keepOnly([]));
+
+		$this->assertSame([], $this->rows('alice-old'));
+	}
+
+	public function testDeletingTheUserRemovesTheirAssetsOnly(): void {
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 100);
+		$this->kinds->record('bob', 'bob-phone', [self::asset(1)], 100);
+
+		$this->kinds->forgetUser('alice');
+
+		$this->assertSame([], $this->rows('alice-phone'));
+		$this->assertCount(1, $this->rows('bob-phone'));
+	}
+
+	private static function id(int $n): string {
+		return sprintf('00000000-0000-4000-8000-%012d', $n);
+	}
+
+	private static function asset(int $n, AssetKind $kind = AssetKind::Photo, ?string $rule = null, ?string $model = null): ClassifiedAsset {
+		return new ClassifiedAsset(self::id($n), 1_000, $model, $kind, $rule, 'in-immich');
+	}
+
+	private static function decision(int $n): AssetDecision {
+		return new AssetDecision(self::id($n), 4, null, Flag::Picked, false, 1_000, null, AssetKind::Photo, 'decided-on');
+	}
+
+	/** @return list<array{string, string, ?string, ?string, ?int}> the id, kind, rule, camera model and last pass of each asset of the connection */
+	private function rows(string $connectionId): array {
+		$query = $this->db->getQueryBuilder();
+		$result = $query->select('asset_id', 'kind', 'kind_rule', 'camera_model', 'seen_at')->from(self::TABLE)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->orderBy('asset_id')->executeQuery();
+		$text = static fn (mixed $value): ?string => $value === null ? null : (string)$value;
+		$rows = array_map(static fn (array $row): array => [(string)$row['asset_id'], (string)$row['kind'], $text($row['kind_rule']), $text($row['camera_model']), $row['seen_at'] === null ? null : (int)$row['seen_at']], $result->fetchAll());
+		$result->closeCursor();
+		return $rows;
+	}
+}
