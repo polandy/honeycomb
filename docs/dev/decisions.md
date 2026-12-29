@@ -2453,3 +2453,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   parent release does. They are keyed by version range, as `scripts/pins.sh` takes no per-parent
   form, and cover: `minimatch` 9 for `webdav` and `@vue/language-core`, `minimatch` 10 for
   `editorconfig`, `glob` 13 for `js-beautify`. Drop one once its parents reach a patched release.
+- 2026-12-29: A search writes what waits when a query or scope change starts a run. Its later
+  pages, *Search the rest* and *Try again* wait for that same write and force no new one, so
+  deciding in the results does not write at every page (XMP-008.25).

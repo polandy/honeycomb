@@ -54,6 +54,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 			return opens
 		},
 		announce,
+		flush: async () => {},
 		scanning: () => scanning.value,
 		showFolders,
 		ready: () => ready.value,
