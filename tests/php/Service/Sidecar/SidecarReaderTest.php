@@ -9,14 +9,20 @@ namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
+use OCA\Honeycomb\Service\Files\UnlockedRead;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
+use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
+use OCA\Honeycomb\Tests\Service\FakeStorageTimes;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IScanner;
+use OCP\Files\Events\Node\BeforeNodeReadEvent;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
@@ -33,8 +39,18 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class SidecarReaderTest extends TestCase {
+	use FakeFileIdSearch;
+
+	private const int STORAGE_MTIME = 1_700_000_000;
+
 	/** @var list<int> the file ids whose storage was rescanned */
 	private array $rescanned = [];
+	/** @var list<list<int>> the file ids of each search */
+	private array $searched = [];
+	/** @var list<int> the file ids read under Nextcloud's lock */
+	private array $locked = [];
+	/** @var list<int> the file ids Nextcloud was told are read */
+	private array $announced = [];
 
 	private function user(): IUser {
 		$user = $this->createStub(IUser::class);
@@ -42,8 +58,8 @@ final class SidecarReaderTest extends TestCase {
 		return $user;
 	}
 
-	/** A sidecar whose storage holds `$onStorage` behind the file cache when given, which a rescan brings into the cache as `fresh-$id`, or whose storage throws `$storageFailure` when asked. */
-	private function sidecar(int $id, string $name = 'IMG_0001.NEF.xmp', string $content = '<x:xmpmeta/>', ?int $size = null, bool $readable = true, ?\Throwable $failure = null, ?string $onStorage = null, ?\Throwable $storageFailure = null): File {
+	/** A sidecar that answers `$halfWritten` to a read without a lock, or whose mtime moves during it when `$writtenMeanwhile`; whose storage holds `$onStorage` behind the file cache when given, which a rescan brings into the cache as `fresh-$id`, or whose storage throws `$storageFailure` when asked. */
+	private function sidecar(int $id, string $name = 'IMG_0001.NEF.xmp', string $content = '<x:xmpmeta/>', ?int $size = null, bool $readable = true, ?\Throwable $failure = null, ?string $onStorage = null, ?\Throwable $storageFailure = null, ?string $halfWritten = null, bool $writtenMeanwhile = false): File {
 		$rescanned = fn (): bool => in_array($id, $this->rescanned, true);
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($id);
@@ -53,20 +69,22 @@ final class SidecarReaderTest extends TestCase {
 		$file->method('getSize')->willReturnCallback(static fn (): int => $rescanned() ? strlen((string)$onStorage) : $size ?? strlen($content));
 		$file->method('getMTime')->willReturnCallback(static fn (): int => ($rescanned() ? 1_800_000_000 : 1_700_000_000) + $id);
 		$file->method('isReadable')->willReturn($readable);
-		$file->method('getContent')->willReturnCallback(static function () use ($content, $failure, $onStorage): string {
+		$file->method('getContent')->willReturnCallback(function () use ($id, $content, $failure, $onStorage): string {
+			$this->locked[] = $id;
 			if ($failure !== null) {
 				throw $failure;
 			}
 			return $onStorage ?? $content;
 		});
-		$file->method('getStorage')->willReturn($this->storage($id, $onStorage !== null, $storageFailure));
+		$file->method('getStorage')->willReturn($this->storage($id, $onStorage !== null, $storageFailure, $failure !== null ? false : $halfWritten ?? $content, $writtenMeanwhile));
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
 		return $file;
 	}
 
-	private function storage(int $id, bool $changed, ?\Throwable $failure): IStorage {
+	private function storage(int $id, bool $changed, ?\Throwable $failure, string|false $unlocked, bool $writtenMeanwhile): IStorage {
+		$read = false;
 		$entry = $this->createStub(ICacheEntry::class);
-		$entry->method('getStorageMTime')->willReturn(1_700_000_000);
+		$entry->method('getStorageMTime')->willReturn(self::STORAGE_MTIME);
 		$entry->method('getEtag')->willReturnCallback(fn (): string => in_array($id, $this->rescanned, true) ? "fresh-$id" : "etag-$id");
 		$cache = $this->createStub(ICache::class);
 		$cache->method('get')->willReturn($entry);
@@ -78,8 +96,14 @@ final class SidecarReaderTest extends TestCase {
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('getCache')->willReturn($cache);
 		$storage->method('getScanner')->willReturn($scanner);
-		$storage->method('hasUpdated')->willReturnCallback(fn (): bool => $failure !== null ? throw $failure : $changed && !in_array($id, $this->rescanned, true));
-		$storage->method('filemtime')->willReturn(1_700_000_000);
+		$storage->method('hasUpdated')->willReturnCallback(function () use (&$read, $failure, $changed, $id, $writtenMeanwhile): bool {
+			return $failure !== null ? throw $failure : ($changed && !in_array($id, $this->rescanned, true)) || ($read && $writtenMeanwhile && $this->locked === []);
+		});
+		$storage->method('file_get_contents')->willReturnCallback(static function () use (&$read, $unlocked): string|false {
+			$read = true;
+			return $unlocked;
+		});
+		$storage->method('filemtime')->willReturn(self::STORAGE_MTIME);
 		$storage->method('instanceOfStorage')->willReturn(false);
 		return $storage;
 	}
@@ -88,9 +112,20 @@ final class SidecarReaderTest extends TestCase {
 	private function reader(array $nodes, ?LoggerInterface $logger = null): SidecarReader {
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch(static fn (int $id): ?Node => $nodes[$id] ?? null, $this->searched));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), new StorageFreshness());
+		return $this->readerOf($root, $logger ?? $this->createStub(LoggerInterface::class));
+	}
+
+	private function readerOf(IRootFolder $root, LoggerInterface $logger): SidecarReader {
+		$events = $this->createStub(IEventDispatcher::class);
+		$events->method('dispatchTyped')->willReturnCallback(function (Event $event): void {
+			$this->assertInstanceOf(BeforeNodeReadEvent::class, $event);
+			$this->announced[] = $event->getNode()->getId();
+		});
+		$freshness = new StorageFreshness();
+		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, $freshness, new UnlockedRead($freshness, $events), new FakeStorageTimes(self::STORAGE_MTIME));
 	}
 
 	// spec: XMP-002.1
@@ -188,15 +223,53 @@ final class SidecarReaderTest extends TestCase {
 		$this->assertSame([['fileId' => 9, 'result' => $expected]], $reader->lookup($this->user(), [9]));
 	}
 
+	// spec: XMP-002.25
+	public function testFindsEverySidecarWithOneSearchAndReadsItWithoutALock(): void {
+		$reader = $this->reader([4 => $this->sidecar(4), 5 => $this->sidecar(5), 6 => $this->sidecar(6)]);
+
+		$results = $reader->lookup($this->user(), [6, 4, 7, 5]);
+
+		$this->assertSame([[6, SidecarResult::Read], [4, SidecarResult::Read], [7, SidecarResult::NotFound], [5, SidecarResult::Read]], array_map(static fn (array $result): array => [$result['fileId'], $result['result']], $results));
+		$this->assertSame([[6, 4, 7, 5]], $this->searched);
+		$this->assertSame([], $this->locked);
+	}
+
+	// spec: XMP-002.25
+	public function testTellsNextcloudOfEachSidecarItReadsOnce(): void {
+		$reader = $this->reader([4 => $this->sidecar(4), 5 => $this->sidecar(5, readable: false), 6 => $this->sidecar(6, halfWritten: '<x')]);
+
+		$reader->lookup($this->user(), [4, 5, 6, 7]);
+
+		$this->assertSame([4], $this->announced);
+		$this->assertSame([6], $this->locked, 'the read under the lock tells Nextcloud itself');
+	}
+
+	// spec: XMP-002.26
+	public function testASidecarCaughtHalfWrittenIsReadAgainUnderTheLock(): void {
+		$reader = $this->reader([4 => $this->sidecar(4, halfWritten: '<x:xmp')]);
+
+		$this->assertSame(base64_encode('<x:xmpmeta/>'), $reader->lookup($this->user(), [4])[0]['content'] ?? null);
+		$this->assertSame([4], $this->locked);
+	}
+
+	// spec: XMP-002.26
+	public function testASidecarWrittenWhileItWasReadIsReadAgainUnderTheLockEvenAtTheSameSize(): void {
+		$reader = $this->reader([4 => $this->sidecar(4, halfWritten: '<x:xmpmeta >', writtenMeanwhile: true)]);
+
+		$this->assertSame(base64_encode('<x:xmpmeta/>'), $reader->lookup($this->user(), [4])[0]['content'] ?? null);
+		$this->assertSame([4], $this->locked);
+	}
+
 	// spec: XMP-002.7
 	public function testAMalformedLookupReadsNothing(): void {
 		$userFolder = $this->createMock(Folder::class);
 		$userFolder->expects($this->never())->method('getFirstNodeById');
+		$userFolder->expects($this->never())->method('search');
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
 
 		$this->expectException(InvalidRequestException::class);
-		(new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $this->createStub(LoggerInterface::class), new StorageFreshness()))->lookup($this->user(), [9, 9]);
+		$this->readerOf($root, $this->createStub(LoggerInterface::class))->lookup($this->user(), [9, 9]);
 	}
 
 	public function testAnUnexpectedFailureIsNotCaught(): void {

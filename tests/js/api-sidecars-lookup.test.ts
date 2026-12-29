@@ -4,6 +4,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError, lookupEmbeddedXmp, lookupSidecars, RequestTimeoutError } from '../../src/api/index.ts'
+import { logger } from '../../src/shared/logger.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: {} }))
@@ -28,6 +29,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 })
 
 describe('lookupSidecars', () => {
@@ -45,12 +47,13 @@ describe('lookupSidecars', () => {
 		expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'POST', keepalive: false, headers: { requesttoken: 'token-1' } })
 	})
 
-	it('asks in requests of at most 1,000 ids and asks nothing for none', async () => {
+	// spec: XMP-003.32
+	it('asks in requests of at most 500 ids and asks nothing for none', async () => {
 		post.mockImplementation(async (_url, body) => ({ sidecars: body.fileIds.map(() => ({ result: 'notFound' })) }))
-		const ids = Array.from({ length: 1001 }, (_, index) => index)
+		const ids = Array.from({ length: 501 }, (_, index) => index)
 
-		expect(await lookupSidecars(ids)).toHaveLength(1001)
-		expect(asked().map((batch) => batch.length)).toEqual([1000, 1])
+		expect(await lookupSidecars(ids)).toHaveLength(501)
+		expect(asked().map((batch) => batch.length)).toEqual([500, 1])
 		post.mockClear()
 		expect(await lookupSidecars([])).toEqual([])
 		expect(post).not.toHaveBeenCalled()
@@ -60,12 +63,12 @@ describe('lookupSidecars', () => {
 	it('asks again for the deferred ids and loses and doubles none', async () => {
 		const fits = 163
 		post.mockImplementation(async (_url, body) => ({ sidecars: body.fileIds.map((fileId, index) => (index < fits ? { fileId, result: 'read', content: btoa(String(fileId)), etag: `e${fileId}`, size: 1, mtime: 1 } : { fileId, result: 'deferred' })) }))
-		const ids = Array.from({ length: 1000 }, (_, index) => index + 1)
+		const ids = Array.from({ length: 500 }, (_, index) => index + 1)
 
 		const answers = await lookupSidecars(ids)
 
 		expect(answers.map((answer) => (answer.result === 'read' ? new TextDecoder().decode(answer.bytes) : answer.result))).toEqual(ids.map(String))
-		expect(asked().flat().length).toBe(1000 + 837 + 674 + 511 + 348 + 185 + 22)
+		expect(asked().flat().length).toBe(500 + 337 + 174 + 11)
 		expect(asked()[1]).toEqual(ids.slice(fits))
 	})
 
@@ -120,6 +123,90 @@ describe('lookupSidecars', () => {
 
 		await settled
 		expect(aborted).toBe(true)
+	})
+})
+
+/** Answers every id of a request, but never one that holds an id `slow` names; `fire` ends the requests in wait. */
+function slowServer(key: 'sidecars' | 'packets', slow: (fileIds: readonly number[]) => boolean) {
+	const { schedule, fire, timers } = fakeScheduler()
+	post.mockImplementation((_url, body) => (slow(body.fileIds) ? new Promise(() => undefined) : Promise.resolve({ [key]: body.fileIds.map((fileId) => ({ fileId, result: key === 'packets' ? 'none' : 'notFound' })) })))
+	/** Lets every request run into its time-out until the lookup ends, and counts them. */
+	const timeOut = async <T>(lookup: Promise<T>) => {
+		let ended = false
+		const end = lookup.then((answers) => ({ answers }), (error: unknown) => ({ error })).finally(() => (ended = true))
+		await flushPromises()
+		let timeouts = 0
+		while (!ended) {
+			expect(timers.some(({ cancelled }) => !cancelled)).toBe(true)
+			fire()
+			timeouts++
+			await flushPromises()
+		}
+		return { ...await end, timeouts }
+	}
+	return { schedule, timeOut }
+}
+
+const range = (from: number, count: number) => Array.from({ length: count }, (_, index) => from + index)
+
+describe('a lookup the server is too slow for', () => {
+	// spec: XMP-003.66
+	it('asks a pack that timed out again in quarters and answers every id in its order', async () => {
+		const { schedule, timeOut } = slowServer('sidecars', (ids) => ids.length > 125)
+
+		const { answers, timeouts } = await timeOut(lookupSidecars(range(1, 500), new Map(), schedule)) as { answers: unknown[], timeouts: number }
+
+		expect(answers).toEqual(range(1, 500).map(() => ({ result: 'notFound' })))
+		expect(timeouts).toBe(1)
+		expect(asked().map((batch) => [batch[0], batch.length])).toEqual([[1, 500], [1, 125], [126, 125], [251, 125], [376, 125]])
+	})
+
+	// spec: XMP-003.66
+	it('gives up only the smallest piece around a file that never answers', async () => {
+		const { schedule, timeOut } = slowServer('sidecars', (ids) => ids.includes(1))
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+
+		const { answers, timeouts } = await timeOut(lookupSidecars(range(1, 500), new Map(), schedule)) as { answers: { result: string }[], timeouts: number }
+
+		expect(timeouts).toBe(3)
+		expect(answers.map(({ result }) => result)).toEqual([...range(1, 32).map(() => 'failed'), ...range(33, 468).map(() => 'notFound')])
+	})
+
+	// spec: XMP-003.66
+	it('ends after four time-outs in a row when the server answers nothing, and rejects', async () => {
+		const { schedule, timeOut } = slowServer('sidecars', () => true)
+
+		const { error, timeouts } = await timeOut(lookupSidecars(range(1, 1500), new Map(), schedule)) as { error: unknown, timeouts: number }
+
+		expect(error).toBeInstanceOf(RequestTimeoutError)
+		expect(timeouts).toBe(4)
+		expect(asked()).toHaveLength(4)
+	})
+
+	// spec: XMP-003.66
+	it('keeps the answers it has when a later pack fails, and says why', async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		post.mockImplementation(async (_url, body) => {
+			if (body.fileIds.includes(501)) {
+				throw new Error('offline')
+			}
+			return { sidecars: body.fileIds.map(() => ({ result: 'notFound' })) }
+		})
+
+		const answers = await lookupSidecars(range(1, 1001))
+
+		expect(answers.map(({ result }) => result)).toEqual([...range(1, 500).map(() => 'notFound'), ...range(501, 500).map(() => 'failed'), 'notFound'])
+		expect(warn).toHaveBeenCalledExactlyOnceWith('Could not look up some files; they answer failed', { files: 500, error: new Error('offline') })
+	})
+
+	// spec: XMP-003.66
+	it('asks embedded XMP again in smaller pieces too', async () => {
+		const { schedule, timeOut } = slowServer('packets', (ids) => ids.length > 125)
+
+		const { answers } = await timeOut(lookupEmbeddedXmp(range(1, 200), schedule)) as { answers: unknown[] }
+
+		expect(answers).toEqual(range(1, 200).map(() => ({ result: 'none' })))
+		expect(asked().map((batch) => batch.length)).toEqual([200, 50, 50, 50, 50])
 	})
 })
 

@@ -164,6 +164,8 @@ trait FakeSidecarFolder {
 		$storage->method('getScanner')->willReturn($scanner);
 		$storage->method('hasUpdated')->willReturnCallback(fn (string $path): bool => $this->storageFailure !== null ? throw $this->storageFailure : array_key_exists(basename($path), $this->behindCache));
 		$storage->method('filemtime')->willReturn(1_700_000_000);
+		// Every read goes through `getContent`, whose `$afterRead` the tests hook into.
+		$storage->method('file_get_contents')->willReturn(false);
 		$storage->method('instanceOfStorage')->willReturn(false);
 		$storage->method('file_exists')->willReturnCallback(fn (string $path): bool => isset($this->disk[basename($path)]) || isset($this->behindCache[basename($path)]));
 		return $storage;
@@ -213,7 +215,7 @@ trait FakeSidecarFolder {
 			return $this->node($name, $folder);
 		});
 		$userFolder = $this->createStub(Folder::class);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(function (int $id) use ($folder, $nodeNamed): ?Node {
+		$byId = function (int $id) use ($folder, $nodeNamed): ?Node {
 			if ($id !== 9) {
 				$name = array_search($id, $this->ids + ['IMG_0002.JPG.xmp' => self::NEW_ID], true);
 				return $name !== false && isset($this->disk[$name]) ? $this->node($name, $folder) : null;
@@ -223,7 +225,8 @@ trait FakeSidecarFolder {
 			}
 			$this->disk[$nodeNamed] ??= $this->disk['IMG_0001.NEF.xmp'];
 			return $this->node($nodeNamed, $folder);
-		});
+		};
+		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
 		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($folder): array {
 			$this->listings++;
 			return array_map(fn (string $name): Node => $this->node($name, $folder, listed: true), array_keys($this->disk));
@@ -251,7 +254,7 @@ trait FakeSidecarFolder {
 		$members = fn (int $id): ?Node => match ($id) {
 			self::RAW_ID => $this->node('IMG_0001.NEF', $folder),
 			self::JPEG_ID => $this->node('IMG_0002.JPG', $folder),
-			default => null,
+			default => $byId($id),
 		};
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($members));
 		$root = $this->createStub(IRootFolder::class);
