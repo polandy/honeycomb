@@ -239,7 +239,7 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 - **And** the folder picker's button says *Opening…* until then and takes no second press
 
-### XMP-008.25 – Opening the search writes waiting sidecars
+### XMP-008.25 – Starting a search writes waiting sidecars
 
 - **Given** a decision whose sidecar waits for its 2 s write
 - **When** the user starts a search
