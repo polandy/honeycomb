@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ImmichKind } from '../../../src/logic/immich-asset.ts'
+
 import { describe, expect, it } from 'vitest'
 import { defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
 import { parseImmichPositions, resumeFilters, withImmichPosition } from '../../../src/logic/immich-position.ts'
@@ -48,6 +50,14 @@ describe('resumeFilters', () => {
 		expect(resumeFilters({ ...defaults, time: { kind: 'last-7-days' } }, NOW - 7 * DAY, NOW, UTC_CALENDAR).time).toEqual({ kind: 'last-7-days' })
 		expect(resumeFilters({ ...defaults, flags: new Set(['picked'] as const) }, NOW - 60, NOW, UTC_CALENDAR)).toEqual(allTime)
 		expect(resumeFilters({ ...defaults, rating: 3 }, NOW - 60, NOW, UTC_CALENDAR)).toEqual(allTime)
+	})
+
+	// spec: IMMICH-006.21
+	it('puts them back for classified kinds without the photos, whose pages start at no asset', () => {
+		const chosen = (...kinds: ImmichKind[]) => ({ ...defaults, kinds: new Set(kinds) })
+		const kept = (filters: ReturnType<typeof chosen>) => resumeFilters(filters, NOW - 60, NOW, UTC_CALENDAR) === filters
+
+		expect([kept(chosen('screenshot')), kept(chosen('video', 'messenger')), kept(chosen('photo', 'screenshot')), kept(chosen('live', 'video'))]).toEqual([false, false, true, true])
 	})
 
 	// spec: IMMICH-003.14

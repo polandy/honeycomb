@@ -4,6 +4,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { COUNTS, cullOn, page } from './immich-cull-fixtures.ts'
+import { NOW } from './logic/immich-fixtures.ts'
 
 const OCTOBER = { kind: 'month', year: 2026, month: 10 } as const
 const OCTOBER_RANGE = { takenAfter: Date.UTC(2026, 9, 1) / 1000, takenBefore: Date.UTC(2026, 10, 1) / 1000 }
@@ -42,6 +43,56 @@ describe('useImmichCull with the filter bar', () => {
 		expect(cull.filtersChanged.value).toBe(true)
 	})
 
+	// spec: IMMICH-006.8
+	it('drops a stored kind that is not available again and starts over without it, though the listing refused it', async () => {
+		const { cull, assets, counts, saveFilters } = cullOn()
+		cull.open('andy-phone', { time: 'all', kinds: ['video', 'screenshot'] })
+		assets[0]!.fail(new Error('request'))
+		counts[0]!.answer({ ...COUNTS, kinds: { photo: 990, live: 0, video: 10, screenshot: null, messenger: null } })
+		await flushPromises()
+
+		expect(assets).toHaveLength(2)
+		expect([assets[1]!.request.filters.kinds, counts[1]!.request.filters.kinds]).toEqual([['video'], ['video']])
+		expect(saveFilters).toHaveBeenLastCalledWith('andy-phone', expect.objectContaining({ kinds: ['video'] }), null)
+		expect(cull.choices.value.kinds.at(-1)).toEqual({ value: 'messenger', count: null, available: false })
+
+		assets[1]!.answer(page(['a1']))
+		counts[1]!.answer({ ...COUNTS, kinds: { photo: 990, live: 0, video: 10, screenshot: null, messenger: null } })
+		await flushPromises()
+		expect([cull.list.value.entries.length, assets.length]).toEqual([1, 2])
+	})
+
+	// spec: IMMICH-006.8
+	it('takes a refused listing for kinds not classified while nothing is counted, and keeps them out after', async () => {
+		const { cull, assets, saveFilters } = cullOn()
+		cull.open('andy-phone', { time: 'all', kinds: ['photo', 'screenshot'] })
+		const from = { assetId: 'a6', takenAt: NOW - 60 }
+		cull.resumeFrom(from)
+
+		assets[1]!.fail(Object.assign(new Error('status 400'), { response: { data: { error: 'request' } } }))
+		await flushPromises()
+
+		expect(assets[2]!.request).toMatchObject({ from, filters: { kinds: ['photo'] } })
+		expect(saveFilters).toHaveBeenLastCalledWith('andy-phone', expect.objectContaining({ kinds: ['photo'] }), null)
+		expect(cull.choices.value.kinds.map(({ available }) => available)).toEqual([true, true, true, false, false])
+
+		assets[2]!.fail(Object.assign(new Error('status 400'), { response: { data: { error: 'request' } } }))
+		await flushPromises()
+		expect([assets.length, cull.list.value.next]).toEqual([3, 'failed'])
+	})
+
+	// spec: IMMICH-006.8
+	it('starts over at the resumed asset when the counts drop a kind before its page came', async () => {
+		const { cull, assets, counts } = cullOn()
+		cull.open('andy-phone', { time: 'all', kinds: ['photo', 'screenshot'] })
+		cull.resumeFrom({ assetId: 'a6', takenAt: NOW - 60 })
+
+		counts[1]!.answer({ ...COUNTS, kinds: { photo: 1000, live: 0, video: 0, screenshot: null, messenger: null } })
+		await flushPromises()
+
+		expect(assets[2]!.request).toMatchObject({ from: { assetId: 'a6', takenAt: NOW - 60 }, filters: { kinds: ['photo'] } })
+	})
+
 	// spec: IMMICH-002.31
 	it('clears every filter back to its default, starts over and keeps the defaults', () => {
 		const { cull, assets, saveFilters } = cullOn()
@@ -64,12 +115,16 @@ describe('useImmichCull with the filter bar', () => {
 		counts[0]!.answer({ ...COUNTS, devices: [{ model: 'Pixel 9 Pro', count: 600 }, { model: null, count: 400 }] })
 		await flushPromises()
 		expect(cull.choices.value.devices).toEqual([{ value: 'Pixel 9 Pro', count: 600 }, { value: null, count: 400 }])
-		expect(cull.choices.value.kinds[0]).toEqual({ value: 'photo', count: 1000 })
+		expect(cull.choices.value.kinds[0]).toEqual({ value: 'photo', count: 1000, available: true })
 
 		cull.setFilters({ ...cull.filters.value, kinds: new Set(['video']) })
 
 		expect(cull.choices.value.devices).toEqual([{ value: 'Pixel 9 Pro', count: null }, { value: null, count: null }])
 		expect(cull.choices.value.time.row.every(({ count }) => count === null)).toBe(true)
+
+		counts[1]!.answer({ ...COUNTS, devices: [{ model: null, count: 4 }] })
+		await flushPromises()
+		expect(cull.choices.value.devices).toEqual([{ value: 'Pixel 9 Pro', count: 0 }, { value: null, count: 4 }])
 	})
 
 	// spec: IMMICH-007.1, IMMICH-007.2, IMMICH-002.26

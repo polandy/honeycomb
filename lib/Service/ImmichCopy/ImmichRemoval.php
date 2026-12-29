@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
+use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -34,6 +35,7 @@ final class ImmichRemoval {
 		private ImmichClient $client,
 		private ImmichCopyFacts $facts,
 		private CopyRecordStore $records,
+		private ImmichDecisionStore $assets,
 		private UserFolderResolver $folders,
 		private OriginalsGuard $originals,
 		private ITimeFactory $time,
@@ -186,7 +188,7 @@ final class ImmichRemoval {
 	}
 
 	/**
-	 * Sends the members' trash call and marks them removed once Immich took it; the error, or null.
+	 * Sends the members' trash call and marks them removed, and hidden from the counts, once Immich took it; the error, or null.
 	 * @param list<CopyRecord> $members
 	 */
 	private function call(Connection $connection, array $members): ?ImmichError {
@@ -200,6 +202,7 @@ final class ImmichRemoval {
 			return $failed->error;
 		}
 		$this->records->markRemoved($connection->user, $connection->id, array_map(static fn (CopyRecord $record): string => $record->assetId, $members), $this->time->getTime());
+		$this->assets->markHidden($connection->user, $connection->id, array_fill_keys($ids, true));
 		return null;
 	}
 

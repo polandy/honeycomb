@@ -84,6 +84,9 @@ which say nothing about the first user, IMMICH-006.13.)
 decision. The browser only ever holds a page, so the server counts and filters the decided assets
 by time, device and kind without asking Immich for every asset; the copy goes stale only if the
 asset's metadata changes in Immich, and the next save of that asset refreshes it.
+(2026-12-29: `screenshot` and `messenger` are written by a classification pass only; a decision
+stores such an asset as `photo` until one has read it and keeps the pass's kind after,
+IMMICH-006.10.)
 
 `asset_updated_at` is in the row, not in the browser, so that Phase 2's conflict check compares
 with the moment the decision was made, on any device and after any reload. The Immich listing

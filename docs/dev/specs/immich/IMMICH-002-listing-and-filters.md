@@ -41,12 +41,14 @@ what is on screen is loaded, and every number comes from the server.
 - **Filters:** time (*Last 7 days*, the months with uploads among the current month and the eleven
   before it, in the browser's time zone, *All phone uploads*; the current month by default),
   device (camera models and *No camera data*, any number), kind (*Photos*, *Motion photos*,
-  *Videos*, any number) and the flag filter of GRID-002 with its rating filter. Groups
-  combine with AND, chips in a group with OR. Changing a filter starts the listing over.
+  *Videos*, and *Screenshots* and *Messenger images* of IMMICH-006, any number) and the flag filter
+  of GRID-002 with its rating filter. Groups combine with AND, chips in a group with OR. Changing a
+  filter starts the listing over.
 - **The filter bar** shows the rating group of the folder filter bar (GRID-002.3) first, then
   the time, device and kind options as chips in its style, each with its count once the counts
   arrive; while they are asked
-  again the device chips of the last answer stay. *Clear filters* shows only while a filter
+  again the device chips stay, and a model once listed keeps its chip, counted 0, until another
+  connection or album opens, so no chip moves while filtering. *Clear filters* shows only while a filter
   differs from its default and brings back every default, the flag filter's included.
 - **Kept per connection:** the chosen filters are stored in the view state (LOUPE-003.10) and come
   back when the connection opens again, on any device. A time left on the current month follows
@@ -108,9 +110,9 @@ what is on screen is loaded, and every number comes from the server.
 - **Given** a photo, a live photo, a video and the primary asset of a stack of three
 - **When** they are listed
 - **Then** each is one entry with `assetId`, `name`, `takenAt`, `cameraModel`, `kind` (`photo`,
-  `live`, `video`), `width`, `height`, `duration` (`null` for photos), `stackSize` (3 for the
-  stack, `null` otherwise), `updatedAt`, its decision (IMMICH-003) and `written`, what was last
-  written to Immich for it (IMMICH-004.32)
+  `live`, `video`, `screenshot` or `messenger`), `kindRule` (IMMICH-006), `width`, `height`,
+  `duration` (`null` for photos), `stackSize` (3 for the stack, `null` otherwise), `updatedAt`, its
+  decision (IMMICH-003) and `written`, what was last written to Immich for it (IMMICH-004.32)
 
 ### IMMICH-002.5 – Malformed request
 
@@ -302,7 +304,8 @@ what is on screen is loaded, and every number comes from the server.
 - **Given** counts with two camera models, uploads without camera data and every kind
 - **When** the filter bar renders
 - **Then** it shows the groups *Time*, *Rating*, *Kind* and *Device* in that order: the year and
-  month rows (IMMICH-007), *Photos*, *Motion photos* and *Videos*, and *Pixel 9 Pro*, *SM-S918B*
+  month rows (IMMICH-007), *Photos*, *Motion photos*, *Videos*, *Screenshots* and *Messenger
+  images*, and *Pixel 9 Pro*, *SM-S918B*
   and *No camera data*, each with its count; choosing *Oct* or ticking a chip starts the listing
   over with that filter in the request
 
@@ -330,6 +333,9 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the counts arrive
 - **Then** no device chip shows but the chosen model, counted 0 and still able to be unticked;
   every kind counts 0; the chosen month stays with 0; while the counts are asked no number shows
+- **Given** two camera models listed since the connection opened
+- **When** a chosen kind leaves neither an upload
+- **Then** both chips stay in place, counted 0, *No camera data* last
 
 ### IMMICH-002.34 – Paging from an asset
 
@@ -435,3 +441,4 @@ what is on screen is loaded, and every number comes from the server.
 | 2026-11-26 | Tile pills for live photos, videos and stacks; the failed page names the connection's state (.19, .37) |
 | 2026-11-30 | *Filters* folds the filter bar away (.38, owner acceptance) |
 | 2026-12-01 | The toolbar holds one row built from the folder grid's toolbar parts (.39, owner acceptance) |
+| 2026-12-29 | *Screenshots* and *Messenger images* join the *Kind* group (IMMICH-006); a listed camera model keeps its chip, counted 0 (.30, .33) |

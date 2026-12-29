@@ -22,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ImmichAlbumCountsTest extends TestCase {
 	use AssertsImmichFailure;
+	use ClassifiesKinds;
 	use FakeImmichServer;
 
 	private const int NOW = 1_795_000_000;
@@ -63,7 +64,7 @@ final class ImmichAlbumCountsTest extends TestCase {
 			'ratings' => ['0' => 1, '1' => 0, '2' => 1, '3' => 0, '4' => 1, '5' => 0],
 			'colourLabels' => ['red' => 1],
 			'devices' => [['model' => 'Pixel 9 Pro', 'count' => 2], ['model' => 'Pixel 7', 'count' => 1], ['model' => null, 'count' => 0]],
-			'kinds' => ['photo' => 2, 'live' => 1, 'video' => 0],
+			'kinds' => ['photo' => 2, 'live' => 1, 'video' => 0, 'screenshot' => null, 'messenger' => null],
 			'periods' => [2, 1],
 		], $this->counts([], self::PERIODS, self::ICELAND));
 	}
@@ -179,7 +180,7 @@ final class ImmichAlbumCountsTest extends TestCase {
 	private function counts(array $filters, array $periods, mixed $albumId): array {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->of($this->connection(), $filters, $periods, $albumId);
+		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, $this->classifiedKinds(), new FakeCacheFactory()))->of($this->connection(), $filters, $periods, $albumId);
 		/** @var array{total: int, matching: int, flags: array<string, int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}
@@ -188,7 +189,7 @@ final class ImmichAlbumCountsTest extends TestCase {
 	private function summary(mixed $albumId): array {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->summary($this->connection(), $albumId);
+		return (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, $this->classifiedKinds(), new FakeCacheFactory()))->summary($this->connection(), $albumId);
 	}
 
 	/** @return array<string, mixed> */

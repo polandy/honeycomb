@@ -171,6 +171,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **Could not count** | The state of an album row whose numbers failed, with *Try again*; the stored Done status stays (IMMICH-005.39). |
 | **Shared** (album) | The pill of an album shared with or by the connection's account; it is listed and culled like any other (IMMICH-005.29). |
 | **Empty**, **Could not count** | An album row's line for an album without assets, and for one whose summary failed (IMMICH-005.10, .39). |
+| **Screenshots**, **Messenger images** | Two kinds of the Immich source's *Kind* filter, told by honeycomb's classification from the file name and the missing camera data, never by Immich (IMMICH-006). |
+| **Not available yet** | What the two classified kinds say until a connection's first classification has finished; not the same as counted 0 (IMMICH-006.8). |
 | **Back to the source list** | The button that leaves an album Immich no longer holds for its connection's *Library* (IMMICH-005.42). |
 | **picture id** | What identifies a picture in the browser, `PictureId`: the Nextcloud file id as a number, the Immich asset id as a string (ADR 0041). |
 | **decision table** | The table that holds an Immich asset's whole decision, rating, colour label, flag and *Keep RAW*, per (connection, asset id); a `UserRowStore`, never a `FileRowStore` (ADR 0041, columns and endpoints in ADR 0043). |

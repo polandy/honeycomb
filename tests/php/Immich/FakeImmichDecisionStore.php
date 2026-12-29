@@ -170,10 +170,8 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 
 	/** @return list<AssetDecision> */
 	private function facets(string $userId, string $connectionId, ListingFilters $filters): array {
-		return array_values(array_filter($this->of($userId, $connectionId), static fn (AssetDecision $row): bool => ($filters->takenAfter === null || $row->takenAt >= $filters->takenAfter)
-			&& ($filters->takenBefore === null || $row->takenAt < $filters->takenBefore)
-			&& ($filters->devices === [] || in_array($row->cameraModel, $filters->devices, true))
-			&& ($filters->kinds === [] || in_array($row->kind, $filters->kinds, true))));
+		return array_values(array_filter($this->of($userId, $connectionId), static fn (AssetDecision $row): bool => $filters->admitsFacets($row->takenAt, $row->cameraModel)
+			&& ($filters->kinds === [] || in_array($row->kind, $filters->storedKinds(), true))));
 	}
 
 	/** The same decision with what was last written for it. */

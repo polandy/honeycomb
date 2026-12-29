@@ -19,10 +19,4 @@ enum AssetKind: string {
 	public const array NATIVE = [self::Photo, self::Live, self::Video];
 	/** The kinds only honeycomb's classifier tells; Immich holds their assets as photos. */
 	public const array CLASSIFIED = [self::Screenshot, self::Messenger];
-
-	/** The kind a request names, null for an unknown one or a classified one, which the facet does not offer yet (IMMICH-006). */
-	public static function fromRequest(string $value): ?self {
-		$kind = self::tryFrom($value);
-		return in_array($kind, self::NATIVE, true) ? $kind : null;
-	}
 }

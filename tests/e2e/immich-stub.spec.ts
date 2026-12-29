@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
-import { putInAlbum, resetStub, setStubError, stubState } from './immich-stub.ts'
+import { nameUploads, putInAlbum, resetStub, setStubError, stubState } from './immich-stub.ts'
 import { STUB_URL } from './server.ts'
 
 const KEY = 'e2e-key-family'
@@ -72,6 +72,15 @@ test.describe('The stub Immich', () => {
 		expect((await immich('GET', `/albums?assetId=${FIRST}`)).body).toEqual([])
 		await putInAlbum([0])
 		expect(((await immich('GET', `/albums?assetId=${FIRST}`)).body as unknown[]).length).toBe(2)
+	})
+
+	test('counts by the kinds Immich tells, and names the asked uploads as screenshots and messenger images', async () => {
+		await nameUploads([0], [4])
+		const count = async (...or: object[]) => ((await immich('POST', '/search/statistics', { filter: { ...UPLOADS, or } })).body as { total: number }).total
+		const photo = { type: { eq: 'IMAGE' }, isMotion: { eq: false } }
+		expect([await count(photo), await count({ type: { eq: 'IMAGE' }, isMotion: { eq: true } }), await count({ type: { eq: 'VIDEO' } }), await count(photo, { type: { eq: 'VIDEO' } })]).toEqual([3658, 1, 1, 3659])
+		const items = ((await immich('POST', '/search/metadata', { filter: UPLOADS, size: 5, withExif: true })).body as { assets: { items: { originalFileName: string, exifInfo: { model: string | null } }[] } }).assets.items
+		expect([items[0]!.originalFileName, items[4]!.originalFileName, items[0]!.exifInfo.model]).toEqual(['Screenshot_E2E_0001.png', 'IMG-20261119-WA0005.jpg', null])
 	})
 
 	test('answers 429 with Retry-After and 5xx while the mode is on, then normally', async () => {

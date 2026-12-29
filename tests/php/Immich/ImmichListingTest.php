@@ -81,7 +81,7 @@ final class ImmichListingTest extends TestCase {
 
 		$entries = $this->listing()->page($this->connection(), [], null, 100)['entries'];
 
-		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false, 'written' => null, 'inNextcloud' => false], $entries[0]);
+		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'kindRule' => null, 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false, 'written' => null, 'inNextcloud' => false], $entries[0]);
 		$this->assertSame(['live', null, null], [$entries[1]['kind'], $entries[1]['cameraModel'], $entries[1]['duration']]);
 		$this->assertSame(['video', 12.5], [$entries[2]['kind'], $entries[2]['duration']]);
 		$this->assertSame(['stack-primary', 3], [$entries[3]['assetId'], $entries[3]['stackSize']]);

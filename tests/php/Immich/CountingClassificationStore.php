@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Immich\ClassificationStore;
+use OCA\Honeycomb\Immich\ListingFilters;
 
 /** Counts the assets recorded and keeps none, so a test of the memory measures the pass alone. */
 final class CountingClassificationStore implements ClassificationStore {
@@ -36,6 +37,21 @@ final class CountingClassificationStore implements ClassificationStore {
 	#[\Override]
 	public function count(string $userId, string $connectionId): int {
 		return $this->assets;
+	}
+
+	#[\Override]
+	public function find(string $userId, string $connectionId, array $assetIds): array {
+		return [];
+	}
+
+	#[\Override]
+	public function page(string $userId, string $connectionId, ListingFilters $filters, ?array $after, int $limit): array {
+		return [];
+	}
+
+	#[\Override]
+	public function counts(string $userId, string $connectionId, ListingFilters $filters): array {
+		return [];
 	}
 
 	#[\Override]

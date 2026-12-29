@@ -32,7 +32,13 @@ const TIME = {
 const CHOICES: ImmichFilterChoices = {
 	time: TIME,
 	devices: [{ value: 'Pixel 9 Pro', count: 90 }, { value: 'SM-S918B', count: 20 }, { value: null, count: 10 }],
-	kinds: [{ value: 'photo', count: 100 }, { value: 'live', count: 15 }, { value: 'video', count: 5 }],
+	kinds: [
+		{ value: 'photo', count: 100, available: true },
+		{ value: 'live', count: 15, available: true },
+		{ value: 'video', count: 5, available: true },
+		{ value: 'screenshot', count: 8, available: true },
+		{ value: 'messenger', count: 0, available: true },
+	],
 }
 const NO_YEAR: ImmichFilterChoices = { ...CHOICES, time: { row: TIME.row, year: null, months: [] } }
 
@@ -81,7 +87,7 @@ describe('ImmichFilterBar', () => {
 			{ text: 'Nov 120', pressed: 'true', disabled: false },
 			{ text: 'Dec 0', pressed: 'false', disabled: true },
 		])
-		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos 100', 'Motion photos 15', 'Videos 5'])
+		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos 100', 'Motion photos 15', 'Videos 5', 'Screenshots 8', 'Messenger images 0'])
 		expect(chips(wrapper, 'Device').map(({ text }) => text)).toEqual(['Pixel 9 Pro 90', 'SM-S918B 20', 'No camera data 10'])
 	})
 
@@ -179,13 +185,13 @@ describe('ImmichFilterBar', () => {
 		const counting: ImmichFilterChoices = {
 			time: { row: TIME.row.map(({ option }) => ({ option, count: null })), year: 2026, months: TIME.months.map(({ option }) => ({ option, count: null })) },
 			devices: [],
-			kinds: CHOICES.kinds.map(({ value }) => ({ value, count: null })),
+			kinds: CHOICES.kinds.map(({ value }) => ({ value, count: null, available: true })),
 		}
 		const wrapper = mountBar({}, counting)
 
 		expect(row(wrapper, 'Year').map(({ text }) => text)).toEqual(['Last 7 days', '2026', '2014', '2011', 'All phone uploads'])
 		expect(row(wrapper, 'Month of 2026').filter(({ disabled }) => disabled)).toEqual([])
-		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos', 'Motion photos', 'Videos'])
+		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos', 'Motion photos', 'Videos', 'Screenshots', 'Messenger images'])
 	})
 
 	// spec: IMMICH-007.7
@@ -223,6 +229,32 @@ describe('ImmichFilterBar', () => {
 
 		await wrapper.setProps({ choices: { ...CHOICES, devices: [] }, counts: COUNTS })
 		expect(group(wrapper, 'Device')).toBeUndefined()
+	})
+
+	// spec: IMMICH-006.9
+	it('offers an empty kind with its 0 and no note once the library is classified', async () => {
+		const wrapper = mountBar()
+
+		await chip(wrapper, 'Messenger images').trigger('click')
+
+		expect(emitted(wrapper)).toEqual([{ ...DEFAULTS, kinds: new Set(['messenger']) }])
+		expect(chip(wrapper, 'Messenger images').attributes('aria-disabled')).toBeUndefined()
+		expect(wrapper.find('[role="status"]').exists()).toBe(false)
+	})
+
+	// spec: IMMICH-006.8
+	it('shows the kinds not classified yet as Not available yet, which no click chooses, and says when they come', async () => {
+		const kinds = CHOICES.kinds.map((choice) => choice.value === 'screenshot' || choice.value === 'messenger' ? { ...choice, count: null, available: false } : choice)
+		const wrapper = mountBar({}, { ...CHOICES, kinds })
+
+		expect(row(wrapper, 'Kind').slice(2)).toEqual([
+			{ text: 'Videos 5', pressed: 'false', disabled: false },
+			{ text: 'Screenshots Not available yet', pressed: 'false', disabled: true },
+			{ text: 'Messenger images Not available yet', pressed: 'false', disabled: true },
+		])
+		await chip(wrapper, 'Screenshots').trigger('click')
+		expect(wrapper.emitted('update:filters')).toBeUndefined()
+		expect(wrapper.find('[role="status"]').text()).toBe('Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.')
 	})
 
 	// spec: IMMICH-002.31
