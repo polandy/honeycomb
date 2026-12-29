@@ -325,6 +325,82 @@ final class ReadAheadTest extends TestCase {
 		$this->assertNull($this->readAhead()->progress($this->user()));
 	}
 
+	/** Runs the reading ahead until the photo being decoded ends the process. */
+	private function runUntilKilled(): void {
+		try {
+			$this->readAhead()->run($this->user(), self::BUDGET);
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->locks->held = [];
+		}
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoThatEndsTheProcessIsSkippedByTheNextRun(): void {
+		$this->reader->killing = [30];
+		$this->runUntilKilled();
+		$this->assertSame([40, 30], $this->reader->pixelReads);
+		$this->assertSame('p30', $this->ahead->all('anna')[40]->pixelHash);
+		$this->assertTrue($this->ahead->all('anna')[30]->isPixelTryOpen());
+
+		$this->forgetReads();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertEquals([true, false, null], [$this->ahead->all('anna')[30]->hasPixelHash(), $this->ahead->all('anna')[30]->isPixelTryOpen(), $this->ahead->all('anna')[30]->pixelHash]);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAScanTriesAPhotoItselfThatEndedTheReadingAhead(): void {
+		$this->reader->killing = [30];
+		$this->runUntilKilled();
+		$this->reader->killing = [];
+		$this->forgetReads();
+
+		$this->assertSame(['document-id', [30], 'equal'], $this->scan()[40]);
+		$this->assertSame([30], $this->reader->pixelReads);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAPhotoThatEndedAScanIsLeftToTheScanAndNamedOnce(): void {
+		$this->reader->killing = [30];
+		try {
+			$this->scan();
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->forgetReads();
+		}
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([[], []], [$this->reader->pixelReads(), $this->reader->closed()]);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+
+		$this->assertSame(['document-id', [30], 'not-comparable'], $this->scan()[40]);
+
+		$this->assertSame([[], [30]], [$this->reader->pixelReads(), $this->reader->closed()]);
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testHashesOfAnEarlierFormatAreTakenAgainInSmallStepsWithoutAnyChange(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		// As the update finds it: the tables answer the earlier hashes as missing, the state is complete.
+		$this->ahead->rows['anna'] = array_map(static fn (FileRow $row): FileRow => $row->withPixelHash(null)->withoutMissingPixels(), $this->ahead->all('anna'));
+		$this->userValues['anna']['selection_read_ahead'] = json_encode(['done' => 7, 'total' => 7, 'complete' => true, 'nextAt' => $this->now, 'tooLarge' => false], JSON_THROW_ON_ERROR);
+		$this->forgetReads();
+
+		$this->assertNotNull($this->readAhead()->dueSince('anna'));
+		$this->readAhead()->run($this->user(), 0);
+		$this->assertSame([40], $this->reader->pixelReads());
+		$this->assertSame(['done' => 6, 'total' => 7], $this->readAhead()->progress($this->user()));
+		$this->readAhead()->run($this->user(), 0);
+		$this->assertSame([40, 30], $this->reader->pixelReads());
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[40, 30], []], [$this->reader->pixelReads(), $this->reader->reads()]);
+	}
+
 	// spec: SELFOLDERS-002.33
 	public function testOneUsersFilesAreNeverUsedForAnother(): void {
 		$this->readAhead()->run($this->user('bert'), self::BUDGET);

@@ -19,6 +19,7 @@ use OCA\Honeycomb\SelectionFolders\SearchLevels;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCP\IConfig;
 use OCP\Server;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** The table of what was read ahead, and the reads of a scan chunk, on a real database (SELFOLDERS-002.30 to 002.35, ADR 0131). */
 final class ReadAheadDbTest extends DbTestCase {
@@ -45,7 +46,7 @@ final class ReadAheadDbTest extends DbTestCase {
 	// spec: SELFOLDERS-002.30
 	public function testTheValuesReadAheadFillAListedRowOfTheSameEtagOnly(): void {
 		$row = self::library(1, '/P/a.jpg');
-		$read = self::read($row, str_repeat('a', 64))->withPixelHash('2:' . str_repeat('b', 43) . '=');
+		$read = self::read($row, str_repeat('a', 64))->withPixelHash('3:' . str_repeat('b', 43) . '=');
 		$this->ahead()->save('anna', [$read]);
 
 		$this->assertEquals([$read], $this->scans()->filled('anna', [$row]));
@@ -53,19 +54,48 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->assertEquals([$changed], $this->scans()->filled('anna', [$changed]));
 	}
 
-	// spec: SELFOLDERS-002.38
-	public function testAPixelHashTakenWithoutTheOrientationIsTakenAgain(): void {
+	/** @return array<string, array{string}> */
+	public static function earlierHashes(): array {
+		return ['without the orientation' => [str_repeat('b', 64)], 'not counted' => ['2:' . str_repeat('b', 43) . '='], 'an open try' => ['2:tried']];
+	}
+
+	// spec: SELFOLDERS-002.38, SELFOLDERS-002.47
+	#[DataProvider('earlierHashes')]
+	public function testAPixelHashOfAnEarlierFormatIsTakenAgain(string $earlier): void {
 		$row = self::library(1, '/P/a.jpg');
 		$undecodable = self::library(2, '/P/b.jpg');
 		$read = self::read($row, str_repeat('a', 64));
-		$this->ahead()->save('anna', [$read->withPixelHash(str_repeat('b', 64)), self::read($undecodable)->withPixelHash(null)]);
+		$this->ahead()->save('anna', [$read->withPixelHash($earlier), self::read($undecodable)->withPixelHash(null)]);
 		$this->scans()->replaceFiles('anna', [$row]);
-		$this->scans()->saveFiles('anna', [$read->withPixelHash(str_repeat('b', 64))]);
+		$this->scans()->saveFiles('anna', [$read->withPixelHash($earlier)]);
 
 		$stale = $this->ahead()->find('anna', [1])[1];
 		$this->assertSame([false, null, str_repeat('a', 64)], [$stale->hasPixelHash(), $stale->pixelHash, $stale->contentHash]);
 		$this->assertTrue($this->ahead()->find('anna', [2])[2]->hasPixelHash());
 		$this->assertEquals([$read], $this->scans()->files('anna'));
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testATryWrittenBeforeAPhotoIsDecodedOutlivesTheProcessInBothTables(): void {
+		$tried = self::read(self::library(1, '/P/a.jpg'))->withPixelTry();
+		$this->ahead()->save('anna', [$tried]);
+		$this->assertTrue($this->ahead()->find('anna', [1])[1]->isPixelTryOpen());
+		$this->scans()->replaceFiles('anna', [self::library(1, '/P/a.jpg')]);
+		$this->assertFalse($this->scans()->files('anna')[0]->hasPixelHash());
+
+		$this->scans()->saveFiles('anna', [$tried]);
+		$this->assertEquals([$tried], $this->scans()->files('anna'));
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAStartedScanForgetsAMissingPixelHashButNotAnOpenTry(): void {
+		$listed = [self::library(1, '/P/a.jpg'), self::library(2, '/P/b.jpg')];
+		$this->scans()->replaceFiles('anna', $listed);
+		$this->scans()->saveFiles('anna', [self::read($listed[0])->withPixelHash(null), self::read($listed[1])->withPixelTry()]);
+
+		$this->scans()->replaceFiles('anna', $listed);
+
+		$this->assertEquals([self::read($listed[0]), self::read($listed[1])->withPixelTry()], $this->scans()->files('anna'));
 	}
 
 	// spec: SELFOLDERS-002.30

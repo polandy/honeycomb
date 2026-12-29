@@ -18,8 +18,6 @@ use Psr\Log\LoggerInterface;
 /** Reads the user's files through `OCP\Files` as they are now; a file it cannot read answers null or no tag, so its copy stays (SELFOLDERS-005). */
 final readonly class NodeOriginalReader implements OriginalReader {
 	private const string HASH = 'sha256';
-	/** The largest photo loaded for its pixels, as the scan (ADR 0106). */
-	private const int MAX_DECODE_BYTES = 268_435_456;
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -53,7 +51,7 @@ final readonly class NodeOriginalReader implements OriginalReader {
 
 	#[\Override]
 	public function pixelHash(IUser $user, int $fileId): ?string {
-		return $this->reading($fileId, fn (File $file): ?string => $file->getSize() > self::MAX_DECODE_BYTES ? null : $this->pixels->of($file->getContent()), $user);
+		return $this->reading($fileId, $this->pixels->ofFile(...), $user);
 	}
 
 	#[\Override]

@@ -63,10 +63,11 @@ first by path and "2 originals". The members of one picture (LISTING-002) are on
 
 **The class of a matched copy:** the original's rendered member is compared with the copy: equal
 content hashes make it *Identical*; equal pixel hashes (ADR 0106) *Re-encoded*; otherwise *Edited*,
-and also when either file has no pixel hash (above 60 megapixels, not decodable) with the reason
-"could not compare the pixels". An original picture with no rendered member makes it *DNG only*. A
-copy picture that has a RAW member too is *Identical* only when every member has a member of equal
-content hash in the original picture; otherwise it is *Edited* with the reason "the RAW differs".
+and also when either file has no pixel hash (above 60 megapixels, not decodable, more memory than
+there is, or decoding it ended the process; 002.46) with the reason "could not compare the pixels".
+An original picture with no rendered member makes it *DNG only*. A copy picture that has a RAW
+member too is *Identical* only when every member has a member of equal content hash in the original
+picture; otherwise it is *Edited* with the reason "the RAW differs".
 
 **Where originals are looked for:** the photo files below the user's library roots (FOLDERS-004),
 leaving out every ticked selection folder and its subfolders, hidden folders, shared folders, group
@@ -596,6 +597,41 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** that library without its last candidate folder
 - **Then** everything read ahead for the user is dropped
 
+### SELFOLDERS-002.46 – One photo never ends the reading for good
+
+- **Given** a photo whose pixels are to be hashed
+- **Then** its size in pixels is read from its header first, and it is decoded only when the file
+  and its pixels together take at most 360 MB and fit what the PHP memory limit leaves, less 32 MB
+  kept free (5 bytes a pixel for a JPEG, 10 for any other type); its picture is held in memory once,
+  and its hash is that of the picture hashed in one piece
+- **Given** a photo that does not fit, or a file that alone does not
+- **Then** it has no pixel hash, as one above 60 megapixels (002.6)
+- **Given** a photo whose decoding ends the process, in the background job or in a scan
+- **Then** the try was stored before it, so the next run of the same kind does not decode it again,
+  names its file id once in the log and goes on with the other photos, whose hashes are kept; a pair
+  compared in the scan is *Edited* with the reason "could not compare the pixels"
+- **Given** a photo that ended the background job
+- **Then** a scan tries it itself, once
+- **Given** a photo that ended a scan
+- **Then** the background job leaves it to the scan, which names it once when it goes on
+- **Given** a photo without a pixel hash after a scan, for lack of memory or any other reason
+- **Then** the next scan the user starts tries it once more, so a raised memory limit takes effect
+  for a photo within the 60 megapixels and the 360 MB, which no setting raises
+
+### SELFOLDERS-002.47 – Only a picture that arrived whole has a pixel hash
+
+- **Given** a photo GD decodes; GD writes the pixels through a temporary file of 4 bytes a pixel, up
+  to about 240 MB per photo, and reports no error when the temporary directory has no room
+- **Then** the bytes that arrive are counted, and unless they are exactly the whole picture the photo
+  has no pixel hash, the log says how many bytes arrived, and the copy is never *Re-encoded* by it
+- **Given** pixel hashes stored before this check, which start with `2:` or are bare hex
+- **Then** they count as missing: no scan calls a copy *Re-encoded* by them, and the check before the
+  trash keeps a copy whose own hash is one
+- **Then** a copy an earlier scan, or the earlier part of a scan resumed since, called *Re-encoded*
+  by them is *Edited* with the reason "could not compare the pixels" until a new scan compares it
+- **Then** the background job takes them again by itself, also when it had read everything, in its
+  usual steps (002.31), without reading the rest of the files again
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -619,3 +655,5 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-26 | The pixel hash takes the EXIF orientation in, so a copy rotated by its orientation tag is *Edited*; earlier pixel hashes are taken again (.38, ADR 0106) |
 | 2026-12-27 | A hidden original never makes a pair ambiguous, stated as the owner accepted it (002.13) |
 | 2026-12-29 | The reading ahead lists the library in blocks and ends in order on one too large, as it ran out of memory with 300,000 photos (002.45); within a level it goes folder by folder |
+| 2026-12-29 | A photo of 45 megapixels ended the background job at a limit of 512 MB, at every run: the pixel hash holds the picture once, keeps to a memory budget, and a photo that ends the process is not tried again (002.46) |
+| 2026-12-29 | With a full temporary directory different photos had the same pixel hash: only a picture that arrived whole is hashed, and every hash taken before is taken again (002.47) |
