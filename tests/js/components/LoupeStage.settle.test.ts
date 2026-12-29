@@ -177,17 +177,30 @@ describe('LoupeStage zoom while the stage settles', () => {
 	})
 
 	// spec: LOUPE-001.49
-	it('counts the zoom against the shown photo in the loupe after the zoomed one left the list', async () => {
-		const { wrapper, resize, shown, percent } = mountUnmeasured({ qualityOf: () => null })
+	it.each([
+		['fits', false, 'translate(0px, 0px) scale(1)'],
+		['keeps the zoom with keepZoom on', true, 'translate(750px, 500px) scale(2)'],
+	])('%s the next photo when the zoomed one leaves the list and it takes its place', async (_title, keepZoom, transform) => {
+		const { wrapper, resize, shown } = mountUnmeasured({ keepZoom })
 		await resize(1500, 1000)
 		wrapper.vm.toggleZoom()
-		await wrapper.setProps({ pictures: picturesOf([listingEntry(2, '/P/IMG_2.JPG', { width: 2000, height: 3000 })]) })
-		expect(percent()).toBe(67)
+		await wrapper.vm.$nextTick()
 
-		await resize(750, 1000)
+		await wrapper.setProps({ pictures: PICTURES.slice(1) })
 
-		expect(shown('IMG_2').attributes('style')).toContain('scale(2)')
-		expect(percent()).toBe(67)
+		expect(shown('IMG_2').attributes('style')).toContain(transform)
+	})
+
+	// spec: LOUPE-001.49
+	it('keeps the zoom when the list comes again with the same photo', async () => {
+		const { wrapper, resize, shown } = mountUnmeasured()
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.vm.$nextTick()
+
+		await wrapper.setProps({ pictures: picturesOf([listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 })]) })
+
+		expect(shown().attributes('style')).toContain('translate(750px, 500px) scale(2)')
 	})
 
 	// spec: LOUPE-001.49

@@ -120,6 +120,16 @@ describe('refitZoom', () => {
 	})
 
 	// spec: LOUPE-001.49
+	it.each([
+		['within the edges', 0],
+		['carried beyond them', 1200],
+	])('fits a photo whose percentage the new stage shows smaller than fit, its spot %s', (_title, x) => {
+		const double = { fitted: { width: 2000, height: 1000 }, maxScale: 1.5, stage: { width: 2000, height: 1600 } }
+
+		expect(refitZoom({ scale: 1.5, x, y: 0 }, from, double)).toEqual(FIT)
+	})
+
+	// spec: LOUPE-001.49
 	it('leaves a fitted photo fitted, and fits one the new stage shows at 100 %', () => {
 		expect(refitZoom(FIT, from, { fitted: FITTED, maxScale: 6, stage: STAGE })).toEqual(FIT)
 		expect(refitZoom({ scale: 3, x: 10, y: 10 }, from, { fitted: { width: 3000, height: 1500 }, maxScale: 1, stage: { width: 3000, height: 2400 } })).toEqual(FIT)
