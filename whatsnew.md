@@ -12,7 +12,7 @@ since: 0.22.0
 ### en
 
 - **Finish what is left over.** The card after the last photo, clear of the info panel, has Try again for failed saves, counts series not done and opens the first. `Loupe`
-- **Find photos faster.** Large libraries show ratings and tags sooner. Search results take flag chips and the filter bar, Back returns to them, bookmarks work. `Browse`
+- **Libraries and search.** A big library's first opening shows ratings and tags several times faster. Search takes flag chips and filters; Back and bookmarks work. `Browse`
 - **Duplicates spares some copies.** digiKam-edited or unreadable-history photos stay, as do copies in read-only folders or ones the trash bin won't keep, saying why. `Duplicates`
 - **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
 - **See which rejects were a series.** In Review rejects, a tile reads Series for a photo rejected in favour of one pick of its series. `Cull > Review rejects`
