@@ -72,6 +72,11 @@ final class ImmichCopyControllerTest extends TestCase {
 		$this->protect = false;
 		$removed = $this->controller()->remove('alice-phone', [self::JPEG]);
 
+		$this->immichRoute('POST /trash/restore/assets', static fn (): array => [200, '{"count":1}', 'application/json']);
+		$restored = $this->controller()->restore('alice-phone', [self::JPEG]);
+
+		$this->assertSame(['results' => [['assetId' => self::JPEG, 'state' => 'restored']]], json_decode($restored->render(), true));
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller()->restore('handed-over', [self::JPEG])->getStatus());
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $malformed->getStatus());
 		$this->assertSame([Http::STATUS_FORBIDDEN, 'protected'], [$protected->getStatus(), json_decode($protected->render(), true)['error'] ?? null]);
 		$this->assertSame(['results' => [['assetId' => self::JPEG, 'state' => 'removed']]], json_decode($removed->render(), true));
@@ -89,6 +94,6 @@ final class ImmichCopyControllerTest extends TestCase {
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key): string => $key === 'connections_file' ? self::PATH : '');
 		$connections = new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger());
-		return new ImmichCopyController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $connections, $this->facts(), $this->checker(), $this->copier(), $this->remover());
+		return new ImmichCopyController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $connections, $this->facts(), $this->checker(), $this->copier(), $this->remover(), $this->restorer());
 	}
 }

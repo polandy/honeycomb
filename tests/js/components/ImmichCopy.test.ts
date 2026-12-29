@@ -214,6 +214,36 @@ describe('the copy panel', () => {
 		expect(panel.findAll('li[data-removal]').map((row) => row.attributes('data-removal'))).toEqual(['removed', 'removed'])
 	})
 
+	// spec: IMMICH-009.22, IMMICH-009.23
+	it('offers Restore in Immich once photos left, names one that did not come back, then offers the removal again', async () => {
+		let gone = true
+		const { dialog, panel, confirm, restores } = await mounted({ restore: (assetIds) => assetIds.map((assetId) => (assetId === 'p1' && gone ? { assetId, state: 'removed', reason: 'noAnswer' } : { assetId, state: 'restored' })) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(dialog, 'Next: confirm').trigger('click')
+		await button(dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+		expect(panel.text()).not.toContain('Restore in Immich')
+		await button(panel, 'Remove 3 from Immich…').trigger('click')
+		await flushed()
+		await button(confirm, 'Remove 3 from Immich').trigger('click')
+		await flushed()
+
+		expect(panel.find('.immich-copy-panel__restore').text()).toContain('Removed 3 photos from Immich. They are in Immich’s trash for 30 days.')
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+		expect(panel.find('li[data-removal="removed"]').text()).toContain('No answer in time: the photo may be back in Immich; the next try checks it.')
+		gone = false
+		await button(panel, 'Restore in Immich').trigger('click')
+		await flushed()
+
+		expect(restores.map((ids) => ids.length)).toEqual([5, 1])
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Copied 3 photos to Nextcloud · restored in Immich')
+		expect(button(panel, 'Remove 3 from Immich…').exists()).toBe(true)
+		expect(panel.text()).not.toContain('Restore in Immich')
+		expect(panel.text()).not.toContain('Keep in Immich')
+	})
+
 	// spec: IMMICH-009.5
 	it('disables the removal for a key without asset.delete', async () => {
 		const { dialog, panel, confirm, removals } = await mounted({ writeCheck: () => ({ assets: [], canDelete: false }) })

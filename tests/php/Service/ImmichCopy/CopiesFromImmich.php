@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichRestore;
 use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Support\LockWait;
@@ -137,6 +138,10 @@ trait CopiesFromImmich {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
 		return new ImmichRemoval($this->client(), $this->facts(), $this->copyRecords, $this->decisions, $this->copyFolders(), new OriginalsGuard($config, new FakeLogger()), $time, new FakeLogger());
+	}
+
+	private function restorer(): ImmichRestore {
+		return new ImmichRestore($this->client(), $this->copyRecords, $this->decisions, new FakeLogger());
 	}
 
 	private function checker(): ImmichCopyCheck {
