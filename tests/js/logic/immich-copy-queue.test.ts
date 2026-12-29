@@ -34,6 +34,17 @@ describe('the copy queue', () => {
 		expect(nextItem(queue)).toBeNull()
 	})
 
+	// spec: IMMICH-008.31, IMMICH-008.32
+	it('takes a folder as new still after a photo copied before, which lies elsewhere, but not after an identical one', () => {
+		const run = (before: boolean) => {
+			const queue = createCopyQueue('copy-1', 'family', '/Photos', [{ ...queued('a'), before }, queued('b'), queued('c')])
+			return markCopying(answerItem(queue, 'a', { status: 'identical', folder: 'Old', files: ['a.jpg'] }), 'b')
+		}
+
+		expect(nextItem(run(true))).toBeNull()
+		expect(nextItem(run(false))?.key).toBe('c')
+	})
+
 	// spec: IMMICH-008.31
 	it('takes a folder whose first photo failed as new still', () => {
 		const queue = failItem(run('a', 'b', 'c'), 'a', 'checksum')
