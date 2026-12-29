@@ -352,7 +352,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Shows the open folder again for its own entry, with the entry's photo in the loupe where the results covered it. */
-	function reenter({ fileId }: BrowseAddress) {
+	function reenter({ fileId }: Pick<BrowseAddress, 'fileId'>) {
 		const covered = search.showing.value
 		leaveResults()
 		if (covered && fileId !== null) {

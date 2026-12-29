@@ -28,7 +28,7 @@ export interface CullBackOptions {
 	/** Opens the folder a Browse address names, or *Browse* as its navigation entry does for one that cannot be read (BROWSE-006). */
 	readonly enterBrowse: (address: BrowseAddress | null) => void
 	/** Shows the open folder for an address of its own, whose search results may cover it (BROWSE-006.5). */
-	readonly reenter: (address: BrowseAddress) => void
+	readonly reenter: (address: Pick<BrowseAddress, 'fileId'>) => void
 	/** Shows the search a search address names (BROWSE-006.6). */
 	readonly enterSearch: (address: SearchAddress) => void
 	/** Switches the open folder set to the view an address of it names (DECISIONS-002.28). */
@@ -59,6 +59,7 @@ export function useCullBack(options: CullBackOptions) {
 				options.leave(options.stay)
 			}
 		} else if (isOpen(named.folderSet)) {
+			options.reenter(named)
 			options.show?.(CULL_VIEW)
 		} else {
 			options.enter(named)

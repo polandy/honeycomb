@@ -315,6 +315,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
   without it
 - **Then** the page switches the view as `V` does, without listing the folder again, and in *Cull*
   paging in the loupe stores the position
+- **And** search results that cover the folder make way for it first, at the photo the address names
+  (BROWSE-006.5)
 
 ## Out of scope
 

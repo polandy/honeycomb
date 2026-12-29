@@ -39,19 +39,20 @@ Back and Forward walk the folders and searches the person went through.
   the folder before it, the next results to show take it instead of adding one, those of a new
   search as well as those the chip shows again.
 - **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
-  search, also with *Folders* on top; a folder that is already open keeps its view. The results
-  still held behind the chip show again where they were left, without a new run; any other search
-  runs again. An entry without a photo focuses the photo last focused in that folder during this
-  visit, else the first. The *← Results* chip is the same step as Back while the entry before is
-  the one that showed the results last, else it shows them with an entry of their own (SEARCH-003).
-  Back to a folder from before the search closes the search, also while a folder opened from its
-  results is still on its way, which then does not open. Leaving a folder this way flushes its
-  waiting sidecars like any folder switch (XMP-008). Until the entry's place is open, the address
-  stays the entry's: nothing on the way there, such as the loupe closing, writes it or adds an
-  entry. If another folder is open at the end (the entry's folder could not be listed or is gone,
-  or the user stayed), the entry is replaced by the address of that folder. A Forward or Back
-  pressed meanwhile takes over. A folder the user chooses meanwhile keeps the entry and adds its
-  own after it; the entry of a search is kept only while its results stay behind the chip.
+  search, also with *Folders* on top; the entry of the folder that is already open switches the
+  view without listing it again (DECISIONS-002.28). The results still held behind the chip show
+  again where they were left, without a new run; any other search runs again. An entry without a
+  photo focuses the photo last focused in that folder during this visit, else the first. The *←
+  Results* chip is the same step as Back while the entry before is the one that showed the results
+  last, else it shows them with an entry of their own (SEARCH-003). Back to a folder from before
+  the search closes the search, also while a folder opened from its results is still on its way,
+  which then does not open. Leaving a folder this way flushes its waiting sidecars like any folder
+  switch (XMP-008). Until the entry's place is open, the address stays the entry's: nothing on the
+  way there, such as the loupe closing, writes it or adds an entry. If another folder is open at
+  the end (the entry's folder could not be listed or is gone, or the user stayed), the entry is
+  replaced by the address of that folder. A Forward or Back pressed meanwhile takes over. A folder
+  the user chooses meanwhile keeps the entry and adds its own after it; the entry of a search is
+  kept only while its results stay behind the chip.
 - **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
   names as above, once the server has finished summarising the library roots, so a folder of a
   library still being counted is not taken for gone (the same holds for a quiet re-read and for
