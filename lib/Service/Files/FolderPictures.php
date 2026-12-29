@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Files;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
+use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\PictureGroups;
 use OCP\Files\File;
 
@@ -33,13 +34,14 @@ final class FolderPictures {
 	}
 
 	/**
+	 * Pairs what the duplicates listing reads: any other file could make a picture ambiguous here only.
 	 * @param array<array-key, \OCP\Files\Node> $nodes
 	 * @return array<int, list<File>>
 	 */
 	private function grouped(array $nodes): array {
 		$files = [];
 		foreach ($nodes as $node) {
-			if ($node instanceof File) {
+			if ($node instanceof File && (PhotoFiles::isPhoto($node) || PhotoFiles::isSidecar($node))) {
 				$files[$node->getId()] = $node;
 			}
 		}
