@@ -1272,7 +1272,7 @@
   },
   "src/logic/immich-remove-queue.ts": {
     "literals/no-magic-string": {
-      "count": 27
+      "count": 20
     }
   },
   "src/logic/immich-write-plan.ts": {

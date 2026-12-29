@@ -5,8 +5,15 @@ import type { CopyEnd, CopyQueue } from './immich-copy-queue.ts'
 /** The most asset ids one removal request names (IMMICH-009.7). */
 export const REMOVAL_BLOCK = 100
 
-/** Where one picture of a removal is; `notRemoved` is what Stop left. */
-export type RemovalState = 'waiting' | 'removing' | 'removed' | 'kept' | 'notRemoved'
+/** Where one picture of a removal is; `notRemoved` is what Stop left, `restored` is back from Immich's trash. */
+export type RemovalState = 'waiting' | 'removing' | 'removed' | 'kept' | 'notRemoved' | 'restored'
+
+/** The state of a picture in Immich's trash; with a reason, a restore could not take it back (IMMICH-009.23). */
+export const REMOVED = 'removed'
+/** The reason of a picture no other reason fits, and the end of a run that did nothing. */
+export const REMOVAL_FAILED = 'failed'
+/** The state of a picture back from Immich's trash. */
+export const RESTORED = 'restored'
 
 /** Why a picture stays in Immich: the server's reasons, a request without answer, or another failure. */
 export type RemovalReason = 'notCopied' | 'changed' | 'missing' | 'gone' | 'noAnswer' | 'scope' | 'failed'
@@ -24,12 +31,21 @@ export interface RemovalItem {
 export interface RemovalRun {
 	readonly items: readonly RemovalItem[]
 	readonly stopping: boolean
+	/** Set while *Restore in Immich* runs; a reload finds the pictures not yet back as removed. */
+	readonly restoring?: boolean
 }
 
 /** What the server answered for one asset (IMMICH-009). */
 export interface RemovalResult {
 	readonly assetId: string
 	readonly state: 'removed' | 'kept'
+	readonly reason?: string
+}
+
+/** What the server answered for one asset of a restore (IMMICH-009.22). */
+export interface RestoreResult {
+	readonly assetId: string
+	readonly state: 'restored' | 'removed'
 	readonly reason?: string
 }
 
@@ -52,12 +68,14 @@ export function nextBlock(run: RemovalRun): RemovalItem[] {
 	if (run.stopping) {
 		return []
 	}
+	return blockOf(run.items.filter(({ state }) => state === 'waiting'))
+}
+
+/** The first of the pictures, whole, at most 100 asset ids. */
+export function blockOf(items: readonly RemovalItem[]): RemovalItem[] {
 	const block: RemovalItem[] = []
 	let assets = 0
-	for (const item of run.items) {
-		if (item.state !== 'waiting') {
-			continue
-		}
+	for (const item of items) {
 		if (block.length > 0 && assets + item.assetIds.length > REMOVAL_BLOCK) {
 			break
 		}
@@ -82,11 +100,11 @@ export function answerBlock(run: RemovalRun, keys: readonly string[], results: r
 	const byId = new Map(results.map((result) => [result.assetId, result]))
 	return withItems(run, keys, (item) => {
 		const answers = item.assetIds.map((id) => byId.get(id))
-		if (answers.every((answer) => answer?.state === 'removed')) {
-			return { ...item, state: 'removed', reason: null }
+		if (answers.every((answer) => answer?.state === REMOVED)) {
+			return { ...item, state: REMOVED, reason: null }
 		}
-		const kept = answers.find((answer) => answer?.state !== 'removed')
-		return { ...item, state: 'kept', reason: REMOVAL_REASONS.find((reason) => reason === kept?.reason) ?? 'failed' }
+		const kept = answers.find((answer) => answer?.state !== REMOVED)
+		return { ...item, state: 'kept', reason: REMOVAL_REASONS.find((reason) => reason === kept?.reason) ?? REMOVAL_FAILED }
 	})
 }
 
@@ -105,9 +123,9 @@ export function settleRemoval(run: RemovalRun): RemovalRun {
 	return { ...run, items: run.items.map((item) => (item.state === 'waiting' || item.state === 'removing' ? { ...item, state: 'notRemoved' } : item)) }
 }
 
-/** The run with the pictures in the states waiting again, for *Try again* or *Remove the rest* (IMMICH-009.15). */
+/** The run with the pictures in the states waiting again, for *Try again* or *Remove the rest*; the restored ones leave it (IMMICH-009.15). */
 export function requeueRemoval(run: RemovalRun, states: readonly RemovalState[]): RemovalRun {
-	return { ...run, stopping: false, items: run.items.map((item) => (states.includes(item.state) ? { ...item, state: 'waiting', reason: null } : item)) }
+	return { ...run, stopping: false, items: run.items.filter(({ state }) => state !== RESTORED).map((item) => (states.includes(item.state) ? { ...item, state: 'waiting', reason: null } : { ...item, reason: item.state === REMOVED ? null : item.reason })) }
 }
 
 /** The run as a reload finds it: a block in flight is waiting again, as the server answers a removed picture without a second call (IMMICH-009.13, .14). */
@@ -120,8 +138,8 @@ export function removalProgress(run: RemovalRun) {
 	const count = (states: readonly RemovalState[]) => run.items.filter(({ state }) => states.includes(state)).length
 	return {
 		total: run.items.length,
-		settled: count(['removed', 'kept']),
-		removed: count(['removed']),
+		settled: count([REMOVED, 'kept']),
+		removed: count([REMOVED]),
 		kept: count(['kept']),
 		notRemoved: count(['notRemoved', 'waiting']),
 	}
@@ -131,7 +149,7 @@ export function removalProgress(run: RemovalRun) {
 export function removalEnd(run: RemovalRun): CopyEnd {
 	const progress = removalProgress(run)
 	if (progress.kept > 0 && progress.removed === 0) {
-		return 'failed'
+		return REMOVAL_FAILED
 	}
 	if (progress.notRemoved > 0) {
 		return 'stopped'
@@ -140,6 +158,6 @@ export function removalEnd(run: RemovalRun): CopyEnd {
 }
 
 /** The run with the pictures of the keys changed. */
-function withItems(run: RemovalRun, keys: readonly string[], change: (item: RemovalItem) => RemovalItem): RemovalRun {
+export function withItems(run: RemovalRun, keys: readonly string[], change: (item: RemovalItem) => RemovalItem): RemovalRun {
 	return { ...run, items: run.items.map((item) => (keys.includes(item.key) ? change(item) : item)) }
 }

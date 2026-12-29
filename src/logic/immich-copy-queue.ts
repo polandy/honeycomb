@@ -42,6 +42,8 @@ export interface CopyQueue {
 	readonly removal: RemovalRun | null
 	/** Whether the user chose *Keep in Immich* (IMMICH-009.6). */
 	readonly kept: boolean
+	/** Whether *Restore in Immich* took the run's photos back (IMMICH-009.22). */
+	readonly restored?: boolean
 }
 
 /** What the copy endpoint answered for one picture (IMMICH-008.12). */

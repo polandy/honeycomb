@@ -36,6 +36,8 @@ Immich*, and later on every *In Nextcloud* tile.
 - **The motion part:** the recheck then asks Immich for each still. A live photo whose motion part
   has no record stays with *No verified copy is recorded for it; kept in Immich*, also when an
   earlier version wrote the record. A still Immich no longer shows stays as `gone`.
+- **Restore:** while the panel shows the end, *Restore in Immich* takes the removed photos back
+  (IMMICH-009.22), also while `protect_originals` is on, as it deletes nothing.
 - **Never for good:** `DELETE /assets` with `force: false`, motion parts left out.
 - **`protect_originals`:** while it is on, no removal shows and the server refuses it.
 
@@ -195,6 +197,26 @@ Immich*, and later on every *In Nextcloud* tile.
 A record written before 2026-12-26 does not count the left-out motion part; the question to Immich
 of IMMICH-009.8 keeps such a live photo too.
 
+### IMMICH-009.22 – Restore in Immich
+
+- **Given** an ended removal with photos in Immich's trash
+- **When** the user chooses *Restore in Immich* in the panel
+- **Then** the run takes the removed pictures back out of the trash, whole, in blocks of at most 100
+  asset ids, a live photo by its still, and their records and counts say *in Immich* again; the
+  copies in Nextcloud stay. A record not marked removed answers `restored` without a call
+- **And** once every photo is back, a copy run ends as *Copied N photos to Nextcloud · restored in
+  Immich*, *The photos are back in Immich*, with *Remove N from Immich…* offered again; a removal from
+  the tiles ends as *Restored N photos in Immich*
+
+### IMMICH-009.23 – A photo that does not come back
+
+- **Given** a restore Immich refuses, does not answer, or that names a photo no longer in its trash
+- **When** it runs
+- **Then** that photo stays marked removed with its reason, an unknown asset repeats the call per
+  picture, and the run ends *partial* (*Restored X of N photos in Immich*) or *failed* (*Could not
+  restore the photos in Immich. They are still in its trash.*); *Restore in Immich* tries only those
+  left, also after a reload or Stop
+
 ## Out of scope
 
-*Restore in Immich* from the end panel (TODO.md).
+Restoring photos trashed in Immich itself, or after the panel is dismissed: Immich's own trash does.

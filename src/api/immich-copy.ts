@@ -3,7 +3,7 @@
 import type { CopyAssetFacts } from '../logic/immich-copy-pictures.ts'
 import type { CheckAnswer } from '../logic/immich-copy-plan.ts'
 import type { CopyAnswer } from '../logic/immich-copy-queue.ts'
-import type { RemovalResult } from '../logic/immich-remove-queue.ts'
+import type { RemovalResult, RestoreResult } from '../logic/immich-remove-queue.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -79,4 +79,13 @@ export async function immichRemove(connectionId: string, assetIds: readonly stri
 		throw new ApiResponseError('The removal from Immich came without its results; check the server\'s version.')
 	}
 	return data.results as RemovalResult[] // cast: every() checked each result's shape
+}
+
+/** Takes one block of at most 100 assets back out of Immich's trash and answers each asset (IMMICH-009.22). */
+export async function immichRestore(connectionId: string, assetIds: readonly string[]): Promise<RestoreResult[]> {
+	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/restore`, { connectionId }), { assetIds })
+	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === 'restored' || result.state === 'removed'))) {
+		throw new ApiResponseError('The restore in Immich came without its results; check the server\'s version.')
+	}
+	return data.results as RestoreResult[] // cast: every() checked each result's shape
 }

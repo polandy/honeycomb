@@ -87,10 +87,20 @@ final class ImmichCopyMapper implements CopyRecordStore {
 
 	#[\Override]
 	public function markRemoved(string $userId, string $connectionId, array $assetIds, int $at): void {
+		$this->setRemovedAt($userId, $connectionId, $assetIds, $at);
+	}
+
+	#[\Override]
+	public function markRestored(string $userId, string $connectionId, array $assetIds): void {
+		$this->setRemovedAt($userId, $connectionId, $assetIds, null);
+	}
+
+	/** @param list<string> $assetIds */
+	private function setRemovedAt(string $userId, string $connectionId, array $assetIds, ?int $at): void {
 		foreach (array_chunk($assetIds, self::CHUNK) as $chunk) {
 			$query = $this->db->getQueryBuilder();
 			$query->update(self::TABLE)
-				->set('removed_at', $query->createNamedParameter($at, IQueryBuilder::PARAM_INT))
+				->set('removed_at', $query->createNamedParameter($at, $at === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT))
 				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
 				->andWhere($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
 				->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))

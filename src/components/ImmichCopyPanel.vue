@@ -10,6 +10,9 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
 import { copyItemText, copyReasonText } from '../immich/immich-copy-text.ts'
 import { removalItemText, removalReasonText } from '../immich/immich-remove-text.ts'
+import { restoreReasonText } from '../immich/immich-restore-text.ts'
+import { REMOVED } from '../logic/immich-remove-queue.ts'
+import { isRestore, restoreProgress } from '../logic/immich-restore-queue.ts'
 import { n, t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -27,7 +30,7 @@ const job = props.job
 const busy = computed(() => job.status.value === 'running' || job.status.value === 'stopping')
 const ended = computed(() => job.status.value !== null && !busy.value && job.status.value !== 'paused')
 const run = job.run
-const shown = computed(() => job.removal.value ?? job.progress.value!)
+const shown = computed(() => (run.value !== null && isRestore(run.value) ? restoreProgress(run.value) : job.removal.value) ?? job.progress.value!)
 const offer = computed(() => ended.value && run.value === null && job.progress.value!.verified > 0 && props.removeAllowed === true)
 const tone = computed(() => (job.status.value === 'partial' || job.status.value === 'stopped' || job.status.value === 'failed' ? 'warn' : job.status.value === 'done' ? 'ok' : ''))
 </script>
@@ -48,7 +51,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			<span class="immich-copy-panel__detail">{{ job.detail.value }}</span>
 		</button>
 		<ProgressBar
-			:label="run === null ? t('honeycomb', 'Copy to Nextcloud') : t('honeycomb', 'Remove from Immich')"
+			:label="run === null ? t('honeycomb', 'Copy to Nextcloud') : isRestore(run) ? t('honeycomb', 'Restore in Immich') : t('honeycomb', 'Remove from Immich')"
 			:value="shown.settled"
 			:max="Math.max(shown.total, 1)"
 			:valueText="n('honeycomb', '{done} of {total} photo', '{done} of {total} photos', shown.total, { done: shown.settled, total: shown.total })" />
@@ -66,11 +69,17 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 					{{ t('honeycomb', 'Keep in Immich') }}
 				</NcButton>
 			</div>
+			<div v-if="ended && job.removal.value !== null && job.removal.value.removed > 0" class="immich-copy-panel__restore">
+				<p>{{ n('honeycomb', 'Removed {count} photo from Immich. It is in Immich’s trash for 30 days.', 'Removed {count} photos from Immich. They are in Immich’s trash for 30 days.', job.removal.value.removed, { count: job.removal.value.removed }) }}</p>
+				<NcButton v-bind="tip(t('honeycomb', 'Restore in Immich'))" @click="job.restore()">
+					{{ t('honeycomb', 'Restore in Immich') }}
+				</NcButton>
+			</div>
 			<ul v-if="run !== null" class="immich-copy-panel__rows">
 				<li v-for="item in run.items" :key="item.key" :data-removal="item.state">
 					<span class="immich-copy-panel__name">{{ item.label }}</span>
 					<span class="immich-copy-panel__state">{{ removalItemText(item) }}</span>
-					<span v-if="item.reason !== null" class="immich-copy-panel__why">{{ removalReasonText(item.reason) }}</span>
+					<span v-if="item.reason !== null" class="immich-copy-panel__why">{{ item.state === REMOVED ? restoreReasonText(item.reason) : removalReasonText(item.reason) }}</span>
 				</li>
 			</ul>
 			<ul v-else class="immich-copy-panel__rows">
@@ -192,6 +201,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 	grid-column: 1 / -1;
 }
 
+.immich-copy-panel__restore,
 .immich-copy-panel__remove {
 	padding: calc(var(--default-grid-baseline) * 2);
 	border-radius: var(--border-radius-large);

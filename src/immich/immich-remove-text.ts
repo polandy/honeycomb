@@ -3,11 +3,16 @@
 import type { RemovalItem, RemovalReason, RemovalRun } from '../logic/immich-remove-queue.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 
-import { removalProgress } from '../logic/immich-remove-queue.ts'
+import { removalProgress, RESTORED } from '../logic/immich-remove-queue.ts'
+import { isRestore } from '../logic/immich-restore-queue.ts'
 import { n, t } from '../shared/l10n.ts'
+import { restoreDetail, restoreHeadline } from './immich-restore-text.ts'
 
 /** The strip's and panel's headline for the removal in its status (IMMICH-009.7, .15). */
 export function removalHeadline(run: RemovalRun, status: JobStatus): string {
+	if (isRestore(run)) {
+		return restoreHeadline(run, status)
+	}
 	const progress = removalProgress(run)
 	switch (status) {
 		case 'running':
@@ -29,6 +34,9 @@ export function removalHeadline(run: RemovalRun, status: JobStatus): string {
 
 /** The line under the headline: the recheck while it runs, Immich's trash once photos left. */
 export function removalDetail(run: RemovalRun, status: JobStatus): string {
+	if (isRestore(run)) {
+		return restoreDetail(status)
+	}
 	if (status === 'running' || status === 'stopping' || status === 'pausing' || status === 'paused') {
 		return t('honeycomb', 'Each photo is rechecked in Nextcloud right before it leaves')
 	}
@@ -48,6 +56,8 @@ export function removalItemText(item: RemovalItem): string {
 			return t('honeycomb', 'Stays in Immich')
 		case 'notRemoved':
 			return t('honeycomb', 'Not removed')
+		case RESTORED:
+			return t('honeycomb', 'Back in Immich')
 	}
 }
 

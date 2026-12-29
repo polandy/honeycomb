@@ -12,7 +12,7 @@ const WITHOUT_REMOVAL = 1
 
 const KEY_PREFIX = 'honeycomb.immichCopy.'
 const STATES: readonly CopyItemState[] = ['waiting', 'copying', 'verified', 'identical', 'skipped', 'failed', 'notCopied']
-const REMOVAL_STATES: readonly RemovalState[] = ['waiting', 'removing', 'removed', 'kept', 'notRemoved']
+const REMOVAL_STATES: readonly RemovalState[] = ['waiting', 'removing', 'removed', 'kept', 'notRemoved', 'restored']
 
 /** Thrown when a stored run cannot be read: not JSON, another version, or the wrong shape. */
 export class StoredCopyError extends Error {}
@@ -24,7 +24,7 @@ export function storedCopyKey(userId: string): string {
 
 /** The run as stored, every picture with its state, so a reload resumes where it was. */
 export function serialiseCopy(queue: CopyQueue): string {
-	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept })
+	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items, removal: queue.removal?.items ?? null, kept: queue.kept, restored: queue.restored === true })
 }
 
 /** The stored run; throws `StoredCopyError` for one it cannot read. */
@@ -43,7 +43,7 @@ export function restoreCopy(text: string): CopyQueue {
 		throw new StoredCopyError('The stored copy run has a broken removal.')
 	}
 	const run: RemovalRun | null = removal === null ? null : { items: removal.map(storedRemoval), stopping: false }
-	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false, removal: run, kept: stored.kept === true }
+	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false, removal: run, kept: stored.kept === true, ...(stored.restored === true ? { restored: true } : {}) }
 }
 
 /** One stored picture of the removal, checked field by field. */
