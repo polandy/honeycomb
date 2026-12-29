@@ -84,5 +84,5 @@ export function cullWith(options: { stored?: StoredDecision[], etags?: Record<nu
 	})
 	const picture = (name: string): Picture<ListingEntry> => cull.pictures.value.find((each) => each.baseName === name)!
 	const open = (set: FolderSet, entries: readonly ListingEntry[], listed?: ListedAccess) => cull.open(set, flags.listed(entries), listed)
-	return { cull, reads, writes, writePaths, settings, picture, tagWrites, flags, open, notSaved, tryAgain, counted }
+	return { cull, sidecars, reads, writes, writePaths, settings, picture, tagWrites, flags, open, notSaved, tryAgain, counted }
 }
