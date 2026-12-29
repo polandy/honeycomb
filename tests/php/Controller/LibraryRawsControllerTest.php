@@ -18,6 +18,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeShares;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\Settings\FakeRoots;
 use OCP\AppFramework\Http;
@@ -27,13 +28,13 @@ use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\Files\Folder;
 use OCP\IRequest;
 use OCP\IUserSession;
-use OCP\Share\IManager as IShareManager;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 final class LibraryRawsControllerTest extends TestCase {
 	use FakeFiles;
 	use FakeRoots;
+	use FakeShares;
 	use ProtectsOriginals;
 
 	/** @param list<string> $roots */
@@ -50,7 +51,7 @@ final class LibraryRawsControllerTest extends TestCase {
 		$done = new FakeFolderDoneStore();
 		$done->put(new FolderDone(11, 'alice', 1_700_000_000, 1));
 		$resolver = new UserFolderResolver($this->rootWith(['/Photos' => $photos, '/Photos/Trip' => $trip]));
-		$listing = new RawsListing(new LibraryRoot($resolver), $resolver, $library, $this->listedFiles(), new FakeFlagStore(), $done, $this->createStub(IShareManager::class), $this->originalsGuard());
+		$listing = new RawsListing(new LibraryRoot($resolver), $resolver, $library, $this->listedFiles(), new FakeFlagStore(), $done, $this->userShares(), $this->originalsGuard());
 		return new LibraryRawsController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $listing, $this->rootsGuard($roots));
 	}
 

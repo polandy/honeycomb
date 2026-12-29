@@ -20,17 +20,17 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeShares;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\ReasonOf;
 use OCP\Constants;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Share\IManager as IShareManager;
-use OCP\Share\IShare;
 use PHPUnit\Framework\TestCase;
 
 final class RawsListingTest extends TestCase {
 	use FakeFiles;
+	use FakeShares;
 	use ProtectsOriginals;
 
 	private FakeLibraryFiles $library;
@@ -38,8 +38,6 @@ final class RawsListingTest extends TestCase {
 	private FakeFolderDoneStore $done;
 	/** @var array<string, Folder> the folder stubs by path below the user's files */
 	private array $folders = [];
-	/** @var array<int, list<int>> the shared children of each folder, by the folder's file id */
-	private array $shares = [];
 	/** @var list<string> the folders whose files the listing read, in order */
 	private array $opened = [];
 
@@ -100,6 +98,21 @@ final class RawsListingTest extends TestCase {
 		$this->assertSame([['/Photos/Lena', true, true], ['/Photos/Locked', false, false]], array_map(static fn (array $folder): array => [$folder['path'], $folder['shared'], $folder['writable']], $folders));
 	}
 
+	// spec: DELETE-006.5
+	public function testAShareMadeWhileTheFoldersAreReadCounts(): void {
+		$this->libraryFolder(10, '/Photos', []);
+		$this->libraryFolder(20, '/Photos/Lena', [$this->raw(1, '/Photos/Lena/A.CR2'), $this->photo(2, '/Photos/Lena/A.JPG')]);
+		$this->libraryFolder(21, '/Photos/Zoo', [$this->raw(3, '/Photos/Zoo/B.CR2'), $this->photo(4, '/Photos/Zoo/B.JPG')], onRead: function (): void {
+			$this->shares = [10 => [20]];
+		});
+		$this->markDone(20);
+		$this->markDone(21);
+
+		$folders = $this->service()->list($this->user(), '/Photos', '', true)['folders'];
+
+		$this->assertSame(['/Photos/Lena' => true, '/Photos/Zoo' => false], array_column($folders, 'shared', 'path'));
+	}
+
 	// spec: DELETE-006.6
 	public function testRefusesAFolderOutsideTheRootAndStopsAtTheCap(): void {
 		$this->tripLibrary();
@@ -143,11 +156,14 @@ final class RawsListingTest extends TestCase {
 	}
 
 	/** @param list<File> $files */
-	private function libraryFolder(int $fileId, string $path, array $files, int $permissions = Constants::PERMISSION_ALL): void {
+	private function libraryFolder(int $fileId, string $path, array $files, int $permissions = Constants::PERMISSION_ALL, ?\Closure $onRead = null): void {
 		$parent = dirname($path);
 		$folder = $this->folder($path, permissions: $permissions, fileId: $fileId, parent: fn (): Folder => $this->folders[$parent] ?? $this->folder($parent));
-		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $files): array {
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $files, $onRead): array {
 			$this->opened[] = $path;
+			if ($onRead !== null) {
+				$onRead();
+			}
 			return $files;
 		});
 		$this->folders[$path] = $folder;
@@ -169,12 +185,8 @@ final class RawsListingTest extends TestCase {
 	}
 
 	private function service(int $cap = 20_000): RawsListing {
-		$shares = $this->createStub(IShareManager::class);
-		$shares->method('getSharesInFolder')->willReturnCallback(
-			fn (string $userId, Folder $folder): array => array_fill_keys($this->shares[$folder->getId()] ?? [], [$this->createStub(IShare::class)]),
-		);
 		$resolver = new UserFolderResolver($this->rootWith($this->folders));
-		return new RawsListing(new LibraryRoot($resolver), $resolver, $this->library, $this->listedFiles(), $this->flags, $this->done, $shares, $this->originalsGuard(), $cap);
+		return new RawsListing(new LibraryRoot($resolver), $resolver, $this->library, $this->listedFiles(), $this->flags, $this->done, $this->userShares(), $this->originalsGuard(), $cap);
 	}
 
 	private function raw(int $id, string $path, ?Flag $flag = null, bool $keepRaw = false): File {
