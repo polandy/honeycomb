@@ -130,6 +130,11 @@ export function withInput(session: CullSession, at: number): CullSession {
 	return { ...session, activeMs: session.activeMs + sinceLastInput(session.lastInput, at), lastInput: at }
 }
 
+/** The session with an input at `at` ms that only looked: it adds no active time, which starts from here (STATS-001.93). */
+export function withLook(session: CullSession, at: number): CullSession {
+	return { ...session, lastInput: at }
+}
+
 /** The numbers of the session read at `at` ms, with the folder set's totals and undecided pictures now. */
 export function sessionNumbers(session: CullSession, after: SessionTotals, at: number, undecided = 0): SessionNumbers {
 	const states = [...session.changed.values()]

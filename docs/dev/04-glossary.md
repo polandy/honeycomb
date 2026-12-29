@@ -151,7 +151,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **tag entry** | The field `T` opens, with autocomplete, to add and remove tags. |
 | **tag filter** | The filter bar's *Tags* group: a picture passes when it has every chosen tag or a tag beneath it. |
 | **statistics** | The daily counters of what honeycomb did for a user (pictures decided, moved to the trash bin, sidecars created and updated, series done, active time), and the page that shows them; no file ids (ADR 0039). |
-| **active time** | The seconds of a cull with an input at most 2 minutes earlier; a longer pause counts its first 2 minutes only. |
+| **active time** | The seconds of a cull with an input at most 2 minutes earlier; a longer pause counts its first 2 minutes only. A *Browse* visit counts from its first decision. |
 | **year in review** | The section of the statistics page with the year's totals, the calendar of active days, the busiest day and the longest streak; shown in December and January, with a one-time hint in the navigation from 1 December. |
 | **period** | What the statistics page sums: a calendar week (from the locale's first day of the week), month or year, or all time since the first counted day; *Previous period*, *Next period* and *Today* step through them (STATS-001.52). |
 | **active day** | A day of a period with at least one counted action; the hero divides the photos decided by them. |

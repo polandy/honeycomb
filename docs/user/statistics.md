@@ -9,6 +9,11 @@ your Nextcloud.
 Open **Statistics** in the navigation, or press **Statistics** on the *Cull finished* card.
 **Back to the cull** returns to the grid.
 
+## Active time
+
+Active time is the time you work with keys, pointer or wheel; a longer pause counts only its first
+2 minutes. Looking in *Browse* counts only from the first decision of that visit.
+
 ## Cull finished
 
 When you decide the last undecided photo of the open folders in *Cull*, the *Cull finished* card
