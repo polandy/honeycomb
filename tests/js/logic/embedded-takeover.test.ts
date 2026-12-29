@@ -114,6 +114,13 @@ describe('planSaves of a new sidecar over embedded XMP', () => {
 	})
 
 	// spec: XMP-003.65
+	it('keeps a label text honeycomb does not know beside a colour label another field states', () => {
+		const packet = written(ALONE, { decision: { rating: 2 } })['/P/A.JPG.xmp']!
+
+		expect([textOf(packet, 'xmp:Label'), textOf(packet, 'digiKam:ColorLabel')]).toEqual(['To print', '4'])
+	})
+
+	// spec: XMP-003.65
 	it('takes the first of two values the JPEG embeds of one property', () => {
 		const saved = written(ALONE, { tags: { added: ['Trip'], removed: [] } }, { result: 'read', bytes: fixtureBytes('conflict.xmp') })
 
@@ -140,6 +147,14 @@ describe('seededSidecar over embedded XMP', () => {
 		expect(itemsOf(packet, 'digiKam:TagsList')).toEqual(['Places/Lisbon', 'Trip'])
 		expect(itemsOf(packet, 'dc:subject')).toEqual(['Lisbon', 'yellow', 'Trip'])
 		expect(packet.properties.get(key('dc:title'))).toEqual(readXmp(EVERYTHING).properties.get(key('dc:title')))
+	})
+
+	// spec: DELETE-003.19
+	it('keeps a label text of the RAW sidecar honeycomb does not know, beside the embedded colour label', () => {
+		const embedded = { packet: readXmp(xmp({ 'xmp:Label': 'Red' })) }
+		const answer = seededSidecar(read(xmp({ 'xmp:Rating': '3', 'xmp:Label': 'Second' })), embedded, CANONICAL_TIME) as { bytes: Uint8Array }
+
+		expect([textOf(readXmp(answer.bytes), 'xmp:Label'), sidecarValues(readXmp(answer.bytes)).colourLabel]).toEqual(['Second', 'red'])
 	})
 
 	// spec: DELETE-003.19
