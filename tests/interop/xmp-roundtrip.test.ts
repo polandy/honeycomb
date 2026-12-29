@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { mergeEdit } from '../../src/logic/xmp/edit-merge.ts'
+import { startFromEmbedded } from '../../src/logic/xmp/embedded-start.ts'
 import { checkedSidecar, writeSidecar } from '../../src/logic/xmp/merge.ts'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
@@ -91,6 +92,14 @@ function writeEdited(fixture: string): string {
 	return file
 }
 
+/** Writes the new sidecar of a JPEG that embeds the fixture and returns the file. */
+function writeStart(fixture: string): string {
+	written += 1
+	const file = join(work, `${written}.xmp`)
+	writeFileSync(file, checkedSidecar(startFromEmbedded(readXmp(fixtureBytes(fixture)), false), false, CANONICAL_TIME))
+	return file
+}
+
 /** The Camera Raw settings of a reading by their bare names, numbers in one form. */
 function crsFields(reading: ToolReading): Record<string, string> {
 	return Object.fromEntries([...reading].flatMap(([key, value]) => {
@@ -101,7 +110,7 @@ function crsFields(reading: ToolReading): Record<string, string> {
 
 /** The fixture copied, unchanged, for the tools to read. */
 function original(fixture: string): string {
-	const file = join(work, `original-${fixture.replace('/', '-')}`)
+	const file = join(work, `original-${fixture.replaceAll('/', '-')}`)
 	writeFileSync(file, fixtureBytes(fixture))
 	return file
 }
@@ -115,6 +124,14 @@ const TOOLS: readonly (readonly [string, (file: string) => ToolReading, string])
 describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDate) => {
 	/** The written properties as the tool reads them. */
 	const fields = (file: string): Partial<Record<WrittenKey, string>> => writtenFields(read(file))
+
+	// spec: XMP-003.65
+	it.each(['../tag-writer/sidecars/embedded-everything.xmp', 'digikam.xmp', 'unknown-fields.xmp', ...FOREIGN.filter((fixture) => fixture.startsWith('corpus/'))])('reads in the sidecar of a JPEG that embeds %s all it read in the JPEG but develop settings', (fixture) => {
+		const embedded = new Map([...foreignFields(read(original(fixture)))].filter(([name]) => !/[.-](?:crs|darktable|honeycomb|xmpNote)[.:]/.test(name)))
+
+		expect(embedded.size).toBeGreaterThan(0)
+		expect(foreignFields(read(writeStart(fixture)))).toEqual(embedded)
+	})
 
 	// spec: XMP-001.25
 	it('reads a new picked sidecar of a pair with its stars, colour, Keep RAW and tags', () => {
