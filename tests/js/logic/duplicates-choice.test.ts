@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { copyBytes, isSuggested, keepAll, keepInstead, keptCopies, removedBytes, toggleCopy, verdictOf } from '../../../src/logic/duplicates-choice.ts'
-import { copy, file, group, lockedCopy } from '../duplicates-fixtures.ts'
+import { copy, file, group, keptCopy, lockedCopy } from '../duplicates-fixtures.ts'
 
 const THREE = group('g', { keeper: 1, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
 const OPEN = group('o', { keeper: null, rule: null, status: 'decide', savedBytes: null, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg'))] })
@@ -33,6 +33,25 @@ describe('verdictOf', () => {
 		expect(verdictOf([0], 1, true)).toBe('locked')
 		expect(verdictOf([], 1, true)).toBe('locked')
 		expect(verdictOf([1], 1, true)).toBe('keep')
+	})
+})
+
+describe('a copy the server says stays', () => {
+	const stays = group('s', { keeper: 0, copies: [copy(1, file('a.jpg')), keptCopy(2, 'notPermitted', file('b.jpg')), copy(3, file('c.jpg'))] })
+
+	// spec: DUPLICATES-006.27
+	it.each(['notPermitted', 'noTrashBin', 'tooLarge'] as const)('is named %s, never remove or undecided, and keep when it is kept', (reason) => {
+		expect(verdictOf([0], 1, false, reason)).toBe(reason)
+		expect(verdictOf([], 1, false, reason)).toBe(reason)
+		expect(verdictOf([1], 1, false, reason)).toBe('keep')
+		expect(verdictOf([0], 1, true, reason)).toBe('locked')
+	})
+
+	// spec: DUPLICATES-006.27
+	it('frees nothing, whichever copy is kept', () => {
+		expect(removedBytes(stays, [0])).toBe(10)
+		expect(removedBytes(stays, [1])).toBe(20)
+		expect(removedBytes(stays, [0, 2])).toBe(0)
 	})
 })
 

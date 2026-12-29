@@ -29,9 +29,17 @@ final class TrashBinGuard {
 
 	/**
 	 * Why deleting the file or folder `$file` for `$userId` would not land in a trash bin, by the rules of `files_trashbin` and Team folders; null when it would.
-	 * @psalm-suppress ArgumentTypeCoercion The storage classes belong to other apps, which psalm does not load.
 	 */
 	public function refusal(string $userId, Node $file): ?TrashResult {
+		return $this->refusalWithin($file, fn (): ?float => $this->room($userId, $file));
+	}
+
+	/**
+	 * `refusal` with the room asked of `$room`, so a caller with many files of one folder reads it once.
+	 * @param \Closure(): ?float $room the answer of `room` for the file's folder
+	 * @psalm-suppress ArgumentTypeCoercion The storage classes belong to other apps, which psalm does not load.
+	 */
+	public function refusalWithin(Node $file, \Closure $room): ?TrashResult {
 		$storage = $file->getStorage();
 		if (!$this->isStorage($storage, self::TRASH_BIN_STORAGE)) {
 			return TrashResult::NoTrashBin;
@@ -39,8 +47,13 @@ final class TrashBinGuard {
 		if ($this->isStorage($storage, self::TEAM_FOLDER_STORAGE)) {
 			return null;
 		}
-		$limit = $this->sizeLimit($file->getOwner()?->getUID() ?? $userId) ?? $this->freeQuota($file);
+		$limit = $room();
 		return $limit === null || $file->getSize() < $limit ? null : TrashResult::TooLarge;
+	}
+
+	/** The size a file beside `$file` must stay below to be kept: the owner's trash bin size, else the free quota; null without a limit. */
+	public function room(string $userId, Node $file): ?float {
+		return $this->sizeLimit($file->getOwner()?->getUID() ?? $userId) ?? $this->freeQuota($file);
 	}
 
 	/** @param class-string<IStorage> $class */

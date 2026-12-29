@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\DuplicatesController;
 use OCA\Honeycomb\Controller\ReadRateLimit;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Domain\ContentHash;
+use OCA\Honeycomb\Domain\KeptReason;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
@@ -30,6 +31,7 @@ use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeKeptCopies;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -54,10 +56,12 @@ final class DuplicatesControllerTest extends TestCase {
 	private const string SHA = '1111111111111111111111111111111111111111111111111111111111111111';
 
 	private FakeDuplicateDismissalStore $dismissals;
+	private FakeKeptCopies $kept;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->dismissals = new FakeDuplicateDismissalStore();
+		$this->kept = new FakeKeptCopies();
 	}
 
 	private function controller(bool $loggedIn = true): DuplicatesController {
@@ -81,7 +85,7 @@ final class DuplicatesControllerTest extends TestCase {
 		$kinds = new FakeFolderKindStore();
 		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals, $kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $kinds));
 		$request = $this->createStub(IRequest::class);
-		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), new CleanupTrash((new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor(), new UserPhotos($folders), new FakeCleanupLogStore(), $this->createStub(ISecureRandom::class), $this->createStub(ITimeFactory::class)));
+		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), new CleanupTrash((new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor(), new UserPhotos($folders), new FakeCleanupLogStore(), $this->createStub(ISecureRandom::class), $this->createStub(ITimeFactory::class)), $this->kept);
 	}
 
 	// spec: DUPLICATES-002.1
@@ -95,6 +99,19 @@ final class DuplicatesControllerTest extends TestCase {
 		$this->assertSame(1, $body['total']);
 		$this->assertSame(['exact', 0, 'oldest'], [$body['groups'][0]['tier'], $body['groups'][0]['keeper'], $body['groups'][0]['rule']]);
 		$this->assertSame(['Photos/A', 'Photos/B'], array_column($body['groups'][0]['copies'], 'folder'));
+	}
+
+	// spec: DUPLICATES-006.27
+	public function testMarksTheCopiesOfThePageThatStayAndAsksForNoOther(): void {
+		$this->kept->reasons = [2 => KeptReason::NotPermitted];
+
+		/** @var array{groups: list<array{savedBytes: int, copies: list<array{kept: ?string}>}>} $body */
+		$body = json_decode($this->controller()->groups()->render(), true);
+		$this->controller()->groups('', 1, 1);
+
+		$this->assertSame([null, 'notPermitted'], array_column($body['groups'][0]['copies'], 'kept'));
+		$this->assertSame(0, $body['groups'][0]['savedBytes']);
+		$this->assertSame([[1, 2], []], $this->kept->asked);
 	}
 
 	// spec: DUPLICATES-002.14

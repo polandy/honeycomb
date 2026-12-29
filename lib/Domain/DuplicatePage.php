@@ -42,6 +42,22 @@ final readonly class DuplicatePage implements \JsonSerializable {
 		}
 	}
 
+	/**
+	 * The copies of the page's groups.
+	 * @return list<DuplicateCopy>
+	 */
+	public function copies(): array {
+		return array_merge(...array_map(static fn (DuplicateGroup $group): array => $group->copies, $this->groups));
+	}
+
+	/**
+	 * The page with the copies that stay marked (DUPLICATES-006.27).
+	 * @param array<int, KeptReason> $reasons by the copy's lead
+	 */
+	public function withKept(array $reasons): self {
+		return new self(array_map(static fn (DuplicateGroup $group): DuplicateGroup => $group->withKept($reasons), $this->groups), $this->total);
+	}
+
 	/** @return array{groups: list<DuplicateGroup>, total: int} */
 	#[\Override]
 	public function jsonSerialize(): array {

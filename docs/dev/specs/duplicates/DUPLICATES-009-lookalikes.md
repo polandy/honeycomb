@@ -44,7 +44,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   loupe looks up the picture of its pair.
 - **Copies** are the duplicate group of DUPLICATES-002 that holds the shown picture, computed for
   this one picture over every library root: the same links (exact copy, same image with its gates
-  and burst-frame rule), the same keeper rules, folder rules, status and locked copies, and a group
+  and burst-frame rule), the same keeper rules, folder rules, status, locked copies and copies that
+  stay (`kept`, DUPLICATES-006.27), and a group
   dismissed as *Not duplicates* (DUPLICATES-005.7) answers no copies. A photo outside the library
   roots, or in no group, answers `copies: null`. Only the copies linked to the shown picture,
   directly or through another copy, are read in full; the rest of the library is compared by hash
@@ -101,7 +102,7 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   {"fileId": 12, "lead": 12,
    "copies": {"id": "<fingerprint>", "tier": "exact", "status": "clear", "reason": null,
      "keeper": 0, "rule": "pair", "savedBytes": 1234,
-     "copies": [{"lead": 12, "folder": "Photos/2024", "kind": "trip", "locked": false, "...": "..."}]},
+     "copies": [{"lead": 12, "folder": "Photos/2024", "kind": "trip", "locked": false, "kept": null, "...": "..."}]},
    "notChecked": 0,
    "similar": [{"fileId": 15, "name": "b.jpg", "folder": "Photos/2024", "bits": 3, "offset": 4,
      "series": true, "kind": "trip", "locked": false, "done": false, "part": "own", "etag": "abc",

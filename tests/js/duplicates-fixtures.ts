@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { KeeperMergeApi } from '../../src/duplicates/keeper-merge.ts'
 import type { DecisionDelta } from '../../src/logic/decision.ts'
-import type { DuplicateFile, DuplicateGroup, DuplicateGroupPage } from '../../src/logic/duplicates.ts'
+import type { DuplicateFile, DuplicateGroup, DuplicateGroupPage, KeptReason } from '../../src/logic/duplicates.ts'
 import type { SidecarLookupAnswer } from '../../src/logic/sidecar-sync.ts'
 
 import { writeSidecar } from '../../src/logic/xmp/merge.ts'
@@ -11,7 +11,7 @@ import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
 import { mergeTags } from '../../src/logic/xmp/tags.ts'
 
 export const file = (name: string, role: DuplicateFile['role'] = 'rendered'): DuplicateFile => ({ fileId: 1, name, size: 10, etag: 'e', role })
-export const copy = (lead: number, ...files: ReturnType<typeof file>[]) => ({ lead, folder: 'Photos', files, width: 1, height: 1, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 0, colourLabel: null, tags: [], locked: false })
+export const copy = (lead: number, ...files: ReturnType<typeof file>[]) => ({ lead, folder: 'Photos', files, width: 1, height: 1, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 0, colourLabel: null, tags: [], locked: false, kept: null })
 
 /** A group with a keeper by default. */
 export function group(id: string, over: Partial<DuplicateGroup> = {}): DuplicateGroup {
@@ -23,6 +23,9 @@ export const pageOf = (groups: readonly DuplicateGroup[]): DuplicateGroupPage =>
 
 /** A copy in a selection or slideshow folder, locked on this page (DUPLICATES-006.13). */
 export const lockedCopy = (lead: number, folder: string, ...files: ReturnType<typeof file>[]) => ({ ...copy(lead, ...files), folder, locked: true })
+
+/** A copy the server says stays, with why (DUPLICATES-006.27). */
+export const keptCopy = (lead: number, kept: KeptReason, ...files: ReturnType<typeof file>[]) => ({ ...copy(lead, ...files), kept })
 
 const XMP_TIME = { epochMs: 1_700_000_000_000, offsetMinutes: 0 }
 

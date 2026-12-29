@@ -179,5 +179,15 @@ describe('the batch on the duplicates page', () => {
 		const { wrapper } = await mountView({ groups: [pair('c', 30, { status: 'check' })] })
 
 		expect(wrapper.find('input[data-duplicate-select-all]').attributes('aria-disabled')).toBe('true')
+		expect(wrapper.find('input[data-duplicate-select-all]').attributes('data-tip-reason')).toBe('Every group needs your decision first')
+	})
+
+	// spec: DUPLICATES-006.27, DUPLICATES-007.1
+	it('says no copy is marked Remove when the only copies left stay', async () => {
+		const stays = pair('a', 10, { savedBytes: 0 })
+		const { wrapper } = await mountView({ groups: [{ ...stays, copies: [stays.copies[0]!, { ...stays.copies[1]!, kept: 'notPermitted' }] }] })
+		const all = wrapper.find('input[data-duplicate-select-all]')
+
+		expect([all.attributes('aria-disabled'), all.attributes('data-tip-reason')]).toEqual(['true', 'No copy is marked Remove'])
 	})
 })
