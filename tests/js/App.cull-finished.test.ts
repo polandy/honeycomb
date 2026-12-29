@@ -93,6 +93,29 @@ describe('App: Cull finished', () => {
 		expect(card(wrapper).text()).toContain('Active time 30 s')
 	})
 
+	// spec: STATS-001.93
+	it('counts no time of looking in Browse before the first decision in the card\'s active time', async () => {
+		const { wrapper, grid, clock } = await openApp([stored(1, 'picked')])
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
+		await flushPromises()
+		for (const now of [0, 60_000, 120_000]) {
+			clock.now = now
+			await press('ArrowRight')
+		}
+		focus(wrapper, grid, 'IMG_10')
+		clock.now = 150_000
+		await press('p')
+		clock.now = 170_000
+		await press('ArrowRight')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
+		await flushPromises()
+		focus(wrapper, grid, 'IMG_9')
+		clock.now = 180_000
+		await press('p')
+
+		expect(card(wrapper).text()).toContain('Active time 30 s')
+	})
+
 	// spec: STATS-001.96
 	it('leads from Review n rejects into the reject review of the folder set', async () => {
 		const { wrapper, grid } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected')])
@@ -126,7 +149,7 @@ describe('App: Cull finished', () => {
 		expect(card(wrapper).text()).toMatch(/1\s*rejected/)
 	})
 
-	// spec: BROWSE-002.12
+	// spec: BROWSE-002.12, STATS-001.95
 	it('does not open in Browse when the user decides the last undecided photo', async () => {
 		const { wrapper, grid } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected')])
 		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')

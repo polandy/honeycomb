@@ -48,6 +48,8 @@ export interface ResumeCull {
 	readonly takeActiveSeconds: () => number
 	/** Books the seconds back that a failed save did not carry. */
 	readonly giveBackActiveSeconds: (seconds: number) => void
+	/** Takes the test of whether Browse only looks, which is no active time (STATS-001.93). */
+	readonly lookWhile?: (looking: () => boolean) => void
 }
 
 /** Saves where the user stands in the open cull and offers to continue at the stored position (DECISIONS-002.7). */
@@ -63,6 +65,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	/** Whether the server is known to hold no position of the open set, so a decision may start one (DECISIONS-002.22). */
 	const unstored = ref(false)
 	const visit = useBrowseVisit({ take: cull.takeActiveSeconds, giveBack: cull.giveBackActiveSeconds })
+	cull.lookWhile?.(visit.looking)
 	/** The folder set the state above belongs to. */
 	let openedKey: string | null = null
 	let opening = 0
@@ -70,11 +73,11 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	// One key: only the latest position is worth sending.
 	const queue = saveQueue<ResumePosition, null>(async (positions) => {
 		await Promise.all(positions.map(async (position) => {
-			const seconds = cull.takeActiveSeconds()
+			const seconds = visit.looking() ? 0 : cull.takeActiveSeconds()
 			try {
 				await api.savePosition(position, seconds)
 			} catch (error) {
-				cull.giveBackActiveSeconds(seconds)
+				visit.giveBack(seconds)
 				throw error
 			}
 		}))

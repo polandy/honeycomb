@@ -29,6 +29,14 @@ export function useBrowseVisit(time: VisitTime) {
 	/** Whether Browse showed the open folder set. */
 	let visited = false
 
+	/** The first decision of a visit drops the looking before it, which starts its active time (STATS-001.93). */
+	function decide() {
+		if (!decided) {
+			time.take()
+			decided = true
+		}
+	}
+
 	/** Starts a visit; without a cull before it the seconds so far belong to none. */
 	function enter(recorded: number) {
 		seen = recorded
@@ -51,7 +59,19 @@ export function useBrowseVisit(time: VisitTime) {
 		held = null
 	}
 
+	/** Whether a visit runs that has not decided yet. */
+	const looking = () => held !== null && !decided
+
 	return {
+		looking,
+		/** Books back the seconds a failed save did not carry; while looking they belong to the cull before. */
+		giveBack(seconds: number) {
+			if (held !== null && !decided) {
+				held += seconds
+			} else {
+				time.giveBack(seconds)
+			}
+		},
 		/** Notes the view the open folder set shows and the decisions recorded so far. */
 		show(browse: boolean, recorded: number) {
 			if (!browse) {
@@ -62,13 +82,17 @@ export function useBrowseVisit(time: VisitTime) {
 			if (held === null) {
 				enter(recorded)
 			} else {
-				decided ||= recorded > seen
+				if (recorded > seen) {
+					decide()
+				}
 				seen = recorded
 			}
 		},
 		/** Notes a final count shown in Browse and returns whether the visit has decided. */
 		counted(count: DecidedCount): boolean {
-			decided ||= last !== null && isChanged(last, count)
+			if (last !== null && isChanged(last, count)) {
+				decide()
+			}
 			last = count
 			return decided
 		},
