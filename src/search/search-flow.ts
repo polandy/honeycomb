@@ -6,18 +6,21 @@ import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
+import type { Filters } from '../logic/picture-filter.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SearchTarget } from './search-run.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import { searchPage } from '../api/search.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
+import { BROWSE_VIEW, presetFilters } from '../logic/browse-preset.ts'
 import { findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { rootOf } from '../logic/search-order.ts'
 import { FOLDER_ROWS, folderMatches, SEARCH_DEBOUNCE_MS, SEARCH_MIN_CHARS, searchWords } from '../logic/search-query.ts'
 import { resultAccess, resultPairing } from '../logic/search-results.ts'
+import { useFilterChoice } from '../settings/filter-choice.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
@@ -37,6 +40,8 @@ export interface SearchOptions {
 	openFolder(path: string, fileId?: PictureId): void
 	/** How the found files pair into pictures. */
 	pairing?: (() => PairingSettings) | undefined
+	/** The found photos that pass the filters; every one without it (SEARCH-003.5). */
+	narrow?: ((found: readonly Picture<ListingEntry>[], filters: Filters) => readonly Picture<ListingEntry>[]) | undefined
 	/** The library roots in their order. */
 	roots(): readonly string[]
 	/** True while a library root is still being scanned, so the total is not final (SEARCH-002.2). */
@@ -91,7 +96,10 @@ export function useSearch(options: SearchOptions) {
 	const showing = computed(() => open.value && !away.value)
 	const pictures = computed<readonly Picture<ListingEntry>[]>(() => pair(run.matches.value, options.pairing?.() ?? DEFAULT_PAIRING_SETTINGS))
 	const access = computed(() => resultAccess(run.matches.value))
-	const selection = useSelectionMode(() => pictures.value, query)
+	/** The filters over the photo results, apart from the open folder's; no chip is pressed at first, as in *Browse*. */
+	const filterChoice = useFilterChoice(() => presetFilters(BROWSE_VIEW))
+	const filtered = computed(() => (filterChoice.activeFilters.value === 0 ? pictures.value : options.narrow?.(pictures.value, filterChoice.filters.value) ?? pictures.value))
+	const selection = useSelectionMode(() => filtered.value, query)
 	const short = computed(() => text.value.trim().length < SEARCH_MIN_CHARS)
 	const stale = computed(() => open.value && (text.value.trim() !== query.value || run.waiting.value))
 	const folderScope = computed(() => options.selected() !== null)
@@ -169,9 +177,10 @@ export function useSearch(options: SearchOptions) {
 		run.start(query.value, target())
 	}
 
-	/** Aborts the run and forgets its results and where they were left. */
+	/** Aborts the run and forgets its results, their filters and where they were left. */
 	function closeRun() {
 		run.cancel()
+		filterChoice.reset()
 		run.matches.value = []
 		comeBack()
 	}
@@ -252,6 +261,11 @@ export function useSearch(options: SearchOptions) {
 		photos: run.matches,
 		/** The photos found, paired into pictures in walk order (SEARCH-003.2). */
 		pictures,
+		/** The found pictures that pass the filters, which the grid and the loupe show (SEARCH-003.5). */
+		filtered,
+		/** The results as the loupe pages through them. */
+		paged: { found: () => pictures.value, filtered: () => filtered.value },
+		filterChoice,
 		/** The permissions of the results' folders (SEARCH-005.4). */
 		access,
 		/** Selection mode over the results, ended by a new query (GRID-003.21). */

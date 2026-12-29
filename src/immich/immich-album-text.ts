@@ -17,9 +17,26 @@ export function albumLine(row: AlbumRow, formatDate: (seconds: number) => string
 		case 'counted': {
 			const photos = n('honeycomb', '{count} photo', '{count} photos', row.count, { count: formatNumber(row.count) })
 			const undecided = row.complete ? [] : [n('honeycomb', '{count} undecided', '{count} undecided', row.undecided, { count: formatNumber(row.undecided) })]
-			return [photos, ...undecided, formatDate(row.newestAt)].join(' · ')
+			const added = row.added === 0 ? [] : [n('honeycomb', '{count} new', '{count} new', row.added, { count: formatNumber(row.added) })]
+			return [photos, ...undecided, ...added, formatDate(row.newestAt)].join(' · ')
 		}
 	}
+}
+
+/** The pill of an album: *Marked done* once marked, else *Complete* when nothing is undecided (IMMICH-005.11, .50). */
+export function albumStatusText(row: AlbumRow): string | null {
+	if (!('done' in row)) {
+		return null
+	}
+	if (row.done !== null) {
+		return t('honeycomb', 'Marked done')
+	}
+	return row.complete ? t('honeycomb', 'Complete') : null
+}
+
+/** How many of the connection's albums are marked done (IMMICH-005.19). */
+export function albumsDoneText(done: number, albums: number): string {
+	return t('honeycomb', 'Immich albums done: {done} of {albums}', { done: formatNumber(done), albums: formatNumber(albums) })
 }
 
 /** Why the albums of a connection cannot be listed, never Immich's own text (IMMICH-005.32, .38). */

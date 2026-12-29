@@ -27,7 +27,14 @@ every result opens and comes back to the same place.
 - **Virtual.** The results use the grid's virtual rows (GRID-001): only rows near the viewport
   are in the DOM.
 - **Filtering.** The flag chips and the filter bar narrow the photo results like a folder's grid
-  (GRID-002); the chip counts count the photo results.
+  (GRID-002), without the *Hints* group, which needs EXIF the search does not read; the chip counts
+  count every found photo, *Photos (n)* the shown ones. The results have
+  filters of their own: no chip is pressed when a search opens, a refined query keeps them, closing
+  the search drops them, and the folder's filters stay as they were. The toolbar's count line reads
+  "52 found photos", and "3 of 52 found photos shown" while a filter is on. The loupe pages only
+  through the results that pass; a decision that filters the shown one out leaves it on screen until
+  the user goes on. A result that passes only once its values are read joins at its place in the
+  walk's order, and the grid holds its scroll position and focus.
 - **Opening a photo.** Enter or a click on a tile opens the loupe over the results: the position
   reads "7 / 52 results", the subtitle names the photo's folder path, and *Show in folder* opens
   that folder in *Browse* with the photo focused and the chip *← Results*. Esc returns to the same
@@ -43,7 +50,8 @@ every result opens and comes back to the same place.
   scroll position; browser Back does the same once the search has its address (BROWSE-006).
 - **Keys.** Down in the field moves the focus to the first result; Down and Up step between the
   folder rows, and Up on the first result returns it to the field. Esc stops a running search
-  first (SEARCH-002); a second Esc closes the search and restores the folder, scroll position
+  first (SEARCH-002); outside the field an open filter bar and selection mode close before that
+  (KEYS-001.16). A second Esc closes the search and restores the folder, scroll position
   and focused photo from before the search.
 - **Tail rows.** Below the last result one row says how the list ends: "Still searching. You can
   scroll, open and decide meanwhile." while the run is active, "End of the results" when it is
@@ -54,8 +62,9 @@ every result opens and comes back to the same place.
   and "Search looks at folder names and file names. Check the spelling or use fewer letters."
   (with the scope *This folder*: "… file names inside “⟨folder⟩”. …") with *Search the whole
   library* (scope *This folder* only) and *Clear search*. When the flag chips or the filter bar
-  hide every photo result it shows "No found photo passes the filter." with *Show all found
-  photos*, which clears them.
+  hide every photo found it shows "No found photo passes the filter." with *Show all found
+  photos*, which clears them, also while the run is active; after the run no tail row stands
+  below it.
 - **Loupe end.** Past the last result the loupe shows an end card: "Last match so far. The search
   is still running; new matches are added here." while the run is active, else "End of the
   results. ⟨n⟩ photos for “⟨query⟩”.", both with *Back to the results*. The loupe's close button
@@ -95,7 +104,8 @@ every result opens and comes back to the same place.
 
 - **Given** photo results with 3 rejected photos
 - **When** the user presses the chip *Rejected* alone
-- **Then** only the 3 rejected photos show and the folder rows stay
+- **Then** only the 3 rejected photos show, the chips still count every photo found, the folder
+  rows stay, and closing the search shows the folder with the flags it had before
 
 ### SEARCH-003.6 – A photo opens the loupe over the results
 
@@ -165,7 +175,8 @@ every result opens and comes back to the same place.
 - **Given** photo results none of which is rejected
 - **When** the user presses the chip *Rejected* alone
 - **Then** the results read "No found photo passes the filter." and *Show all found photos*
-  shows every photo result again
+  shows every photo result again and releases the chip; until then no tail row follows a
+  finished run
 
 ### SEARCH-003.16 – The loupe ends with an end card
 
@@ -181,6 +192,34 @@ every result opens and comes back to the same place.
 - **When** the results render
 - **Then** each folder row shows the photo count and *Open* at its end, and on a phone the parent
   path on a line below the name
+
+### SEARCH-003.18 – The count line counts the found photos
+
+- **Given** a finished search with 52 photo results, 3 of them rejected
+- **When** the results render, then the user presses the chip *Rejected* alone
+- **Then** the toolbar reads "52 found photos", then "3 of 52 found photos shown"
+
+### SEARCH-003.19 – The loupe pages the results that pass the filter
+
+- **Given** the results narrowed to 3 of 52 photos
+- **When** the user opens the 2nd and rejects it so that it no longer passes
+- **Then** the position counts 3 results, the photo stays on screen until the user goes on, and
+  going on skips the photos that do not pass
+
+### SEARCH-003.20 – Photos that join late do not move the results
+
+- **Given** results narrowed by a rating while ratings are still read, scrolled to a tile
+- **When** a photo above that tile turns out to pass
+- **Then** it joins at its place, and the tile stays under the user's eye with its focus; while the
+  folder rows are in view and no tile has the focus, nothing scrolls, and a focused folder row
+  keeps its focus
+
+### SEARCH-003.21 – The results offer no filter that needs EXIF
+
+- **Given** photo results, for which the search reads no EXIF (SEARCH-004)
+- **When** the user opens the filter bar
+- **Then** it has no group *Hints*, as *Shake risk* would hide every photo; over the folder again
+  the group is back
 
 ## Out of scope
 
@@ -198,3 +237,4 @@ every result opens and comes back to the same place.
 | 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |
 | 2026-12-09 | On a phone a folder row keeps its count and *Open* at its end, with the parent path on a line below the name (.17), checked on the reference devices. |
 | 2026-12-13 | .6 the folder path moves from the subtitle into the loupe's context line (LOUPE-001.41). |
+| 2026-12-29 | The flag chips and the filter bar over the photo results are implemented (.5, .15); new: the count line (.18), the loupe over filtered results (.19), the held place (.20) and no *Hints* group (.21). |

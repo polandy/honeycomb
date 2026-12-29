@@ -15,7 +15,7 @@ const POLL_MS = 10_000
 /** The file ids of the invented answer start here; their previews, and only theirs, are answered with a fixture photo. */
 const FAKE_ID = 1_900_000_000
 const FILE = { fileId: FAKE_ID, name: 'IMG_48212.JPG', size: 10, etag: 'e1', role: 'rendered' }
-const COPY = { lead: FAKE_ID, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 3, colourLabel: null, tags: ['Italy'], locked: false, kind: 'trip' }
+const COPY = { lead: FAKE_ID, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 3, colourLabel: null, tags: ['Italy'], locked: false, kept: null, kind: 'trip' }
 /** A long path, so the middle shortening shows on every device. */
 const LONG_FOLDER = 'Photos/Backup/Phone import from the old phone/2026-08 holiday in Italy and Switzerland'
 const COPIES = {

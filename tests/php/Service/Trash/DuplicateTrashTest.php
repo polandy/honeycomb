@@ -239,6 +239,27 @@ final class DuplicateTrashTest extends TestCase {
 		}
 	}
 
+	/** @return array<string, array{array{deletable?: bool, trashBin?: bool, size?: int}, string}> how the sidecar 4 of copy 3 is refused, and the result it gets */
+	public static function refusals(): array {
+		return [
+			'no permission to delete' => [['deletable' => false], 'notPermitted'],
+			'a storage without a trash bin' => [['trashBin' => false], 'noTrashBin'],
+			'too large for the trash bin' => [['size' => 1000], 'tooLarge'],
+		];
+	}
+
+	// spec: DUPLICATES-006.28
+	/** @param array{deletable?: bool, trashBin?: bool, size?: int} $refusal */
+	#[DataProvider('refusals')]
+	public function testACopyOfWhichOneFileMayNotGoStaysWholeAndTheOtherGroupGoes(array $refusal, string $result): void {
+		$this->nodes[4] = $this->file(4, 'IMG_1 copy.jpg.xmp', 'application/octet-stream', ...$refusal);
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([['fileId' => 3, 'result' => 'skipped'], ['fileId' => 4, 'result' => $result]], self::groupResults($answer)[0][0]);
+	}
+
 	/** Puts copy 6 of group B into the folder `$id` at `$path`. */
 	private function copyIn(int $id, string $path): void {
 		$folder = $this->createStub(Folder::class);

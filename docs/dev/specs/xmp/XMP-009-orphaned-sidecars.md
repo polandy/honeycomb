@@ -251,7 +251,7 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Given** two orphaned sidecars in one folder, and a photo another client adds to that folder,
   matching the second, while the first is moved
 - **When** the job goes on
-- **Then** the second answers `notOrphaned` and stays
+- **Then** the second answers `notOrphaned` and stays, since its folder is read again for it
 
 ### XMP-009.25 – One server job per user, started from the confirmed list
 
@@ -363,6 +363,30 @@ without changing anything, and moves them to the trash bin only after the user c
   A folder that cannot be read, the data directory itself included, is an error, never no job. The
   delete-rejected run (DELETE-005) is stored the same way
 
+### XMP-009.37 – The re-check reads the folder's names with one query, afresh for every sidecar
+
+- **Given** orphaned sidecars in a folder of the user's home storage
+- **When** each is checked again before its move
+- **Then** one file cache query reads the names and MIME types in its folder, and it sees what
+  listing the folder would: hidden files, videos, RAW files, subfolders (which own nothing), a
+  photo added by a share recipient, and, where Nextcloud checks the storage for changes
+  (`filesystem_check_changes`), a file put there by another program
+
+### XMP-009.38 – A folder that cannot be read keeps its sidecar
+
+- **Given** an orphaned sidecar whose folder the user may not read, or whose query fails, meets an
+  unknown MIME type or returns no row for the sidecar itself
+- **When** it is checked again
+- **Then** it stays: `notPermitted`, `failed` or `notFound`, the last two logged with its file id
+
+### XMP-009.39 – A folder holding a mount is still listed
+
+- **Given** a sidecar in a folder that holds a share or another mount itself, such as a photo another
+  user shared into it
+- **When** it is checked again
+- **Then** the folder is listed as before, since a mounted file has no file cache row under the
+  folder, and the photo keeps its sidecar
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -388,3 +412,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
 | 2026-12-26 | A busy database no longer leaves the job locked, which made every later start and status answer 500 (XMP-009.35) |
 | 2026-12-27 | Reading a job no longer creates its folder; on SQLite two such reads at the first open of the app could answer 500 `database is locked` (XMP-009.36) |
+| 2026-12-29 | The re-check before each move reads the folder's names with one file cache query; a folder holding a mount is still listed (XMP-009.37–.39, ADR 0099) |

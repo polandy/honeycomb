@@ -48,6 +48,17 @@ describe('GridToolbar count line', () => {
 		expect(wrapper.find('.grid-toolbar__count').text()).toBe('10 photos · 7 decided · 4 shown')
 	})
 
+	// spec: SEARCH-003.18
+	it('counts the found photos over search results', async () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse' })
+
+		await wrapper.setProps({ progress: { decided: 7, total: 52, shown: null, found: true } })
+		expect(viewRow(wrapper).find('.grid-toolbar__count').text()).toBe('52 found photos')
+
+		await wrapper.setProps({ progress: { decided: 7, total: 52, shown: 3, found: true } })
+		expect(viewRow(wrapper).find('.grid-toolbar__count').text()).toBe('3 of 52 found photos shown')
+	})
+
 	// spec: BROWSE-002.6
 	it('shows the progress and no count line in Cull', () => {
 		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7 })

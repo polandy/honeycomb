@@ -356,6 +356,15 @@
 	display: none;
 }
 
+.immich-toolbar__album {
+	display: flex;
+	padding: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
+}
+
+.immich-toolbar__album--empty {
+	visibility: hidden;
+}
+
 /* The folds follow the toolbar's own width, since the navigation takes some of a tablet's. */
 .immich-toolbar {
 	container-type: inline-size;

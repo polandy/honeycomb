@@ -19,7 +19,7 @@ const TAP = '[data-tip-tap]'
 /** A marker whose bubble shows when the element around it gets the keyboard focus (GRID-001.38). */
 const FOCUS_TIP = '[data-tip-focus]'
 /** A grid tile, whose keyboard focus shows its marker's bubble (GRID-001.38). */
-const TILE = '[role="gridcell"]'
+export const GRID_TILE = '[role="gridcell"]'
 
 /** An area whose controls have faded out and show no tooltip. */
 const TIPS_OFF = '[data-tips-off]'
@@ -114,7 +114,7 @@ function describe(anchor: HTMLElement, shown: boolean) {
 const tapOf = (target: EventTarget | null) => target instanceof Element ? target : null
 
 /** The marker with a bubble that the event target is, is in, or holds, as a focused tile does. */
-const focusTipOf = (target: EventTarget | null) => tipOf(target) ?? (target instanceof Element && target.matches(TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null)
+const focusTipOf = (target: EventTarget | null) => tipOf(target) ?? (target instanceof Element && target.matches(GRID_TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null)
 
 /** Whether the control has faded out with the area it is in, up to its own dialog (APP-002.4). */
 const isFaded = (control: HTMLElement) => control.closest(FADE_SCOPE)?.matches(TIPS_OFF) === true

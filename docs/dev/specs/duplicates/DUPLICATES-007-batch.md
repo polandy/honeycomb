@@ -20,7 +20,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 - **Which groups.** A group is *batchable* while it is clear (not *Needs a decision*, not *Check
   this one*) and the copies marked *Keep* leave at least one copy to remove; the marks are the
   suggestion unless the user changed them in the group detail. Every other group has a disabled
-  tick and stays out of every batch.
+  tick and stays out of every batch; the tick says whether the group needs a decision or no copy of
+  it is marked *Remove*, as when the others are locked or stay (DUPLICATES-006.27).
 - **Ticks.** Each row of the list has a tick *Select group {name}*. *Select all suggested* in the
   toolbar ticks every batchable group of the tab shown and, when all of them are ticked, unticks
   them; it is disabled while none is batchable.
@@ -54,7 +55,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   DUPLICATES-006.1 changes: a higher rating, added tags (one tag set per keeper), a merged flag,
   a colour label, *Keep RAW*. It reads no file: ratings, labels, tags and what a sidecar says of a
   flag or *Keep RAW* are those the server has read so far (DUPLICATES-006, *What the copies hold*),
-  so `merge` can miss a change or count one the merge will not make.
+  so `merge` can miss a change or count one the merge will not make. Nor does it check which copies
+  stay (DUPLICATES-006.27), so `follow` counts a group of which no copy may go.
 - **Errors** of both routes (APP-004): a path outside the library roots, empty or malformed, `400
   bad-path`; the same folder twice, or a `keep` that is neither folder (or missing in the preview),
   `400 bad-value`; a path that is no folder `404 folder-not-found`; a pair with a folder of kind
@@ -104,7 +106,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 
 - **Given** groups that are clear, need a decision, need a look, or keep every copy
 - **Then** only the clear groups with a copy to remove have an enabled tick; with none batchable,
-  *Select all suggested* is disabled
+  *Select all suggested* is disabled, and the tooltip of a disabled tick says whether a decision is
+  missing or no copy is marked *Remove*
 
 ### DUPLICATES-007.2 – Select all suggested
 
@@ -237,3 +240,4 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 | 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule and how a pair run ends (overhaul step D8) |
 | 2026-12-28 | The preview says its merge counts can be incomplete (.17) |
 | 2026-12-28 | A choice's tooltip says the choice instead of the radio group's internal name (.11, honeycomb-833) |
+| 2026-12-29 | A group of which no copy may go cannot be ticked, and its tick says so (DUPLICATES-006.27) |

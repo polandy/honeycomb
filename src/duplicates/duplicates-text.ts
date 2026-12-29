@@ -3,7 +3,7 @@
 import type { Verdict } from '../logic/duplicates-choice.ts'
 import type { DuplicateGroup, DuplicateTier, KeeperRule, RunPhase } from '../logic/duplicates.ts'
 
-import { keeperName } from '../logic/duplicates.ts'
+import { keeperName, needsDecision } from '../logic/duplicates.ts'
 import { countOfText } from '../shared/feedback-text.ts'
 import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 
@@ -86,6 +86,9 @@ const VERDICT_WORDS: Readonly<Record<Verdict, () => string>> = {
 	remove: () => t('honeycomb', 'Remove'),
 	undecided: () => t('honeycomb', 'Not chosen yet'),
 	locked: () => t('honeycomb', 'Locked: selection folder'),
+	notPermitted: () => t('honeycomb', 'Kept: you may not delete it'),
+	noTrashBin: () => t('honeycomb', 'Kept: the trash bin would not keep it'),
+	tooLarge: () => t('honeycomb', 'Kept: too large for the trash bin'),
 }
 
 /** The verdict line of a copy in the group detail. */
@@ -101,6 +104,22 @@ export function pixelsText(width: number | null, height: number | null): string 
 /** "Copy 2 of 3". */
 function copyPositionText(position: number, total: number): string {
 	return t('honeycomb', 'Copy {position} of {total}', { position: formatNumber(position), total: formatNumber(total) })
+}
+
+/** Why a group cannot be ticked for the batch; null when it can. */
+export function untickableText(group: DuplicateGroup, batchable: boolean): string | null {
+	if (batchable) {
+		return null
+	}
+	return needsDecision(group) ? t('honeycomb', 'This group needs your decision first') : t('honeycomb', 'No copy is marked Remove')
+}
+
+/** Why *Select all suggested* is off for the listed groups; null while a batch may take one. */
+export function selectAllBlockedText(groups: readonly DuplicateGroup[], batchable: number): string | null {
+	if (batchable > 0) {
+		return null
+	}
+	return groups.every(needsDecision) ? t('honeycomb', 'Every group needs your decision first') : t('honeycomb', 'No copy is marked Remove')
 }
 
 /** What the open group frees when the others go, or that nothing goes. */

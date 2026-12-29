@@ -64,6 +64,7 @@ final class TrashControllerTest extends TestCase {
 		$file->method('getEtag')->willReturn('etag-7');
 		$file->method('isDeletable')->willReturn(true);
 		$jpeg = $this->createStub(File::class);
+		$jpeg->method('getName')->willReturn('IMG_0002.JPG');
 		$jpeg->method('getMimetype')->willReturn('image/jpeg');
 		$jpeg->method('getParent')->willReturn($parent);
 		$userFolder = $this->createStub(Folder::class);

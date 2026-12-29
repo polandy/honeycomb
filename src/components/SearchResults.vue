@@ -26,13 +26,17 @@ const props = withDefaults(defineProps<{
 	folderScope: string | null
 	/** The photos found for the *Photos (n)* heading; null before a photo is found or the run starts (SEARCH-003.1). */
 	photos?: number | null
-}>(), { photos: null })
+	/** Whether the filters hide every photo found (SEARCH-003.15). */
+	filteredOut?: boolean
+}>(), { photos: null, filteredOut: false })
 
 const emit = defineEmits<{
 	open: [path: string]
 	showAll: []
 	searchLibrary: []
 	clear: []
+	/** *Show all found photos*: clears the filters (SEARCH-003.15). */
+	showAllFound: []
 	/** Up on the first row: the field takes the focus back (SEARCH-003.10). */
 	up: []
 }>()
@@ -120,6 +124,14 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 		<h2 v-if="!props.empty && props.photos !== null" class="search-results__heading search-results__heading--photos">
 			{{ t('honeycomb', 'Photos ({count})', { count: formatNumber(props.photos) }, undefined, PLAIN_TEXT) }}
 		</h2>
+		<div v-if="props.filteredOut" class="search-results__empty search-results__filtered-out">
+			<p>{{ t('honeycomb', 'No found photo passes the filter.') }}</p>
+			<div class="search-results__empty-actions">
+				<NcButton v-bind="tip(t('honeycomb', 'Show all found photos'))" @click="emit('showAllFound')">
+					{{ t('honeycomb', 'Show all found photos') }}
+				</NcButton>
+			</div>
+		</div>
 	</section>
 </template>
 

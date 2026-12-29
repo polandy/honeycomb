@@ -39,7 +39,7 @@ async function mountScreen(index = 0, { writable = true, results = false, stored
 	const { context: edit, calls: editCalls } = fakeEditContext({ stored })
 	const pictures = context.cull.view.value
 	if (results) {
-		opening.openResults(index, () => pictures)
+		opening.openResults(index, { found: () => pictures, filtered: () => pictures })
 	} else {
 		opening.loupe.value = { pictures, index }
 	}
