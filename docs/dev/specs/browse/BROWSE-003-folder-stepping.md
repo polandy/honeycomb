@@ -36,14 +36,16 @@ tap away, in the loupe and in the grid, without going back to the tree.
     go, their sidecars included, "1.6 GB → 1.3 GB"; while the background delete runs on the folder
     "deleting 64 of 180…" in its place (BROWSE-003.21);
   - the attention line, always reserved: the most urgent of "Last change not saved" (red), "Saving
-    ⟨n⟩ changes…" and "⟨n⟩ photos not shown yet" with *Show*, in this order, "+⟨n⟩" for the others,
+    ⟨n⟩ changes…" and "⟨n⟩ photos not shown yet" with *Show*,
+    "⟨n⟩ series not done" with *Open the first*, in this order, "+⟨n⟩" for the others,
     which opens *Details*, and *Try again* beside
     "Last change not saved" (BROWSE-003.32); with nothing open "✓ All ⟨n⟩ photos shown · all saved"
-    (BROWSE-003.22, .23). The other two warnings are amber. A warning highlights and never blocks,
+    (BROWSE-003.22, .23). The other warnings are amber. A warning highlights and never blocks,
     and many unflagged photos are no warning.
 
   *Details* lists every warning, the photos with their kinds ("⟨n⟩ · ⟨p⟩ RAW+JPEG · ⟨r⟩ RAW only ·
-  ⟨j⟩ JPEG only") and the capture range (BROWSE-003.26). The figures come from the photos the
+  ⟨j⟩ JPEG only"),
+  the series ("⟨n⟩ · ⟨d⟩ done", BROWSE-003.33) and the capture range (BROWSE-003.26). The figures come from the photos the
   loupe already holds; none needs a request.
 - **While the folder tree is read.** The card shows at once, also before the first read of the tree
   has answered: the path, "End of ⟨folder⟩.", the summary and *Back to the last photo*. A quiet
@@ -318,7 +320,7 @@ and .24 (FOLDERS-008.35).
 - **Given** the end card of the folder of BROWSE-003.21, its photos taken over one day
 - **When** the user opens *Details*
 - **Then** it lists every warning of the attention line, "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG
-  only" and the capture range, in the same region, without the size
+  only", the *Series* row and the capture range, in the same region, without the size
 
 ### BROWSE-003.27 – The next folder at an end is the next one that is not done
 
@@ -388,12 +390,21 @@ and .24 (FOLDERS-008.35).
   left alone, and where nothing is left to save, as in another folder or after a save from the
   group of similar photos, the line offers no *Try again*. The card keeps the focus
 
+### BROWSE-003.33 – The series not done
+
+- **Given** the end card of a folder with series the series compare still offers: not marked done
+  and with an unflagged photo
+- **When** the card shows, and the user presses *Open the first*
+- **Then** the attention line reads "⟨n⟩ series not done", after the failed or open save and the
+  photos not shown yet, and the compare opens on the first of them; *Details* has the row *Series*
+  "⟨total⟩ · ⟨done⟩ done", a series with fewer than two unrejected photos counted in neither. While
+  the stored series or the visual hashes are still read, no warning shows, the check line ends
+  "· checking series…" and the row shows "…"; nothing moves when the figures land
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
 - What a folder switch writes: XMP-008.
-- A series warning on the attention line and a *Series* row in *Details*: not built (`TODO.md`).
-
 ## History
 
 | Date | Change |
@@ -414,3 +425,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-26 | While the scan runs or after it failed, an end without a next folder does not claim the library's end (BROWSE-003.31, honeycomb-802). |
 | 2026-12-28 | The concept document is folded in: amber warnings, no warning for many unflagged photos, what is not built (.22). |
 | 2026-12-29 | *Try again* on "Last change not saved" (BROWSE-003.32). |
+| 2026-12-29 | The series warning of the attention line and the *Series* row of *Details* (BROWSE-003.33). |

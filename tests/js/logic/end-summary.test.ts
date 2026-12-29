@@ -82,16 +82,16 @@ describe('unshownIndexes', () => {
 describe('attentionOf', () => {
 	// spec: BROWSE-003.22
 	it('says nothing with everything shown and saved', () => {
-		expect(attentionOf({ failed: false, pending: 0, unshown: [] })).toEqual([])
+		expect(attentionOf({ failed: false, pending: 0, unshown: [], openSeries: 0 })).toEqual([])
 	})
 
 	// spec: BROWSE-003.22
 	it('orders a failed save first, then the open saves, then the photos not shown yet with the first of them', () => {
-		expect(attentionOf({ failed: true, pending: 0, unshown: [4, 9] })).toEqual([
+		expect(attentionOf({ failed: true, pending: 0, unshown: [4, 9], openSeries: 0 })).toEqual([
 			{ kind: 'notSaved' },
 			{ kind: 'notShown', count: 2, first: 4 },
 		])
-		expect(attentionOf({ failed: false, pending: 3, unshown: [7] })).toEqual([
+		expect(attentionOf({ failed: false, pending: 3, unshown: [7], openSeries: 0 })).toEqual([
 			{ kind: 'saving', count: 3 },
 			{ kind: 'notShown', count: 1, first: 7 },
 		])
@@ -99,7 +99,19 @@ describe('attentionOf', () => {
 
 	// spec: BROWSE-003.22
 	it('reads a failure only once the open saves answered, as the save state does', () => {
-		expect(attentionOf({ failed: true, pending: 2, unshown: [] })).toEqual([{ kind: 'saving', count: 2 }])
+		expect(attentionOf({ failed: true, pending: 2, unshown: [], openSeries: 0 })).toEqual([{ kind: 'saving', count: 2 }])
+	})
+})
+
+describe('attentionOf: series', () => {
+	// spec: BROWSE-003.33
+	it('lists the series not done after the photos not shown yet', () => {
+		expect(attentionOf({ failed: true, pending: 0, unshown: [4], openSeries: 2 })).toEqual([
+			{ kind: 'notSaved' },
+			{ kind: 'notShown', count: 1, first: 4 },
+			{ kind: 'series', count: 2 },
+		])
+		expect(attentionOf({ failed: false, pending: 0, unshown: [], openSeries: 1 })).toEqual([{ kind: 'series', count: 1 }])
 	})
 })
 
