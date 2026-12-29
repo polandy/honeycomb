@@ -384,6 +384,20 @@ describe('PhotoLoupe: an empty view', () => {
 	})
 
 	// spec: LOUPE-002.31
+	it('takes no tags, rating or Keep RAW from the greyed rating row', async () => {
+		const { wrapper, decided } = await mountEmpty()
+		const greyed = wrapper.findAll('.action-bar button[aria-disabled="true"]')
+		expect(greyed.map((each) => each.text())).toContain('Tags')
+
+		for (const each of greyed) {
+			await each.trigger('click')
+		}
+
+		expect(wrapper.emitted('tag')).toBeUndefined()
+		expect(decided).toEqual([])
+	})
+
+	// spec: LOUPE-002.31
 	it('greys the flag buttons of the other layout too', async () => {
 		const { wrapper } = await mountEmpty({}, { flagButtons: 'pickUnflagReject' })
 
