@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import PhotoGrid from '../../../src/components/PhotoGrid.vue'
+import { NO_SELECTION } from '../../../src/logic/selection.ts'
 import { picturesIn } from './mount-grid.ts'
 
 const START_HEIGHT = 200
+
+enableAutoUnmount(afterEach)
 
 /** The grid with a start slot above its photos, and the size observers per element, which the test drives. */
 function mountWithStart(props: Record<string, unknown> = {}) {
@@ -23,7 +26,8 @@ function mountWithStart(props: Record<string, unknown> = {}) {
 			loadImage: () => new Promise<void>(() => undefined),
 			...props,
 		},
-		slots: { start: '<p class="above">Folders (2)</p>' },
+		slots: { start: '<p class="above">Folders (2)</p><button class="folder">Day 1</button>' },
+		attachTo: document.body,
 	})
 	/** Sizes the scroller and the start slot. */
 	const resize = async (width: number, height: number) => {
@@ -62,6 +66,35 @@ describe('PhotoGrid start slot and place', () => {
 
 		expect(second.wrapper.find('[role="grid"]').element.scrollTop).toBe(330)
 		expect(second.wrapper.vm.place()).toEqual(kept)
+	})
+
+	// spec: SEARCH-003.20
+	it('leaves the start slot in view where it is while photos join below it', async () => {
+		const pictures = picturesIn({ '/P': 100 })
+		const { wrapper, resize } = mountWithStart({ pictures: pictures.slice(20), keepsPlace: true })
+		await resize(432, 600)
+		const scroller = wrapper.find('[role="grid"]')
+		scroller.element.scrollTop = START_HEIGHT / 2
+		await scroller.trigger('scroll')
+
+		await wrapper.setProps({ pictures })
+		await wrapper.vm.$nextTick()
+
+		expect(scroller.element.scrollTop).toBe(START_HEIGHT / 2)
+	})
+
+	it.each([['join', 2, 0], ['leave', 0, 1]])('leaves the focus on a folder row when photos %s', async (_name, before, after) => {
+		const pictures = picturesIn({ '/P': 100 })
+		const { wrapper, resize } = mountWithStart({ pictures: pictures.slice(before), keepsPlace: true, selection: NO_SELECTION, selecting: false })
+		await resize(432, 600)
+		const folder = wrapper.find('.folder').element as HTMLElement
+		folder.focus()
+
+		await wrapper.setProps({ pictures: pictures.slice(after) })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+
+		expect(document.activeElement).toBe(folder)
 	})
 
 	// spec: SEARCH-003.1

@@ -213,6 +213,12 @@ describe('FilterBar', () => {
 		expect(emitted(wrapper)).toEqual([{ ...DEFAULT_FILTERS, rating: 2, tags: new Set(['Anna', 'Places']) }])
 	})
 
+	it('names the folder chips by their whole path without a folder set, as over search results', () => {
+		const wrapper = mount(FilterBar, { props: { filters: DEFAULT_FILTERS, folders: ['/A/Day 1', '/B/Day 1'], shown: 2, total: 2, known: [] } })
+
+		expect([chip(wrapper, '/A/Day 1').exists(), chip(wrapper, '/B/Day 1').exists()]).toEqual([true, true])
+	})
+
 	it('renders no text that bypasses the catalogue but folder names', () => {
 		const wrapper = mountBar({ rating: 1 })
 

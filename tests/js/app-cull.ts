@@ -118,7 +118,7 @@ const flagTables = new WeakMap<object, ReturnType<typeof fakeFlags>>()
 export function gridStub() {
 	const calls = { steps: [] as string[], revealed: [] as number[], jumps: [] as string[], focused: 0, place: null as GridPlace, restored: [] as GridPlace[] }
 	const component = defineComponent({
-		props: ['pictures', 'folderSet', 'groupByFolder', 'tileSize', 'selecting', 'selection', 'decisionOf', 'tagsOf', 'seriesOf', 'offeredSeries', 'openSeries', 'unsaved', 'fileNames', 'imageUrl'],
+		props: ['pictures', 'folderSet', 'groupByFolder', 'tileSize', 'selecting', 'selection', 'decisionOf', 'tagsOf', 'seriesOf', 'offeredSeries', 'openSeries', 'unsaved', 'fileNames', 'imageUrl', 'keepsPlace'],
 		setup(_props, { expose, slots }) {
 			expose({
 				reveal: async (index: number) => {
@@ -139,7 +139,7 @@ export function gridStub() {
 					calls.restored.push(kept)
 				},
 			})
-			return () => h('div', [slots.default?.(), slots.end?.()])
+			return () => h('div', [slots.start?.(), slots.default?.(), slots.end?.()])
 		},
 	})
 	return { component, calls }
