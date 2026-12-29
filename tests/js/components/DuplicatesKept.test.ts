@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DuplicateGroupDetail from '../../../src/components/DuplicateGroupDetail.vue'
 import DuplicateGroupRow from '../../../src/components/DuplicateGroupRow.vue'
-import { copy, file, group, keptCopy } from '../duplicates-fixtures.ts'
+import { copy, file, group, keptCopy, lockedCopy } from '../duplicates-fixtures.ts'
 
 const detail = (shown: ReturnType<typeof group>, kept: readonly number[] = [0]) => mount(DuplicateGroupDetail, { props: { group: shown, kept, previewUrl: () => '', dismiss: vi.fn(async () => {}), removable: true } })
 const row = (shown: ReturnType<typeof group>, batchable: boolean) => mount(DuplicateGroupRow, { props: { group: shown, imageUrl: () => '', selectable: true, batchable } })
@@ -46,6 +46,16 @@ describe('a copy that stays in the group detail', () => {
 		const rows = detail(group('g', { copies: [keptCopy(1, 'notPermitted', file('a.jpg')), copy(2, file('b.jpg'))] }), [0, 1]).findAll('[data-duplicate-copy]')
 
 		expect(rows.map((each) => each.text().includes('Remove this copy'))).toEqual([false, true])
+	})
+})
+
+describe('a group in which nothing is kept yet', () => {
+	// spec: DUPLICATES-006.27
+	it('offers the same single choice on a copy that stays or is locked as on the others', () => {
+		const copies = [copy(1, file('a.jpg')), keptCopy(2, 'notPermitted', file('b.jpg')), lockedCopy(3, 'Diashow Rom', file('c.jpg'))]
+		const rows = detail(group('g', { status: 'decide', reason: 'no-rule', keeper: null, rule: null, savedBytes: null, copies }), []).findAll('[data-duplicate-copy]')
+
+		expect(rows.map((each) => each.findAll('button').map((button) => button.text()).filter((text) => text.startsWith('Keep')))).toEqual([['Keep this one'], ['Keep this one'], ['Keep this one']])
 	})
 })
 
