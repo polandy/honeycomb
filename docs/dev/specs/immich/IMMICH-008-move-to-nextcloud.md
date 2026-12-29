@@ -40,7 +40,7 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   for a picture with a flag, rating or colour label; the flag and *Keep RAW* also go into the flag
   rows of the new files. The sidecar of a JPEG alone hides what the JPEG embeds (XMP-003.65), so the
   browser writes it after the copy, from the placed file; until it is there the copy is not recorded
-  and the photo cannot leave Immich.
+  as verified and the photo cannot leave Immich.
 - **The run:** a job of kind `immich-copy` in the job strip with a panel that lists each photo's
   state. *Stop* ends after the pictures in flight. Three failures in a row stop sending. The run is
   stored in the browser; after a reload it shows *Paused* with *Resume*. It ends *done*,
