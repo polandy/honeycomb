@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 - Status: accepted
 - Date: 2026-12-29
-- Extends: [0135](0135-duplicate-copies-that-stay-checked-per-page.md) (two more reasons why a copy
+- Extends: [0136](0136-duplicate-copies-that-stay-checked-per-page.md) (two more reasons why a copy
   stays)
 
 ## Context
