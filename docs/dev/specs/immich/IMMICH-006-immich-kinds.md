@@ -177,6 +177,10 @@ the classification job above; accuracy is how often the rule is right without a 
 - **Given** two connections, each with screenshots
 - **When** the counts of one are asked
 - **Then** only its own assets are counted, and one user's decisions never enter another user's counts
+- **Given** a connection the admin gave to another user after it was classified
+- **When** the passes of the new user run
+- **Then** they finish and take over the assets the previous user left undecided; the decided ones stay
+  with that user until the sweep (ADR 0043, IMMICH-003.30)
 
 ### IMMICH-006.14 – A malformed kind
 

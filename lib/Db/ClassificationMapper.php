@@ -49,6 +49,7 @@ final class ClassificationMapper implements ClassificationStore {
 				$ids = array_map(static fn (ClassifiedAsset $asset): string => $asset->assetId, $chunk);
 				// A write before the first read, so SQLite takes its write lock rather than failing to upgrade a read lock.
 				$this->markSeen($connectionId, $ids, $pass);
+				$this->takeOver($userId, $connectionId, $ids);
 				$known = $this->known($connectionId, $ids);
 				$new = [];
 				foreach ($chunk as $asset) {
@@ -79,9 +80,7 @@ final class ClassificationMapper implements ClassificationStore {
 			$this->atomic(function () use ($userId, $connectionId, $ids): void {
 				$hide = $this->ofAssets($this->db->getQueryBuilder()->update(self::ASSETS), $connectionId, $ids);
 				$hide->set('hidden', $hide->createNamedParameter(true, IQueryBuilder::PARAM_BOOL))->executeStatement();
-				$decided = $this->ofAssets($this->db->getQueryBuilder()->select('asset_id')->from(self::DECISIONS), $connectionId, $ids);
-				$decided->andWhere($decided->expr()->eq('source', $decided->createNamedParameter(self::SOURCE)));
-				$undecided = array_values(array_diff($ids, $this->assetIds($decided)));
+				$undecided = $this->undecided($connectionId, $ids);
 				if ($undecided !== []) {
 					$delete = $this->ofAssets($this->db->getQueryBuilder()->delete(self::ASSETS), $connectionId, $undecided);
 					$delete->andWhere($delete->expr()->eq('user_id', $delete->createNamedParameter($userId)))->executeStatement();
@@ -104,6 +103,16 @@ final class ClassificationMapper implements ClassificationStore {
 	}
 
 	#[\Override]
+	public function holds(string $connectionId): bool {
+		$query = $this->db->getQueryBuilder();
+		$query->select('asset_id')->from(self::ASSETS)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->isNotNull('seen_at'))
+			->setMaxResults(1);
+		return $this->assetIds($query) !== [];
+	}
+
+	#[\Override]
 	public function forgetUser(string $userId): void {
 		$this->deleteUserRows(self::ASSETS, $userId);
 	}
@@ -114,6 +123,31 @@ final class ClassificationMapper implements ClassificationStore {
 		$query->set('seen_at', $query->createNamedParameter($pass, IQueryBuilder::PARAM_INT))
 			->set('hidden', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
 			->executeStatement();
+	}
+
+	/**
+	 * Gives the user the assets an earlier user of the connection left undecided; decided ones wait for the sweep (ADR 0043).
+	 * @param list<string> $ids
+	 */
+	private function takeOver(string $userId, string $connectionId, array $ids): void {
+		$foreign = $this->ofAssets($this->db->getQueryBuilder()->select('asset_id')->from(self::ASSETS), $connectionId, $ids);
+		$foreignIds = $this->assetIds($foreign->andWhere($foreign->expr()->neq('user_id', $foreign->createNamedParameter($userId))));
+		$undecided = $foreignIds === [] ? [] : $this->undecided($connectionId, $foreignIds);
+		if ($undecided !== []) {
+			$take = $this->ofAssets($this->db->getQueryBuilder()->update(self::ASSETS), $connectionId, $undecided);
+			$take->set('user_id', $take->createNamedParameter($userId))->executeStatement();
+		}
+	}
+
+	/**
+	 * Those of the assets without a decision.
+	 * @param list<string> $ids
+	 * @return list<string>
+	 */
+	private function undecided(string $connectionId, array $ids): array {
+		$decided = $this->ofAssets($this->db->getQueryBuilder()->select('asset_id')->from(self::DECISIONS), $connectionId, $ids);
+		$decided->andWhere($decided->expr()->eq('source', $decided->createNamedParameter(self::SOURCE)));
+		return array_values(array_diff($ids, $this->assetIds($decided)));
 	}
 
 	/**

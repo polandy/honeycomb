@@ -135,6 +135,6 @@ final class KindClassification {
 	/** The stored state; one that has read assets the table no longer holds, after a changed connection or a clean-up, starts over. */
 	private function stateOf(Connection $connection): ClassificationState {
 		$state = $this->states->get($connection);
-		return ($state->assets > 0 || $state->from !== null) && $this->store->count($connection->user, $connection->id) === 0 ? new ClassificationState() : $state;
+		return ($state->assets > 0 || $state->from !== null) && !$this->store->holds($connection->id) ? new ClassificationState() : $state;
 	}
 }

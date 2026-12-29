@@ -12,7 +12,7 @@ use OCA\Honeycomb\Domain\Store\UserRowStore;
 /** The kinds the classification found, kept with the asset facets of honeycomb's own table; a decision is never touched (IMMICH-006). */
 interface ClassificationStore extends UserRowStore {
 	/**
-	 * Stores the assets as seen by the pass, replacing the kind of those known, in one transaction.
+	 * Stores the assets as seen by the pass, replacing the kind of those known, in one transaction; undecided ones of the connection's previous user become the user's.
 	 * @param list<ClassifiedAsset> $assets
 	 * @param int $pass the start of the pass, in seconds
 	 */
@@ -23,4 +23,7 @@ interface ClassificationStore extends UserRowStore {
 
 	/** How many visible assets the passes have seen. */
 	public function count(string $userId, string $connectionId): int;
+
+	/** Whether the passes have left any asset under the connection, whoever its user was. */
+	public function holds(string $connectionId): bool;
 }
