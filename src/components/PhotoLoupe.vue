@@ -14,6 +14,7 @@ import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
 import LoupeBar from './LoupeBar.vue'
 import LoupeEdges from './LoupeEdges.vue'
+import LoupeEmpty from './LoupeEmpty.vue'
 import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
 import LoupeInfo from './LoupeInfo.vue'
@@ -302,9 +303,7 @@ onMounted(() => {
 				class="photo-loupe__status"
 				:status="props.status"
 				@retry="emit('retry')" />
-			<p v-if="empty" class="photo-loupe__stage photo-loupe__empty">
-				{{ t('honeycomb', 'No photos in this folder') }}
-			</p>
+			<LoupeEmpty v-if="empty" class="photo-loupe__stage" @grid="emit('close')" />
 			<LoupeStage
 				v-else
 				ref="stage"
@@ -414,15 +413,6 @@ onMounted(() => {
 			@undo="undo"
 			@reject="reject"
 			@next="forward" />
-		<LoupeEdges
-			v-if="edgesShown"
-			:controls="controls"
-			:painted="painted"
-			v-on="overlays.control"
-			@undo="undo"
-			@reject="reject"
-			@next="forward"
-			@pick="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 		<LoupeEndCard
 			v-if="endShown && (props.folderEnd !== null || props.results !== null)"
 			:end="props.folderEnd"
@@ -436,6 +426,15 @@ onMounted(() => {
 			@markDone="emit('markDone')"
 			@markDoneNext="emit('markDoneNext')"
 			@reopen="emit('reopen')" />
+		<LoupeEdges
+			v-if="edgesShown"
+			:controls="controls"
+			:painted="painted"
+			v-on="overlays.control"
+			@undo="undo"
+			@reject="reject"
+			@next="forward"
+			@pick="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 		<GestureGuide v-if="mounted && !gestureGuideSeen && !props.viewOnly" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>
