@@ -163,6 +163,7 @@ describe('GridScreen with a search', () => {
 		expect(wrapper.findComponent(FilterBar).props('folders')).toEqual(['/Photos/Day 1', '/Photos/Day 2', '/Photos/Gone'])
 	})
 
+	// spec: SEARCH-003.15
 	it('offers every found photo again when the filters hide them all', async () => {
 		const { search, run, wrapper } = await mountWithSearch(FOUND)
 		await run('img')
