@@ -119,11 +119,15 @@ final class SidecarLookupFilesTest extends DbTestCase {
 
 	/** The answers of a lookup while another request holds the files' exclusive lock, which any read under a lock would refuse. @return list<SidecarResult> */
 	private function resultsWhileLocked(File ...$files): array {
-		array_walk($files, static fn (File $file) => $file->lock(ILockingProvider::LOCK_EXCLUSIVE));
+		array_walk($files, static function (File $file): void {
+			$file->lock(ILockingProvider::LOCK_EXCLUSIVE);
+		});
 		try {
 			return array_column(self::reader()->lookup($this->user(), array_values(array_map(static fn (File $file): int => $file->getId(), $files))), 'result');
 		} finally {
-			array_walk($files, static fn (File $file) => $file->unlock(ILockingProvider::LOCK_EXCLUSIVE));
+			array_walk($files, static function (File $file): void {
+				$file->unlock(ILockingProvider::LOCK_EXCLUSIVE);
+			});
 		}
 	}
 
