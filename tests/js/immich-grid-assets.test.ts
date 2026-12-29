@@ -7,35 +7,35 @@ import type { Picture } from '../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
 import { gridAssets, inNextcloudOf } from '../../src/immich/immich-grid-assets.ts'
+import { assetPicture } from '../../src/logic/immich-asset.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
-const entryOf = (assetId: string, name: string) => ({ asset: immichEntry(assetId, { name }) }) as unknown as SourceEntry
-const COPIED = entryOf('a1', 'IMG_1.jpg')
-const NEW = entryOf('a2', 'IMG_2.jpg')
+const assetOf = (assetId: string, name: string, fileId: number) => assetPicture(immichEntry(assetId, { name }), fileId, '2026-11-20')
+const COPIED = assetOf('a1', 'IMG_1.jpg', 1)
+const NEW = assetOf('a2', 'IMG_2.jpg', 2)
 const DECISION: Decision = { flag: 'picked', rating: 3, colourLabel: null, keepRaw: false }
 
-const pictureOf = (rendered: SourceEntry | null) => ({ rendered }) as Picture<SourceEntry>
-const folderPhoto = pictureOf({ name: 'DSC_1.jpg' } as unknown as SourceEntry)
+const FILE: SourceEntry = { fileId: 3, path: 'Photos/DSC_1.jpg', mtime: 0, mime: 'image/jpeg', captureTime: null, orientation: null, width: null, height: null, camera: null, flag: 'unflagged', rating: null, colourLabel: null, keepRaw: false }
+const folderPhoto: Picture<SourceEntry> = { ...COPIED, rendered: FILE }
+const rawOnly: Picture<SourceEntry> = { ...COPIED, rendered: null }
 /** A move that has copied the first asset only. */
 const copy = { inNextcloud: (asset: { assetId: string }) => asset.assetId === 'a1' } as ImmichCopy
 
 describe('inNextcloudOf', () => {
-	// spec: IMMICH-009.17
 	it('says so only for an Immich asset the move has copied', () => {
-		expect([pictureOf(COPIED), pictureOf(NEW), folderPhoto, pictureOf(null)].map((picture) => inNextcloudOf(copy, picture))).toEqual([true, false, false, false])
-		expect(inNextcloudOf(undefined, pictureOf(COPIED))).toBe(false)
+		expect([COPIED, NEW, folderPhoto, rawOnly].map((picture) => inNextcloudOf(copy, picture))).toEqual([true, false, false, false])
+		expect(inNextcloudOf(undefined, COPIED)).toBe(false)
 	})
 })
 
 describe('gridAssets', () => {
-	// spec: IMMICH-008.1, IMMICH-009.18
 	it('answers each Immich asset with its decision and whether it is in Nextcloud, and nothing else', () => {
-		const assets = gridAssets([pictureOf(COPIED), folderPhoto, pictureOf(null), pictureOf(NEW)], () => DECISION, copy)
+		const assets = gridAssets([COPIED, folderPhoto, rawOnly, NEW], () => DECISION, copy)
 
 		expect(assets).toEqual([
 			{ assetId: 'a1', name: 'IMG_1.jpg', decision: DECISION, inNextcloud: true },
 			{ assetId: 'a2', name: 'IMG_2.jpg', decision: DECISION, inNextcloud: false },
 		])
-		expect(gridAssets([pictureOf(COPIED)], () => DECISION, undefined)[0]!.inNextcloud).toBe(false)
+		expect(gridAssets([COPIED], () => DECISION, undefined)[0]!.inNextcloud).toBe(false)
 	})
 })
