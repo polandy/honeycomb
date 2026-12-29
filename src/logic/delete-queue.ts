@@ -66,6 +66,8 @@ export interface QueueProgress {
 	readonly done: number
 	readonly moved: number
 	readonly skipped: number
+	/** The skipped ones *Stop* came before. */
+	readonly heldBack: number
 	readonly unkept: number
 	readonly failed: number
 	readonly files: number
@@ -154,6 +156,7 @@ export function queueProgress(queue: DeleteQueue): QueueProgress {
 	const folders = [...new Set(queue.entries.map(({ picture }) => picture.folder))]
 	return {
 		...counts(queue.entries),
+		heldBack: queue.entries.filter(({ reason }) => reason === TRASH_STOPS.stoppedFirst).length,
 		files: moved.reduce((sum, { picture }) => sum + picture.files.length, 0),
 		bytes: moved.reduce((sum, { picture }) => sum + picture.bytes, 0),
 		folders: folders.map((folder) => folderProgress(folder, queue.entries.filter(({ picture }) => picture.folder === folder))),

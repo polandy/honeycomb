@@ -44,6 +44,9 @@ A chosen photo can wait minutes in the run, so the user may decide it anew befor
 - **A delete confirmed while the run stops** moves its own photos only. Before, joining the run
   lifted *Stop* for the old ones too; now those not sent yet answer `skipped` and stay,
   also when *Try again* or a confirmed permanent delete resumes the run.
+- **A known limit:** parts of a stopped large start that arrive after another confirm lifted *Stop*
+  still move, as nothing tells them from parts of that confirm. The grid's client sends no part
+  after *Stop*.
 - **Try again, *Stop*, the permanent delete and the lease** are otherwise those of ADR 0108.
 - **A step of the page moves pictures for at most 3 s** instead of 10, so the grid and the counts
   follow, and the note *Still working* (10 s without an answer) shows only when a run stalls.
