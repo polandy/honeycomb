@@ -104,8 +104,8 @@ just before, the last copy is never removed and everything can be restored.
 
   Its verdict stands in place of *Remove*, as for a locked copy, which reads *Locked* whatever else
   holds. The removal, the batch and `savedBytes` leave it out; the other copies of the group go as
-  before. A copy that is `version` or `unreadable` has no choice, and reads so even as the kept one of
-  a group of versions; every other copy that stays can be chosen with *Keep this one instead* or
+  before. A copy that is `version` or `unreadable` has no choice, and reads so even as the kept one
+  of a group of versions; every other copy that stays can be chosen with *Keep this one instead* or
   *Keep this one too* (*Keep this one* while nothing is kept), and a suggested keeper that stays is
   still the keeper; it has no *Remove this copy*. A group of which no copy may go shows no saving,
   its tick is off with "No copy is marked Remove", and it offers no removal. The trash endpoint
