@@ -7,6 +7,7 @@ import type { RemovalResult, RestoreResult } from '../logic/immich-remove-queue.
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
+import { REMOVED, RESTORED } from '../logic/immich-remove-queue.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** The most assets one facts request names, Immich's search block (IMMICH-008.2). */
@@ -82,7 +83,7 @@ function isReplaced(value: unknown): value is NonNullable<CopyAnswer['replacesSi
 /** Moves one block of at most 100 assets whose copy is verified to Immich's trash and answers each asset (IMMICH-009). */
 export async function immichRemove(connectionId: string, assetIds: readonly string[]): Promise<RemovalResult[]> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/remove`, { connectionId }), { assetIds })
-	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === 'removed' || result.state === 'kept'))) {
+	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === REMOVED || result.state === 'kept'))) {
 		throw new ApiResponseError('The removal from Immich came without its results; check the server\'s version.')
 	}
 	return data.results as RemovalResult[] // cast: every() checked each result's shape
@@ -91,7 +92,7 @@ export async function immichRemove(connectionId: string, assetIds: readonly stri
 /** Takes one block of at most 100 assets back out of Immich's trash and answers each asset (IMMICH-009.22). */
 export async function immichRestore(connectionId: string, assetIds: readonly string[]): Promise<RestoreResult[]> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/restore`, { connectionId }), { assetIds })
-	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === 'restored' || result.state === 'removed'))) {
+	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === RESTORED || result.state === REMOVED))) {
 		throw new ApiResponseError('The restore in Immich came without its results; check the server\'s version.')
 	}
 	return data.results as RestoreResult[] // cast: every() checked each result's shape
