@@ -143,3 +143,53 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		})
 	})
 }
+
+const SHEET_DEVICES: Record<string, BrowserContextOptions> = {
+	phone: DEVICES.phone!,
+	'tablet-portrait': { viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true },
+	desktop: DEVICES.desktop!,
+}
+
+/** The card's buttons whose centre another element covers, by their text. */
+function coveredButtons(card: Locator): Promise<string[]> {
+	return card.locator('button').evaluateAll((buttons) => buttons
+		.filter((button) => {
+			const { x, y, width, height } = button.getBoundingClientRect()
+			return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+		})
+		.map((button) => button.textContent!.trim()))
+}
+
+for (const [name, device] of Object.entries(SHEET_DEVICES)) {
+	test.describe(`${name} with the info panel open`, () => {
+		test.use(device)
+
+		// spec: LOUPE-001.48
+		test('keeps every button of the end card reachable and brings the panel back', async ({ page }, testInfo) => {
+			const loupe = await openCullLoupe(page)
+			const card = loupe.locator('.loupe-end-card')
+			const primary = card.locator('.end-card-actions__primary')
+			const back = card.getByRole('button', { name: 'Back to the last photo' })
+			const panel = loupe.getByRole('complementary', { name: 'Photo info' })
+			await page.keyboard.press('ArrowRight')
+			await expect(card).toBeFocused()
+			const closed = await primary.boundingBox()
+			await back.click()
+			await page.keyboard.press('i')
+			await expect(panel).toBeVisible()
+
+			await page.keyboard.press('ArrowRight')
+			await expect(card).toBeFocused()
+
+			for (const colorScheme of ['light', 'dark'] as const) {
+				await page.emulateMedia({ colorScheme })
+				expect(await coveredButtons(card)).toEqual([])
+				expect(await primary.boundingBox()).toEqual(closed)
+				expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+				await page.screenshot({ path: testInfo.outputPath(`end-card-info-${name}-${colorScheme}.png`), animations: 'disabled' })
+			}
+			await back.click()
+			await expect(panel).toBeVisible()
+		})
+	})
+}

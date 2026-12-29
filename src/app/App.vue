@@ -232,7 +232,7 @@ const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
-useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), restoring: source.restoreEntry.running, leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => source.restoreEntry.browse(address), putAddressBack), enter: (named) => leavePrompt.request(() => source.restoreEntry.cull(named), putAddressBack) })
+useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), restoring: source.restoreEntry.running, leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => source.restoreEntry.browse(address), putAddressBack), enter: (named) => leavePrompt.request(() => source.restoreEntry.cull(named), putAddressBack), show: (view) => void (view === cull.pageView.value || modes.toggle()) })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()
