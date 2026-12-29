@@ -4,13 +4,16 @@
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import ActionBar from '../../../src/components/ActionBar.vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FlagButtons from '../../../src/components/FlagButtons.vue'
+import GestureGuide from '../../../src/components/GestureGuide.vue'
+import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
-import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import PairViewer from '../../../src/selection-folders/components/PairViewer.vue'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { usePairViewer } from '../../../src/selection-folders/pair-viewer.ts'
 import { previewOf } from '../../../src/selection-folders/preview-model.ts'
 import { DialogStub } from '../components/stubs.ts'
@@ -19,6 +22,14 @@ import { listingEntry } from '../logic/listing-entries.ts'
 import { latest } from './selection-folders-fixtures.ts'
 
 enableAutoUnmount(afterEach)
+
+beforeEach(() => {
+	// No network: the face lookups of the compare find nothing.
+	vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ sidecars: [], packets: [] })))
+})
+afterEach(() => {
+	vi.unstubAllGlobals()
+})
 
 const ENTRIES: ListingEntry[] = [
 	listingEntry(1, '/Photos/selektion-trip-a-2010/016-IMG_3107.jpg', { flag: 'picked', flagUpdated: 5 }),
@@ -63,6 +74,9 @@ describe('PairViewer', () => {
 
 		expect(wrapper.findComponent(PhotoLoupe).props('pictures').map((picture) => picture.baseName)).toEqual(['IMG_9'])
 		expect(wrapper.findAllComponents(FlagButtons)).toHaveLength(0)
+		expect(wrapper.findComponent(ActionBar).exists()).toBe(false)
+		expect(wrapper.findComponent(LoupeMoreMenu).props('flagButtonsShown')).toBeNull()
+		expect(wrapper.findComponent(GestureGuide).exists()).toBe(false)
 		for (const key of ['p', 'x', 'u']) {
 			loupe.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 		}

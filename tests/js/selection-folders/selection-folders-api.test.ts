@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, listCandidates, pauseScan, readAheadPlace, resumeScan, runScan, saveFolder, pairPhotos, savePairFlags, startScan, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, listCandidates, pairPhotos, pauseScan, readAheadPlace, resumeScan, runScan, saveFolder, savePairFlags, startScan, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { currentTagRun, dismissTagRun, latestTagRun, pauseTagRun, removeTagRun, resumeTagRun, retryTagRun, runTagRun, startTagRun, stopTagRun } from '../../../src/selection-folders/tag-run-api.ts'
 import { copyFacts, scanStatus, tagStatus } from './selection-folders-fixtures.ts'
 
@@ -129,15 +129,10 @@ describe('the files of a pair', () => {
 	// spec: SELFOLDERS-003.6, SELFOLDERS-003.14
 	it('asks for the file ids and refuses an answer without entries', async () => {
 		const entries = [{ fileId: 1, path: '/Photos/a.jpg', mime: 'image/jpeg', etag: 'e1' }]
-		const sent: unknown[] = []
-		answer((config) => {
-			sent.push([config.method, config.url, JSON.parse(config.data as string)])
-			return { entries }
-		})
-		expect(await pairPhotos([1, 10])).toEqual(entries)
-		expect(sent).toEqual([['post', `${BASE}/photos`, { fileIds: [1, 10] }]])
+		const sent = answer({ entries }, { entries: [{ path: '/Photos/a.jpg' }] })
 
-		answer(() => ({ entries: [{ path: '/Photos/a.jpg' }] }))
+		expect(await pairPhotos([1, 10])).toEqual(entries)
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['post', `${BASE}/photos`, { fileIds: [1, 10] }]])
 		await expect(pairPhotos([1])).rejects.toThrow(ApiResponseError)
 	})
 })
