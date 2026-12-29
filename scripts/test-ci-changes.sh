@@ -25,7 +25,10 @@ expect npm-lock "markdown=false php=false ts=true app=true scripts=false safety=
 expect npmrc "markdown=false php=false ts=true app=true scripts=false safety=false" .npmrc
 expect e2e-spec "markdown=false php=false ts=true app=true scripts=false safety=false" tests/e2e/grid.spec.ts
 expect playwright-config "markdown=false php=false ts=true app=true scripts=false safety=false" playwright.config.ts
-expect e2e-container-hook "markdown=false php=false ts=false app=true scripts=false safety=false" tests/e2e/nextcloud/post-installation/enable-honeycomb.sh
+# The quiet-grep gate reads every shell script, so each one runs the gate tests.
+expect e2e-container-hook "markdown=false php=false ts=false app=true scripts=true safety=false" tests/e2e/nextcloud/post-installation/enable-honeycomb.sh
+expect skill-helper "markdown=false php=false ts=false app=false scripts=true safety=false" .claude/skills/verify-honeycomb/helpers/doctor.sh
+expect git-hook "markdown=true php=true ts=true app=true scripts=true safety=true" .githooks/pre-push
 expect e2e-server "markdown=false php=false ts=false app=true scripts=true safety=false" scripts/e2e-server.sh
 expect e2e-image "markdown=false php=false ts=false app=true scripts=true safety=false" scripts/e2e-image.sh
 expect e2e-names "markdown=false php=false ts=false app=true scripts=true safety=false" scripts/e2e-names.sh

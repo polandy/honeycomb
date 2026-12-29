@@ -20,7 +20,7 @@ $ui || exit 0
 sections() {
   awk '/^## Screenshots/ { on = 1; next } /^#/ { on = 0 } on' <<<"${1//$'\r'/}"
 }
-has_image() { sections "$1" | grep -qE '!\[|<img[ >]'; }
+has_image() { grep -qE '!\[|<img[ >]' <<<"$(sections "$1")"; }
 
 if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
   SCREENSHOT_COMMENTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body') || {
@@ -57,17 +57,36 @@ own_image() {
   [[ $path == *.png ]] || return 1
   [ "$(own_type "$commit" "$path")" = image/png ]
 }
+# The image host's status and content type; a transfer that failed proves neither.
+ask_host() {
+  local answer
+  answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$1" 2>/dev/null) || answer="no answer: $answer"
+  echo "$answer"
+}
+# Whether the answer says nothing about the image, so the host is asked again.
+unanswered() { [[ $1 =~ ^(no\ answer|(408|429|5[0-9][0-9])\ ) ]]; }
+ASKS=3
+WAIT_SECONDS=5
 # Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
-  local url answer
+  local url answer asked asks=$ASKS
   while IFS= read -r url; do
     [ -n "$url" ] || continue
     own_image "$url" && continue
     answer='no web address'
     case $url in
       http://* | https://*)
-        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
+        for ((asked = 1; ; asked++)); do
+          answer=$(ask_host "$url")
+          unanswered "$answer" && [ "$asked" -lt "$asks" ] || break
+          # A subshell, and no stdin: the injected wait can neither end this loop nor eat its URLs.
+          ("${SCREENSHOT_WAIT:-sleep}" "$WAIT_SECONDS" </dev/null)
+        done
         case $answer in "200 image/"*) continue ;; esac
+        if unanswered "$answer"; then
+          answer="the host did not answer, asked $asked time(s): $answer"
+          asks=1 # a silent host must not outlast the job
+        fi
         ;;
     esac
     echo "$url ($answer)"
@@ -76,7 +95,7 @@ broken_urls() {
 if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then
   broken=$({ image_urls "${PULL_REQUEST_BODY-}"; image_urls "${SCREENSHOT_COMMENTS-}"; } | sort -u | broken_urls)
   [ -z "$broken" ] && exit 0
-  echo "A '## Screenshots' image does not answer 200 with an image content type (push it, or fix the URL):"
+  echo "A '## Screenshots' image does not answer 200 with an image content type (push it or fix the URL, unless the host did not answer):"
   printf '  %s\n' "$broken"
   exit 1
 fi
