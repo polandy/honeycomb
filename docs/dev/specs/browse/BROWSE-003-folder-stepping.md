@@ -44,9 +44,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
     and many unflagged photos are no warning.
 
   *Details* lists every warning, the photos with their kinds ("⟨n⟩ · ⟨p⟩ RAW+JPEG · ⟨r⟩ RAW only ·
-  ⟨j⟩ JPEG only"),
-  the series ("⟨n⟩ · ⟨d⟩ done", BROWSE-003.33) and the capture range (BROWSE-003.26). The figures come from the photos the
-  loupe already holds; none needs a request.
+  ⟨j⟩ JPEG only"), the series ("⟨n⟩ · ⟨d⟩ done", BROWSE-003.33) and the capture range
+  (BROWSE-003.26). The figures come from the photos the loupe already holds; none needs a request.
 - **While the folder tree is read.** The card shows at once, also before the first read of the tree
   has answered: the path, "End of ⟨folder⟩.", the summary and *Back to the last photo*. A quiet
   placeholder holds the room of the line under the title, the decided count, the primary, *Mark
@@ -407,6 +406,7 @@ and .24 (FOLDERS-008.35).
 
 - A "previous folder" card at the top of a folder: later.
 - What a folder switch writes: XMP-008.
+
 ## History
 
 | Date | Change |

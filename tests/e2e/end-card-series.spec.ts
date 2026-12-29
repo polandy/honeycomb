@@ -56,6 +56,24 @@ async function openCullLoupe(page: Page): Promise<Locator> {
 	return loupe
 }
 
+/** The elements of the loupe painted over the card, probed every few pixels across it. */
+function paintedOver(card: Locator): Promise<string[]> {
+	return card.evaluate((element) => {
+		const { left, top, right, bottom } = element.getBoundingClientRect()
+		const found = new Set<string>()
+		// Inside the rounded corners.
+		for (let x = left + 12; x < right - 12; x += 8) {
+			for (let y = top + 12; y < bottom - 12; y += 8) {
+				const hit = document.elementFromPoint(x, y)
+				if (hit !== null && !element.contains(hit)) {
+					found.add(hit.getAttribute('class') ?? hit.tagName)
+				}
+			}
+		}
+		return [...found]
+	})
+}
+
 for (const [name, device] of Object.entries(DEVICES)) {
 	test.describe(name, () => {
 		test.use(device)
@@ -69,6 +87,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			const card = loupe.locator('.loupe-end-card')
 			const line = card.locator('.end-card-summary__point')
 			await expect(line).toHaveText('1 series not done')
+			expect(await paintedOver(card)).toEqual([])
 			const primary = card.locator('.end-card-actions__primary')
 			const before = await primary.boundingBox()
 			if (name === 'phone') {
