@@ -57,10 +57,12 @@ describe('stepFolder', () => {
 		expect(end.loupe.value).toEqual({ pictures: OLD, index: 0 })
 	})
 
-	// spec: BROWSE-003.2
-	it('closes the loupe when the stepped-to folder shows no photo', async () => {
-		const empty = stepping(true, [], 0)
-		await empty.step(1)
-		expect(empty.loupe.value).toBeNull()
+	// spec: LOUPE-002.31
+	it('keeps an open loupe on a folder whose view is empty, going either way', async () => {
+		for (const direction of [1, -1] as const) {
+			const empty = stepping(true, [], 0)
+			await empty.step(direction)
+			expect(empty.loupe.value).toEqual({ pictures: [], index: 0 })
+		}
 	})
 })

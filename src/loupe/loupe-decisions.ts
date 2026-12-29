@@ -44,11 +44,16 @@ export interface LoupeDecisionsContext<P extends Picture<{ readonly fileId: Pict
 /** The shown picture's decision controls: with auto-advance on, a pick or reject moves on to the next undecided picture. */
 export function useLoupeDecisions<P extends Picture<{ readonly fileId: PictureId }>>(context: LoupeDecisionsContext<P>) {
 	const shown = () => context.pictures()[context.index()]!
+	/** Whether the view shows no photo, so nothing is decided (LOUPE-002.31). */
+	const empty = () => context.pictures().length === 0
 	const decidedOf = context.decidedOf ?? ((picture: P) => isDecided(context.decisionOf(picture)))
-	const common = computed(() => commonDecision([{ picture: shown(), decision: context.decisionOf(shown()) }]))
+	const common = computed(() => commonDecision(empty() ? [] : [{ picture: shown(), decision: context.decisionOf(shown()) }]))
 
 	/** Decides the shown picture, then advances when it set a flag; returns whether it moved. */
 	function decide(intent: DecisionIntent): boolean {
+		if (empty()) {
+			return false
+		}
 		const picture = shown()
 		context.decide(intent, picture)
 		const advances = intent.kind === 'flag' && context.autoAdvance() && isDecided(context.decisionOf(picture))
@@ -66,6 +71,9 @@ export function useLoupeDecisions<P extends Picture<{ readonly fileId: PictureId
 
 	/** Decides by a key: a star step counts from the shown rating, and `advance` goes on unless the decision moved. */
 	function decideByKey(intent: HotkeyIntent, advance: boolean) {
+		if (empty()) {
+			return
+		}
 		const index = context.index()
 		const resolved = intent.kind === 'ratingStep' ? { kind: 'rating' as const, rating: stepRating(context.decisionOf(shown()).rating, intent.step) } : intent
 		if (!decide(resolved) && advance) {

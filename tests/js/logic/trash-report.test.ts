@@ -203,10 +203,10 @@ describe('followReplaced', () => {
 	})
 
 	// spec: DELETE-002.8
-	it('shows the next picture when the shown one went, the previous at the end, and nothing when none is left', () => {
+	it('shows the next picture when the shown one went, the previous at the end, and an empty snapshot when none is left', () => {
 		expect(followReplaced([PAIR, SINGLE, OTHER], 1, new Map([[SINGLE, null]]))).toEqual({ pictures: [PAIR, OTHER], index: 1 })
 		expect(followReplaced([PAIR, SINGLE], 1, new Map([[SINGLE, null]]))).toEqual({ pictures: [PAIR], index: 0 })
-		expect(followReplaced([SINGLE], 0, new Map([[SINGLE, null]]))).toBeNull()
+		expect(followReplaced([SINGLE], 0, new Map([[SINGLE, null]]))).toEqual({ pictures: [], index: 0 })
 	})
 })
 

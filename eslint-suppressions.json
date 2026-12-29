@@ -531,7 +531,7 @@
   },
   "src/components/PhotoLoupe.vue": {
     "literals/no-magic-string": {
-      "count": 21
+      "count": 20
     }
   },
   "src/components/PhotoTile.vue": {

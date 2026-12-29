@@ -20,6 +20,8 @@ const props = withDefaults(defineProps<{
 	/** What the pictures the bar acts on share. */
 	common: CommonDecision
 	disabled?: boolean
+	/** Whether the loupe's view shows no photo, which greys the controls and says so (LOUPE-002.31). */
+	noPhotos?: boolean
 	/** Whether the user may not change the pictures, which greys the controls and says so (GRID-003.16, LOUPE-002.18). */
 	readOnly?: boolean
 	/** A bar under the grid, or the loupe's large flag buttons apart from a row of the rest. */
@@ -33,7 +35,7 @@ const props = withDefaults(defineProps<{
 	/** Whether the source offers *Keep RAW* and tags (IMMICH-002.17). */
 	keepRaw?: boolean
 	tags?: boolean
-}>(), { disabled: false, readOnly: false, layout: 'bar', flags: true, idle: false, pinned: false, keepRaw: true, tags: true })
+}>(), { disabled: false, noPhotos: false, readOnly: false, layout: 'bar', flags: true, idle: false, pinned: false, keepRaw: true, tags: true })
 
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [] }>()
 
@@ -44,6 +46,9 @@ const placesEdit = computed(() => loupe.value && edit !== null && edit.offered.v
 const showsEdit = computed(() => placesEdit.value && edit?.editable.value)
 /** Why the decisions cannot run; null when they can. */
 const blocked = computed(() => {
+	if (props.noPhotos) {
+		return t('honeycomb', 'No photos in this folder')
+	}
 	if (props.readOnly) {
 		return t('honeycomb', 'Read only')
 	}
