@@ -156,7 +156,7 @@ export function queueProgress(queue: DeleteQueue): QueueProgress {
 	const folders = [...new Set(queue.entries.map(({ picture }) => picture.folder))]
 	return {
 		...counts(queue.entries),
-		heldBack: queue.entries.filter(({ reason }) => reason === TRASH_STOPS.stoppedFirst).length,
+		heldBack: queue.entries.filter(({ state, reason }) => state === PICTURE_STATE.skipped && reason === TRASH_STOPS.stoppedFirst).length,
 		files: moved.reduce((sum, { picture }) => sum + picture.files.length, 0),
 		bytes: moved.reduce((sum, { picture }) => sum + picture.bytes, 0),
 		folders: folders.map((folder) => folderProgress(folder, queue.entries.filter(({ picture }) => picture.folder === folder))),
@@ -177,7 +177,7 @@ function queued(picture: QueuedPicture): QueueEntry {
 	return { picture, state: PICTURE_STATE.queued, reason: null, unkept: [] }
 }
 
-/** A picture after its files' results: skipped if one stayed, all vanished or *Stop* came before it (DELETE-005.27), unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason. */
+/** A picture after its files' results: skipped if one stayed, all vanished or *Stop* came before it (DELETE-005.27), unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason, *Stop* when its other files only wait. */
 function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): QueueEntry {
 	const stayed = files.find(({ result }) => STAYED_RESULTS.has(result))
 	if (stayed !== undefined) {
@@ -197,8 +197,8 @@ function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): Queue
 	if (left.every(({ result }) => result === GONE)) {
 		return { ...entry, state: PICTURE_STATE.skipped, reason: GONE }
 	}
-	const cause = left.find(({ result }) => result !== SIBLING_SKIPPED) ?? left[0]!
-	return { ...entry, state: PICTURE_STATE.failed, reason: serverFailure(cause.result) }
+	const cause = left.find(({ result }) => result !== SIBLING_SKIPPED)
+	return { ...entry, state: PICTURE_STATE.failed, reason: cause === undefined ? TRASH_STOPS.stoppedFirst : serverFailure(cause.result) }
 }
 
 /** The counts of the entries by state; `done` is every answered one. */

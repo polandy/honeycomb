@@ -139,8 +139,7 @@ final class RejectsTrashRun {
 			}
 			$results[$id] = $own + ($results[$id] ?? []);
 			$unsent = array_diff_key($files, $own, array_intersect($results[$id], self::GONE));
-			if ($unsent === [] || $this->stop || !in_array($id, $this->queued, true)) {
-				$results[$id] += array_fill_keys($unsent, TrashResult::Skipped->value);
+			if ($unsent === [] || !in_array($id, $this->queued, true)) {
 				$answered[] = $id;
 			}
 		}
@@ -321,7 +320,22 @@ final class RejectsTrashRun {
 
 	/** The run ended with `$end`, its lease let go. */
 	public function ending(string $end, ?string $reason = null): self {
-		return $this->with(['end' => $end, 'reason' => $reason, 'lease' => null]);
+		$run = $end === self::STOPPED ? $this->closingPartlyGone() : $this;
+		return $run->with(['end' => $end, 'reason' => $reason, 'lease' => null]);
+	}
+
+	/** The run with its queued pictures of which a file went answered, the rest of their files `skipped`, so a Stop hides no moved file. */
+	private function closingPartlyGone(): self {
+		$byId = array_column($this->pictures, null, 'id');
+		$results = $this->results;
+		$closed = [];
+		foreach ($this->queued as $id) {
+			if (array_intersect($results[$id] ?? [], self::GONE) !== []) {
+				$results[$id] += array_fill_keys(array_column($byId[$id]['files'], 'fileId'), TrashResult::Skipped->value);
+				$closed[] = $id;
+			}
+		}
+		return $this->with(['results' => $results, 'queued' => array_values(array_diff($this->queued, $closed)), 'log' => [...$this->log, ...$closed]]);
 	}
 
 	/** The run with a Stop asked for; one no worker holds at `$now` ends `stopped` at once. */
