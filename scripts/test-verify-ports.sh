@@ -157,6 +157,13 @@ echo tick >&4
 hold_expect 5 "chooser B ended with status 0"
 echo >&7
 hold_expect 5 "chooser A ended with status 0"
+# C is not listed as alive and none of its ports answers: its holder must end without a poll.
+: >"$work/answering"
+{
+  bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_ports_choose full; wait' 2>/dev/null
+  echo "chooser C ended with status $?"
+} >"$work/events" 4>&- 5>&- 6>&- 7>&- &
+hold_expect 5 "chooser C ended with status 0"
 wait
 exec 4>&- 5>&- 6>&- 7>&-
 if ! flock -w 10 "$HONEYCOMB_E2E_PORTS_LOCK" true; then
