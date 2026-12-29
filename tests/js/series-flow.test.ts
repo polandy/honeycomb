@@ -102,8 +102,9 @@ describe('useSeries', () => {
 			listingEntry(1, '/Trip/A.JPG', { captureTime: 0 }),
 			listingEntry(2, '/Trip/B.JPG', { captureTime: 500 }),
 			listingEntry(3, '/Trip/C.JPG', { captureTime: 1 }),
+			listingEntry(4, '/Trip/D.JPG', { captureTime: 2 }),
 		], new Map([[1, stored], [2, stored], [3, null]]))
-		decisions.value = new Map([[byName('A'), { ...UNDECIDED, flag: 'picked' }], [byName('B'), { ...UNDECIDED, flag: 'rejected' }], [byName('C'), { ...UNDECIDED, flag: 'rejected' }]])
+		decisions.value = new Map([[byName('A'), { ...UNDECIDED, flag: 'picked' }], [byName('B'), { ...UNDECIDED, flag: 'rejected' }], [byName('C'), { ...UNDECIDED, flag: 'rejected' }], [byName('D'), { ...UNDECIDED, flag: 'picked' }]])
 
 		expect([...series.rejectedWithSeries.value].map((each) => each.baseName)).toEqual(['B'])
 	})
