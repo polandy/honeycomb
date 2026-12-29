@@ -393,7 +393,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** an album marked done at 40 assets with 25 of them undecided
 - **When** its row is shown, and again once it holds 43 assets
-- **Then** it shows no undecided asset and the badge *Done · day marked*, then 3 undecided and
+- **Then** it shows no undecided asset and the badge *Marked done*, then 3 undecided and
   *3 new* in its line; nothing is sent to Immich
 
 ### IMMICH-005.50 – Mark done and Reopen in the open album
@@ -428,4 +428,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-12 | The empty album shows no *Clear filters* in its empty view; the filter panel keeps its disabled one (.33, IMMICH-007) |
 | 2026-12-12 | A done album's row counts its undecided assets as decided but its *n new* (.49, reject-first R1) |
 | 2026-12-18 | .6, .19, .35, .37, .39, .43: the Nextcloud source's *Folders* shows nothing of Immich; its album rows, *Mark done* and done line are gone, the routes stay (honeycomb-545) |
-| 2026-12-29 | The Immich source offers the done status again: *Mark done* / *Reopen* on the open album, *Done* and *n new* on its row, the done count above the list (.19, .49, .50) |
+| 2026-12-29 | The Immich source offers the done status again: *Mark done* / *Reopen* on the open album, *Marked done* and *n new* on its row, the done count above the list (.19, .49, .50) |

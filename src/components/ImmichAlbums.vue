@@ -10,8 +10,7 @@ import { computed, onBeforeUnmount } from 'vue'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
-import { doneBadgeText } from '../folders/grid-done-text.ts'
-import { albumLine, albumsDoneText, albumsFailedText, completeText } from '../immich/immich-album-text.ts'
+import { albumLine, albumsDoneText, albumsFailedText, albumStatusText } from '../immich/immich-album-text.ts'
 import { albumRow } from '../logic/immich-albums.ts'
 import { formatCaptureDate, t } from '../shared/l10n.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
@@ -36,7 +35,7 @@ const emit = defineEmits<{
 
 const rows = computed(() => props.list.albums.map((album) => {
 	const row = albumRow(props.summaries[album.albumId])
-	return { album, line: albumLine(row, formatCaptureDate), status: 'done' in row && row.done !== null ? doneBadgeText(row.done.at) : completeText(row) }
+	return { album, line: albumLine(row, formatCaptureDate), status: albumStatusText(row) }
 }))
 const none = computed(() => props.list.started && props.list.albums.length === 0 && props.list.state !== 'failed')
 

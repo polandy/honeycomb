@@ -23,9 +23,15 @@ export function albumLine(row: AlbumRow, formatDate: (seconds: number) => string
 	}
 }
 
-/** The *Complete* pill of an open album with nothing undecided; a done one wears the folders' done badge (IMMICH-005.11, .50). */
-export function completeText(row: AlbumRow): string | null {
-	return 'done' in row && row.done === null && row.complete ? t('honeycomb', 'Complete') : null
+/** The pill of an album: *Marked done* once marked, else *Complete* when nothing is undecided (IMMICH-005.11, .50). */
+export function albumStatusText(row: AlbumRow): string | null {
+	if (!('done' in row)) {
+		return null
+	}
+	if (row.done !== null) {
+		return t('honeycomb', 'Marked done')
+	}
+	return row.complete ? t('honeycomb', 'Complete') : null
 }
 
 /** How many of the connection's albums are marked done (IMMICH-005.19). */
