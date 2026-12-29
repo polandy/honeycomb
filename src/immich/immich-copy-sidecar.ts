@@ -36,29 +36,35 @@ export function copyThenSidecar(api: SidecarAfterCopy): CopyPicture {
 		if (placed.awaitsSidecar === undefined) {
 			return placed
 		}
-		try {
-			await writeFollowing(api, placed, placed.awaitsSidecar, sidecar)
-			const recorded = await api.copy(connectionId, following)
-			if (recorded.status !== IDENTICAL || recorded.awaitsSidecar !== undefined) {
-				throw new SidecarNotWrittenError(`The server found no whole sidecar after the copy: ${recorded.status}`)
-			}
-		} catch (error) {
-			throw error instanceof SidecarNotWrittenError ? error : new SidecarNotWrittenError('The sidecar after the copy could not be written.', { cause: error })
+		const isWritten = await written(api, placed, placed.awaitsSidecar, sidecar)
+		const recorded = await api.copy(connectionId, isWritten ? { ...following, sidecarWritten: true } : following)
+		if (recorded.status !== IDENTICAL || recorded.awaitsSidecar !== undefined) {
+			throw new SidecarNotWrittenError(`The server found no whole sidecar after the copy: ${recorded.status}`)
 		}
 		return placed
 	}
 }
 
-/** Creates the sidecar beside the placed file; one another program created meanwhile stays (IMMICH-008.30). */
-async function writeFollowing(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string): Promise<void> {
+/** Whether the sidecar was written, false when another program's is there; any failure is a `SidecarNotWrittenError`. */
+async function written(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string): Promise<boolean> {
+	try {
+		return await writeFollowing(api, placed, fileId, decided)
+	} catch (error) {
+		throw error instanceof SidecarNotWrittenError ? error : new SidecarNotWrittenError('The sidecar after the copy could not be written.', { cause: error })
+	}
+}
+
+/** Creates the sidecar beside the placed file, or replaces one a broken write cut short; one another program created meanwhile stays, answered as false (IMMICH-008.29, .30). */
+async function writeFollowing(api: SidecarAfterCopy, placed: CopyAnswer, fileId: number, decided: string): Promise<boolean> {
 	const embedded = embeddedSourceOf((await api.lookupEmbeddedXmp([fileId]))[0])
 	if ('failure' in embedded) {
 		throw new SidecarNotWrittenError(`The embedded XMP of the copy could not be read: ${embedded.failure}`)
 	}
 	const bytes = decidedOverEmbedded(Uint8Array.from(atob(decided), (character) => character.charCodeAt(0)), embedded.packet, api.now())
 	const path = ['', placed.folder, placed.files.at(-1)].filter((part, index) => index === 0 || part !== '').join('/')
-	const [answer] = await api.saveSidecars([{ path, bytes }])
+	const [answer] = await api.saveSidecars([placed.replacesSidecar === undefined ? { path, bytes } : { ...placed.replacesSidecar, bytes }])
 	if (answer?.result !== SAVED && answer?.result !== CHANGED) {
 		throw new SidecarNotWrittenError(`The sidecar after the copy was not saved: ${answer?.result}`)
 	}
+	return answer.result === SAVED
 }

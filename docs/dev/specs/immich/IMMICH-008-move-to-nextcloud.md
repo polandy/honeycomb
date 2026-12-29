@@ -252,28 +252,35 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **Given** a JPEG alone, or the JPEG still of a live photo, with a flag, rating or colour label
 - **When** it is copied
 - **Then** the copy names the sidecar without its bytes, and the server places and verifies the
-  file, answers its file id as `awaitsSidecar` and records no copy; the browser reads the XMP the
-  placed file embeds and creates the sidecar `<ext>.xmp` from all of it (XMP-003.65), honeycomb's
-  decision over it; where the decision has no stars, no flag or no colour label, the embedded one
-  stays. A JPEG without XMP, or with a refused one, gets the decision alone
-- **And** the browser asks the copy again: the server finds the file and its sidecar, answers
-  `identical` and records the copy; only then is the photo verified
+  file, answers its file id as `awaitsSidecar`, records no copy and writes no flag row; the browser
+  reads the XMP the placed file embeds and creates the sidecar `<ext>.xmp` from all of it
+  (XMP-003.65), honeycomb's decision over it; where the decision has no stars, no flag or no colour
+  label, the embedded one stays. A JPEG without XMP, or with a refused one, gets the decision alone
+- **And** the browser asks the copy again with `sidecarWritten`: the server finds the file and its
+  sidecar, answers `identical`, carries the flag into the file's row and records the copy; only then
+  is the photo verified
 
 ### IMMICH-008.29 – A sidecar that is not written keeps the photo in Immich
 
 - **Given** a placed JPEG whose sidecar is missing or no whole XMP packet, because the tab closed
   after the copy, the embedded XMP could not be read, or the write failed
 - **When** the run ends, resumes or copies the photo again, also in a later run
-- **Then** no copy is recorded, so the photo cannot be removed from Immich; the run fails it as
-  `sidecar` with *Copied, but its sidecar could not be written; the next try writes it*, and
-  *Try again*, *Resume* or a new copy writes the sidecar without copying the file again
+- **Then** no copy is recorded and an earlier record of the asset goes, so the photo cannot be
+  removed from Immich; the run fails it as `sidecar` with *Copied, but its sidecar could not be
+  written; the next try writes it*, and *Try again*, *Resume* or a new copy writes the sidecar
+  without copying the file again, also after the decision changed in Immich
+- **And** a sidecar that is empty, zeros or a packet without its end is replaced, its bytes kept as
+  a version; one that cannot be read is left and the photo waits
+- **And** a second copy request that fails keeps its own reason, as the sidecar is written
 
 ### IMMICH-008.30 – A sidecar already there
 
-- **Given** a JPEG alone already in Nextcloud with a sidecar, or one that another program creates
-  while honeycomb writes its own
+- **Given** a JPEG alone already in Nextcloud with a sidecar: its own, whatever it holds, the
+  shared `<base>.xmp` or that of its RAW; or one that another program creates while honeycomb
+  writes its own
 - **When** the photo is copied
-- **Then** that sidecar stays as it is and the copy is recorded
+- **Then** that sidecar and the flag row stay as they are and the copy is recorded, since a new
+  sidecar would hide the values of the older one
 - **And** an identical JPEG without a sidecar whose flag row holds another flag than the asset was
   decided in Nextcloud: it gets no sidecar and is recorded
 

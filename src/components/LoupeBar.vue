@@ -54,7 +54,7 @@ const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only'
 				@click="emit('reject')">
 				<AppIcon name="flagX" />
 				<span>{{ t('honeycomb', 'Reject') }}</span>
-				<kbd class="loupe-bar__key">{{ keyCap('reject') }}</kbd>
+				<kbd class="loupe-bar__key" aria-hidden="true" :data-key="keyCap('reject')" />
 			</button>
 			<button
 				v-else
@@ -65,7 +65,7 @@ const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only'
 				@click="emit('next')">
 				<span>{{ t('honeycomb', 'Next') }}</span>
 				<AppIcon name="chevronRight" />
-				<kbd class="loupe-bar__key">{{ NEXT_KEY }}</kbd>
+				<kbd class="loupe-bar__key" aria-hidden="true" :data-key="NEXT_KEY" />
 			</button>
 		</template>
 	</div>
@@ -126,6 +126,11 @@ const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only'
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
 .loupe-bar__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
+}
+
+/* Drawn, not written: a button's name must hold all of its text (WCAG 2.5.3). */
+.loupe-bar__key::after {
+	content: attr(data-key);
 }
 
 .loupe-bar__key {

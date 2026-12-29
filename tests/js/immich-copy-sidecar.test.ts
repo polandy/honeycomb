@@ -13,6 +13,7 @@ import { copyThenSidecar, SidecarNotWrittenError } from '../../src/immich/immich
 import { copyReasonText } from '../../src/immich/immich-copy-text.ts'
 import { createCopyQueue, markCopying } from '../../src/logic/immich-copy-queue.ts'
 import { serialiseCopy } from '../../src/logic/immich-copy-storage.ts'
+import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { writeSidecar } from '../../src/logic/xmp/merge.ts'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { fakeStorage } from './app-cull.ts'
@@ -30,7 +31,7 @@ function requestOf(extension: string | null): CopyRequest {
 }
 
 /** A server that places the JPEG, waits for its sidecar and, once one was saved, answers identical; `steps` keeps what it was asked. */
-function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => SidecarSaveAnswer, folder?: string, stillAwaits?: boolean, thereAlready?: boolean, placed?: boolean } = {}) {
+function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => SidecarSaveAnswer, folder?: string, stillAwaits?: boolean, thereAlready?: boolean, placed?: boolean, cut?: { fileId: number, etag: string, size: number }, again?: () => void } = {}) {
 	const steps: string[] = []
 	const requests: CopyRequest[] = []
 	const saves: SidecarSaveItem[] = []
@@ -40,10 +41,13 @@ function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => Side
 		copy: async (_connectionId, request) => {
 			steps.push('copy')
 			requests.push(request)
+			if (request.sidecarWritten === true) {
+				options.again?.()
+			}
 			const status = placed ? 'identical' : 'verified'
 			placed = true
 			const answer: CopyAnswer = { status, folder: options.folder ?? 'Photos/Trip', files: ['a.jpg', 'a.jpg.xmp'] }
-			return request.sidecar !== null || whole ? answer : { ...answer, awaitsSidecar: FILE_ID }
+			return request.sidecar !== null || whole ? answer : { ...answer, awaitsSidecar: FILE_ID, ...(options.cut === undefined ? {} : { replacesSidecar: options.cut }) }
 		},
 		lookupEmbeddedXmp: async (fileIds) => {
 			steps.push(`embedded ${fileIds.join()}`)
@@ -71,6 +75,7 @@ describe('the sidecar of a copied JPEG alone', () => {
 		expect(answer.status).toBe('verified')
 		expect(steps).toEqual(['copy', `embedded ${FILE_ID}`, 'save', 'copy'])
 		expect(requests.map(({ picture, sidecar }) => [picture.sidecar, sidecar])).toEqual([['jpg.xmp', null], ['jpg.xmp', null]])
+		expect(requests.map(({ sidecarWritten }) => sidecarWritten)).toEqual([undefined, true])
 		expect(saves).toHaveLength(1)
 		expect(saves[0]).toMatchObject({ path: '/Photos/Trip/a.jpg.xmp' })
 		const written = readXmp(saves[0]!.bytes)
@@ -113,6 +118,25 @@ describe('the sidecar of a copied JPEG alone', () => {
 
 		expect((await copy('family', requestOf('jpg.xmp'))).status).toBe('verified')
 		expect(steps).toEqual(['copy', `embedded ${FILE_ID}`, 'save', 'copy'])
+	})
+
+	// spec: IMMICH-008.29
+	it('replaces one a broken write cut short', async () => {
+		const { copy, saves } = server({ placed: true, cut: { fileId: 44, etag: 'cut', size: 0 } })
+
+		expect((await copy('family', requestOf('jpg.xmp'))).status).toBe('identical')
+		expect(saves[0]).toMatchObject({ fileId: 44, etag: 'cut', size: 0 })
+		expect(saves[0]).not.toHaveProperty('path')
+	})
+
+	// spec: IMMICH-008.29
+	it('keeps the reason of a second copy request that fails, as the sidecar is written', async () => {
+		const late = new RequestTimeoutError(1)
+		const { copy } = server({ again: () => {
+			throw late
+		} })
+
+		await expect(copy('family', requestOf('jpg.xmp'))).rejects.toBe(late)
 	})
 
 	it('lands beside a photo in the root of the files', async () => {

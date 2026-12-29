@@ -39,6 +39,14 @@ final class SidecarContent {
 			&& str_ends_with(rtrim($text, self::WHITESPACE), self::END);
 	}
 
+	/** Whether a broken write left the bytes: nothing, zeros, or the start of a packet without its end; another program's encoding or markup is not. */
+	public static function isCutShort(string $bytes): bool {
+		$text = trim(str_starts_with($bytes, self::BYTE_ORDER_MARK) ? substr($bytes, strlen(self::BYTE_ORDER_MARK)) : $bytes, self::WHITESPACE . self::NUL);
+		$starts = self::startsLikeAPacket($text) || array_filter(self::STARTS, static fn (string $start): bool => str_starts_with($start, $text)) !== [];
+		$isForbidden = array_filter(self::FORBIDDEN, static fn (string $markup): bool => stripos($text, $markup) !== false) !== [];
+		return $starts && !$isForbidden && (!str_contains($text, self::RDF_CLOSE) || !str_ends_with($text, self::END));
+	}
+
 	private static function startsLikeAPacket(string $text): bool {
 		foreach (self::STARTS as $start) {
 			if (str_starts_with($text, $start)) {

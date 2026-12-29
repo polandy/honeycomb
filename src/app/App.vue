@@ -147,7 +147,7 @@ function listCountedFolders(path: string) {
 const selectionFolders = useSelectionFolders(jobs, listCountedFolders, props.selectionFolders, { list: (path, pairing) => props.listEntries(path, false, [], { pairing }), pairing: () => cull.pairing.value, toast })
 const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected, openSelectionFolder: selectionFolders.openFolder })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
-const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
+const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes, () => cull.preset.value.autoAdvance)
 const { loupe, picture: shownInLoupe, land: landInLoupe } = loupeOpening
 watch(shownInLoupe, sidecars.leave)
 /** The file the loupe shows, null while it is closed. */

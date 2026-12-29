@@ -112,7 +112,7 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 	justify-content: center;
 	gap: 2px;
 	box-sizing: border-box;
-	width: 92px;
+	width: var(--loupe-edge-width, 92px);
 	height: 56px;
 	margin: 0;
 	padding: 0;
