@@ -170,29 +170,54 @@ img first-src-unquoted fail "<img src=$gone src=\"$ok\">"
 img first-src-empty fail "<img src=\"\" src=\"$ok\">"
 img second-tag-first-src-broken fail "<img src=\"$ok\"> <img src=\"$gone\" src=\"$ok\">"
 img later-src-broken fail "<img src=\"$ok\" src=\"$gone\">"
+img later-src-broken-any-case fail "<img src=\"$ok\" SRC=\"$gone\">"
 img two-good-src pass "<img src=\"$ok\" SRC=\"$ok\">"
 img src-text-in-alt-before-src pass "<img alt='see src=\"x\"' src=\"$ok\">"
 
-# A section reader that fails from any of its calls on is red, never an empty list of URLs.
+# A section reader that fails at one call is red, never a list without that text's URLs; call 4 does not exist.
 real_awk=$(command -v awk)
 mkdir "$curlstub/awk-fails"
 cat >"$curlstub/awk-fails/awk" <<STUB
 #!/usr/bin/env bash
 echo call >>"$curlstub/awk-calls"
-[ "\$(wc -l <"$curlstub/awk-calls")" -lt "\$AWK_FAILS_FROM" ] || exit 3
+[ "\$(wc -l <"$curlstub/awk-calls")" -ne "\$AWK_FAILS_AT" ] || exit 3
 exec "$real_awk" "\$@"
 STUB
 chmod +x "$curlstub/awk-fails/awk"
-# From call 4 on nothing fails: the stub itself passes calls through.
-for from in 1 2 3 4; do
-  want='2 Could not read the ## Screenshots sections.'
-  [ "$from" -lt 4 ] || want='0 '
+good=$'## Screenshots\n![a](https://example.org/a.png)' bad=$'## Screenshots\n![a](https://example.org/missing.png)'
+for at in 1 2 3 4; do
+  want='2 Could not read the ## Screenshots sections.' description=$good comment=$good
+  case $at in 1) description=$bad ;; 2) comment=$bad ;; 4) want='0 ' ;; esac
   rm -f "$curlstub/awk-calls"
   status=0
-  out=$(echo src/components/Grid.vue | PATH="$curlstub/awk-fails:$PATH" AWK_FAILS_FROM=$from SCREENSHOT_COMMENTS='' \
-    PULL_REQUEST_BODY=$'## Screenshots\n<img src="https://example.org/a.png">' ./check-pr-screenshots.sh 2>&1) || status=$?
-  check "screenshots reader-fails-from-call-$from" "$want" "$status $out"
+  out=$(echo src/components/Grid.vue | PATH="$curlstub/awk-fails:$PATH" AWK_FAILS_AT=$at SCREENSHOT_COMMENTS=$comment \
+    PULL_REQUEST_BODY=$description ./check-pr-screenshots.sh 2>&1) || status=$?
+  check "screenshots reader-fails-at-call-$at" "$want" "$status $out"
 done
+
+# A tool killed while the URL list is built is red, never a shorter list. The grep stub dies only on the URL search.
+mkdir "$curlstub/killed-grep" "$curlstub/killed-sed" "$curlstub/killed-sort"
+cat >"$curlstub/killed-grep/grep" <<STUB
+#!/usr/bin/env bash
+[[ \$1 == -oiE && \$2 == *'"]+' ]] && exit 137
+exec "$(command -v grep)" "\$@"
+STUB
+printf '#!/usr/bin/env bash\nexit 137\n' | tee "$curlstub/killed-sed/sed" >"$curlstub/killed-sort/sort"
+chmod +x "$curlstub"/killed-*/*
+for tool in grep sed sort; do
+  status=0
+  out=$(echo src/components/Grid.vue | PATH="$curlstub/killed-$tool:$PATH" SCREENSHOT_COMMENTS=$bad ./check-pr-screenshots.sh 2>&1) || status=$?
+  check "screenshots killed-$tool" '2 Could not list the image URLs of the ## Screenshots sections.' "$status $out"
+done
+
+# A line with an <img tag has a length limit, as reading such a line takes time with the square of its length.
+tagged='<img src="https://example.org/a.png">'
+pad=$(printf '%*s' $((2000 - ${#tagged})) '')
+img image-line-at-the-limit pass "$tagged$pad"
+img image-line-over-the-limit fail "$tagged$pad "
+img long-line-without-a-tag pass "![a]($ok)$pad$pad"
+out=$(echo src/components/Grid.vue | SCREENSHOT_COMMENTS=$'## Screenshots\n'"$(printf '<img %.0s' {1..13000})" ./check-pr-screenshots.sh 2>&1)
+check 'screenshots many-unclosed-tags' "1 A '## Screenshots' line with an <img tag is longer than 2000 characters: put each image on its own line." "$? $out"
 
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
 shots css fail '' src/css/grid.css
@@ -205,7 +230,7 @@ HEAD_REF=release-please--branches--main--components--honeycomb shots release-exe
 HEAD_REF=dependabot/npm_and_yarn/vite-7 shots dependabot-exempt pass '' src/components/Grid.vue
 
 # An image without a URL is red, also next to a good one.
-for image in '![x]()' '![x]( )' '<img src="">' '<img alt="x">' '![x][ref]'; do
+for image in '![x]()' '![x]( )' '<img src="">' '<img alt="x">' '![x][ref]' "<img alt=' src=\"\"'>"; do
   shots "ui-image-without-url $image" fail $'## Screenshots\n'"$image" src/components/Grid.vue
   shots "ui-image-without-url-beside-a-good-one $image" fail $'## Screenshots\n![a](https://example.org/a.png) '"$image" src/components/Grid.vue
 done
@@ -213,7 +238,7 @@ SHOTS_BODY=$'## Screenshots\n![x]()' shots ui-body-image-without-url fail $'## S
 shots ui-linked-image pass $'## Screenshots\n[![a](https://example.org/a.png)](https://example.org/page)' src/components/Grid.vue
 
 # An HTML tag is an image in any case and however its name ends.
-for image in '<IMG SRC="">' $'<img\nsrc="">' $'<img\tsrc="">' '<img/src="">' '<Img>'; do
+for image in '<IMG SRC="">' $'<img\nsrc="">' $'<img\tsrc="">' '<img/src="">' '<Img>' '<img/alt="x">' '<img/>' $'<img\talt="x">'; do
   shots "ui-image-tag-without-url $image" fail $'## Screenshots\n![a](https://example.org/a.png)\n'"$image" src/components/Grid.vue
 done
 shots ui-upper-case-image-tag pass $'## Screenshots\n<IMG SRC="https://example.org/a.png">' src/components/Grid.vue
