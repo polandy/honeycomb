@@ -212,10 +212,10 @@ on values not yet saved). 9 comes a release after 6.
   about one version per picture and visit, and the versions app thins them out.
 - In a shared folder ratings are no longer per user; Q20 holds only for app state.
 - The first visit of a large folder reads every sidecar once (about 20,000 for 10,000 pairs); the
-  client packs lookups to at most 8 MiB and 1,000 ids by the listed `size`, parses in idle chunks
-  and shows progress. Later visits read only what changed. The cache is per user, so in a shared
-  folder each user reads each sidecar once; a cache per `(file_id, etag)` across users would be
-  possible, since the sidecar lookup checks access.
+  client packs lookups to at most 8 MiB and 500 ids (1,000 until 2026-12-29) by the listed `size`,
+  parses in idle chunks and shows progress. Later visits read only what changed.
+  The cache is per user, so in a shared folder each user reads each sidecar once; a cache per
+  `(file_id, etag)` across users would be possible, since the sidecar lookup checks access.
 - A picture with a refused sidecar cannot be decided on in honeycomb.
 - Moves need no `carryOver` for decisions and tags: the sidecar moves with the picture and, since
   #208, keeps its file id.

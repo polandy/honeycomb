@@ -60,7 +60,7 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   its file is read again behind the answer for the edit (.15); an embedded XMP's row of reader 3
   misses nothing and is not read again.
 - **Reading order** (.16). The client looks the cache up first, three requests at a time. It then
-  reads the files without a valid row in batches of at most 1,000 of one kind, sidecars before
+  reads the files without a valid row in batches of at most 500 of one kind, sidecars before
   embedded XMP, three batches at a time. The rows of a batch are stored as soon as it is read, one
   save after another, and the cull does not wait for a save. Last come the files read for the edit
   alone, one batch at a time.
@@ -188,9 +188,9 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 
 ### XMP-006.16 – Files are read side by side and kept as they arrive
 
-- **Given** a folder set with 2,001 sidecars and 1,001 embedded XMPs without a row
+- **Given** a folder set with 1,001 sidecars and 501 embedded XMPs without a row
 - **When** the cull opens it
-- **Then** they are read in five batches of at most 1,000, three at a time, a next one once one
+- **Then** they are read in five batches of at most 500, three at a time, a next one once one
   answered, and every file once
 - **And** the rows of a batch are stored while others are still read, so an opening that is left
   early does not start over; the pictures do not wait for the rows to be stored
@@ -215,3 +215,4 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 | 2026-12-05 | The cache is read and stored in requests of at most 2,000 (.13, arch review H11) |
 | 2026-12-24 | The rows carry the edit, reader version 4 (.14, EDIT-001.16, task T17) |
 | 2026-12-26 | Rows of reader 3 count at once, files are read side by side and stored per batch (.7, .13, .15, .16) |
+| 2026-12-29 | Files are read in batches of at most 500 (.16, XMP-003.66) |

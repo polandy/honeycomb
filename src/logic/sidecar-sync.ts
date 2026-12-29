@@ -41,10 +41,10 @@ export type SidecarLookupFailure = 'notFound' | 'tooLarge' | 'notPermitted' | 'l
 /** What the save endpoint answers for a sidecar it did not save (XMP-002). */
 export type SidecarSaveFailure = 'notFound' | 'changed' | 'noSpace' | 'notPermitted' | 'locked' | 'failed'
 
-/** The lookup endpoint's answer for one sidecar. */
+/** The lookup endpoint's answer for one sidecar, or `unreachable` when its request failed and others did not (XMP-003.66). */
 export type SidecarLookupAnswer =
 	| { readonly result: 'read', readonly bytes: Uint8Array, readonly etag: string, readonly size: number, readonly mtime: number }
-	| { readonly result: SidecarLookupFailure }
+	| { readonly result: SidecarLookupFailure | typeof UNREACHABLE }
 
 /** One sidecar to save: an existing one with the ETag and size read and whether darktable or digiKam wrote it, or a new one by path; either may carry its picture's counts (STATS-001) and the photos whose sidecar it is (XMP-003.45). */
 export type SidecarSaveItem =
