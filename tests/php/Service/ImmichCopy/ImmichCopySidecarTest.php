@@ -31,12 +31,11 @@ final class ImmichCopySidecarTest extends TestCase {
 	}
 
 	// spec: IMMICH-008.28
-	public function testACopyWhoseSidecarFollowsNamesTheFileAndRecordsNothingYet(): void {
+	public function testACopyWhoseSidecarFollowsNamesTheFileAndMayNotLeaveImmichYet(): void {
 		$answer = $this->copyJpeg();
 
 		$this->assertSame(['verified', ['20260731-101500_Trip_1234.JPG', '20260731-101500_Trip_1234.JPG.xmp'], $this->ids[self::NAME . '.JPG']], [$answer['status'], $answer['files'], $answer['awaitsSidecar'] ?? null]);
 		$this->assertSame([self::NAME . '.JPG'], $this->filePaths());
-		$this->assertSame([], $this->copyRecords->rows);
 		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal(), 'nothing may leave Immich before the sidecar is there');
 		$this->assertSame([], $this->flagRows->rows, 'a flag row honeycomb wrote would pass for a decision in Nextcloud');
 	}
@@ -53,6 +52,45 @@ final class ImmichCopySidecarTest extends TestCase {
 		$this->assertSame(self::SIDECAR, $this->bytes[self::NAME . '.JPG.xmp'], 'a sidecar already there is never written over');
 		$this->assertSame(Flag::Picked, $this->flagRows->rows[$this->ids[self::NAME . '.JPG']]->flag);
 		$this->assertSame(['state' => 'removed'], $this->removal());
+	}
+
+	/** @return array<string, array{?bool, ?Flag}> what the browser says of the sidecar found at the awaited name, and the flag of the file's row */
+	public static function askedAgain(): array {
+		return ['a later run, which does not know' => [null, Flag::Picked], 'another program wrote it' => [false, null]];
+	}
+
+	// spec: IMMICH-008.29, IMMICH-008.30
+	#[DataProvider('askedAgain')]
+	public function testARetryAfterTheSidecarWasWrittenCarriesTheFlagUnlessAnotherProgramWroteIt(?bool $written, ?Flag $flag): void {
+		$this->copyJpeg();
+		$this->putFile(self::NAME . '.JPG.xmp', self::SIDECAR);
+
+		$answer = $this->copyJpeg($written);
+
+		$this->assertArrayNotHasKey('awaitsSidecar', $answer);
+		$this->assertSame($flag, ($this->flagRows->rows[$this->ids[self::NAME . '.JPG']] ?? null)?->flag);
+		$this->assertSame(['state' => 'removed'], $this->removal());
+	}
+
+	/** @return array<string, array{string, ?string}> the older sidecar beside the photo, and what a broken run left at the photo's own */
+	public static function owed(): array {
+		return ['that of its RAW' => ['.RAF.xmp', null], 'a shared one' => ['.xmp', null], 'that of its RAW and a cut-short own' => ['.RAF.xmp', '<?xpa']];
+	}
+
+	// spec: IMMICH-008.29
+	#[DataProvider('owed')]
+	public function testAPhotoPlacedBesideAnOlderSidecarStillAwaitsItsOwnInALaterRun(string $older, ?string $left): void {
+		$this->putFile(self::NAME . '.RAF', 'raw');
+		$this->putFile(self::NAME . $older, self::SIDECAR);
+		$this->copyJpeg();
+		if ($left !== null) {
+			$this->putFile(self::NAME . '.JPG.xmp', $left);
+		}
+
+		$answer = $this->copyJpeg();
+
+		$this->assertSame(['identical', $this->ids[self::NAME . '.JPG']], [$answer['status'], $answer['awaitsSidecar'] ?? null]);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
 	}
 
 	// spec: IMMICH-008.30
@@ -72,7 +110,7 @@ final class ImmichCopySidecarTest extends TestCase {
 		$this->decide(self::JPEG, Flag::Rejected, false);
 
 		$this->assertArrayHasKey('awaitsSidecar', $this->copyJpeg());
-		$this->assertSame([], $this->copyRecords->rows);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
 	}
 
 	// spec: IMMICH-008.29
@@ -103,7 +141,7 @@ final class ImmichCopySidecarTest extends TestCase {
 
 		$this->assertSame(['identical', $this->ids[self::NAME . '.JPG']], [$answer['status'], $answer['awaitsSidecar'] ?? null]);
 		$this->assertSame($left === null ? null : ['fileId' => $this->ids[self::NAME . '.JPG.xmp'], 'etag' => self::etagOf($left), 'size' => strlen($left)], $answer['replacesSidecar'] ?? null);
-		$this->assertSame([], $this->copyRecords->rows);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
 	}
 
 	/** @return array<string, array{string, string}> the other file's name after the photo's base name, and its bytes */
@@ -142,7 +180,7 @@ final class ImmichCopySidecarTest extends TestCase {
 		$this->putFile($path, self::SIDECAR);
 
 		$this->assertArrayHasKey('awaitsSidecar', $this->copyJpeg());
-		$this->assertSame([], $this->copyRecords->rows);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
 	}
 
 	// spec: IMMICH-008.28
@@ -165,7 +203,7 @@ final class ImmichCopySidecarTest extends TestCase {
 		$answer = $this->copyJpeg();
 
 		$this->assertSame(['identical', $this->ids[self::NAME . '.JPG']], [$answer['status'], $answer['awaitsSidecar'] ?? null]);
-		$this->assertSame([], $this->copyRecords->rows);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
 	}
 
 	/** @return array<string, array{Flag, bool}> the flag of the file's row and whether a sidecar is awaited */
@@ -183,18 +221,18 @@ final class ImmichCopySidecarTest extends TestCase {
 		$answer = $this->copyJpeg();
 
 		$this->assertSame($awaited, isset($answer['awaitsSidecar']));
-		$this->assertCount($awaited ? 0 : 1, $this->copyRecords->rows);
+		$this->assertSame($awaited ? 'kept' : 'removed', $this->removal()['state']);
 		$this->assertSame($flag, $this->flagRows->rows[$fileId]->flag);
 	}
 
-	/** @return array<string, mixed> the answer for the JPEG alone, its sidecar named without bytes, `written` once the browser saved it */
-	private function copyJpeg(bool $written = false): array {
+	/** @return array<string, mixed> the answer for the JPEG alone, its sidecar named without bytes, `written` as the browser tells it, null for a first request */
+	private function copyJpeg(?bool $written = null): array {
 		return $this->copier()->copyPicture($this->alice(), $this->connection(), [
 			'target' => '/Photos',
 			'picture' => ['folder' => '2026/07_Juli/Trip', 'name' => '20260731-101500_Trip_1234', 'files' => [['assetId' => self::JPEG, 'extension' => 'JPG']], 'sidecar' => 'JPG.xmp'],
 			'sidecar' => null,
 			'conflict' => 'suffix',
-			'sidecarWritten' => $written,
+			...($written === null ? [] : ['sidecarWritten' => $written]),
 		]);
 	}
 
