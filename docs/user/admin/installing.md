@@ -3,6 +3,62 @@
 For Nextcloud admins. Nothing is released yet; this is how honeycomb will be installed. It needs
 Nextcloud 35 and PHP 8.3 or newer.
 
+## How much memory it needs
+
+Nextcloud recommends a PHP `memory_limit` of 512 MB. That is enough up to about 100,000 photos
+kept as JPEG only, and about 50,000 kept as RAW, JPEG and sidecar. **With 100,000 such photos,
+scanning in *Selection folders* fails at 512 MB.** The limit applies to web requests and to
+background jobs (cron), so set both:
+
+| Photos in one user's library | JPEG only: used at most | Set | RAW, JPEG and sidecar: used at most | Set |
+|---|---|---|---|---|
+| 50,000 | about 200 MB | 512 MB | about 400 MB | 512 MB |
+| 100,000 | about 300 MB | 512 MB | about 800 MB | 1 GB |
+| 300,000 | about 900 MB | 1.5 GB | about 2.3 GB | 3 GB |
+
+"Used at most" is measured on test libraries and rounded; "Set" adds room on top. Sizes in between
+and RAW and JPEG without sidecars fall in between (estimate). Each request can use up to the limit,
+so several users at once need that much more server memory.
+
+What needs the most:
+
+- **A scan in *Selection folders*** goes through the whole library, both when it starts (a web
+  request) and while it goes on (web or cron). The figures above are for the worst case, a copy
+  whose original is found nowhere.
+- **Duplicates:** opening the groups (web) needs up to as much as a scan, and the background job
+  that compares the photos (cron) up to half (about 600 MB at 300,000 RAW, JPEG and sidecar).
+
+The rest stays within 512 MB: reading ahead for *Selection folders* (about 100 MB, with very large
+selection folders an estimated 500 MB), opening a large folder (about 200 MB) and previews of RAW
+files (about 250 MB at 45 megapixels).
+
+### Raise the limit
+
+- **Web:** set `memory_limit` in the `php.ini` or PHP-FPM pool your web server uses. The official
+  Nextcloud Docker image takes `PHP_MEMORY_LIMIT`, for web and cron alike.
+- **Cron:** set it in the `php.ini` of the command-line PHP, or in the cron line:
+
+  ```sh
+  php -d memory_limit=3G -f /path/to/nextcloud/cron.php
+  ```
+
+### When it was too little
+
+`nextcloud.log` (and the PHP error log) has `Allowed memory size of … bytes exhausted`, naming a
+file below `apps/honeycomb` or `custom_apps/honeycomb`; from cron also
+`Uncaught error when running job`. Your photos and sidecars are not touched.
+
+- **A scan that cannot start:** the page shows an error and no scan starts. After raising the limit,
+  wait five minutes before starting it again.
+- **A scan that runs out later:** it is tried again; after three failures in a row it shows as
+  failed. Raise the limit, then click *Resume*.
+- **In cron:** that cron run ends there, so the jobs after it, of any app, wait for the next run.
+
+The warning `The library is too large to read ahead for the selection folders` is different: there
+are more files than the reading ahead takes (more than 120,000 held at once, such as in the
+selection folders, or 1,000,000 in all). More memory does not change it; scans still work and read
+the files themselves.
+
 ## Recommended apps
 
 Both are optional, and honeycomb works without them.
