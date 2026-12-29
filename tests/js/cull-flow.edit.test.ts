@@ -92,14 +92,26 @@ describe('an undo that could not be written', () => {
 	})
 
 	// spec: EDIT-004.22
-	it('comes back after a step recorded meanwhile', () => {
+	it('comes back to its place below a step recorded meanwhile', () => {
 		const { history, answers } = answered()
 		history.undo()
 		history.note('rating')
 
 		answers[0]!(false)
 
-		expect([history.undo(), history.undo(), history.undo()]).toEqual(['edit', 'rating', 'pick'])
+		expect([history.undo(), history.undo(), history.undo()]).toEqual(['rating', 'edit', 'pick'])
+	})
+
+	// spec: EDIT-004.22
+	it('comes back in the order of the steps when two of them failed', () => {
+		const { history, answers } = answered()
+		history.undo()
+		history.undo()
+
+		answers[0]!(false)
+		answers[1]!(false)
+
+		expect([history.undo(), history.undo(), history.undo()]).toEqual(['edit', 'pick', null])
 	})
 
 	// spec: EDIT-004.22
