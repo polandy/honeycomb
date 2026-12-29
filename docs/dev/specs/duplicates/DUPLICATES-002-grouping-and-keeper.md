@@ -68,7 +68,34 @@ stored and nothing is changed.
   existed; else `check` when the keeper lacks a photo file beside a removed copy's lead (reason
   `raw-differs`, in a `same` group of other leads too); else `check`
   when a `same` group has a copy without capture time (reason `no-capture-time`); else `clear`. A
-  `decide` group has no keeper, whatever the folder rules say.
+  `decide` group has no keeper, whatever the folder rules say. Last, a keeper that is a digiKam
+  version changes it (reason `version`, see *digiKam versions*).
+- **digiKam versions** (ADR 0137). When digiKam saves an edited photo as a new version, it writes the
+  steps and the files the version came from into the new file's own XMP, as the property
+  `digiKam:ImageHistory` (see *Source*). A copy with a file that holds this property, in the photo or
+  in a sidecar, is a **version**: a deliberate edit, not a spare copy. Its `kept` is `version`, it
+  reads *Version, kept*, is never offered for removal and has no choice to keep or remove it. When
+  the property cannot be looked for, the copy is treated the same with `kept: unreadable`, *Kept:
+  its edit history could not be read*: the file cannot be opened, is cut off or malformed, or holds
+  its XMP packed. Both come before the reasons of DUPLICATES-006.27; only while the trash bin is off
+  for the user no file is read, and every copy reads *Kept: the trash bin would not keep it*.
+  - What is read: the XMP segments of a JPEG up to the picture data, the extended XMP included; a
+    HEIF file without an XMP item only up to its item list; every other format digiKam saves (PNG,
+    TIFF, JPEG 2000, JPEG XL, WebP, AVIF, PGF) and every sidecar in full. A camera RAW is not read,
+    digiKam writes none. The listing remembers the answer per file and etag, but not that a file was
+    unreadable.
+  - A version lets no other copy go in its place. When the suggested keeper is one, the only other
+    copy becomes the keeper (rule `original`, nothing to remove); between several others the group
+    needs a decision. A group of versions alone keeps its keeper and removes nothing.
+  - `digiKam:ImageUniqueID` marks no version: digiKam writes one into any file it saves, and reads
+    the camera's own EXIF id in its place.
+  - Source: [digiKam](https://invent.kde.org/graphics/digikam) at `33d0457e`:
+    `core/libs/metadataengine/dmetadata/dmetadata_history.cpp` (`setItemHistory` :38 writes
+    `Xmp.digiKam.ImageHistory`, `hasItemHistoryTag` :67 asks whether it is not empty,
+    `getItemUniqueId` :84 falls back to the EXIF ids, `setItemUniqueId` :128),
+    `core/libs/dimg/dimg_metadata.cpp` (`prepareMetadataToSave` :249 writes the history only when the
+    image has one, :267 a new unique id), `core/libs/dimg/history/dimagehistory.cpp` (`toXml` :491)
+    and `core/libs/database/item/scanner/itemscanner_history.cpp` (:30, the scan reads both).
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
   leaves several hands those on:
   1. `folder`: the user's **folder rules** (DUPLICATES-007, ADR 0121). A copy loses to another
@@ -279,9 +306,30 @@ stored and nothing is changed.
   that reason when only the oldest separates the copies; equal RAWs make it `exact` and `clear`, and
   a locked copy's other RAW changes nothing
 
+### DUPLICATES-002.21 – A digiKam version is kept
+
+- **Given** a copy whose JPEG, HEIC, PNG, TIFF or sidecar holds `digiKam:ImageHistory`
+- **When** the groups are listed
+- **Then** its `kept` is `version`, whatever else would keep it while the trash bin is on, and it
+  reads *Version, kept* without a choice; a file with `digiKam:ImageUniqueID` alone is no version; a
+  file is read once per etag, a camera RAW never
+
+### DUPLICATES-002.22 – An unreadable history keeps the copy
+
+- **Given** a copy with a file that cannot be opened, is cut off or malformed, or packs its XMP
+- **Then** its `kept` is `unreadable`, or `version` when another file of it says so, and the next
+  listing reads it again
+
+### DUPLICATES-002.23 – A version never lets the others go
+
+- **Given** a group whose suggested keeper is a version or unreadable
+- **Then** with one other copy, that one is the keeper by the rule `original` and nothing is saved;
+  with several others the status is `decide` with reason `version` and no keeper; with none, nothing
+  changes; *Keep all* leaves the versions out, so the last copy the user keeps is never one
+
 ## Out of scope
 
-- digiKam versions (*Version, kept*): not told apart yet.
+- Which photo a version came from: its history names files, which honeycomb does not follow.
 - Dismissed groups (*Not duplicates*), the page and the run status (slices X3, X4).
 
 ## History
@@ -296,3 +344,4 @@ stored and nothing is changed.
 | 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |
 | 2026-12-26 | The rule `pair` counts photo files only; `other-larger` whichever rule chose the keeper; `exact` needs every removed photo file among the keeper's, else `raw-differs` (.19, .20) |
 | 2026-12-29 | Each copy says whether it stays (`kept`), and `savedBytes` leaves it out (DUPLICATES-006.27, ADR 0136) |
+| 2026-12-29 | digiKam versions are told by `digiKam:ImageHistory` and kept, checked in digiKam's source (.21, .22, .23, ADR 0137) |

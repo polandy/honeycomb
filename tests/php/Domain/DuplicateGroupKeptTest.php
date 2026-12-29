@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\DuplicateGroups;
 use OCA\Honeycomb\Domain\DuplicatePage;
 use OCA\Honeycomb\Domain\FolderRules;
 use OCA\Honeycomb\Domain\KeptReason;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DuplicateGroupKeptTest extends TestCase {
@@ -52,6 +53,27 @@ final class DuplicateGroupKeptTest extends TestCase {
 
 		$this->assertSame(0, $group->savedBytes);
 		$this->assertSame([false, false, true], array_column($group->jsonSerialize()['copies'], 'locked'));
+	}
+
+	/** @return array<string, array{array<int, KeptReason>, string, ?int, ?string, ?int}> the reasons, then the status, the keeper, the rule and the saving */
+	public static function versions(): array {
+		return [
+			'a version beside the keeper' => [[2 => KeptReason::Version], 'clear', 0, 'oldest', 40],
+			'the keeper is a version and one other copy is left' => [[1 => KeptReason::Version, 2 => KeptReason::Unreadable], 'clear', 2, 'original', 0],
+			'the keeper is a version and two others are left' => [[1 => KeptReason::Version], 'decide', null, null, null],
+			'the history of the keeper cannot be read' => [[1 => KeptReason::Unreadable], 'decide', null, null, null],
+			'every copy is a version' => [[1 => KeptReason::Version, 2 => KeptReason::Version, 3 => KeptReason::Version], 'clear', 0, 'oldest', 0],
+		];
+	}
+
+	// spec: DUPLICATES-002.23
+	/** @param array<int, KeptReason> $reasons */
+	#[DataProvider('versions')]
+	public function testAVersionNeverLetsTheOthersGo(array $reasons, string $status, ?int $keeper, ?string $rule, ?int $saved): void {
+		$group = self::group()->withKept($reasons)->jsonSerialize();
+
+		$this->assertSame([$status, $keeper, $rule, $saved], [$group['status'], $group['keeper'], $group['rule'], $group['savedBytes']]);
+		$this->assertSame($status === 'decide' ? 'version' : null, $group['reason']);
 	}
 
 	// spec: DUPLICATES-006.27

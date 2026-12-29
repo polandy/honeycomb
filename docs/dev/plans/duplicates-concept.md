@@ -210,10 +210,8 @@ digiKam compatibility comes first. For the same files in a digiKam library:
   once it reads the keeper's sidecar. The user docs say to let digiKam rescan, and that a copy
   restored from the trash bin reappears there.
 - **digiKam versions are not duplicates.** A file whose XMP holds `digiKam:ImageHistory`
-  (digiKam's version stack) and its original are shown *Version, kept* and are never offered for
-  removal. **Unverified:** the exact property names digiKam uses for the history and the unique
-  id (`ImageHistory`, `ImageUniqueID`); check against digiKam's source in the way
-  06-xmp-interop's sources table does before the spec is written.
+  (digiKam's version stack) is shown *Version, kept* and never offered for removal, and it never
+  takes the place of its original. Checked in digiKam's source (DUPLICATES-002, *digiKam versions*).
 - **The folder priority** can name digiKam's album roots so that "the digiKam copy" wins.
 
 ## Where it sits in the UX concept
@@ -260,7 +258,7 @@ Each is recorded with the `fanin_decide` log; the owner reviews them with the ap
 | 8 | Merge tags and rating, or only keep the keeper's? | Merge (union, highest) into the keeper's sidecar | Removing a copy must not lose work, and a union cannot hurt |
 | 9 | Are groups stored? | No; computed from the hash tables, only dismissals are stored | Stored groups go stale on every move or delete |
 | 10 | Scope of the first run? | All own library roots, optionally one folder subtree | A subtree run is the cheap trial for a new user |
-| 11 | digiKam versions? | Never offered for removal (*Version, kept*) | They are deliberate edits; property names unverified, to check before the spec |
+| 11 | digiKam versions? | Never offered for removal (*Version, kept*) | They are deliberate edits; property name checked, see DUPLICATES-002 |
 | 12 | Does a batch run on everything? | Only on groups with a clear suggestion and no *Check this one*, *Needs a decision* or no-trash copy | A batch must never contain a guess |
 | 13 | Is the cleanup a server job or a client job? | Client job queue of ADR 0093 | One trash queue, one strip, one resume mechanism; trashing is lock-bound per user anyway |
 | 14 | Immich assets? | Out of scope | Immich has its own duplicates; honeycomb reaches the assets only through its API |

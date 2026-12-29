@@ -59,6 +59,30 @@ describe('a group in which nothing is kept yet', () => {
 	})
 })
 
+describe('a digiKam version in the group detail', () => {
+	// spec: DUPLICATES-002.21, DUPLICATES-002.22
+	it.each([
+		['version', 'Version, kept'],
+		['unreadable', 'Kept: its edit history could not be read'],
+	] as const)('reads for %s what it is and offers no choice, while another copy goes', (reason, words) => {
+		const wrapper = detail(group('g', { copies: [copy(1, file('a.jpg')), keptCopy(2, reason, file('b.jpg')), copy(3, file('c.jpg'))] }))
+		const rows = wrapper.findAll('[data-duplicate-copy]')
+
+		expect(rows[1]!.find('.duplicate-copy__verdict').text()).toBe(words)
+		expect(rows[1]!.findAll('button').filter((button) => /^(Keep|Remove) this/.test(button.text()))).toEqual([])
+		expect(rows[2]!.text()).toContain('Keep this one instead')
+		expect(wrapper.find('[data-duplicate-remove]').text()).toBe('Move 1 copy to trash…')
+	})
+
+	// spec: DUPLICATES-002.23
+	it('is no choice either while the group needs a decision', () => {
+		const rows = detail(group('g', { status: 'decide', reason: 'version', keeper: null, rule: null, savedBytes: null, copies: [keptCopy(1, 'version', file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] }), []).findAll('[data-duplicate-copy]')
+
+		expect(rows.map((each) => each.text().includes('Keep this one'))).toEqual([false, true, true])
+		expect(rows[0]!.find('.duplicate-copy__verdict').text()).toBe('Version, kept')
+	})
+})
+
 describe('the tick of a group no copy of which may go', () => {
 	const tipOf = (wrapper: ReturnType<typeof row>) => wrapper.find('[data-duplicate-select]').attributes('data-tip-reason')
 
