@@ -141,7 +141,7 @@ trait CopiesFromImmich {
 	}
 
 	private function checker(): ImmichCopyCheck {
-		return new ImmichCopyCheck($this->copyFolders());
+		return new ImmichCopyCheck($this->copyFolders(), $this->copyRecords);
 	}
 
 	private function facts(): ImmichCopyFacts {

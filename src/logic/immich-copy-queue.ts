@@ -22,6 +22,8 @@ export interface CopyItem {
 	readonly members: readonly { readonly assetId: string, readonly extension: string }[]
 	readonly sidecar: { readonly extension: string, readonly bytes: string } | null
 	readonly conflict: ConflictChoice
+	/** Whether an earlier copy at another path counts while it holds (IMMICH-008.32). */
+	readonly before?: boolean
 	readonly bytes: number
 	readonly state: CopyItemState
 	readonly reason: CopyReason | null
@@ -60,6 +62,9 @@ export const IDENTICAL = 'identical'
 export const NO_SIDECAR = 'sidecar'
 /** The state of a picture that was not copied, and the server's answer for it. */
 export const PICTURE_FAILED = 'failed'
+const WAITING = 'waiting'
+const VERIFIED = 'verified'
+const IN_FLIGHT = 'copying'
 
 /** Every reason a picture may fail for. */
 export const COPY_REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', NO_SIDECAR, 'failed']
@@ -70,9 +75,14 @@ export function createCopyQueue(runId: string, connectionId: string, target: str
 	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false, removal: null, kept: false }
 }
 
-/** The next waiting picture, none once Stop was asked. */
+/** The next waiting picture beside those in flight, none once Stop was asked; one whose folder this run found or placed nothing in yet waits for another such one, as each creates the folders it needs and removes them when it fails (IMMICH-008.31). */
 export function nextItem(queue: CopyQueue): CopyItem | null {
-	return queue.stopping ? null : queue.items.find(({ state }) => state === 'waiting') ?? null
+	if (queue.stopping) {
+		return null
+	}
+	const settled = new Set(queue.items.filter(({ state, before }) => state === VERIFIED || (state === IDENTICAL && before !== true)).map(({ folder }) => folder))
+	const isCreating = queue.items.some(({ state, folder }) => state === IN_FLIGHT && !settled.has(folder))
+	return queue.items.find(({ state, folder }) => state === WAITING && !(isCreating && !settled.has(folder))) ?? null
 }
 
 /** The queue with the picture in flight. */
@@ -86,7 +96,7 @@ export function answerItem(queue: CopyQueue, key: string, answer: CopyAnswer): C
 		...item,
 		state: answer.status,
 		reason: answer.status === 'failed' ? COPY_REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
-		path: answer.status === 'verified' || answer.status === 'identical' ? `${answer.folder}/${answer.files[0] ?? ''}` : null,
+		path: answer.status === 'verified' || answer.status === 'identical' ? [answer.folder, answer.files[0] ?? ''].filter((part) => part !== '').join('/') : null,
 	}))
 }
 
@@ -95,7 +105,7 @@ export function failItem(queue: CopyQueue, key: string, reason: CopyReason): Cop
 	return withItem(queue, key, (item) => ({ ...item, state: 'failed', reason }))
 }
 
-/** The queue asked to stop: the picture in flight finishes, no other starts (IMMICH-008.21). */
+/** The queue asked to stop: the pictures in flight finish, no other starts (IMMICH-008.21). */
 export function stopQueue(queue: CopyQueue): CopyQueue {
 	return { ...queue, stopping: true }
 }
@@ -128,7 +138,7 @@ export function copyProgress(queue: CopyQueue) {
 		skipped: count(['skipped']),
 		failed: count(['failed']),
 		notCopied: count(['notCopied', 'waiting']),
-		bytesDone: settled.filter(({ state }) => state === 'verified').reduce((sum, { bytes }) => sum + bytes, 0),
+		bytesDone: settled.filter(({ state }) => state === VERIFIED).reduce((sum, { bytes }) => sum + bytes, 0),
 		bytesTotal: queue.items.reduce((sum, { bytes }) => sum + bytes, 0),
 	}
 }

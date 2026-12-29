@@ -56,7 +56,7 @@ leave a bad file under a real name, never overwrite, keep a pair whole and be sa
 - A re-run of the same copy is a no-op that reports the photos as already in Nextcloud.
 - A moved or renamed copy is not found by a re-run, which then copies again under a free name;
   phase 2's record will close that gap before anything leaves Immich.
-- One picture per request keeps *Stop* and resume simple; parallel downloads can follow.
+- One picture per request keeps *Stop* and resume simple; two run at a time (IMMICH-008.31).
 
 ## Amendment 2026-12-26
 

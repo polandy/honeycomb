@@ -29,19 +29,20 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   folder from the event's earliest capture time and each name from the photo's own. The target
   defaults to `/Photos`; the target and pattern last used are remembered per user.
 - **Collisions:** the server answers per picture *new*, *identical* (every member already there
-  with Immich's size and SHA-1) or *conflict* with the next free suffix. A conflict takes
-  *Add suffix* (default) or *Skip*; there is no replace. Two pictures of this copy with one name
-  take `-2`, `-3` in order (*same name in this copy*).
-- **Copy:** one picture per request. Each member streams into a hidden
+  with Immich's size and SHA-1) or *conflict* with the next free suffix. A conflict takes *Add
+  suffix* (default) or *Skip*; there is no replace. A picture whose verified copy lies at another
+  path is *Copied before*, wherever that copy was moved: it is not copied, unless *Copy again*. Two
+  pictures of this copy with one name take `-2`, `-3` in order (*same name in this copy*).
+- **Copy:** one picture per request, at most two at a time. Each member streams into a hidden
   `.<name>.<token>.honeycomb-part`, the token random per request
   (Nextcloud refuses `.part` names) with size and SHA-1 counted, then all parts of the picture are
   renamed together. A new digiKam-first sidecar `<ext>.xmp` from honeycomb's decision goes along
   for a picture with a flag, rating or colour label; the flag and *Keep RAW* also go into the flag
   rows of the new files. The sidecar of a JPEG alone hides what the JPEG embeds (XMP-003.65), so the
   browser writes it after the copy, from the placed file; until it is there the copy is not recorded
-  and the photo cannot leave Immich.
+  as verified and the photo cannot leave Immich.
 - **The run:** a job of kind `immich-copy` in the job strip with a panel that lists each photo's
-  state. *Stop* ends after the picture in flight. Three failures in a row stop sending. The run is
+  state. *Stop* ends after the pictures in flight. Three failures in a row stop sending. The run is
   stored in the browser; after a reload it shows *Paused* with *Resume*. It ends *done*,
   *partial*, *stopped* or *failed* (APP-005.4), with *Try again* for the failed photos and *Copy
   the rest* for those a Stop left.
@@ -116,14 +117,14 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** the server's answers
 - **When** step 2 shows
-- **Then** each row says *New*, *Same name in this copy*, *Already in Nextcloud · identical*, or
-  *Conflict* with *Add suffix* (default) and *Skip*; a skipped or identical picture is not copied
-  and there is no replace
+- **Then** each row says *New*, *Same name in this copy*, *Already in Nextcloud · identical*,
+  *Copied before* (IMMICH-008.32), or *Conflict* with *Add suffix* (default) and *Skip*; a skipped
+  or identical picture or one copied before is not copied and there is no replace
 
 ### IMMICH-008.11 – The check
 
 - **Given** up to 500 planned pictures with each member's size and checksum
-- **When** the client asks `POST …/copy/check`
+- **When** the client asks `POST …/copy/check`, each member with its asset id
 - **Then** the server answers per picture new, identical or conflict with the next free suffix and
   whether that suffix is new or identical, and whether the target takes new files; a sidecar alone
   at the name is a conflict
@@ -198,7 +199,7 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** a started copy
 - **When** it runs and the user presses *Stop*
-- **Then** the job strip and the panel count the photos, the picture in flight finishes and no
+- **Then** the job strip and the panel count the photos, the pictures in flight finish and no
   other starts
 
 ### IMMICH-008.22 – The ends
@@ -291,8 +292,39 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **And** an identical JPEG without a sidecar whose flag row holds another flag than the asset was
   decided in Nextcloud: it gets no sidecar and is recorded
 
+### IMMICH-008.31 – Two copies at a time
+
+- **Given** a run with several photos
+- **When** it copies
+- **Then** at most two copy requests are in flight. A folder this run placed nothing in yet gets
+  its first photo alone, also after a photo *Copied before*, which lies elsewhere, and no other
+  such folder at the same time, since a copy creates the folders it needs and removes them again
+  when it fails; after a reload every photo in flight waits again
+
+### IMMICH-008.32 – Copied before
+
+- **Given** a picture that is not identical at its new name, and whose every member has a copy
+  record with a file that still holds (found by file id, the recorded size and SHA-1), of the
+  original Immich holds now
+- **When** step 2 shows
+- **Then** its row says *Copied before* and *At* the path the copy has now, and it is not copied
+- **When** the run reaches it
+- **Then** the server checks the copy again, answers `identical` with its path and records it anew,
+  so the photo counts as verified and can leave Immich, also when it was removed and restored there
+  since; a copy that no longer holds is copied as a new one, its decision with it. A decision made
+  after the earlier copy is not carried over
+- **And** a record that still awaits its sidecar (IMMICH-008.29) is no earlier copy
+- **And** a check that names a malformed asset id is refused
+
+### IMMICH-008.33 – Copy again
+
+- **Given** a row *Copied before*
+- **When** the user chooses *Copy again*
+- **Then** the row shows what its new name holds (new, conflict) and the photo is copied there; the
+  earlier copy stays, the record names the new one, and the next dialog says *Copied before* again
+
 ## Out of scope
 
 The removal from Immich with its recheck, the copy record table and the *In Nextcloud* tile marker
-(IMMICH-009); the embedded XMP of a HEIC or video, which honeycomb does not read (XMP-005); parallel
-downloads (TODO.md); pairing with unselected partners or by stack; editing a single name in step 2.
+(IMMICH-009); the embedded XMP of a HEIC or video, which honeycomb does not read (XMP-005); pairing
+with unselected partners or by stack; editing a single name in step 2.

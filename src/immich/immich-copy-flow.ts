@@ -68,13 +68,14 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 	const answers = shallowRef<readonly CheckAnswer[]>([])
 	const writable = ref(true)
 	const choices = shallowRef<ReadonlyMap<string, ConflictChoice>>(new Map())
+	const again = shallowRef<ReadonlySet<string>>(new Set())
 	const view = ref<'all' | 'conflicts' | 'skipped'>('all')
 
 	const templateText = computed(() => COPY_PATTERNS.find(({ id }) => id === pattern.value)?.template ?? custom.value)
 	const parsed = computed(() => parseNameTemplate(templateText.value))
 	const sources = computed(() => copySources(selected.value, facts.value, { motion: motion.value, rejects: rejects.value }))
 	const rendered = computed(() => (parsed.value.ok ? renderCopies(sources.value.sources, { template: parsed.value.template, jobCode: event.value, language: context.language, keepEventTogether: keepEventTogether.value }) : []))
-	const plan = computed<PlannedCopy[]>(() => planCopies(rendered.value, answers.value, (key) => choices.value.get(key) ?? 'suffix'))
+	const plan = computed<PlannedCopy[]>(() => planCopies(rendered.value, answers.value, (key) => choices.value.get(key) ?? 'suffix', (key) => again.value.has(key)))
 	const counts = computed(() => copyCounts(plan.value))
 	const landing = computed(() => landingFolders(rendered.value))
 	/** Why *Next* waits on the destination, or null (IMMICH-008.5). */
@@ -98,6 +99,7 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 		selected.value = assets
 		answers.value = []
 		choices.value = new Map()
+		again.value = new Set()
 		event.value = albumName ?? ''
 		step.value = 'destination'
 		view.value = 'all'
@@ -120,7 +122,7 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 		return rendered.value.map((copy) => ({
 			folder: copy.folder,
 			name: requestName(copy),
-			files: copy.source.members.map((member, index) => ({ extension: copy.extensions[index]!, size: member.size, checksum: member.checksum })),
+			files: copy.source.members.map((member, index) => ({ assetId: member.assetId, extension: copy.extensions[index]!, size: member.size, checksum: member.checksum })),
 			sidecar: copy.sidecar,
 		}))
 	}
@@ -149,10 +151,15 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 		choices.value = new Map([...choices.value, [key, choice]])
 	}
 
+	/** Copies a picture anew although a verified copy of it lies elsewhere (IMMICH-008.33). */
+	function copyAgain(key: string) {
+		again.value = new Set([...again.value, key])
+	}
+
 	/** Starts the copy of every picture that copies, the decision in a new sidecar, and closes the dialog (IMMICH-008.20). */
 	function copy() {
 		const time = { epochMs: context.now(), offsetMinutes: -new Date(context.now()).getTimezoneOffset() }
-		// An identical picture is sent too: the server finds it again and it counts as verified (IMMICH-008.18).
+		// An identical picture and one copied before are sent too: the server finds them again and they count as verified (IMMICH-008.18, .32).
 		const items = plan.value.map((planned) => ({
 			key: planned.source.key,
 			label: planned.source.names.join(' + '),
@@ -160,7 +167,8 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 			name: planned.requestName,
 			members: planned.source.members.map(({ assetId }, index) => ({ assetId, extension: planned.extensions[index]! })),
 			// The JPEG of an identical picture may still be owed its sidecar after a broken run; the server says so (IMMICH-008.29).
-			sidecar: planned.sidecar === null || !(planned.copies || planned.state === IDENTICAL) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
+			sidecar: planned.sidecar === null || !(planned.copies || planned.before !== null || planned.state === IDENTICAL) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
+			before: planned.before !== null,
 			conflict: planned.state === 'skipped' ? 'skip' as const : 'suffix' as const,
 			bytes: planned.source.bytes,
 		}))
@@ -222,6 +230,7 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 		start,
 		toNames,
 		choose,
+		copyAgain,
 		copy,
 		choiceOf: (key: string) => choices.value.get(key) ?? 'suffix',
 		back: () => {

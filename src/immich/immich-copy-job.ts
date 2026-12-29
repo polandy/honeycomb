@@ -21,6 +21,8 @@ import { removalDetail, removalHeadline } from './immich-remove-text.ts'
 
 /** After this many requests in a row without an answer no further picture is sent. */
 const FAILURES_IN_ROW = 3
+/** The most originals read from Immich at once. */
+const PARALLEL_COPIES = 2
 
 /** What the copy job asks of the server: one picture copied and verified (IMMICH-008.12). */
 export type CopyPicture = (connectionId: string, request: CopyRequest) => Promise<CopyAnswer>
@@ -36,7 +38,7 @@ export interface CopyJobContext {
 	readonly user: string | null
 }
 
-/** The move to Nextcloud's copy run in the job strip: one picture per request, Stop between pictures, kept for a resume after a reload (IMMICH-008.21, ADR 0093). */
+/** The move to Nextcloud's copy run in the job strip: one picture per request, two at a time, Stop between pictures, kept for a resume after a reload (IMMICH-008.21, ADR 0093). */
 export function useImmichCopyJob(context: CopyJobContext) {
 	const queue = shallowRef<CopyQueue | null>(null)
 	const status = ref<JobStatus | null>(null)
@@ -59,6 +61,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 			picture: { folder: item.folder, name: item.name, files: item.members, sidecar: item.sidecar?.extension ?? null },
 			sidecar: item.sidecar?.bytes ?? null,
 			conflict: item.conflict,
+			...(item.before === true ? { before: true } : {}),
 		}
 	}
 
@@ -69,12 +72,12 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		await (queue.value!.removal === null ? driveCopy() : removal.drive())
 	}
 
-	/** Copies picture after picture until none waits, Stop, or too many failures in a row. */
+	/** Copies the pictures, two at a time, until none waits, Stop, or too many failures in a row (IMMICH-008.31). */
 	async function driveCopy() {
 		status.value = 'running'
 		let failures = 0
-		for (let item = nextItem(queue.value!); item !== null; item = nextItem(queue.value!)) {
-			set(markCopying(queue.value!, item.key))
+		const inFlight = new Set<Promise<void>>()
+		const copyOne = async (item: CopyItem) => {
 			try {
 				const answer = await context.copy(queue.value!.connectionId, request(queue.value!, item))
 				// The queue is read after the answer, so a Stop asked meanwhile holds.
@@ -87,6 +90,16 @@ export function useImmichCopyJob(context: CopyJobContext) {
 					set(stopQueue(queue.value!))
 				}
 			}
+		}
+		const fill = () => {
+			for (let item = nextItem(queue.value!); item !== null && inFlight.size < PARALLEL_COPIES; item = nextItem(queue.value!)) {
+				set(markCopying(queue.value!, item.key))
+				const running = copyOne(item).finally(() => inFlight.delete(running))
+				inFlight.add(running)
+			}
+		}
+		for (fill(); inFlight.size > 0; fill()) {
+			await Promise.race(inFlight)
 		}
 		set(settleQueue(queue.value!))
 		status.value = copyEnd(queue.value!)
@@ -106,7 +119,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		}
 	}
 
-	/** Lets the picture in flight finish and starts no other (IMMICH-008.21). */
+	/** Lets the pictures in flight finish and starts no other (IMMICH-008.21). */
 	function stop() {
 		if (queue.value !== null && queue.value.removal !== null) {
 			removal.stop()
