@@ -53,7 +53,7 @@ export interface LoupeEndSummary {
 	readonly attention: readonly Attention[]
 	/** Saves once more what was not saved; null or absent with nothing to save again (BROWSE-003.32). */
 	readonly retry?: (() => void) | null
-	/** The series of the folder set, null while their status is read; absent where none are offered (BROWSE-003.33). */
+	/** The series of the folder set, null while their status is read (BROWSE-003.33). */
 	readonly series?: SeriesFigures | null
 	/** Opens the compare on the first series not done. */
 	readonly openSeries?: () => void

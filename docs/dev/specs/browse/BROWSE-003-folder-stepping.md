@@ -399,8 +399,9 @@ and .24 (FOLDERS-008.35).
 - **Then** the attention line reads "⟨n⟩ series not done", after the failed or open save and the
   photos not shown yet, and the compare opens on the first of them; *Details* has the row *Series*
   "⟨total⟩ · ⟨done⟩ done", a series with fewer than two unrejected photos counted in neither. While
-  the stored series or the visual hashes are still read, no warning shows, the check line ends
-  reads "✓ All saved · checking series…", the same while the sidecars are read, and the row shows "…"; nothing moves when the figures land
+  the stored series, the visual hashes or the sidecars are still read, no warning shows, the check
+  line reads "✓ All saved · checking series…" and the row shows "…"; nothing moves when the figures
+  land
 
 ## Out of scope
 

@@ -59,21 +59,23 @@ export function attentionText(point: Attention): string {
 		case ATTENTION.SAVING:
 			return n('honeycomb', 'Saving {count} change…', 'Saving {count} changes…', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
 		case ATTENTION.SERIES:
-			return t('honeycomb', '{count} series not done', { count: formatNumber(point.count) }, undefined, PLAIN_TEXT)
+			return n('honeycomb', '{count} series not done', '{count} series not done', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
 		case ATTENTION.NOT_SHOWN:
 			return n('honeycomb', '{count} photo not shown yet', '{count} photos not shown yet', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
 	}
 }
 
-/** The check line with nothing open: "All 120 photos shown · all saved", saying so while the series are still read. */
+/** The check line with nothing open: "All 120 photos shown · all saved"; shorter while the series are read, so it fits a phone. */
 export function allClearText(count: number, checkingSeries = false): string {
-	const clear = n('honeycomb', 'All {count} photo shown · all saved', 'All {count} photos shown · all saved', count, { count: formatNumber(count) }, PLAIN_TEXT)
-	return checkingSeries ? `${clear}${SEPARATOR}${t('honeycomb', 'checking series…')}` : clear
+	if (checkingSeries) {
+		return [t('honeycomb', 'All saved'), t('honeycomb', 'checking series…')].join(SEPARATOR)
+	}
+	return n('honeycomb', 'All {count} photo shown · all saved', 'All {count} photos shown · all saved', count, { count: formatNumber(count) }, PLAIN_TEXT)
 }
 
 /** *Details*' series line: "4 · 1 done", or "…" while the status is read (BROWSE-003.33). */
 export function seriesText(series: SeriesFigures | null): string {
-	return series === null ? '…' : [formatNumber(series.total), t('honeycomb', '{count} done', { count: formatNumber(series.done) }, undefined, PLAIN_TEXT)].join(SEPARATOR)
+	return series === null ? '…' : [formatNumber(series.total), n('honeycomb', '{count} done', '{count} done', series.done, { count: formatNumber(series.done) }, PLAIN_TEXT)].join(SEPARATOR)
 }
 
 /** *Details*' photo line: "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG only", the kinds without a photo left out (BROWSE-003.26). */
