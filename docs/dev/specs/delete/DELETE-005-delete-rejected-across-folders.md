@@ -107,7 +107,10 @@ every device. Restore and the strip's states after the end live in the tab only.
   shared file, a read-only folder and a folder marked done, each with a rejected picture
 - **When** the listing runs for the whole root
 - **Then** each folder is in it with `shared`, `writable` and `done` saying so, and the others say
-  `false`, `true` and `false`
+  `false`, `true` and `false`; an expired share still counts, a received share inside the folder only
+  once the user shares it on
+- **Then** the user's shares are read once per listing, after its folders (ADR 0135), so a share made
+  while they are read counts
 
 ### DELETE-005.6 – The listing checks its root and caps its size
 
@@ -540,6 +543,13 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   other people who share the folder are notified as before, with the user's name, and
   notifications that already exist stay
 
+### DELETE-005.58 – Shares that cannot be read fail the listing
+
+- **Given** Nextcloud or one of its share providers cannot read the user's shares
+- **When** the listing runs with a rejected picture in its scope
+- **Then** it answers 500 `internal` with a reference and logs the error; no folder is reported as
+  not shared
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -587,3 +597,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   over and *Restore* offers every photo it moved (data-safety review, finding 29).
 - 2026-12-26: .57 added: a delete the cron job finishes is attributed to the user (seen in
   production: 680 files recorded as deleted by a "remote account", one notification each).
+- 2026-12-29: .5: the listing reads the user's shares once instead of once per folder (ADR 0135); .58
+  added: shares that cannot be read fail it.

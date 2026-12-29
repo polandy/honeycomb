@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Ref } from 'vue'
+import type { AlbumMark } from '../immich/immich-album-done.ts'
 import type { ImmichCopy } from '../immich/immich-copy.ts'
 import type { useImmichCull } from '../immich/immich-cull.ts'
 import type { useImmichResume } from '../immich/immich-resume.ts'
@@ -11,7 +12,6 @@ import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { ContextTarget } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Flag } from '../logic/decision.ts'
-import type { ImmichSourceEntry } from '../logic/immich-asset.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
@@ -44,6 +44,7 @@ import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { immichContext } from '../immich/immich-context-line.ts'
 import { filterSummary } from '../immich/immich-filter-text.ts'
+import { gridAssets, inNextcloudOf } from '../immich/immich-grid-assets.ts'
 import { immichBadges } from '../immich/immich-pills-flow.ts'
 import { pageFailedText } from '../immich/immich-text.ts'
 import { closesOnScroll } from '../logic/filter-sheet.ts'
@@ -77,7 +78,9 @@ const props = withDefaults(defineProps<{
 	narrow?: Readonly<Ref<boolean>> | undefined
 	/** The open album's name for the loupe's context line; null for the library (LOUPE-001.41). */
 	albumName?: string | null
-}>(), { albumName: null, narrow: undefined, resume: undefined, write: undefined, copy: undefined, openFolder: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
+	/** *Mark done* or *Reopen* of the open album; none in the library (IMMICH-005.50). */
+	mark?: AlbumMark | null
+}>(), { albumName: null, mark: null, narrow: undefined, resume: undefined, write: undefined, copy: undefined, openFolder: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -85,6 +88,8 @@ const emit = defineEmits<{
 	toast: [toast: Toast]
 	/** Goes back to the connection's library when the open album is gone (IMMICH-005.42). */
 	leaveAlbum: []
+	/** Marks the open album done, or reopens it. */
+	toggleDone: []
 }>()
 
 /** Below this width the filter is a bottom sheet (IMMICH-007.5). */
@@ -143,26 +148,12 @@ watch(() => props.resume?.loupeAt.value, () => {
 	}
 })
 
-/** The selected assets with their decisions and whether their copy is in Nextcloud, for the move to Nextcloud (IMMICH-008.1, IMMICH-009.18). */
-const selectedAssets = computed(() => selected.value.flatMap((picture) => {
-	const entry = picture.rendered
-	return entry !== null && isImmichEntry(entry) ? [{ assetId: entry.asset.assetId, name: entry.asset.name, decision: props.cull.decisionOf(picture), inNextcloud: props.copy?.inNextcloud(entry.asset) ?? false }] : []
-}))
+/** The selected assets, for the move to Nextcloud. */
+const selectedAssets = computed(() => gridAssets(selected.value, props.cull.decisionOf, props.copy))
 
 /** Opens a folder of the user's files in Nextcloud Files. */
 function openInFiles(path: string) {
 	window.location.assign(generateUrl('/apps/files/?dir={dir}', { dir: path }))
-}
-
-/** Whether the picture's copy is in Nextcloud and it is still in Immich (IMMICH-009.17). */
-function inNextcloudOf(picture: Picture<SourceEntry>): boolean {
-	const entry = picture.rendered
-	return props.copy !== undefined && entry !== null && isImmichEntry(entry) && props.copy.inNextcloud(entry.asset)
-}
-
-/** Whether the grid's entry is an Immich asset. */
-function isImmichEntry(entry: SourceEntry): entry is ImmichSourceEntry {
-	return 'asset' in entry
 }
 
 /** Whether the bottom sheet shows. */
@@ -272,6 +263,8 @@ defineExpose({
 			:selecting="selecting"
 			:selected="selected.length"
 			:write="props.write"
+			:mark="props.mark"
+			@toggleDone="emit('toggleDone')"
 			@update:flags="setFlags"
 			@update:selecting="selection.setSelecting"
 			@selectAll="selection.selectAll"
@@ -317,7 +310,7 @@ defineExpose({
 					:fileNames="props.settings.showFileNames"
 					:tileSize="props.tileSize"
 					:decisionOf="props.cull.decisionOf"
-					:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture), inNextcloudOf(picture))"
+					:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture), inNextcloudOf(props.copy, picture))"
 					:imageUrl="props.cull.imageUrl"
 					:selecting="selecting"
 					:selection="selection.selection.value"

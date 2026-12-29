@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
+use OCA\Honeycomb\Controller\ApiError;
 use OCA\Honeycomb\Controller\LibraryRejectsController;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
@@ -19,6 +20,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeShares;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\Settings\FakeRoots;
 use OCP\AppFramework\Http;
@@ -28,13 +30,13 @@ use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\Files\Folder;
 use OCP\IRequest;
 use OCP\IUserSession;
-use OCP\Share\IManager as IShareManager;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 final class LibraryRejectsControllerTest extends TestCase {
 	use FakeFiles;
 	use FakeRoots;
+	use FakeShares;
 	use ProtectsOriginals;
 
 	/** @param list<string> $roots */
@@ -51,7 +53,7 @@ final class LibraryRejectsControllerTest extends TestCase {
 		$flags = new FakeFlagStore();
 		$flags->rows[102] = new FileFlag(102, Flag::Rejected, false, 100);
 		$resolver = new UserFolderResolver($this->rootWith(['/Photos' => $photos, '/Photos/Trip' => $trip]));
-		$listing = new RejectsListing(new LibraryRoot($resolver), $resolver, $library, $this->listedFiles(), $flags, new FakeFolderDoneStore(), $this->createStub(IShareManager::class), $this->originalsGuard());
+		$listing = new RejectsListing(new LibraryRoot($resolver), $resolver, $library, $this->listedFiles(), $flags, new FakeFolderDoneStore(), $this->userShares(), $this->originalsGuard());
 		return new LibraryRejectsController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $listing, $this->rootsGuard($roots));
 	}
 
@@ -90,6 +92,18 @@ final class LibraryRejectsControllerTest extends TestCase {
 		$response = $this->controller()->rejects('/Photos');
 
 		$this->assertSame([Http::STATUS_FORBIDDEN, ['error' => 'protected']], [$response->getStatus(), json_decode($response->render(), true)]);
+	}
+
+	// spec: DELETE-005.58
+	public function testUnreadableSharesAreAnErrorNeverAnUnsharedFolder(): void {
+		$this->shareFailure = new \RuntimeException('shares are down');
+
+		$response = $this->controller()->rejects('/Photos');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		/** @var array{error: string} $body */
+		$body = json_decode($response->render(), true);
+		$this->assertSame(ApiError::Internal->value, $body['error']);
 	}
 
 	// spec: DELETE-005.4

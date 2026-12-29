@@ -8,8 +8,8 @@
 ## Purpose
 
 An Immich album is a scope of one connection: the user culls it like a folder, from the source
-list, with its own summary and a done status the server keeps (no screen shows it until the source
-list does). Decisions stay one per asset, so an asset in two albums never disagrees with itself.
+list, with its own summary and a done status the server keeps and the source list shows.
+Decisions stay one per asset, so an asset in two albums never disagrees with itself.
 
 Accepted by the owner on 2026-12-07 (ADR 0077); its criteria are marked `(gap)` until each is
 built and tested, after IMMICH-004 (ADR 0077, order of work).
@@ -27,8 +27,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **The source list** shows per connection *Library* first, then its albums, ranked by the score of
   FOLDERS-001 without the burst term. **The Nextcloud source's *Folders* page shows nothing of
   Immich**, as the Immich source shows nothing of Nextcloud; the albums live in the Immich source only.
-  The *Mark done* and *Reopen* routes stay on the server; no screen offers them until the source
-  list does.
+  An open album offers *Mark done* or *Reopen* in a row of its own above the grid; the list shows
+  each done album as such and counts them above the rows.
 - **The summary** of an album (`assetCount`, `picked`, `rejected`, `undecided`, `newestAt`) is
   computed per request from Immich and the user's decisions, with no stored summary. The album
   list carries no count; the source list asks `GET …/albums/{albumId}/summary` per listed album,
@@ -36,12 +36,12 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **The done status** is the user's own statement about an album, stored per user and connection
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
-  done)`. No screen shows the done count now (IMMICH-005.19).
+  done)`. The source list shows how many albums are done (IMMICH-005.19).
   As in a done folder (FOLDERS-006.19), a done album counts its undecided assets as decided
   but its *n new*; nothing is written to Immich and the daily counters do not change.
   The summary carries the album's `done` (`at`, `assets`, or `null`), and
   `GET …/albums/done` answers `{done, albums}`: the albums Immich lists and how many of them are
-  marked, for that headline line. A `PUT` may carry the `assets` the user saw, which is then stored
+  marked, for that line. A `PUT` may carry the `assets` the user saw, which is then stored
   without asking Immich (IMMICH-005.41); without it the count is Immich's now.
 - **Decisions** are per (connection, asset id) as in IMMICH-003, whatever album shows the asset.
 - **Shared albums** are listed and culled like others (owner, 2026-12-07); *Shared* marks them, and
@@ -50,8 +50,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **UI words:** *Album* is the Immich word and is new in the glossary; the strings *Shared*,
   *Empty*, *Could not count* and *Back to the source list* are new UI words
   to add to `docs/dev/04-glossary.md` in the growth PR that builds the UI showing each.
-  *Done*, *Reopen*, *Mark done* and *n new* (the words of FOLDERS-006 and FOLDERS-008) show on no
-  screen until the source list offers the done status again.
+  *Done*, *Reopen*, *Mark done* and *n new* are the words of FOLDERS-006 and FOLDERS-008.
 
 ## Acceptance criteria
 
@@ -138,7 +137,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.12 – Mark an album done
 
 - **Given** an album of 40 assets that the user has not marked
-- **When** `PUT …/immich/{connectionId}/albums/{albumId}/done` is sent
+- **When** `PUT …/immich/{connectionId}/albums/{albumId}/done` is sent, as *Mark done* on the open
+  album does (IMMICH-005.50)
 - **Then** the answer is `200` with the album's `done` (`at`, `assets`: 40), the status is stored
   for this user and connection, nothing is sent to Immich and no decision changes
 
@@ -151,7 +151,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.14 – Reopen an album
 
 - **Given** an album marked done, or never marked
-- **When** `DELETE` on the same path is sent
+- **When** `DELETE` on the same path is sent, as *Reopen* on the open album does (IMMICH-005.50)
 - **Then** the answer is `204` without a body, the status is gone, and nothing is written to Immich
 
 ### IMMICH-005.15 – New assets after done
@@ -181,10 +181,11 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 ### IMMICH-005.19 – Done is not the progress of the folder share
 
-- **Given** folders done in the library and albums marked done
-- **When** the *Folders* headline is shown
+- **Given** folders done in the library and 2 of a connection's 6 albums marked done
+- **When** the *Folders* headline and the Immich source list are shown
 - **Then** the folder share counts folders only and shows no Immich line, so an asset in a folder
-  and in an album is not counted twice
+  and in an album is not counted twice, and the source list reads *Immich albums done: 2 of 6* above
+  its rows, a line that keeps its place while the count is asked and stays blank when it fails
 
 ### IMMICH-005.20 – A deleted album
 
@@ -337,7 +338,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.41 – Done needs no Immich
 
 - **Given** Immich cannot be reached
-- **When** an album is marked done
+- **When** an album is marked done, with the count the user saw
 - **Then** the status is stored and the answer is `200`, as marking asks nothing of Immich
 
 ### IMMICH-005.42 – An album gone while open
@@ -392,8 +393,17 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** an album marked done at 40 assets with 25 of them undecided
 - **When** its row is shown, and again once it holds 43 assets
-- **Then** it shows no undecided asset and *Complete*, then 3 undecided and *3 new*; nothing is
-  sent to Immich
+- **Then** it shows no undecided asset and the badge *Marked done*, then 3 undecided and
+  *3 new* in its line; nothing is sent to Immich
+
+### IMMICH-005.50 – Mark done and Reopen in the open album
+
+- **Given** an open album with photos
+- **When** the user presses *Mark done*, and later *Reopen*
+- **Then** the button turns into the other one in its place without moving the grid, the album's row
+  and the done count follow, and a toast offers *Undo*. Until the album is counted afresh the button
+  does nothing and its tooltip says why; it is busy while it writes; a refused write says so and
+  changes nothing. An empty album keeps the row with no button
 
 ## Out of scope
 
@@ -418,3 +428,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-12 | The empty album shows no *Clear filters* in its empty view; the filter panel keeps its disabled one (.33, IMMICH-007) |
 | 2026-12-12 | A done album's row counts its undecided assets as decided but its *n new* (.49, reject-first R1) |
 | 2026-12-18 | .6, .19, .35, .37, .39, .43: the Nextcloud source's *Folders* shows nothing of Immich; its album rows, *Mark done* and done line are gone, the routes stay (honeycomb-545) |
+| 2026-12-29 | The Immich source offers the done status again: *Mark done* / *Reopen* on the open album, *Marked done* and *n new* on its row, the done count above the list (.19, .49, .50) |

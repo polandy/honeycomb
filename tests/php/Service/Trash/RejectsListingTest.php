@@ -20,17 +20,17 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeShares;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\ReasonOf;
 use OCP\Constants;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Share\IManager as IShareManager;
-use OCP\Share\IShare;
 use PHPUnit\Framework\TestCase;
 
 final class RejectsListingTest extends TestCase {
 	use FakeFiles;
+	use FakeShares;
 	use ProtectsOriginals;
 
 	private FakeLibraryFiles $library;
@@ -38,8 +38,6 @@ final class RejectsListingTest extends TestCase {
 	private FakeFolderDoneStore $done;
 	/** @var array<string, Folder> the folder stubs by path below the user's files */
 	private array $folders = [];
-	/** @var array<int, list<int>> the shared children of each folder, by the folder's file id */
-	private array $shares = [];
 	/** @var list<string> the folders whose files the listing read, in order */
 	private array $opened = [];
 
@@ -122,6 +120,27 @@ final class RejectsListingTest extends TestCase {
 		], $flags);
 	}
 
+	// spec: DELETE-005.5
+	public function testAShareMadeWhileTheFoldersAreReadCounts(): void {
+		$this->tripLibrary();
+		$this->libraryFolder(14, '/Photos/Zoo', [$this->rejected(401, '/Photos/Zoo/IMG_6.JPG')], onRead: function (): void {
+			$this->shares = [10 => [11]];
+		});
+
+		$folders = $this->service()->list($this->user(), '/Photos', '', true)['folders'];
+
+		$this->assertSame(['/Photos/Trip' => true, '/Photos/Trip/Day2' => true, '/Photos/Zoo' => false], array_column($folders, 'shared', 'path'));
+	}
+
+	// spec: DELETE-005.58
+	public function testFailsWhenTheSharesCannotBeRead(): void {
+		$this->tripLibrary();
+		$this->shareFailure = new \RuntimeException('shares are down');
+
+		$this->expectExceptionObject($this->shareFailure);
+		$this->service()->list($this->user(), '/Photos', '', true);
+	}
+
 	// spec: DELETE-005.4
 	public function testOpensOnlyTheFoldersThatHoldARejectedFile(): void {
 		$this->tripLibrary();
@@ -184,11 +203,14 @@ final class RejectsListingTest extends TestCase {
 	}
 
 	/** @param list<File> $files */
-	private function libraryFolder(int $fileId, string $path, array $files, int $permissions = Constants::PERMISSION_ALL): void {
+	private function libraryFolder(int $fileId, string $path, array $files, int $permissions = Constants::PERMISSION_ALL, ?\Closure $onRead = null): void {
 		$parent = dirname($path);
 		$folder = $this->folder($path, permissions: $permissions, fileId: $fileId, parent: fn (): Folder => $this->folders[$parent] ?? $this->folder($parent));
-		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $files): array {
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $files, $onRead): array {
 			$this->opened[] = $path;
+			if ($onRead !== null) {
+				$onRead();
+			}
 			return $files;
 		});
 		$this->folders[$path] = $folder;
@@ -217,12 +239,8 @@ final class RejectsListingTest extends TestCase {
 	}
 
 	private function service(int $cap = 20_000): RejectsListing {
-		$shares = $this->createStub(IShareManager::class);
-		$shares->method('getSharesInFolder')->willReturnCallback(
-			fn (string $userId, Folder $folder): array => array_fill_keys($this->shares[$folder->getId()] ?? [], [$this->createStub(IShare::class)]),
-		);
 		$resolver = new UserFolderResolver($this->rootWith($this->folders));
-		return new RejectsListing(new LibraryRoot($resolver), $resolver, $this->library, $this->listedFiles(), $this->flags, $this->done, $shares, $this->originalsGuard(), $cap);
+		return new RejectsListing(new LibraryRoot($resolver), $resolver, $this->library, $this->listedFiles(), $this->flags, $this->done, $this->userShares(), $this->originalsGuard(), $cap);
 	}
 
 	/** @return array{fileId: int, name: string, size: int, etag: string} */

@@ -20,6 +20,8 @@ something that left data behind or failed a whole request.
 
 | Log line | Level | Meaning | What to do |
 |---|---|---|---|
+| `Allowed memory size of … exhausted` | error (app `PHP`) | PHP's `memory_limit` was too small for the request or cron run. | [How much memory it needs](installing.md#how-much-memory-it-needs). |
+| `The library is too large to read ahead for the selection folders` | warning | Too many files to read ahead; scans still work. | [When it was too little](installing.md#when-it-was-too-little). |
 | `A route failed unexpectedly` | error | A request hit an error honeycomb does not know and answered *Something went wrong* with a reference. The line names the route and the same `ref`. | [Find a reference in the log](#find-a-reference-in-the-log). |
 | `A route failed in the storage` | error | A request hit a storage error (unreachable external storage, a full disk) and answered *Something went wrong*. | Fix the storage; the user retries. |
 | `A file could not be moved to the trash bin` | warning / error | The delete of one file failed; the picture stopped there and its other files were *skipped*. | [A delete that stopped half-way](#a-delete-that-stopped-half-way). |

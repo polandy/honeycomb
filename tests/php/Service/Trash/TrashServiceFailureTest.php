@@ -93,6 +93,7 @@ final class TrashServiceFailureTest extends TestCase {
 	// spec: DELETE-001.20
 	public function testAFileLockedWhileItIsCheckedIsLockedAndSkipsItsPicture(): void {
 		$locked = $this->createStub(File::class);
+		$locked->method('getName')->willReturn('IMG_0001.JPG');
 		$locked->method('getMimetype')->willReturn('image/jpeg');
 		$locked->method('getEtag')->willThrowException(new LockedException('/alice/files/IMG_0001.JPG'));
 		$nodes = [1 => $locked, 2 => $this->file(2, 'IMG_0001.CR3', 'image/x-canon-cr3')];
