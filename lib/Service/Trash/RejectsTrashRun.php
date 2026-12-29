@@ -127,19 +127,19 @@ final class RejectsTrashRun {
 	 * @param array<int, list<array{fileId: int, result: TrashResult}>> $answers by picture id
 	 */
 	public function answered(array $answers): self {
-		$pictures = array_column($this->pictures, null, 'id');
 		$results = $this->results;
-		foreach (array_intersect_key($answers, $pictures) as $id => $files) {
-			foreach ($files as $file) {
-				$results[$id][$file['fileId']] = $file['result']->value;
+		$answered = [];
+		// A later confirm may have replaced a picture while its chunk was in flight; a file that went counts for the picture that holds it now (DELETE-005.27).
+		$gone = self::goneFiles($answers);
+		foreach ($this->pictures as ['id' => $id, 'files' => $pictureFiles]) {
+			$files = array_column($pictureFiles, 'fileId', 'fileId');
+			$own = array_intersect_key(self::resultsOf($answers[$id] ?? []) + $gone, $files);
+			if ($own === [] && !isset($answers[$id])) {
+				continue;
 			}
-		}
-		$answered = array_keys(array_intersect_key($answers, $pictures));
-		$gone = self::goneFiles(array_diff_key($answers, $pictures));
-		foreach ($gone === [] ? [] : $pictures as $id => $picture) {
-			$files = array_column($picture['files'], 'fileId', 'fileId');
-			$results[$id] = array_intersect_key($gone, $files) + ($results[$id] ?? []);
-			if (in_array($id, $this->queued, true) && array_diff_key($files, array_intersect($results[$id], self::GONE)) === []) {
+			$results[$id] = $own + ($results[$id] ?? []);
+			$unsent = array_diff_key($files, $own, array_intersect($results[$id], self::GONE));
+			if ($unsent === [] || !in_array($id, $this->queued, true)) {
 				$answered[] = $id;
 			}
 		}
@@ -152,13 +152,20 @@ final class RejectsTrashRun {
 	}
 
 	/**
-	 * The files that went for pictures a later confirm replaced while their chunk was in flight; that confirm's pictures hold them now (DELETE-005.27).
+	 * The files the answers say are gone.
 	 * @param array<int, list<array{fileId: int, result: TrashResult}>> $answers by picture id
 	 * @return array<int, string> the result by file id
 	 */
 	private static function goneFiles(array $answers): array {
-		$results = array_map(static fn (TrashResult $result): string => $result->value, array_column(array_merge([], ...array_values($answers)), 'result', 'fileId'));
-		return array_intersect($results, self::GONE);
+		return array_intersect(self::resultsOf(array_merge([], ...array_values($answers))), self::GONE);
+	}
+
+	/**
+	 * @param list<array{fileId: int, result: TrashResult}> $files
+	 * @return array<int, string> the result by file id
+	 */
+	private static function resultsOf(array $files): array {
+		return array_map(static fn (TrashResult $result): string => $result->value, array_column($files, 'result', 'fileId'));
 	}
 
 	/**

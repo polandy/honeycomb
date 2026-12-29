@@ -339,7 +339,7 @@ describe('Stop while a delete is checked', () => {
 		expect(server.state.log).toEqual([3])
 		expect([job.phase.value, job.lines.value]).toEqual(['done', ['Moved 1 photo to trash', expect.stringMatching(/2 photos skipped$/)]])
 		expect(job.panel.value.problems).toEqual(['IMG_1.JPG: Stopped before it was sent', 'IMG_2.JPG: Stopped before it was sent'])
-		expect(job.panel.value.stayed).toBe('')
+		expect(job.panel.value.stayed).toBe('2 photos stayed in place: you stopped before they were sent.')
 	})
 
 	// spec: DELETE-002.44

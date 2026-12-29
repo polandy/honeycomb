@@ -9,7 +9,7 @@ import { PICTURE_STATE } from '../logic/delete-queue.ts'
 import { MOVED_RESULTS, serverFailure, SIBLING_SKIPPED } from '../logic/trash-report.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { folderState } from './delete-job-phase.ts'
-import { countText, folderCause, folderName, movedSizeText, panelTitle, partialNote, runningNote, stayedNote, stillWorkingText, withDeleted } from './delete-job-text.ts'
+import { countText, folderCause, folderName, heldBackNote, movedSizeText, panelTitle, partialNote, runningNote, stayedNote, stillWorkingText, withDeleted } from './delete-job-text.ts'
 import { stayReason } from './trash-text.ts'
 
 /** One folder row of the panel. */
@@ -30,7 +30,7 @@ export interface DeletePanel {
 	readonly moved: string
 	readonly timeLeft: string
 	readonly note: string
-	/** How many photos stayed in place because they changed or vanished meanwhile (DELETE-005.13), or empty. */
+	/** How many photos stayed in place because they changed or vanished meanwhile (DELETE-005.13) or *Stop* came before them (DELETE-005.27), or empty. */
 	readonly stayed: string
 	readonly folders: readonly FolderRow[]
 	readonly problems: readonly string[]
@@ -50,7 +50,7 @@ export function deletePanel(phase: DeletePhase | null, progress: QueueProgress, 
 		moved: withDeleted(movedSizeText(progress.files, progress.bytes), progress),
 		timeLeft: ended ? '' : timeLeft,
 		note: phase === 'partial' ? partialNote(progress.failed, facts.mixed) : (ended ? '' : runningNote()),
-		stayed: ended ? stayedNote(progress.skipped - progress.heldBack) : '',
+		stayed: ended ? [stayedNote(progress.skipped - progress.heldBack), heldBackNote(progress.heldBack)].filter((note) => note !== '').join(' ') : '',
 		folders: progress.folders.map((folder) => ({
 			name: folderName(folder.folder),
 			count: `${folder.done} of ${folder.total}`,

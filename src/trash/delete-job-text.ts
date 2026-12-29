@@ -216,6 +216,11 @@ export function stayedNote(photos: number): string {
 	return photos === 0 ? '' : n('honeycomb', '{count} photo stayed in place: it changed or was rescued since the listing.', '{count} photos stayed in place: they changed or were rescued since the listing.', photos, { count: formatNumber(photos) })
 }
 
+/** "2 photos stayed in place: you stopped …", the photos *Stop* held back, or empty (DELETE-005.27). */
+export function heldBackNote(photos: number): string {
+	return photos === 0 ? '' : n('honeycomb', '{count} photo stayed in place: you stopped before it was sent.', '{count} photos stayed in place: you stopped before they were sent.', photos, { count: formatNumber(photos) })
+}
+
 /** "Moving 214 photos to trash. It runs in the background." (DELETE-005.41). */
 export function startAnnouncement(photos: number): string {
 	return n('honeycomb', 'Moving {count} photo to trash. It runs in the background.', 'Moving {count} photos to trash. It runs in the background.', photos, { count: formatNumber(photos) })

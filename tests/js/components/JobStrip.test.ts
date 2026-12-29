@@ -220,6 +220,19 @@ describe('JobStrip', () => {
 		expect(panel(wrapper).text()).toContain('IMG_0.JPG: Larger than the trash bin allows')
 	})
 
+	it('says of photos Stop held back that it came before them, not that they changed', async () => { // spec: DELETE-005.27
+		const { job, wrapper, server } = setup({ 1: 'skipped', 2: 'changed' })
+		await server.api.start(pictures('/Alps', 3, 0))
+		await server.api.step(0)
+		await server.api.step(1)
+		await server.api.step(2)
+		await job.adopt()
+		await wrapper.vm.$nextTick()
+
+		await strip(wrapper).trigger('click')
+		expect(panel(wrapper).find('.job-panel__stayed').text()).toBe('1 photo stayed in place: it changed or was rescued since the listing. 1 photo stayed in place: you stopped before it was sent.')
+	})
+
 	it('shows a run that ended on the server while the page was closed, and Close takes it away', async () => { // spec: DELETE-005.46
 		const { job, wrapper, server } = setup({ 1: 'changed' })
 		await server.api.start(pictures('/Alps', 2, 0))
