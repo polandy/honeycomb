@@ -627,18 +627,6 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([[1, ['trashed']], [3, ['decisionChanged']]], self::answers($run));
 	}
 
-	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, flag: string} */
-	private static function chosen(int $fileId, string $flag): array {
-		return self::pictures($fileId)[0] + ['flag' => $flag];
-	}
-
-	private function setRow(int $fileId, ?Flag $flag): void {
-		unset($this->flags()->rows[$fileId]);
-		if ($flag !== null) {
-			$this->flags()->rows[$fileId] = new FileFlag($fileId, $flag, false, 100);
-		}
-	}
-
 	// spec: DELETE-005.47
 	public function testAWorkerWhoseChunkOutlastsTheLeaseKeepsTheRunAndItsAnswers(): void {
 		$this->rejectedFiles(1, 2, 3);
