@@ -159,22 +159,24 @@ describe('the result card', () => {
 	})
 })
 
+/** Each confirm of the page: what the fixture needs for it and the button that opens it. */
+const BEFORE_CONFIRMS: [string, Parameters<typeof setup>[0], string][] = [
+	['move', {}, 'Move into trip folders…'],
+	['remove-folder', { empty: [200], scan: scanned(false) }, 'Remove empty folder…'],
+	['trash', { run: runOf(true, true) }, '[data-step-trash]'],
+]
+
 describe('a pair asked for before a confirm', () => {
 	// spec: SELFOLDERS-003.16
-	it.each<[string, Parameters<typeof setup>[0], string]>([
-		['move', {}, 'Move into trip folders…'],
-		['remove-folder', { empty: [200], scan: scanned(false) }, 'Remove empty folder…'],
-		['trash', { run: runOf(true, true) }, '[data-step-trash]'],
-	])('does not open once the %s confirm is shown', async (_name, options, opener) => {
+	it.each(BEFORE_CONFIRMS)('does not open once the %s confirm is shown', async (_name, options, opener) => {
 		let answer!: (entries: never[]) => void
 		const fixture = setup(options)
-		fixture.api.photos = () => new Promise((resolve) => (answer = resolve))
-		const { wrapper, module } = await mountView(fixture)
+		const { wrapper, module } = await mountView({ ...fixture, api: { ...fixture.api, photos: () => new Promise((resolve) => (answer = resolve)) } })
 		await wrapper.find('.folder-list__open').trigger('click')
 		await wrapper.find('button.pair-card__open').trigger('click')
 		expect(module.viewer.opening.value).not.toBeNull()
 
-		const button = opener.startsWith('[') ? wrapper.element.querySelector<HTMLElement>(opener)! : buttonIn(wrapper.element, opener)!
+		const button = opener.startsWith('[') ? wrapper.find(opener).element as HTMLElement : buttonIn(wrapper.element, opener)!
 		button.click()
 		await flushPromises()
 
