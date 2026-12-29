@@ -232,7 +232,10 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		})
 		return sync.writeEdit([...changeFor.keys()], (picture) => changeFor.get(picture)!.edit, asRead, (picture) => reversalsOf(changeFor.get(picture)!))
 	}
-	const write: EditContext['write'] = (changes, asRead) => counted(send(changes, asRead))
+	/** The undos and redos that run. */
+	const effects = new Set<Promise<unknown>>()
+	/** Sends after the undos asked for before, which would else find the new edit and count as done (EDIT-004.22). */
+	const write: EditContext['write'] = (changes, asRead) => counted(effects.size === 0 ? send(changes, asRead) : Promise.allSettled([...effects]).then(() => send(changes, asRead)))
 
 	const flush: EditContext['flush'] = async () => {
 		while (running.size > 0) {
@@ -277,7 +280,11 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		return failed.length === 0
 	}
 
-	const effect: EditContext['effect'] = (step, back, settled) => fireAndLog(counted(apply(step, back, [...running], (left) => effect(left, back, settled))).then(settled), 'write the edit of an undo step')
+	const effect: EditContext['effect'] = (step, back, settled) => {
+		const work = apply(step, back, [...running], (left) => effect(left, back, settled))
+		effects.add(work)
+		fireAndLog(counted(work).then(settled).finally(() => effects.delete(work)), 'write the edit of an undo step')
+	}
 	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending, pause }, announce: statusRegion.announce, say: toast.show })
 
 	const base: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {

@@ -118,15 +118,16 @@ values stay readable, and the tabs and group headers still work.
   a step fail, *Try again* goes to those alone, and a redo leaves a photo alone whose undo changed
   nothing: neither its sidecars nor its turn are touched. A step remembers what its save did until
   the page is closed.
-- **An undo that cannot write a sidecar.** One that another process holds locked is tried again up to
-  three times, half a second apart, while the undo counts as a pending write; a redo does the same.
-  A sidecar that still keeps the edit is named with the reason, and the undo stays available: by
-  *Try again* in the message, which stays until it is closed or another replaces it, and by `Ctrl+Z`,
-  where the step goes back to its place among the others. An undo of an older edit of the same photo
-  that waited behind it then changes nothing and goes back too. Undoing or redoing the step again
-  closes the message. A save the server failed on or did not answer may have written, so its undo
-  looks at that sidecar too; where that save was to create the sidecar, its undo leaves one without
-  the edit, as after any save that created one.
+- **An undo that cannot write a sidecar.** One that another process holds locked is tried again up
+  to three times, half a second apart, while the undo counts as a pending write; a redo does the
+  same. A sidecar that still keeps the edit is named with the reason, and the undo stays
+  available: by *Try again* in the message, which stays until it is closed or another replaces it,
+  and by `Ctrl+Z`, where the step goes back to its place among the others. An undo of an older
+  edit of the same photo that waited behind it then changes nothing and goes back too, and an edit
+  saved meanwhile is written after it. Undoing or redoing the step again closes the message. A
+  save the server failed on or did not answer may have written, so its undo looks at that sidecar
+  too; where that save was to create the sidecar, its undo leaves one without the edit, as after
+  any save that created one.
 - **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
   decision, the tags and the orientation it was created with (EDIT-001.7) and what was written
   since; of the edit nothing stays, and a turn of that save is turned back.

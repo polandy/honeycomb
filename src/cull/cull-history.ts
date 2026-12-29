@@ -3,7 +3,7 @@
 import type { UndoHistory } from '../logic/undo.ts'
 
 import { readonly, shallowRef } from 'vue'
-import { NO_HISTORY, recordStep, redoStep, UNDO_LIMIT, undoStep } from '../logic/undo.ts'
+import { NO_HISTORY, pushUndo, recordStep, redoStep, undoStep } from '../logic/undo.ts'
 
 /** Hears whether an undo was written, after each try of it. */
 export type Settled = (isDone: boolean) => void
@@ -15,13 +15,13 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 	const undoable = shallowRef(false)
 	/** How many decisions were recorded, which reset keeps counting (DECISIONS-002.22). */
 	const recorded = shallowRef(0)
-	const keep = (next: UndoHistory<E>) => {
-		history = next
-		undoable.value = next.done.length > 0
-	}
-
-	/** When each step was recorded, by a counter, so a failed undo comes back to its place. */
+	/** When each step was recorded, by a counter. */
 	const recordedAt = new Map<E, number>()
+	/** Holds the history, what undo takes back always in the order recorded, also after a failed undo or a redo behind it. */
+	const keep = ({ done, undone }: UndoHistory<E>) => {
+		history = { done: done.toSorted((left, right) => recordedAt.get(left)! - recordedAt.get(right)!), undone }
+		undoable.value = done.length > 0
+	}
 	/** Adds the step as the newest one. */
 	const add = (entry: E) => {
 		recordedAt.set(entry, recordedAt.size)
@@ -46,9 +46,7 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 				return
 			}
 			if (!isDone && !hasFailed) {
-				const newer = history.done.filter((step) => recordedAt.get(step)! > recordedAt.get(entry)!)
-				const older = history.done.slice(0, history.done.length - newer.length)
-				keep({ done: [...older, entry, ...newer].slice(-UNDO_LIMIT), undone: others(history.undone) })
+				keep({ done: pushUndo(history.done, entry), undone: others(history.undone) })
 			} else if (isDone && hasFailed) {
 				keep({ done: others(history.done), undone: history.done.at(-1) === entry ? [...history.undone, entry] : history.undone })
 			}
