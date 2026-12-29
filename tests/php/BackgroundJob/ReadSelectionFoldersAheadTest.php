@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\BackgroundJob;
 
 use OCA\Honeycomb\BackgroundJob\ReadSelectionFoldersAhead;
+use OCA\Honeycomb\SelectionFolders\LibraryTooLargeException;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ReadAheadStates;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeCandidateFolders;
@@ -43,9 +44,13 @@ final class ReadSelectionFoldersAheadTest extends TestCase {
 		$this->candidates = new FakeCandidateFolders([100 => '/Selektion']);
 	}
 
-	/** @param list<string> $userIds the seen users */
-	private function runCron(array $userIds, ?LoggerInterface $logger = null): void {
+	/**
+	 * @param list<string> $userIds the seen users
+	 * @param ?\Closure(): void $firstListing called when the first user's copies are listed
+	 */
+	private function runCron(array $userIds, ?LoggerInterface $logger = null, ?\Closure $firstListing = null): void {
 		$listing = new FakeScanListing();
+		$listing->meanwhile = $firstListing;
 		foreach (range(1, self::COPIES) as $id) {
 			$listing->addCopy(100, $id, "/Selektion/IMG_$id.jpg", "h$id");
 		}
@@ -59,7 +64,7 @@ final class ReadSelectionFoldersAheadTest extends TestCase {
 				$callback($user);
 			}
 		});
-		$ahead = new ReadAhead($this->candidates, $listing, new FakePhotoReader(), new FakeScanStore(), $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time);
+		$ahead = new ReadAhead($this->candidates, $listing, new FakePhotoReader(), new FakeScanStore(), $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time, $this->createStub(LoggerInterface::class));
 		$job = new ReadSelectionFoldersAhead($time, $ahead, $users, $logger ?? $this->createStub(LoggerInterface::class));
 		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
 	}
@@ -102,6 +107,15 @@ final class ReadSelectionFoldersAheadTest extends TestCase {
 		$this->runCron(['anna', 'bert']);
 
 		$this->assertSame(['bert', 'anna'], array_keys($this->counts()));
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testALibraryTooLargeStopsNoOtherUserAndIsNoError(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+		$this->runCron(['anna', 'bert'], $logger, static fn (): never => throw new LibraryTooLargeException('too many'));
+
+		$this->assertSame(['bert' => self::COPIES], $this->counts());
 	}
 
 	// spec: SELFOLDERS-002.31

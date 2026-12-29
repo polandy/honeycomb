@@ -14,9 +14,13 @@ use PHPUnit\Framework\TestCase;
 final class ReadAheadStateTest extends TestCase {
 	// spec: SELFOLDERS-002.34
 	public function testAStateSurvivesItsStoredForm(): void {
-		$state = new ReadAheadState(3, 10, false, 500);
+		foreach ([new ReadAheadState(3, 10, false, 500), new ReadAheadState(3, 10, false, 500, true)] as $state) {
+			$this->assertEquals($state, ReadAheadState::fromJson($state->toJson()));
+		}
+	}
 
-		$this->assertEquals($state, ReadAheadState::fromJson($state->toJson()));
+	public function testAStateOfAnEarlierVersionIsNotTooLarge(): void {
+		$this->assertEquals(new ReadAheadState(3, 10, false, 500, false), ReadAheadState::fromJson('{"done":3,"total":10,"complete":false,"nextAt":500}'));
 	}
 
 	/** @return array<string, array{string}> */

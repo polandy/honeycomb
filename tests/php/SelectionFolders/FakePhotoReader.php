@@ -53,4 +53,9 @@ final class FakePhotoReader implements PhotoReader {
 	public function reads(): array {
 		return $this->reads;
 	}
+
+	/** @return list<int> read through a method for the same reason */
+	public function pixelReads(): array {
+		return $this->pixelReads;
+	}
 }

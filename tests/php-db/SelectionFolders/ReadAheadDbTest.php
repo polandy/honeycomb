@@ -62,9 +62,9 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->scans()->replaceFiles('anna', [$row]);
 		$this->scans()->saveFiles('anna', [$read->withPixelHash(str_repeat('b', 64))]);
 
-		$stale = $this->ahead()->all('anna')[1];
+		$stale = $this->ahead()->find('anna', [1])[1];
 		$this->assertSame([false, null, str_repeat('a', 64)], [$stale->hasPixelHash(), $stale->pixelHash, $stale->contentHash]);
-		$this->assertTrue($this->ahead()->all('anna')[2]->hasPixelHash());
+		$this->assertTrue($this->ahead()->find('anna', [2])[2]->hasPixelHash());
 		$this->assertEquals([$read], $this->scans()->files('anna'));
 	}
 
@@ -89,17 +89,25 @@ final class ReadAheadDbTest extends DbTestCase {
 		$ahead->save('bert', [self::read($rows[0])]);
 		$ahead->save('anna', [$rows[0]->withRead(new DocumentIds(), null, null, true)]);
 
-		$this->assertSame([1, 2], self::sortedKeys($ahead->all('anna')));
-		$this->assertTrue($ahead->all('anna')[1]->unreadable);
-		$this->assertTrue($ahead->all('anna')[1]->isRead());
-		$this->assertFalse($ahead->all('bert')[1]->unreadable);
+		$this->assertSame([1, 2], $ahead->fileIds('anna', 0, 10));
+		$this->assertTrue($ahead->find('anna', [1])[1]->unreadable);
+		$this->assertTrue($ahead->find('anna', [1])[1]->isRead());
+		$this->assertFalse($ahead->find('bert', [1])[1]->unreadable);
 		$this->assertSame([2], array_keys($ahead->find('anna', [2, 3])));
 
 		$ahead->drop('anna', [1]);
-		$this->assertSame([2], array_keys($ahead->all('anna')));
+		$this->assertSame([2], $ahead->fileIds('anna', 0, 10));
 		$ahead->forgetUser('anna');
-		$this->assertSame([], $ahead->all('anna'));
-		$this->assertSame([1], array_keys($ahead->all('bert')));
+		$this->assertSame([], $ahead->fileIds('anna', 0, 10));
+		$this->assertSame([1], $ahead->fileIds('bert', 0, 10));
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testTheFileIdsComeAPageAtATimeInTheirOrder(): void {
+		$this->ahead()->save('anna', array_map(static fn (int $id): FileRow => self::read(self::library($id, "/P/$id.jpg")), [12, 3, 7, 100]));
+		$this->ahead()->save('bert', [self::read(self::library(5, '/P/5.jpg'))]);
+
+		$this->assertSame([[3, 7], [12, 100], []], [$this->ahead()->fileIds('anna', 0, 2), $this->ahead()->fileIds('anna', 7, 2), $this->ahead()->fileIds('anna', 100, 2)]);
 	}
 
 	// spec: SELFOLDERS-002.35
@@ -188,15 +196,5 @@ final class ReadAheadDbTest extends DbTestCase {
 	 */
 	private static function ids(array $rows): array {
 		return array_map(static fn (FileRow $row): int => $row->fileId, $rows);
-	}
-
-	/**
-	 * @param array<int, FileRow> $rows
-	 * @return list<int>
-	 */
-	private static function sortedKeys(array $rows): array {
-		$keys = array_keys($rows);
-		sort($keys);
-		return $keys;
 	}
 }

@@ -147,11 +147,29 @@ final class FileCacheLibrary implements LibraryFiles {
 	#[\Override]
 	public function sidecarFiles(array $folderIds): array {
 		$files = [];
-		$sidecars = static fn (IQueryBuilder $query): string => $query->expr()->iLike('name', $query->createNamedParameter('%' . self::SIDECAR_SUFFIX));
-		foreach ($this->fileRows($folderIds, 'etag', $sidecars) as $row) {
+		foreach ($this->fileRows($folderIds, 'etag', self::isSidecar(...)) as $row) {
 			$files[] = ['fileId' => (int)$row['fileid'], 'parent' => (int)$row['parent'], 'name' => (string)$row['name'], 'size' => (int)$row['size'], 'etag' => (string)$row['etag']];
 		}
 		return $files;
+	}
+
+	#[\Override]
+	public function fileCounts(array $folderIds): array {
+		$counts = [];
+		foreach (array_chunk($folderIds, self::IN_CHUNK) as $chunk) {
+			$query = $this->filesIn($chunk, fn (IQueryBuilder $query): ICompositeExpression => $query->expr()->orX($this->isMedia($query, ['image']), self::isSidecar($query)));
+			$query->select('parent')->selectAlias($query->func()->count('*'), 'files')->groupBy('parent');
+			$result = $query->executeQuery();
+			while (($row = $result->fetch()) !== false) {
+				$counts[(int)$row['parent']] = (int)$row['files'];
+			}
+			$result->closeCursor();
+		}
+		return $counts;
+	}
+
+	private static function isSidecar(IQueryBuilder $query): string {
+		return $query->expr()->iLike('name', $query->createNamedParameter('%' . self::SIDECAR_SUFFIX));
 	}
 
 	/**
@@ -186,19 +204,26 @@ final class FileCacheLibrary implements LibraryFiles {
 	 */
 	private function fileRows(array $folderIds, string $column, \Closure $kind): \Generator {
 		foreach (array_chunk($folderIds, self::IN_CHUNK) as $chunk) {
-			$query = $this->db->getQueryBuilder();
-			$expr = $query->expr();
-			$query->select('fileid', 'parent', 'name', 'size', $column)
-				->from('filecache')
-				->where($expr->in('parent', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
-				->andWhere($expr->notLike('name', $query->createNamedParameter('.%')))
-				->andWhere($kind($query));
-			$result = $query->executeQuery();
+			$result = $this->filesIn($chunk, $kind)->select('fileid', 'parent', 'name', 'size', $column)->executeQuery();
 			while (($row = $result->fetch()) !== false) {
 				yield $row;
 			}
 			$result->closeCursor();
 		}
+	}
+
+	/**
+	 * The query, without its columns, of the files directly in `$folderIds` that `$kind` admits, hidden ones left out.
+	 * @param list<int> $folderIds at most `IN_CHUNK`
+	 * @param \Closure(IQueryBuilder): (string|ICompositeExpression) $kind
+	 */
+	private function filesIn(array $folderIds, \Closure $kind): IQueryBuilder {
+		$query = $this->db->getQueryBuilder();
+		$expr = $query->expr();
+		return $query->from('filecache')
+			->where($expr->in('parent', $query->createNamedParameter($folderIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($expr->notLike('name', $query->createNamedParameter('.%')))
+			->andWhere($kind($query));
 	}
 
 	/** One query per chunk: the file cache joined with the flags and the user's done series. */
