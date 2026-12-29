@@ -60,6 +60,7 @@ Rating, Kind and Device.
   one. Tick any number; none ticked shows every device. A device shows only while it has uploads
   under the other filters, or while you have ticked it.
 - **Kind:** *Photos*, *Motion photos* and *Videos*. Tick any number; none ticked shows every kind.
+  On a wide screen *Device* and *Kind* are one line each; scroll it sideways for more.
 - **Flag:** *Picked*, *Unflagged* and *Rejected* in the toolbar, as for folders.
 
 Chips in one group add up, the groups narrow each other: *Videos* with two devices shows the

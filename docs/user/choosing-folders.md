@@ -69,8 +69,10 @@ While your admin protects the originals the entry is not shown.
 **Selection folders** in the navigation finds the folders of copies you made for others and
 matches them to their originals; see [Selection folders](selection-folders.md).
 
-The address in the browser names the folder, the view and the photo open in the loupe, so you can
-reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
+The address in the browser names the folder, the view and the photo open in the loupe, or the search
+whose results show, so you can reload or bookmark it. The browser's Back and Forward step through the
+folders you opened and the searches you ran: from a folder opened out of the results, Back returns to
+the results where you left them. A reloaded search runs again.
 
 In **Cull**, at the end of a folder, the loupe's last card and the grid's last row offer **Mark done
 and open next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark done and open next*

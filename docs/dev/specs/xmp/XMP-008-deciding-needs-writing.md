@@ -242,7 +242,7 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 ### XMP-008.25 – Starting a search writes waiting sidecars
 
 - **Given** a decision whose sidecar waits for its 2 s write
-- **When** the user starts a search
+- **When** the user starts a search, by typing or from its address (BROWSE-006.17)
 - **Then** the sidecar is written at once and the search runs: it asks the server only once the
   write answered, so its results hold the decision; a failed write is taken back with its toast as
   in XMP-008.15, and the search runs all the same

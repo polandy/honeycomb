@@ -4,13 +4,12 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
-import type { GridPlace } from '../grid/photo-grid-props.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import GridExportDialog from '../edit/GridExportDialog.vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
@@ -33,6 +32,7 @@ import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridFiltering } from '../grid/grid-filtering.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
+import { useResultsPlace } from '../grid/results-place.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { COUNT_STATE, isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
@@ -91,27 +91,9 @@ const searchResults = useTemplateRef<InstanceType<typeof SearchResults>>('search
 /** Opens the loupe over the results at the photo. */
 const openResult = (index: number) => search !== undefined && loupe.openResults(index, search.paged)
 
-/** The grid's place when the search opened, given back when it closes (SEARCH-003.11). */
-let placeBefore: GridPlace = null
-watch(() => search?.open.value === true, (open) => {
-	if (open) {
-		placeBefore = grid.value?.place() ?? null
-	}
-}, { flush: 'pre' })
-// Before the results grid unmounts, so the chip shows it where it was left; a found folder opens at its own start (SEARCH-003.9).
-watch(() => search?.away.value, (away) => {
-	if (away === true && search !== undefined) {
-		search.place.value = grid.value?.place() ?? null
-		placeBefore = null
-	}
-}, { flush: 'pre' })
-watch(searching, (showing) => {
-	const kept = showing ? search?.place.value ?? null : placeBefore
-	if (!showing) {
-		placeBefore = null
-	}
-	fireAndLog(nextTick().then(() => grid.value?.restorePlace(kept)), 'Could not give the grid its place back')
-})
+if (search !== undefined) {
+	useResultsPlace(search, () => grid.value)
+}
 
 const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))

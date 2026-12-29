@@ -46,6 +46,8 @@ function openApp(hash = '', browsePosition: unknown = null, listLibraryFolders: 
 			read: () => address,
 			write: (next: string) => replaced.push(address = next),
 			push: (next: string) => pushed.push(address = next),
+			entry: () => 0,
+			back: () => undefined,
 		},
 		viewState: {
 			loadViewState: async () => ({ info_panel_open: null, gesture_guide_seen: true, series_hint_seen: true, reject_hint_seen: true, xmp_setup_seen: true, browse_position: browsePosition }),

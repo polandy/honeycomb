@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { LocatedSearch } from '../cull/cull-location-flow.ts'
 import type { RecentOpener } from '../folders/recent-flow.ts'
-import type { BrowseAddress } from '../logic/browse-address.ts'
+import type { BrowseAddress, SearchAddress } from '../logic/browse-address.ts'
 import type { PageView } from '../logic/browse-preset.ts'
 import type { NavigationTarget } from '../logic/cull-location.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -24,6 +25,12 @@ export interface FolderSetOpeningCull {
 	readonly pageView: () => PageView
 	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null, and names the folder set it asked to open (BROWSE-006.7, .8, .16). */
 	readonly openBrowse: (address: BrowseAddress | null) => Promise<FolderSet | null>
+	/** Shows the search of a search address, and names the folder set under it (BROWSE-006.17). */
+	readonly openSearch?: (address: SearchAddress) => Promise<FolderSet | null>
+	/** Puts shown search results aside or closes the search before the address opens a folder set (BROWSE-006.5, .6). */
+	readonly leaveResults?: () => void
+	/** The search whose results the address names while they show. */
+	readonly search?: LocatedSearch
 	/** True while the folders list covers the cull. */
 	readonly hidden?: () => boolean
 	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */
@@ -86,8 +93,14 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	if (target !== null) {
 		cull.choose(target)
 	}
-	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }), ...(cull.opening === undefined ? {} : { opening: cull.opening }) }
-	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
+	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }), ...(cull.opening === undefined ? {} : { opening: cull.opening }), ...(cull.search === undefined ? {} : { search: cull.search }) }
+	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => {
+		cull.leaveResults?.()
+		return openAt(folderSet, fileId)
+	}, browse: (address) => {
+		cull.leaveResults?.()
+		return cull.openBrowse(address)
+	}, ...(cull.openSearch === undefined ? {} : { search: cull.openSearch }) })
 
 	return { confirm, openAt, reload, openRecent, restoreEntry }
 }

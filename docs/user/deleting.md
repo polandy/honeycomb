@@ -29,7 +29,9 @@ press `Ctrl+Backspace` (`⌘+Backspace` on a Mac). From 600 px window width the 
 command as a trash icon with the number of rejects. It works like Lightroom's *Delete Rejected
 Photos* and takes every rejected photo of the folders you cull, even the ones the filter hides.
 
-1. The review shows every rejected photo. Tap one to rescue it: it is no longer rejected.
+1. The review shows every rejected photo. Tap one to rescue it: it is no longer rejected. A tile
+   reads **Series** instead of **Rejected** when its series has one picked photo and all the others
+   rejected, as after *Pick this, reject the rest*.
 2. **Continue** opens the summary: how many photos and files go, from which folders, and the list
    of every file.
 3. **Move … files to trash** sends them. Before that honeycomb lists the folders afresh, and the

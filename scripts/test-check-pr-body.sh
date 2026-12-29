@@ -158,6 +158,42 @@ shots ui-image-unreachable fail $'## Screenshots\n<img src="https://example.org/
 shots ui-image-relative-url fail $'## Screenshots\n![a](x.png)' src/components/Grid.vue
 shots ui-images-all-reachable pass $'## Screenshots\n![a](https://example.org/a.png)\n<img alt="b" src="https://example.org/b.png">' src/components/Grid.vue
 SHOTS_BODY=$'## Screenshots\n![a](https://example.org/missing.png)' shots ui-body-image-404 fail '' src/components/Grid.vue
+# The first src attribute of a tag is the one a browser shows; every src asked before stays asked.
+img() { shots "$1" "$2" $'## Screenshots\n'"$3" src/components/Grid.vue; }
+ok=https://example.org/a.png gone=https://example.org/missing.png
+img first-src-broken fail "<img src=\"$gone\" src=\"$ok\">"
+img first-src-broken-any-case fail "<IMG src=\"$gone\" SRC=\"$ok\">"
+img first-src-broken-after-slash fail "<img/Src=\"$gone\" src=\"$ok\">"
+img first-src-beside-src-in-alt fail "<img src=\"$gone\" alt='a SRC=\"$ok\"'>"
+img first-src-single-quoted fail "<img src='$gone' src=\"$ok\">"
+img first-src-unquoted fail "<img src=$gone src=\"$ok\">"
+img first-src-empty fail "<img src=\"\" src=\"$ok\">"
+img second-tag-first-src-broken fail "<img src=\"$ok\"> <img src=\"$gone\" src=\"$ok\">"
+img later-src-broken fail "<img src=\"$ok\" src=\"$gone\">"
+img two-good-src pass "<img src=\"$ok\" SRC=\"$ok\">"
+img src-text-in-alt-before-src pass "<img alt='see src=\"x\"' src=\"$ok\">"
+
+# A section reader that fails from any of its calls on is red, never an empty list of URLs.
+real_awk=$(command -v awk)
+mkdir "$curlstub/awk-fails"
+cat >"$curlstub/awk-fails/awk" <<STUB
+#!/usr/bin/env bash
+echo call >>"$curlstub/awk-calls"
+[ "\$(wc -l <"$curlstub/awk-calls")" -lt "\$AWK_FAILS_FROM" ] || exit 3
+exec "$real_awk" "\$@"
+STUB
+chmod +x "$curlstub/awk-fails/awk"
+# From call 4 on nothing fails: the stub itself passes calls through.
+for from in 1 2 3 4; do
+  want='2 Could not read the ## Screenshots sections.'
+  [ "$from" -lt 4 ] || want='0 '
+  rm -f "$curlstub/awk-calls"
+  status=0
+  out=$(echo src/components/Grid.vue | PATH="$curlstub/awk-fails:$PATH" AWK_FAILS_FROM=$from SCREENSHOT_COMMENTS='' \
+    PULL_REQUEST_BODY=$'## Screenshots\n<img src="https://example.org/a.png">' ./check-pr-screenshots.sh 2>&1) || status=$?
+  check "screenshots reader-fails-from-call-$from" "$want" "$status $out"
+done
+
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
 shots css fail '' src/css/grid.css
 shots scss fail '' src/styles/grid.scss

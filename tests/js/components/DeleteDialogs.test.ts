@@ -51,6 +51,13 @@ describe('RejectReview', () => {
 		expect(buttons(wrapper).at(-1)).toBe('Continue: delete 2')
 	})
 
+	// spec: DELETE-002.52
+	it('reads Series on the tile of a picture rejected with its series and Rejected on the others', () => {
+		const wrapper = mount(RejectReview, { props: { pictures: [PAIR!, SINGLE!], folderSet: SET, folders: 1, seriesRejects: new Set([SINGLE!]), imageUrl: (fileId: number) => `/image/${fileId}` }, global })
+
+		expect(wrapper.findAll('.picture-thumbs__caption').map((caption) => caption.text())).toEqual(['Rejected · JPG + CR3 + XMP', 'Series · JPG'])
+	})
+
 	// spec: DELETE-002.4
 	it('says nothing is left to delete and cannot continue', () => {
 		const wrapper = review([])

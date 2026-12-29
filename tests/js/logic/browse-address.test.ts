@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { addsHistoryEntry, browsedFolder, browseHash, pageHash, parseBrowseHash } from '../../../src/logic/browse-address.ts'
+import { addsHistoryEntry, browsedFolder, browseHash, pageHash, parseBrowseHash, searchHash } from '../../../src/logic/browse-address.ts'
 import { locationHash } from '../../../src/logic/cull-location.ts'
 
 describe('browseHash', () => {
@@ -93,6 +93,50 @@ describe('pageHash', () => {
 		expect(browsedFolder({ paths: ['/A'], subfolders: true, excluded: [] })).toBe('/A')
 		expect(browsedFolder({ paths: ['/A'], subfolders: true, excluded: ['/A/x'] })).toBeNull()
 		expect(browsedFolder(null)).toBeNull()
+	})
+})
+
+describe('searchHash', () => {
+	// spec: BROWSE-006.2
+	it('names the query, and the folder of This folder segment by segment', () => {
+		expect(searchHash({ query: 'dolo', folder: null })).toBe('#/browse/search?v=1&q=dolo')
+		expect(searchHash({ query: 'dolo', folder: '/Photos/2026' })).toBe('#/browse/search?v=1&q=dolo&in=Photos/2026')
+	})
+
+	// spec: BROWSE-006.2
+	it.each([
+		{ query: 'a&b=c #1 100% +x ä', folder: null },
+		{ query: 'img 1', folder: '/Photos/Ä?&#/100% #2 + 3' },
+	])('round-trips $query in $folder', (search) => {
+		expect(parseBrowseHash(searchHash(search))).toEqual({ kind: 'search', search })
+	})
+
+	it('reads a folder named search without a query as that folder', () => {
+		expect(parseBrowseHash('#/browse/search?v=1')).toMatchObject({ kind: 'address', address: { path: '/search' } })
+	})
+
+	// spec: BROWSE-006.17
+	it.each(['#/browse/search?q=dolo', '#/browse/search?v=2&q=dolo', '#/browse/search?v=1&q=', '#/browse/search?v=1&q=d', '#/browse/search?v=1&q=%20d%20', '#/browse/search?v=1&q=dolo&in='])('ignores %s', (hash) => {
+		expect(parseBrowseHash(hash)).toEqual({ kind: 'ignored' })
+	})
+})
+
+describe('addsHistoryEntry over a search', () => {
+	const A = '#/browse/Photos/A?v=1'
+	const SEARCH = '#/browse/search?v=1&q=dolo'
+
+	// spec: BROWSE-006.5
+	it('adds one entry when the results show and none for a refined query or scope', () => {
+		expect(addsHistoryEntry(A, SEARCH)).toBe(true)
+		expect(addsHistoryEntry(SEARCH, '#/browse/search?v=1&q=dolom')).toBe(false)
+		expect(addsHistoryEntry(SEARCH, `${SEARCH}&in=Photos/A`)).toBe(false)
+	})
+
+	// spec: BROWSE-006.6
+	it('adds an entry for a folder opened from the results and replaces them when the search closes', () => {
+		expect(addsHistoryEntry(SEARCH, A, true)).toBe(true)
+		expect(addsHistoryEntry(SEARCH, A, false)).toBe(false)
+		expect(addsHistoryEntry(SEARCH, '', true)).toBe(false)
 	})
 })
 

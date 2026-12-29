@@ -5,7 +5,7 @@ import type { ListingEntry, SourceEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { StoredGroup, StoredSeriesInfo } from './stored-series.ts'
 
-import { isOpen, isRejected } from './decision.ts'
+import { FLAG, isOpen, isRejected } from './decision.ts'
 import { memberIds, pictureMembers } from './pairing.ts'
 import { isVideoEntry } from './video.ts'
 import { hashDistance } from './visual-hash.ts'
@@ -76,6 +76,15 @@ export function findSeries<P>(series: readonly Series<P>[], decisionOf: (picture
 export function seriesNeighbours<S extends { readonly key: number }>(series: readonly S[], key: number | null): { previous: S | null, next: S | null } {
 	const at = series.findIndex((each) => each.key === key)
 	return at < 0 ? { previous: null, next: null } : { previous: series[at - 1] ?? null, next: series[at + 1] ?? null }
+}
+
+/** The rejected pictures of the series, taken whole, that have one picked member and every other rejected (DELETE-002.52). */
+export function rejectedWithSeries<P>(whole: readonly Series<P>[], decisionOf: (picture: P) => Decision): Set<P> {
+	return new Set(whole.flatMap(({ members }) => {
+		const rejected = members.filter((picture) => isRejected(decisionOf(picture)))
+		const kept = members.filter((picture) => !isRejected(decisionOf(picture)))
+		return kept.length === 1 && decisionOf(kept[0]!).flag === FLAG.PICKED ? rejected : []
+	}))
 }
 
 /** The pictures of a series that are not rejected, in order. */

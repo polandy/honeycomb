@@ -46,8 +46,9 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		await main.getByRole('grid').hover()
 		await page.mouse.wheel(0, 1_000_000)
 		expect((await next).status()).toBe(200)
-		await page.mouse.wheel(0, 1_000)
-		await expect(tile(page, PAGE_SIZE + 1)).toBeVisible()
+		// The next page starts right below the old end; a fixed distance could pass it on a low grid.
+		await tile(page, PAGE_SIZE + 1).scrollIntoViewIfNeeded()
+		await expect(tile(page, PAGE_SIZE + 1)).toBeInViewport()
 		expect(listings).toHaveLength(2)
 	})
 

@@ -7,6 +7,8 @@ import type { Folder } from '../api/index.ts'
 import type { CopyFlow } from '../copy/copy-flow.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
@@ -22,6 +24,8 @@ const props = withDefaults(defineProps<{
 	deleting: DeleteFlow
 	moving: MoveFlow
 	copying: CopyFlow
+	/** The rejected pictures a review says were rejected with their series. */
+	seriesRejects: ReadonlySet<Picture<SourceEntry>>
 	/** The library roots, which the copy dialog's scope *Library* lists. */
 	roots: readonly string[]
 	sidecars: SidecarFlow
@@ -46,6 +50,7 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 	<DeleteDialogs
 		:dialog="deleting.shownDialog.value"
 		:rejected="deleting.rejected.value"
+		:seriesRejects="props.seriesRejects"
 		:rawRemoval="deleting.rawRemoval.value"
 		:ratingOnlyRejects="ratingOnlyRejects"
 		:folderSet="props.folderSet"

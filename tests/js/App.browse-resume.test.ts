@@ -31,6 +31,8 @@ async function browseAlps(entries = ENTRIES) {
 			read: () => address,
 			write: (next: string) => void (address = next),
 			push: (next: string) => void (address = next),
+			entry: () => 0,
+			back: () => undefined,
 		},
 		onHashChange: (run: () => void) => {
 			changed = run

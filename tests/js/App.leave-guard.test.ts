@@ -87,7 +87,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 			},
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
 			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
-			location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next) },
+			location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next), entry: () => 0, back: () => undefined },
 			onHashChange: (run: () => void) => {
 				changed = run
 				return () => undefined

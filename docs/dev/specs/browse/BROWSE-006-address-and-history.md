@@ -23,21 +23,36 @@ Back and Forward walk the folders and searches the person went through.
   folder set keeps the cull's address `#cull=…`.
 - **Search address.** While the results are shown the hash is
   `#/browse/search?v=1&q=<query>[&in=<path>]`, `in` naming the folder of the scope *This folder*.
+  A folder named `search` at the top keeps its folder address, which has no `q`. A query too short
+  to run, or an empty `in`, makes the address one that cannot be read.
 - **History entries.** A new history entry (`pushState`) is added when another folder opens (tree,
   breadcrumbs, folder stepping, a folder result, *Show in folder*) and when a search shows its
-  first results. A folder opened while the address names no folder of *Browse* (from *Folders*,
-  or after a cull of several folders) replaces the entry instead. Everything else replaces the
-  current entry (`replaceState`): typing a refined query, the view switch, *Include subfolders*,
-  opening, stepping and closing the loupe.
+  first results, or shows them again by the *← Results* chip while they are not the entry before. A
+  folder opened while the address names no folder of *Browse* (from *Folders*, or after a cull of
+  several folders) replaces the entry instead. Everything else replaces the current entry
+  (`replaceState`): typing a refined query, the view switch, *Include subfolders*, opening,
+  stepping and closing the loupe. Closing the search replaces its entry with the folder's. A folder
+  opened while the results show, from a result or in the tree, adds its entry once it is open and
+  keeps the results behind the *← Results* chip; one that does not open (its listing fails, or the
+  user cancels the dialog of XMP-008.26) adds none, and the folder still open takes the results'
+  entry. While the entry added last is one a search gave up in one of these ways and only repeats
+  the folder before it, the next results to show take it instead of adding one, those of a new
+  search as well as those the chip shows again.
 - **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
-  search, which runs again. An entry without a photo focuses the photo last focused in that folder
-  during this visit, else the first. The *← Results* chip is the same step as Back (SEARCH-003).
-  Leaving a folder this way flushes its waiting sidecars like any folder switch (XMP-008).
-  Until the entry's place is open, the address stays the entry's: nothing on the way there, such as
-  the loupe closing, writes it or adds an entry. If another folder is open at the end (the entry's
-  folder could not be listed or is gone, or the user stayed), the entry is replaced by the
-  address of that folder. A Forward or Back pressed meanwhile takes over. A folder the user chooses
-  meanwhile keeps the entry and adds its own after it.
+  search, also with *Folders* on top; the entry of the folder that is already open switches the
+  view without listing it again (DECISIONS-002.28). The results still held behind the chip show
+  again where they were left, without a new run; any other search runs again. An entry without a
+  photo focuses the photo last focused in that folder during this visit, else the first. The *←
+  Results* chip is the same step as Back while the entry before is the one that showed the results
+  last, else it shows them with an entry of their own (SEARCH-003). Back to a folder from before
+  the search closes the search, also while a folder opened from its results is still on its way,
+  which then does not open. Leaving a folder this way flushes its waiting sidecars like any folder
+  switch (XMP-008). Until the entry's place is open, the address stays the entry's: nothing on the
+  way there, such as the loupe closing, writes it or adds an entry. If another folder is open at
+  the end (the entry's folder could not be listed or is gone, or the user stayed), the entry is
+  replaced by the address of that folder. A Forward or Back pressed meanwhile takes over. A folder
+  the user chooses meanwhile keeps the entry and adds its own after it; the entry of a search is
+  kept only while its results stay behind the chip.
 - **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
   names as above, once the server has finished summarising the library roots, so a folder of a
   library still being counted is not taken for gone (the same holds for a quiet re-read and for
@@ -45,6 +60,12 @@ Back and Forward walk the folders and searches the person went through.
   does. A folder that does not exist
   opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
   address opens *Browse* as the navigation entry does (BROWSE-004).
+- **Reload of a search.** The search runs with the field filled and the scope set; filters start
+  empty. The open folder stays under the results; without one, the folder `in` names, else the
+  Browse position, opens there. If that one cannot be listed, no search runs and the address stays,
+  so a reload tries again. As for a typed search, the waiting sidecars are written first
+  (XMP-008.25), so no dialog asks unless the folder is gone. When the folder `in` names is gone,
+  the first folder opens with the toast above, no search runs and an open one closes.
 - **Culls.** The cull's own address `#cull=…` (DECISIONS-002.17) keeps working and opens the
   folder set in the *Cull* view. A folder outside the library roots, or any folder while no root
   is set, keeps the cull address, since the tree that a Browse address opens through lacks it.
@@ -61,7 +82,8 @@ Back and Forward walk the folders and searches the person went through.
 
 - **Given** *Browse* on `Photos/2026` with the scope *This folder*
 - **When** a search for "dolo" shows its results
-- **Then** the hash reads `#/browse/search?v=1&q=dolo&in=Photos/2026`
+- **Then** the hash reads `#/browse/search?v=1&q=dolo&in=Photos/2026`; with the scope *Library* it
+  has no `in`
 
 ### BROWSE-006.3 – Opening a folder adds a history entry
 
@@ -81,14 +103,15 @@ Back and Forward walk the folders and searches the person went through.
 - **Given** *Browse* on `A`
 - **When** the user types "d", "o", "l", "o" with runs for "do", "dol" and "dolo", then presses
   browser Back
-- **Then** `A` shows without the search
+- **Then** `A` shows without the search and without the *← Results* chip; Forward shows the
+  results for "dolo" again
 
 ### BROWSE-006.6 – Back returns from a result folder to the results
 
 - **Given** the results for "dolo" and the user opened the folder result `2026-10-12 Dolomites`
-- **When** the user presses browser Back
-- **Then** the results for "dolo" show at the scroll position the user left; Forward opens the
-  folder again
+- **When** the user presses browser Back, or the *← Results* chip
+- **Then** the results for "dolo" show at the scroll position the user left, without a new run;
+  Forward opens the folder again
 
 ### BROWSE-006.7 – A reload opens the same place
 
@@ -159,6 +182,23 @@ Back and Forward walk the folders and searches the person went through.
   either, `B` stays open as in BROWSE-006.15. A folder chosen while the address still waits for a
   scan (BROWSE-004.10) stays open the same way
 
+### BROWSE-006.17 – A search address runs its search
+
+- **Given** the hash `#/browse/search?v=1&q=dolo&in=Photos/2026`, no results of that search held
+  behind the chip or shown, and a sidecar write that waits
+- **When** the page loads, or the user pastes the address into the open page
+- **Then** the sidecar is written, then the search for "dolo" runs in `Photos/2026`, with the field
+  and the scope showing it, under the same address; if `Photos/2026` is gone, the first folder
+  opens with the toast "This folder is no longer there" and no search runs; without `q`, with a
+  query too short to run, an empty `in` or another version the search is ignored
+
+### BROWSE-006.18 – A folder chosen in the tree keeps the results
+
+- **Given** the results for "dolo"
+- **When** the user selects `B` in the folder tree
+- **Then** `B` shows with the *← Results* chip under its own history entry, and browser Back shows
+  the results again
+
 ## Out of scope
 
 - Which position the navigation entry reopens: BROWSE-004.
@@ -175,3 +215,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). Back, Forward, a reload and the cull address are proven on phone and tablet by e2e (.3, .4, .7, .8, .11); the search address (.2, .5, .6) waits for Search S4. |
 | 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15); a folder chosen meanwhile keeps the entry (.16); Cancel after a Back that asks adds none (.9). |
 | 2026-12-28 | An addressed folder is not reported gone while any scan runs (honeycomb-829). |
+| 2026-12-29 | The search has its address and its history entries (.2, .5, .6 are implemented); the chip steps back like Back (.6); new: a reloaded or pasted search (.17) and a folder chosen in the tree over the results (.18). |
