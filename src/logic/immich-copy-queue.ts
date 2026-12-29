@@ -60,7 +60,8 @@ export interface CopyAnswer {
 export const IDENTICAL = 'identical'
 /** The reason of a picture placed without the sidecar that should have followed it (IMMICH-008.29). */
 export const NO_SIDECAR = 'sidecar'
-const PICTURE_FAILED = 'failed'
+/** The state of a picture that was not copied, and the server's answer for it. */
+export const PICTURE_FAILED = 'failed'
 const WAITING = 'waiting'
 const VERIFIED = 'verified'
 const IN_FLIGHT = 'copying'

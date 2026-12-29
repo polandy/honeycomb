@@ -32,8 +32,8 @@ export interface CopyRequest {
 	readonly conflict: 'suffix' | 'skip'
 	/** Set for a picture whose earlier copy counts while it still holds (IMMICH-008.32). */
 	readonly before?: true
-	/** Set once the browser wrote the sidecar that follows, so the server carries the flag along (IMMICH-008.28). */
-	readonly sidecarWritten?: true
+	/** Set once the sidecar that follows is there: true when the browser wrote it, so the server carries the flag along, false when another program did (IMMICH-008.28, .30). */
+	readonly sidecarWritten?: boolean
 }
 
 /** What a copy needs of the assets, the motion parts of live photos with them, in blocks of 100. */

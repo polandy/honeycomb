@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -66,6 +67,10 @@ final class CopiedBeforeTest extends TestCase {
 			}],
 			'one member has no record' => [static function (self $test): void {
 				unset($test->copyRecords->rows['alice/alice-phone/' . self::JPEG]);
+			}],
+			'its sidecar was never written' => [static function (self $test): void {
+				$row = $test->copyRecords->rows['alice/alice-phone/' . self::JPEG];
+				$test->copyRecords->rows['alice/alice-phone/' . self::JPEG] = new CopyRecord($row->assetId, $row->pictureId, CopyRecord::AWAITS_SIDECAR, $row->fileId, $row->size, $row->checksum, $row->etag, false);
 			}],
 		];
 	}

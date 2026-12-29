@@ -39,7 +39,7 @@ final class RecordedCopies {
 		$files = [];
 		foreach ($members as $member) {
 			$record = $records[(string)$member->assetId] ?? null;
-			$isCurrent = $record !== null && $record->size === $member->size && $record->checksum === $member->checksum;
+			$isCurrent = $record !== null && !$record->awaitsSidecar() && $record->size === $member->size && $record->checksum === $member->checksum;
 			$file = $isCurrent ? self::file($userFolder, $record) : null;
 			if (!$file instanceof File) {
 				return null;

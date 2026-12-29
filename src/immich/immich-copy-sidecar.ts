@@ -9,7 +9,7 @@ import type { CopyPicture } from './immich-copy-job.ts'
 
 import { embeddedSourceOf } from '../logic/embedded-xmp.ts'
 import { followsCopy } from '../logic/immich-copy-plan.ts'
-import { IDENTICAL } from '../logic/immich-copy-queue.ts'
+import { IDENTICAL, PICTURE_FAILED } from '../logic/immich-copy-queue.ts'
 import { CHANGED, SAVED } from '../logic/sidecar-sync.ts'
 import { decidedOverEmbedded } from '../logic/xmp/embedded-start.ts'
 
@@ -37,7 +37,10 @@ export function copyThenSidecar(api: SidecarAfterCopy): CopyPicture {
 			return placed
 		}
 		const isWritten = await written(api, placed, placed.awaitsSidecar, sidecar)
-		const recorded = await api.copy(connectionId, isWritten ? { ...following, sidecarWritten: true } : following)
+		const recorded = await api.copy(connectionId, { ...following, sidecarWritten: isWritten })
+		if (recorded.status === PICTURE_FAILED) {
+			return recorded
+		}
 		if (recorded.status !== IDENTICAL || recorded.awaitsSidecar !== undefined) {
 			throw new SidecarNotWrittenError(`The server found no whole sidecar after the copy: ${recorded.status}`)
 		}

@@ -252,7 +252,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **Given** a JPEG alone, or the JPEG still of a live photo, with a flag, rating or colour label
 - **When** it is copied
 - **Then** the copy names the sidecar without its bytes, and the server places and verifies the
-  file, answers its file id as `awaitsSidecar`, records no copy and writes no flag row; the browser
+  file, answers its file id as `awaitsSidecar`, records it as awaiting its sidecar, which is no
+  verified copy, and writes no flag row; the browser
   reads the XMP the placed file embeds and creates the sidecar `<ext>.xmp` from all of it
   (XMP-003.65), honeycomb's decision over it; where the decision has no stars, no flag or no colour
   label, the embedded one stays. A JPEG without XMP, or with a refused one, gets the decision alone
@@ -265,19 +266,23 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **Given** a placed JPEG whose sidecar is missing or no whole XMP packet, because the tab closed
   after the copy, the embedded XMP could not be read, or the write failed
 - **When** the run ends, resumes or copies the photo again, also in a later run
-- **Then** no copy is recorded and an earlier record of the asset goes, so the photo cannot be
-  removed from Immich; the run fails it as `sidecar` with *Copied, but its sidecar could not be
-  written; the next try writes it*, and *Try again*, *Resume* or a new copy writes the sidecar
-  without copying the file again, also after the decision changed in Immich
+- **Then** no verified copy is recorded and an earlier record of the asset is replaced, so the
+  photo cannot be removed from Immich; the run fails it as `sidecar` with *Copied, but its sidecar
+  could not be written; the next try writes it*, and *Try again*, *Resume* or a new copy writes the
+  sidecar without copying the file again, also after the decision changed in Immich
+- **And** the record tells a later run that the sidecar is owed, so a shared one or that of its RAW
+  does not stand in for it; when the run finds the sidecar written, it carries the flag along
 - **And** a sidecar that is empty, zeros or a packet without its end is replaced, its bytes kept as
   a version; one that cannot be read is left and the photo waits
 - **And** a second copy request that fails keeps its own reason, as the sidecar is written
+- **And** when no photo was copied and one of several failures lacks its sidecar, the headline is
+  *Could not finish copying N photos. Nothing left Immich. Try again.*
 
 ### IMMICH-008.30 – A sidecar already there
 
-- **Given** a JPEG alone already in Nextcloud with a sidecar: its own, whatever it holds, the
-  shared `<base>.xmp` or that of its RAW; or one that another program creates while honeycomb
-  writes its own
+- **Given** a JPEG alone already in Nextcloud, not awaiting a sidecar, with one: its own, whatever
+  it holds, the shared `<base>.xmp` or that of its RAW; or one that another program creates while
+  honeycomb writes its own
 - **When** the photo is copied
 - **Then** that sidecar and the flag row stay as they are and the copy is recorded, since a new
   sidecar would hide the values of the older one

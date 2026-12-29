@@ -19,7 +19,8 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Copy record:** each copy answered `verified` or `identical` records every member: its picture,
   its Nextcloud file, size, SHA-1 and etag, and whether it is a motion part (ADR 0103). The
   picture's member count includes a live photo's motion part that was left out (IMMICH-008.9). A
-  picture whose sidecar is still awaited records nothing (IMMICH-008.28).
+  picture whose sidecar is still awaited is recorded as such, which is no verified copy
+  (IMMICH-008.29).
 - **Offer:** when the copy ends with verified pictures, the panel's primary action is *Remove N
   from Immich…* (N counts the verified and the identical pictures), next to *Keep in Immich*.
 - **Confirm:** a red `ConfirmDialog`, the focus on *Cancel*, title *Remove N photos from Immich?*,

@@ -54,13 +54,6 @@ final class FakeCopyRecordStore implements CopyRecordStore {
 	}
 
 	#[\Override]
-	public function forget(string $userId, string $connectionId, array $assetIds): void {
-		foreach ($assetIds as $id) {
-			unset($this->rows["$userId/$connectionId/$id"]);
-		}
-	}
-
-	#[\Override]
 	public function keepOnly(array $kept): int {
 		$before = count($this->rows);
 		$this->rows = array_filter($this->rows, static function (string $key) use ($kept): bool {

@@ -74,14 +74,19 @@ have kept two requests writing to one path.
 
 ## Amendment 2026-12-29: the sidecar of a JPEG alone follows the copy
 
-A sidecar written with the copy held only the decision and hid all the JPEG embeds. The server parses
-no XMP (ADR 0006) and the browser never has the original, so for a JPEG alone the copy names the
-sidecar without its bytes: the server places the file, answers its id as `awaitsSidecar` and writes
-no copy record; the browser reads the embedded XMP by that id, creates the sidecar through the
-sidecar endpoint and asks the copy again. The server records the copy only when it finds the file and
-a whole sidecar, so the removal of ADR 0103, which needs the record, is refused by the server whatever
-happened to the tab. A state *pending* in the record table was the alternative; it needs a migration
-and says nothing the files do not say.
+A sidecar written with the copy held only the decision and hid all the JPEG embeds. The server
+parses no XMP (ADR 0006) and the browser never has the original, so for a JPEG alone the copy names
+the sidecar without its bytes: the server places the file, answers its id as `awaitsSidecar` and
+records the copy as awaiting its sidecar; the browser reads the embedded XMP by that id, creates
+the sidecar through the sidecar endpoint and asks the copy again. The server records the copy as
+verified only when it finds the file and a whole sidecar, so the removal of ADR 0103 is refused by
+the server whatever happened to the tab.
 
-While the sidecar is awaited the server writes no flag row either: a row honeycomb wrote itself could
-not be told from a decision made in Nextcloud, which keeps an identical file without a new sidecar.
+The awaiting record has the member count 0. The removal needs as many records as that count, so it
+refuses the picture, and no migration is needed. Writing no record instead was tried and dropped: a
+later run could not tell a photo honeycomb still owed its sidecar from one that was there before,
+so a shared sidecar or that of its RAW stood in for it and the decision was lost.
+
+While the sidecar is awaited the server writes no flag row either: a row honeycomb wrote itself
+could not be told from a decision made in Nextcloud, which keeps an identical file without a new
+sidecar.
