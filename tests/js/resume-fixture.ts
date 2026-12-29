@@ -40,6 +40,7 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 	const unknown = ref(false)
 	const pageView = ref<PageView>('cull')
 	const focused = ref<number | null>(null)
+	const recorded = ref(0)
 	const resume = useResume({
 		loadPositions: positions,
 		savePosition: (position, activeSeconds) => {
@@ -57,6 +58,7 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 		shown: () => shown.value,
 		pageView: () => pageView.value,
 		focused: () => focused.value,
+		recorded: () => recorded.value,
 		openLoupe: (index) => opened.push(index),
 		takeActiveSeconds: () => {
 			const taken = active
@@ -67,5 +69,5 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 			active += more
 		},
 	})
-	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading, unknown, pageView, focused }
+	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown, reading, unknown, pageView, focused, recorded }
 }

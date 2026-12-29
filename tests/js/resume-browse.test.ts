@@ -29,7 +29,14 @@ async function step(flow: Flow, ...pictures: (typeof first | null)[]) {
 }
 
 async function decide(flow: Flow, decided: number) {
+	flow.recorded.value++
 	flow.progress.value = { decided, total: 3 }
+	await flushPromises()
+}
+
+/** Records a decision that leaves the count as it is, such as a rating. */
+async function rate(flow: Flow) {
+	flow.recorded.value++
 	await flushPromises()
 }
 
@@ -76,6 +83,32 @@ describe('useResume in Browse', () => {
 		await flushPromises()
 
 		expect(flow.saved).toEqual([{ folderSet: SET, fileId: 4, decided: 2, total: 3 }])
+	})
+
+	// spec: DECISIONS-002.22
+	it('saves the focused photo by a first decision that leaves the count as it is', async () => {
+		const flow = await browsing()
+		await decide(flow, 1)
+		await show(flow, 'cull')
+		flow.focused.value = 3
+		expect(flow.saved).toEqual([])
+
+		await rate(flow)
+
+		expect(flow.saved).toEqual([{ folderSet: SET, fileId: 3, decided: 1, total: 3 }])
+	})
+
+	// spec: DECISIONS-002.22
+	it('saves the first grid decision of a folder set that opened by section, without an offer', async () => {
+		const flow = resumeOn(async () => [])
+		flow.folderSet.value = OTHER
+		await show(flow, 'browse')
+		flow.focused.value = 3
+		await show(flow, 'cull')
+
+		await decide(flow, 2)
+
+		expect(flow.saved).toEqual([{ folderSet: OTHER, fileId: 3, decided: 2, total: 3 }])
 	})
 
 	// spec: DECISIONS-002.21
@@ -160,6 +193,19 @@ describe('useResume and the active time of Browse', () => {
 		await step(flow, second)
 
 		expect(flow.seconds).toEqual([0])
+	})
+
+	// spec: BROWSE-002.13
+	it('keeps the seconds of a Browse visit that only rated', async () => {
+		const flow = await browsing()
+		await step(flow, first)
+		flow.act(60)
+		await rate(flow)
+
+		await show(flow, 'cull')
+		await step(flow, second)
+
+		expect(flow.seconds).toEqual([60])
 	})
 
 	it('keeps the seconds of a Browse visit that decided', async () => {

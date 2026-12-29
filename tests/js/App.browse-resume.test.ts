@@ -73,6 +73,17 @@ describe('App: Browse and the resume position', () => {
 		expect(recent(wrapper)).toEqual([ALPS])
 	})
 
+	// spec: DECISIONS-002.22
+	it('stores the position with a first rating after the switch to Cull, which decides nothing', async () => {
+		const { wrapper, grid, saved } = await browseAlps()
+		await showCull(wrapper)
+		grid.focused = shownNames(wrapper).indexOf('IMG_9')
+
+		await press('3')
+
+		expect(saved).toEqual([{ folderSet: ALPS, fileId: 4, decided: 0, total: 3 }])
+	})
+
 	// spec: DECISIONS-002.21
 	it('stores no position for the folder a step in the loupe opens', async () => {
 		const { wrapper, saved } = await browseAlps()
