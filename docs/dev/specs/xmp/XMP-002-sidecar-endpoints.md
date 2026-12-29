@@ -73,8 +73,8 @@ the write is not detected.
 
 ### XMP-002.2 – Lookup reports what it cannot read
 
-- **Given** a vanished or foreign id, an image, a sidecar over 1 MiB, an unreadable, a locked and a
-  broken sidecar
+- **Given** a vanished or foreign id, an image, a sidecar over 1 MiB, an unreadable one, one being
+  written (a settled one that is only locked is read, .25) and a broken one
 - **When** the client looks them up
 - **Then** they answer `notFound`, `notFound`, `tooLarge`, `notPermitted`, `locked` and `failed`
   without bytes, the broken one is logged, and the others still answer `read`

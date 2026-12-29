@@ -699,13 +699,13 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** a lookup of sidecars or embedded XMP in one or more packs
 - **When** a pack gets no answer within 30 s
 - **Then** it is asked again in quarters of at least 32 files, of which the last takes the rest and
-  may be smaller, and so is a quarter that times out;
-  a pack or piece of at most 32 files that times out is not asked again, and its files answer
-  `failed`
+  may be smaller, and so is a quarter that times out; a pack or piece of at most 32 files that
+  times out is not asked again, and its files answer `unreachable`, as the server said nothing
 - **When** four requests in a row time out
-- **Then** no more is sent and the files without an answer, deferred ones included, answer `failed`
+- **Then** no more is sent and the files without an answer, deferred ones included, answer
+  `unreachable`
 - **When** a pack fails for another reason
-- **Then** its files answer `failed`, it is not asked again, and the other packs are still asked
+- **Then** its files answer `unreachable`, it is not asked again, and the other packs are still asked
 - **And** the answers that arrived are kept, each failure is logged with its cause and the number of
   files, and the lookup rejects only when no request answered
 

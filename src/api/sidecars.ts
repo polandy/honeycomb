@@ -10,6 +10,7 @@ import { generateUrl } from '@nextcloud/router'
 import { askInPieces } from '../logic/lookup-pieces.ts'
 import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
 import { MAX_RETRY_AFTER_SECONDS, retryAfterSeconds } from '../logic/retry-after.ts'
+import { UNREACHABLE } from '../logic/sidecar-sync.ts'
 import { RequestTimeoutError, SIDECAR_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { onBrowserPageHide } from '../shared/page-hide.ts'
@@ -23,8 +24,10 @@ const HTTP_TOO_MANY_REQUESTS = 429
 const MILLISECONDS_PER_SECOND = 1000
 /** The `reason` of a save refused because a sidecar's content is no XMP packet. */
 const NOT_XMP = 'not-xmp'
-/** The answer for a file whose request failed. */
+/** The answer for a sidecar the server defers although it was asked for alone. */
 const FAILED = { result: 'failed' } as const
+/** The answer for a file whose request failed. */
+const UNANSWERED = { result: UNREACHABLE } as const
 /** The save packs in flight at once, so a large save stays within the server's write limit (XMP-003.56). */
 export const SIDECAR_PARALLEL = 2
 /** How often a limited pack is sent again before its sidecars fail. */
@@ -67,7 +70,7 @@ export async function lookupSidecars(fileIds: readonly number[], sizes: Readonly
 	return fileIds.map((fileId) => results.get(fileId) as SidecarLookupAnswer)
 }
 
-/** The wire answer of each id of the packs, `failed` and logged for those whose request failed; rejects with the first error when none answered and nothing was `answeredBefore` (XMP-003.66). */
+/** The wire answer of each id of the packs, `unreachable` and logged for those whose request failed; rejects with the first error when none answered and nothing was `answeredBefore` (XMP-003.66). */
 async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: readonly (readonly number[])[], schedule: Schedule, streak: TimeoutStreak, answeredBefore = false): Promise<Record<string, unknown>[]> {
 	const { answers, errors } = await askInPieces(packs, async (pack) => answersOf(await post(path, pack, schedule), key, pack.length), streak)
 	if (errors.length > 0 && !answeredBefore && answers.every((answer) => answer === undefined)) {
@@ -76,9 +79,9 @@ async function answersOfPacks(path: string, key: 'sidecars' | 'packets', packs: 
 	if (errors.length > 0) {
 		// Loaded only on a failure: the logger reads `window` on import, and the API modules load without one.
 		const { logger } = await import('../shared/logger.ts')
-		errors.forEach(({ files, error }) => logger.warn('Could not look up some files; they answer failed', { files, error }))
+		errors.forEach(({ files, error }) => logger.warn('Could not look up some files; they answer unreachable', { files, error }))
 	}
-	return answers.map((answer) => answer ?? FAILED)
+	return answers.map((answer) => answer ?? UNANSWERED)
 }
 
 /** One lookup request of the ids, aborted after `SIDECAR_TIMEOUT_MS`. */

@@ -16,10 +16,10 @@ const JPEG_MIME = 'image/jpeg'
 /** What the embedded XMP endpoint answers for a JPEG other than its packet (XMP-005). */
 export type EmbeddedXmpFailure = Exclude<SidecarLookupFailure, 'tooLarge'>
 
-/** The embedded XMP endpoint's answer for one JPEG. */
+/** The embedded XMP endpoint's answer for one JPEG, or `unreachable` when its request failed and others did not (XMP-003.66). */
 export type EmbeddedXmpAnswer =
 	| { readonly result: 'read', readonly bytes: Uint8Array }
-	| { readonly result: 'none' | EmbeddedXmpFailure }
+	| { readonly result: 'none' | EmbeddedXmpFailure | 'unreachable' }
 
 /** The packet an embedded XMP adds to a picture's tags (`null` for none or a refused one), or why it was not read. */
 export type EmbeddedSource = { readonly packet: XmpPacket | null } | { readonly failure: EmbeddedXmpFailure | 'unreachable' }
