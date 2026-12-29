@@ -128,7 +128,7 @@ final class CopiedBeforeTest extends TestCase {
 		$this->assertSame($this->ids['Photos/Zoo/pair.RAF'], $this->copyRecords->rows['alice/alice-phone/' . self::RAW]->fileId);
 	}
 
-	// spec: IMMICH-008.25
+	// spec: IMMICH-008.32
 	public function testACheckWithAMalformedAssetIdIsRefused(): void {
 		$this->expectExceptionObject(InvalidRequestException::because(Reason::BadValue, 'an asset id must be an Immich id'));
 

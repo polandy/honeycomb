@@ -150,7 +150,7 @@ It is built from the parts of the design concept (`docs/dev/design-concept.md`, 
      verified ones,
    - *stopped*: "Stopped: copied 3 of 7 photos to Nextcloud"; **Copy the rest**, and the removal
      step for the verified ones,
-   - *failed*: "Could not copy the photos. Nothing was copied, nothing left Immich. Try again."
+   - *failed*: "Could not copy the photos. Nothing left Immich. Try again."
    - *Keep in Immich* ends as a copy: "Copied 7 photos to Nextcloud · kept in Immich"; the job row
      stays until dismissed and keeps **Remove from Immich…**.
 8. **Later.** A tile with *In Nextcloud* (a verified copy record) can be selected in the Immich

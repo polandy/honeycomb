@@ -31,7 +31,7 @@ function requestOf(extension: string | null): CopyRequest {
 }
 
 /** A server that places the JPEG, waits for its sidecar and, once one was saved, answers identical; `steps` keeps what it was asked. */
-function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => SidecarSaveAnswer, folder?: string, stillAwaits?: boolean, thereAlready?: boolean, placed?: boolean, cut?: { fileId: number, etag: string, size: number }, again?: () => CopyAnswer } = {}) {
+function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => SidecarSaveAnswer, folder?: string, stillAwaits?: boolean, thereAlready?: boolean, placed?: boolean, owed?: boolean, files?: string[], cut?: { fileId: number, etag: string, size: number }, again?: () => CopyAnswer } = {}) {
 	const steps: string[] = []
 	const requests: CopyRequest[] = []
 	const saves: SidecarSaveItem[] = []
@@ -47,8 +47,8 @@ function server(options: { embedded?: () => EmbeddedXmpAnswer, save?: () => Side
 			}
 			const status = placed ? 'identical' : 'verified'
 			placed = true
-			const answer: CopyAnswer = { status, folder: options.folder ?? 'Photos/Trip', files: ['a.jpg', 'a.jpg.xmp'] }
-			return request.sidecar !== null || whole ? answer : { ...answer, awaitsSidecar: FILE_ID, ...(options.cut === undefined ? {} : { replacesSidecar: options.cut }) }
+			const answer: CopyAnswer = { status, folder: options.folder ?? 'Photos/Trip', files: options.files ?? ['a.jpg', 'a.jpg.xmp'] }
+			return (request.sidecar !== null && options.owed !== true) || whole ? answer : { ...answer, awaitsSidecar: FILE_ID, ...(options.cut === undefined ? {} : { replacesSidecar: options.cut }) }
 		},
 		lookupEmbeddedXmp: async (fileIds) => {
 			steps.push(`embedded ${fileIds.join()}`)
@@ -120,6 +120,21 @@ describe('the sidecar of a copied JPEG alone', () => {
 		expect((await copy('family', requestOf('jpg.xmp'))).status).toBe('verified')
 		expect(steps).toEqual(['copy', `embedded ${FILE_ID}`, 'save', 'copy'])
 		expect(requests.map(({ sidecarWritten }) => sidecarWritten)).toEqual([undefined, false])
+	})
+
+	// spec: IMMICH-008.29
+	it.each([
+		['of a photo no longer decided, from what it embeds alone', { ...requestOf(null) }, '4', '2'],
+		['of a pair\'s JPEG, with the pair\'s decision', { ...requestOf('RAF.xmp'), picture: { folder: 'Trip', name: 'a', files: [{ assetId: 'id-r', extension: 'RAF' }, { assetId: 'id-a', extension: 'jpg' }], sidecar: 'RAF.xmp' } }, '4', '3'],
+	])('writes the one still owed %s', async (_name, request, rating, pick) => {
+		const { copy, requests, saves } = server({ placed: true, files: ['a.RAF', 'a.jpg', 'a.RAF.xmp'], owed: true })
+
+		expect((await copy('family', request)).status).toBe('identical')
+
+		expect(saves[0]).toMatchObject({ path: '/Photos/Trip/a.jpg.xmp' })
+		const written = readXmp(saves[0]!.bytes)
+		expect([textOf(written, 'xmp:Rating'), textOf(written, 'digiKam:PickLabel')]).toEqual([rating, pick])
+		expect(requests).toEqual([request, { ...request, sidecarWritten: true }])
 	})
 
 	// spec: IMMICH-008.29
@@ -209,6 +224,17 @@ describe('the copy job with a sidecar that fails', () => {
 
 		expect(job.queue.value!.items.map(({ reason }) => reason)).toEqual(['sidecar', 'gone'])
 		expect(job.headline.value).toBe('Could not finish copying 2 photos. Nothing left Immich. Try again.')
+	})
+
+	// spec: IMMICH-008.29
+	it('does not call the photos copied that were never sent after three failures', async () => {
+		const { copy } = server({ save: () => ({ result: 'noSpace' }) })
+		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(), user: 'alice' })
+		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd'].map((key) => queued(key, { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! }))))
+		await ended(job)
+
+		expect(job.queue.value!.items.map(({ state }) => state)).toEqual(['failed', 'failed', 'failed', 'notCopied'])
+		expect(job.headline.value).toBe('Could not finish copying 4 photos. Nothing left Immich. Try again.')
 	})
 
 	// spec: IMMICH-008.29

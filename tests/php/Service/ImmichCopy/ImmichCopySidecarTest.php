@@ -72,6 +72,52 @@ final class ImmichCopySidecarTest extends TestCase {
 		$this->assertSame(['state' => 'removed'], $this->removal());
 	}
 
+	// spec: IMMICH-008.29
+	public function testAPhotoNoLongerDecidedStillAwaitsAWholeSidecarForItsCutShortOne(): void {
+		$this->copyJpeg();
+		$this->putFile(self::NAME . '.JPG.xmp', '<?xpa');
+
+		$answer = $this->copyPicture([[self::JPEG, 'JPG']]);
+
+		$this->assertSame([$this->ids[self::NAME . '.JPG'], $this->ids[self::NAME . '.JPG.xmp']], [$answer['awaitsSidecar'] ?? null, $answer['replacesSidecar']['fileId'] ?? null]);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
+	}
+
+	// spec: IMMICH-008.29
+	public function testAPhotoNoLongerDecidedWithoutASidecarIsOwedNone(): void {
+		$this->copyJpeg();
+
+		$this->assertArrayNotHasKey('awaitsSidecar', $this->copyPicture([[self::JPEG, 'JPG']]));
+		$this->assertSame(['state' => 'removed'], $this->removal());
+	}
+
+	// spec: IMMICH-008.29
+	public function testAPairWhoseJpegIsOwedItsSidecarAwaitsItAndThenCarriesTheFlagToTheJpegAlone(): void {
+		$this->asset(self::RAW, 'DSCF1234.RAF', 'raw');
+		$this->putFile(self::NAME . '.RAF', 'raw');
+		$this->copyJpeg();
+		$pair = [[self::RAW, 'RAF'], [self::JPEG, 'JPG']];
+
+		$answer = $this->copyPicture($pair, sidecar: self::SIDECAR);
+
+		$this->assertSame(['identical', $this->ids[self::NAME . '.JPG']], [$answer['status'], $answer['awaitsSidecar'] ?? null]);
+		$this->assertSame(['state' => 'kept', 'reason' => 'notCopied'], $this->removal());
+
+		$this->putFile(self::NAME . '.JPG.xmp', self::SIDECAR);
+		$this->assertArrayNotHasKey('awaitsSidecar', $this->copyPicture($pair, sidecar: self::SIDECAR));
+		$this->assertSame([$this->ids[self::NAME . '.JPG']], array_keys($this->flagRows->rows));
+		$this->assertSame(['state' => 'removed'], $this->removal());
+	}
+
+	// spec: IMMICH-008.30
+	public function testAPhotoOwedItsSidecarButFlaggedOtherwiseInNextcloudSinceKeepsThatDecision(): void {
+		$this->copyJpeg();
+		$this->flagRows->save([new FileFlag($this->ids[self::NAME . '.JPG'], Flag::Rejected, false, 1, 'alice')]);
+
+		$this->assertArrayNotHasKey('awaitsSidecar', $this->copyJpeg());
+		$this->assertSame(Flag::Rejected, $this->flagRows->rows[$this->ids[self::NAME . '.JPG']]->flag);
+	}
+
 	/** @return array<string, array{string, ?string}> the older sidecar beside the photo, and what a broken run left at the photo's own */
 	public static function owed(): array {
 		return ['that of its RAW' => ['.RAF.xmp', null], 'a shared one' => ['.xmp', null], 'that of its RAW and a cut-short own' => ['.RAF.xmp', '<?xpa']];
