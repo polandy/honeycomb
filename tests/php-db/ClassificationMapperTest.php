@@ -167,15 +167,24 @@ final class ClassificationMapperTest extends DbTestCase {
 	}
 
 	// spec: IMMICH-006.10
-	public function testADecisionMovesAnAssetNoPassHasSeenToItsOwnKindAtOnce(): void {
-		$screenshots = new ListingFilters(['kinds' => ['photo', 'screenshot']]);
-		$this->assertSame([], $this->kinds->counts('alice', 'alice-phone', $screenshots));
+	public function testADecidedScreenshotNoPassHasSeenStaysAPhotoUntilOneHas(): void {
+		$everyKind = new ListingFilters(['kinds' => ['photo', 'screenshot', 'messenger']]);
+		$screenshots = new ListingFilters(['kinds' => ['screenshot']]);
+		$request = ['assetId' => self::id(1), 'rating' => 4, 'colourLabel' => null, 'flag' => 'picked', 'keepRaw' => false, 'takenAt' => 1_000, 'cameraModel' => null, 'kind' => 'screenshot', 'assetUpdatedAt' => 'decided-on'];
 
-		$this->decisions->save('alice', 'alice-phone', [new AssetDecision(self::id(1), 4, null, Flag::Picked, false, 1_000, null, AssetKind::Screenshot, 'decided-on')], 100);
+		$this->decisions->save('alice', 'alice-phone', [AssetDecision::fromRequest($request)], 100);
 
-		$this->assertSame(['screenshot' => 1], $this->kinds->counts('alice', 'alice-phone', $screenshots));
+		$this->assertSame(['photo' => 1], $this->kinds->counts('alice', 'alice-phone', $everyKind));
+		$this->assertSame([], $this->kinds->page('alice', 'alice-phone', $screenshots, null, 9));
+		$this->assertSame([], $this->decisions->groups('alice', 'alice-phone', $screenshots));
+		$this->assertSame([], $this->kinds->find('alice', 'alice-phone', [self::id(1)]), 'Nothing classified it, so its entry is classified on its page.');
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1, AssetKind::Screenshot, 'screenshot-name')], 200);
+		$this->decisions->save('alice', 'alice-phone', [AssetDecision::fromRequest(['rating' => 5] + $request)], 300);
+
+		$this->assertSame(['screenshot' => 1], $this->kinds->counts('alice', 'alice-phone', $everyKind));
 		$this->assertSame(AssetKind::Screenshot, $this->kinds->find('alice', 'alice-phone', [self::id(1)])[self::id(1)]->kind);
-		$this->assertSame([self::id(1)], array_keys($this->kinds->page('alice', 'alice-phone', new ListingFilters(['kinds' => ['screenshot']]), null, 9)));
+		$this->assertSame(5, $this->decisions->find('alice', 'alice-phone', [self::id(1)])[self::id(1)]->rating);
 	}
 
 	public function testAFoundAssetNamesTheVersionItsDecisionWasMadeOn(): void {
