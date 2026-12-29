@@ -7,7 +7,7 @@ import type { PageView, ViewPreset } from '../logic/browse-preset.ts'
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { CountState, Decision, Flag } from '../logic/decision.ts'
-import type { Attention, EndFacts } from '../logic/end-summary.ts'
+import type { Attention, EndFacts, SeriesFigures } from '../logic/end-summary.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -53,6 +53,10 @@ export interface LoupeEndSummary {
 	readonly attention: readonly Attention[]
 	/** Saves once more what was not saved; null or absent with nothing to save again (BROWSE-003.32). */
 	readonly retry?: (() => void) | null
+	/** The series of the folder set, null while their status is read (BROWSE-003.33). */
+	readonly series?: SeriesFigures | null
+	/** Opens the compare on the first series not done. */
+	readonly openSeries?: () => void
 }
 
 /** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */
