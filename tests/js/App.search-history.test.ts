@@ -9,6 +9,7 @@ import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import AppNavigation from '../../src/components/AppNavigation.vue'
 import BrowseTree from '../../src/components/BrowseTree.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
@@ -39,12 +40,11 @@ const TOOLBAR = defineComponent({
 enableAutoUnmount(afterEach)
 
 /** The app loaded at `start` with the folders A, B and C, and a search that finds one photo of B. */
-async function openApp(start = A) {
+async function openApp(start = A, holding = false) {
 	const history = fakeHistory(start)
 	const requests: SearchPageRequest[] = []
 	/** The listings that wait for the test's answer, once it holds them. */
 	const held: { path: string, answer: () => void, fail: () => void }[] = []
-	let holding = false
 	/** The sidecar saves and searches the server saw, in order. */
 	const sent: string[] = []
 	const { wrapper, grid } = mountApp({
@@ -234,6 +234,64 @@ describe('App: the search in the browser history', () => {
 		await after(() => wrapper.findComponent(SearchField).vm.$emit('clear'))
 
 		expect(history.entries).toEqual([A, A])
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, XYZ])
+		await after(history.back)
+		expect(history.shown()).toBe(A)
+	})
+
+	it('keeps the folder a reloaded search closed to, before the next search', async () => {
+		const { wrapper, history, search, after } = await openApp(DOLO)
+		await after(() => wrapper.findComponent(SearchField).vm.$emit('clear'))
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, XYZ])
+	})
+
+	it('adds a search after a folder opened since the last one closed', async () => {
+		const { wrapper, history, search, select, after } = await openApp()
+		await search('dolo')
+		await after(() => wrapper.findComponent(SearchField).vm.$emit('clear'))
+		await after(history.back)
+		await select('/Photos/C')
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, C, XYZ])
+	})
+
+	// spec: BROWSE-006.6
+	it('shows the held results by the chip after a result folder failed and another one opened', async () => {
+		const { wrapper, history, held, hold, search, openResultFolder, select, after, results } = await openApp()
+		await search('dolo')
+		hold()
+		await openResultFolder('/Photos/B')
+		await after(held[0]!.fail)
+		await select('/Photos/C')
+		await after(held.at(-1)!.answer)
+		expect(history.entries).toEqual([A, A, C])
+
+		await after(() => wrapper.findComponent(SearchBackChip).vm.$emit('back'))
+
+		expect(results()).toBe('dolo')
+		expect(history.entries).toEqual([A, A, C, DOLO])
+	})
+
+	// spec: BROWSE-006.6
+	it('shows the held results on Back from Folders, without a new run', async () => {
+		const { wrapper, history, requests, search, openResultFolder, after, results } = await openApp()
+		await search('dolo')
+		await openResultFolder('/Photos/B')
+		await after(() => wrapper.findComponent(AppNavigation).vm.$emit('openFolders'))
+		// *Folders* takes the place of the results in the page.
+		expect(results()).toBeNull()
+
+		await after(history.back)
+
+		expect([results(), history.shown(), requests.length]).toEqual(['dolo', DOLO, 1])
 	})
 
 	// spec: BROWSE-006.18
@@ -309,6 +367,28 @@ describe('App: a search opened from its address', () => {
 		expect([folder(), results(), requests]).toEqual(['/Photos/A', null, []])
 		expect(wrapper.findComponent(UndoToast).props('toast')?.message).toBe('This folder is no longer there')
 		expect(history.entries).toEqual([A])
+	})
+
+	// spec: BROWSE-006.17
+	it('closes the open search when a pasted one names a folder that is gone', async () => {
+		const { history, search, after, folder, results, chip } = await openApp()
+		await search('dolo')
+
+		await after(() => history.paste('#/browse/search?v=1&q=xyz&in=Photos/gone'))
+
+		expect([folder(), results(), chip()]).toEqual(['/Photos/A', null, null])
+		expect(history.entries).toEqual([A, DOLO, A])
+	})
+
+	// spec: BROWSE-006.17
+	it('keeps the address of a search whose folder cannot be listed, so a reload tries again', async () => {
+		const address = `${DOLO}&in=Photos/C`
+		const { history, requests, after, held } = await openApp(address, true)
+
+		await after(held[0]!.fail)
+
+		expect(requests).toEqual([])
+		expect(history.entries).toEqual([address])
 	})
 
 	it('opens Browse for a search address that cannot be read', async () => {

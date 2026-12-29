@@ -97,7 +97,7 @@ describe('useSearch and its address', () => {
 		const { flow, run, location } = search()
 		location.number = 1
 		await run('day')
-		flow.written()
+		flow.written(true)
 		flow.openFolder('/Photos/Day 2')
 		location.number = 2
 
@@ -118,7 +118,7 @@ describe('useSearch and its address', () => {
 		const { flow, run, location } = search()
 		location.number = 1
 		await run('day')
-		flow.written()
+		flow.written(true)
 
 		location.number = 2
 		flow.followFolder()
