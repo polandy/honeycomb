@@ -52,7 +52,7 @@ final class ReadAheadTurn {
 	 */
 	private function batch(array $batch, int $left, \Closure $read, \Closure $report): bool {
 		if ($this->taken > 0 && $this->work->isWorking($this->userId)) {
-			$report($left);
+			$report(max(0, $left));
 			return false;
 		}
 		$found = [];
@@ -64,7 +64,7 @@ final class ReadAheadTurn {
 			$this->taken++;
 		}
 		$this->store->save($this->userId, $found);
-		// A file that changed since they were counted must not take the number below none.
+		// Files that arrived since they were counted must not take the number below none.
 		$report(max(0, $left - count($found)));
 		return count($found) === count($batch);
 	}

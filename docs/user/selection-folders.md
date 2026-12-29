@@ -40,8 +40,9 @@ seconds. New and changed photos are read later in the same way.
 
 You need not wait for it: a scan started earlier reads what is still missing itself and finds the
 same matches. The reading ahead pauses while you scan and never changes a photo. It stops at a
-library of more than 1,000,000 photos and sidecars, and when the copies, the largest folder and the
-possible originals together hold more than 120,000; a scan then reads what is missing itself.
+library of more than 1,000,000 photos and sidecars. It also stops when the copies, their possible
+originals and the folders it lists at one time (about 5,000 files, or one larger folder) together
+hold more than 120,000. A scan then reads what is missing itself.
 
 ## The scan
 
