@@ -209,21 +209,52 @@ describe('a second delete while it is checked', () => {
 		await second
 		await flushPromises()
 
-		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 2, 2])
+		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 5, 5])
+		expect([server.state.runs, server.state.log]).toEqual([1, [1, 2, 3, 9, 10]])
 	})
 
 	/** Rome's run ended on the server while `OSLO` is still checked by the plan given. */
-	async function endedBeside(plan: () => Promise<PlannedDelete>) {
-		const server = fakeRejectsRun(1)
+	async function endedBeside(plan: () => Promise<PlannedDelete>, results: Record<number, string> = {}) {
+		const server = fakeRejectsRun(1, results)
 		const { job } = setup(server)
 		let second = Promise.resolve()
 		duringNextStep(server, () => {
 			second = job.startPlanned(OSLO, plan)
 		})
 		await job.startPlanned(ROME, planOf(ROME))
-		expect([server.state.end, job.phase.value]).toEqual(['done', 'running'])
+		expect([server.state.end, job.actions.value]).toEqual(['done', ['stop', 'hide']])
 		return { server, job, second }
 	}
+
+	// spec: DELETE-005.27, DELETE-005.29
+	it('joins the run that ended meanwhile, which keeps its failures, Restore and Try again', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan, { 1: 'locked' })
+
+		oslo.release()
+		await second
+
+		expect(server.state.runs).toBe(1)
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed, job.markOf([1])]).toEqual(['partial', 4, 1, 'failed'])
+		expect(job.actions.value).toEqual(['restore', 'retry', 'close'])
+	})
+
+	// spec: DELETE-005.14, DELETE-005.27
+	it('keeps the question about a file the trash bin would not keep while the other delete joins', async () => {
+		const oslo = heldPlan(OSLO)
+		const { server, job, second } = await endedBeside(oslo.plan, { 1: 'noTrashBin' })
+		const asked = job.asking.value
+
+		oslo.release()
+		await second
+
+		expect(asked).toHaveLength(1)
+		expect(job.asking.value).toEqual(asked)
+		job.answerPermanent(true)
+		await flushPromises()
+		expect(server.api.permanent).toHaveBeenCalledWith([1], expect.any(Number))
+		expect([job.phase.value, job.progress.value.moved]).toEqual(['done', 5])
+	})
 
 	// spec: DELETE-002.44
 	it('can still be stopped after the run before it ended, and that end then offers Restore', async () => {
@@ -255,7 +286,7 @@ describe('a second delete while it is checked', () => {
 	it('shows a refused start beside the end of the run before it, with Try again', async () => {
 		const oslo = heldPlan(OSLO)
 		const { server, job, second } = await endedBeside(oslo.plan)
-		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+		vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
 
 		oslo.release()
 		await second
