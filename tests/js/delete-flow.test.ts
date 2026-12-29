@@ -311,6 +311,7 @@ describe('failureReason', () => {
 		notAccepted: 'The server did not take the delete, so nothing moved',
 		unreachable: 'Could not reach the server, so the delete did not start',
 		notStarted: 'honeycomb could not send the delete, so nothing moved',
+		stoppedFirst: 'Stopped before it was sent',
 	}
 
 	// spec: DELETE-005.50
