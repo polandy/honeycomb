@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Store\StorageTimes;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
+use OCA\Honeycomb\Service\Files\UnlockedRead;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -23,6 +25,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Hands the client the bytes of listed sidecars (ADR 0017).
+ * @psalm-type Answer = array{result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}
  * @psalm-type Lookup = array{fileId: int, result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}
  */
 final class SidecarReader {
@@ -30,6 +33,8 @@ final class SidecarReader {
 		private UserPhotos $photos,
 		private LoggerInterface $logger,
 		private StorageFreshness $freshness,
+		private UnlockedRead $unlocked,
+		private StorageTimes $times,
 	) {
 	}
 
@@ -41,19 +46,51 @@ final class SidecarReader {
 	 */
 	public function lookup(IUser $user, array $fileIds): array {
 		$fileIds = SidecarRequest::fileIds($fileIds);
+		// Before the search, so a save in between shows as a changed time, never as new bytes under an old ETag.
+		$times = $this->times->of($fileIds);
+		$files = $this->photos->sidecarFiles($user, $fileIds);
 		$userFolder = $this->photos->userFolder($user);
 		$room = SidecarLimits::MAX_REQUEST_BYTES;
 		$deferring = false;
-		return array_map(/** @return Lookup */ function (int $fileId) use ($userFolder, &$room, &$deferring): array {
-			$answer = $deferring ? ['result' => SidecarResult::Deferred] : $this->read($userFolder, $fileId, $room);
+		return array_map(/** @return Lookup */ function (int $fileId) use ($userFolder, $files, $times, &$room, &$deferring): array {
+			$answer = match (true) {
+				$deferring => ['result' => SidecarResult::Deferred],
+				!isset($files[$fileId]) => ['result' => SidecarResult::NotFound],
+				default => $this->readUnlocked($files[$fileId], $times[$fileId] ?? null, $room) ?? $this->read($userFolder, $fileId, $room),
+			};
 			$deferring = $answer['result'] === SidecarResult::Deferred;
 			return ['fileId' => $fileId, ...$answer];
 		}, $fileIds);
 	}
 
 	/**
-	 * Reads one sidecar if its bytes fit the `$room` left of the answer, which they then use up.
-	 * @return array{result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}
+	 * Reads one sidecar from its storage if it is the version the file cache holds and fits the `$room`, which it then uses up; null leaves it to `read`.
+	 * @return Answer|null
+	 */
+	private function readUnlocked(File $file, ?int $storageMTime, int &$room): ?array {
+		if (!$file->isReadable()) {
+			return ['result' => SidecarResult::NotPermitted];
+		}
+		if ($storageMTime === null || $file->getSize() > min($room, SidecarLimits::MAX_BYTES)) {
+			return null;
+		}
+		try {
+			$bytes = $this->unlocked->bytes($file, $storageMTime);
+		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
+			return ['result' => $this->resultOf($e, $file->getId())];
+		}
+		return $bytes === null ? null : self::answer($bytes, $file->getEtag(), $file->getSize(), $file->getMTime(), $room);
+	}
+
+	/** @return Answer the bytes read, taken from the `$room` */
+	private static function answer(string $bytes, string $etag, int|float $size, int $mtime, int &$room): array {
+		$room -= strlen($bytes);
+		return ['result' => SidecarResult::Read, 'content' => base64_encode($bytes), 'etag' => $etag, 'size' => $size, 'mtime' => $mtime];
+	}
+
+	/**
+	 * Reads one sidecar under Nextcloud's lock, rescanned when it changed, if its bytes fit the `$room` left of the answer, which they then use up.
+	 * @return Answer
 	 */
 	private function read(Folder $userFolder, int $fileId, int &$room): array {
 		try {
@@ -85,8 +122,7 @@ final class SidecarReader {
 		if (strlen($bytes) > $room) {
 			return ['result' => SidecarResult::Deferred];
 		}
-		$room -= strlen($bytes);
-		return ['result' => SidecarResult::Read, 'content' => base64_encode($bytes), 'etag' => $etag, 'size' => $size, 'mtime' => $mtime];
+		return self::answer($bytes, $etag, $size, $mtime, $room);
 	}
 
 	/**

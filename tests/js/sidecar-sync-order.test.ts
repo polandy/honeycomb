@@ -69,9 +69,9 @@ describe('useSidecarSync: the order of the reads', () => {
 	it('reads three batches of sidecars and embedded XMP side by side, and every file once', async () => {
 		const { sidecars, reads } = heldSync()
 		let done = false
-		const read = sidecars.read([...many(2001, 1, withSidecar), ...many(1001, 5001, plain)]).then(() => (done = true))
+		const read = sidecars.read([...many(1001, 1, withSidecar), ...many(501, 5001, plain)]).then(() => (done = true))
 		await flushPromises()
-		expect(reads.map(({ kind, ids }) => [kind, ids.length])).toEqual([['sidecar', 1000], ['sidecar', 1000], ['sidecar', 1]])
+		expect(reads.map(({ kind, ids }) => [kind, ids.length])).toEqual([['sidecar', 500], ['sidecar', 500], ['sidecar', 1]])
 
 		reads[1]!.answer()
 		await flushPromises()
@@ -86,34 +86,34 @@ describe('useSidecarSync: the order of the reads', () => {
 
 		expect(done).toBe(true)
 		const asked = reads.flatMap(({ ids }) => ids)
-		expect(asked).toHaveLength(3002)
-		expect(new Set(asked).size).toBe(3002)
+		expect(asked).toHaveLength(1502)
+		expect(new Set(asked).size).toBe(1502)
 	})
 
 	// spec: XMP-006.16
 	it('stores a batch while the others are still read', async () => {
 		const { sidecars, reads, stored } = heldSync()
-		const read = sidecars.read(many(1001, 1, withSidecar))
+		const read = sidecars.read(many(501, 1, withSidecar))
 		await flushPromises()
 
 		reads[1]!.answer()
 		await flushPromises()
-		expect(stored).toEqual([[SIDECAR + 1001]])
+		expect(stored).toEqual([[SIDECAR + 501]])
 
 		reads[0]!.answer()
 		await read
 		await flushPromises()
-		expect(stored.map((ids) => ids.length)).toEqual([1, 1000])
+		expect(stored.map((ids) => ids.length)).toEqual([1, 500])
 	})
 
 	// spec: XMP-006.16
 	it('answers without waiting for the rows to be stored, and stores one batch after another', async () => {
 		const { sidecars, reads, stored, saves } = heldSync([], true)
-		const read = sidecars.read(many(1001, 1, withSidecar))
+		const read = sidecars.read(many(501, 1, withSidecar))
 		await flushPromises()
 		reads.forEach(({ answer }) => answer())
 
-		expect((await read).decided).toHaveLength(1001)
+		expect((await read).decided).toHaveLength(501)
 		await flushPromises()
 		expect(stored).toHaveLength(1)
 
@@ -126,12 +126,12 @@ describe('useSidecarSync: the order of the reads', () => {
 	it('shows the other batches when one could not be read', async () => {
 		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
 		const { sidecars, reads } = heldSync()
-		const read = sidecars.read(many(1001, 1, withSidecar))
+		const read = sidecars.read(many(501, 1, withSidecar))
 		await flushPromises()
 		reads[0]!.fail()
 		reads[1]!.answer()
 
-		expect((await read).decided.map(({ picture }) => picture.baseName)).toEqual(['S1001'])
+		expect((await read).decided.map(({ picture }) => picture.baseName)).toEqual(['S501'])
 		expect(warn).toHaveBeenCalledWith('Could not look up the sidecars; their pictures show what the cache holds', expect.anything())
 	})
 })
@@ -196,8 +196,8 @@ describe('useSidecarSync: rows without the edit', () => {
 
 	// spec: XMP-006.15
 	it('keeps an edit already shown when a second read still finds the old row', async () => {
-		const { sidecars, reads } = heldSync(many(1001, 1, withSidecar).map((_, index) => rowBefore(index + 1)))
-		await sidecars.read(many(1001, 1, withSidecar))
+		const { sidecars, reads } = heldSync(many(501, 1, withSidecar).map((_, index) => rowBefore(index + 1)))
+		await sidecars.read(many(501, 1, withSidecar))
 		reads[0]!.answer()
 		await flushPromises()
 
@@ -210,7 +210,7 @@ describe('useSidecarSync: rows without the edit', () => {
 	// spec: XMP-006.10
 	it('never stores a read row after the row of a later save of the same sidecar', async () => {
 		const { sidecars, reads, stored, saves } = heldSync([], true)
-		const read = sidecars.read(many(1001, 1, withSidecar))
+		const read = sidecars.read(many(501, 1, withSidecar))
 		await flushPromises()
 		reads[1]!.answer()
 		await flushPromises()
@@ -220,14 +220,14 @@ describe('useSidecarSync: rows without the edit', () => {
 		await flushPromises()
 		reads[2]!.answer()
 		await flushPromises()
-		expect(stored).toEqual([[SIDECAR + 1001], [SIDECAR + 1]])
+		expect(stored).toEqual([[SIDECAR + 501], [SIDECAR + 1]])
 
 		saves.forEach((answer) => answer())
 		await write
 		await flushPromises()
 
 		expect(stored).toHaveLength(3)
-		expect(stored[2]).toHaveLength(999)
+		expect(stored[2]).toHaveLength(499)
 		expect(stored[2]).not.toContain(SIDECAR + 1)
 	})
 
