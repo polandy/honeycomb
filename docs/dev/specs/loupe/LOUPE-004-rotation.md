@@ -23,7 +23,8 @@ the edit on *Done* (EDIT-005.5, EDIT-001.12).
 **What is stored.** The EXIF orientation 1 to 8 as `tiff:Orientation` in every sidecar of the
 picture, absolute to the stored image, so it replaces the file's own orientation tag in every
 program that reads the sidecar. A sidecar the picture lacks is created, as `<member file>.xmp`
-(XMP-001). Nothing else of the sidecar changes, and no decision field is written. The file itself
+(XMP-001); one that hides a JPEG's embedded XMP starts from it, decision included (XMP-003.65).
+Nothing else of an existing sidecar changes, and no decision field is written into it. The file itself
 is never written, so `protect_originals` changes nothing here.
 
 **What it composes with.** The previews are upright by the file's own orientation. honeycomb shows
@@ -65,21 +66,22 @@ standard XMP form of the same tag, which Exiv2 and ExifTool read.
 - **Given** a sidecar with `tiff:Orientation` as attribute or element, valid from 1 to 8
 - **When** it is read, and when an orientation is written into it, a new sidecar or one digiKam
   wrote
-- **Then** the cache row holds the value (null for none, for a value outside 1 to 8 and for a
-  source without one); the write sets that property alone, patched in place, with the rating, flag,
-  label, tags and every other property kept; a value outside 1 to 8 is refused; and all eight
-  values read back as written; the cache's `orientation` column is a nullable `smallint` and a
-  request row without it states none
+- **Then** the cache row holds the value (null for none, for a value outside 1 to 8 and for a source
+  without one); the write sets that property alone (over embedded XMP a new sidecar starts as
+  XMP-003.65 says), patched in place, with the rating, flag, label, tags and every other property
+  kept; a value outside 1 to 8 is refused; and all eight values read back as written; the cache's
+  `orientation` column is a nullable `smallint` and a request row without it states none
 
 ### LOUPE-004.4 – The write
 
 - **Given** a rotation
 - **When** it is written
-- **Then** every sidecar of the picture is written in one pass with the latest orientation, none
-  of its decision fields; two quick turns write the second from the first; while it runs the leave
-  guard counts it as an open write; a failed write takes the turn back to the orientation last
-  written, not to an unwritten earlier turn, and the sidecar failure toast shows; a written turn
-  stays shown, and the next one starts from it, also where the write created the sidecar
+- **Then** every sidecar of the picture is written in one pass with the latest orientation, none of
+  its decision fields but in a new sidecar beside embedded XMP (XMP-003.65); two quick turns write
+  the second from the first; while it runs the leave guard counts it as an open write; a failed
+  write takes the turn back to the orientation last written, not to an unwritten earlier turn, and
+  the sidecar failure toast shows; a written turn stays shown, and the next one starts from it, also
+  where the write created the sidecar
 
 ### LOUPE-004.5 – The turn survives a reload
 
@@ -116,3 +118,4 @@ pixel off the server or the device. It needs its own ADR first (ADR 0001).
 - 2026-12-12: added.
 - 2026-12-22: a written turn stays shown when the write created the sidecar.
 - 2026-12-24: Edit writes the orientation through the same path, with the crop.
+- 2026-12-29: a turn that creates the sidecar takes the embedded XMP over (XMP-003.65).

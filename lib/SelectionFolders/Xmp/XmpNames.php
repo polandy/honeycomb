@@ -23,6 +23,9 @@ final class XmpNames {
 	private const string MEDIAPRO = 'http://ns.iview-multimedia.com/mediapro/1.0/';
 	private const string ACDSEE = 'http://ns.acdsee.com/iptc/1.0/';
 	private const string HONEYCOMB = 'https://github.com/polandy/honeycomb/xmp/1.0/';
+	private const string TIFF = 'http://ns.adobe.com/tiff/1.0/';
+	private const string CAMERA_RAW = 'http://ns.adobe.com/camera-raw-settings/1.0/';
+	private const string XMP_NOTE = 'http://ns.adobe.com/xmp/note/';
 
 	public const string TAGS_LIST = self::DIGIKAM . ' TagsList';
 	public const string LAST_KEYWORD = self::MICROSOFT_PHOTO . ' LastKeywordXMP';
@@ -41,6 +44,8 @@ final class XmpNames {
 	public const string DARKTABLE_LABELS = self::DARKTABLE . ' colorlabels';
 	public const string DARKTABLE_VERSION = self::DARKTABLE . ' xmp_version';
 	public const string KEEP_RAW = self::HONEYCOMB . ' KeepRaw';
+	public const string ORIENTATION = self::TIFF . ' Orientation';
+	private const string EXTENDED_XMP = self::XMP_NOTE . ' HasExtendedXMP';
 	public const string RDF_VALUE = self::RDF . ' value';
 	public const string LANGUAGE = self::XML . ' lang';
 
@@ -59,11 +64,11 @@ final class XmpNames {
 		'http://ns.adobe.com/xap/1.0/sType/Dimensions#' => 'stDim',
 		'http://ns.adobe.com/xmp/sType/Area#' => 'stArea',
 		self::PHOTOSHOP => 'photoshop',
-		'http://ns.adobe.com/tiff/1.0/' => 'tiff',
+		self::TIFF => 'tiff',
 		'http://ns.adobe.com/exif/1.0/' => 'exif',
 		'http://cipa.jp/exif/1.0/' => 'exifEX',
 		'http://ns.adobe.com/exif/1.0/aux/' => 'aux',
-		'http://ns.adobe.com/camera-raw-settings/1.0/' => 'crs',
+		self::CAMERA_RAW => 'crs',
 		self::LIGHTROOM => 'lr',
 		'http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/' => 'Iptc4xmpCore',
 		'http://iptc.org/std/Iptc4xmpExt/2008-02-29/' => 'Iptc4xmpExt',
@@ -81,6 +86,9 @@ final class XmpNames {
 	/** The digiKam properties honeycomb writes itself (`src/logic/stats-counts.ts`). */
 	private const array OWN_DIGIKAM = [self::TAGS_LIST, self::PICK_LABEL, self::COLOR_LABEL];
 
+	/** Develop settings and history are in the JPEG's pixels already (`src/logic/xmp/embedded-start.ts`). */
+	private const array DEVELOPED = [self::CAMERA_RAW, self::DARKTABLE, self::HONEYCOMB];
+
 	/** The key of a property: URIs and local names hold no space. */
 	public static function key(string $namespace, string $local): string {
 		return "$namespace $local";
@@ -90,6 +98,11 @@ final class XmpNames {
 	public static function split(string $key): array {
 		$space = (int)strrpos($key, ' ');
 		return [substr($key, 0, $space), substr($key, $space + 1)];
+	}
+
+	/** Whether no sidecar takes the property over from the embedded XMP: a develop setting, or the pointer to the JPEG's extended XMP. */
+	public static function staysInJpeg(string $key): bool {
+		return $key === self::EXTENDED_XMP || in_array(self::split($key)[0], self::DEVELOPED, true);
 	}
 
 	/** Whether the property is one only digiKam or darktable writes (STATS-001.38). */

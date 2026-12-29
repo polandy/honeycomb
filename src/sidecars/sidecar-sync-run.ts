@@ -19,7 +19,7 @@ import type { FreshRead } from './edit-read.ts'
 import { shallowRef } from 'vue'
 import { inParallel } from '../api/core.ts'
 import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
-import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
+import { embeddedSourceOf, embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { foreignFields } from '../logic/foreign-fields.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { rememberSidecar, withoutOutdated, withoutVanished } from '../logic/known-sidecars.ts'
@@ -386,10 +386,12 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return { ...applied, counted: countedPictures(saves, answers), traces: sidecarTraces(saves, answers) }
 	}
 
-	/** Creates the sidecar at the path seeded from the source sidecar read again, before *Remove RAWs* (DELETE-003.12); true when saved or nothing was to seed. */
+	/** Creates the sidecar at the path seeded from the source sidecar read again and the JPEG's embedded XMP, before *Remove RAWs* (DELETE-003.12); true when saved or nothing was to seed. */
 	async function seed(picture: Picture<ListingEntry>, path: string, source: ListingEntry): Promise<boolean> {
 		const answers = await lookUp([source.fileId], api.lookupSidecars, 'Could not read the RAW sidecar again to seed the JPEG sidecar')
-		const seeded = seededSidecar(answers.get(source.fileId), now())
+		const jpeg = embeddedXmpSource(picture, known.value)
+		const embedded = jpeg === null ? new Map<number, EmbeddedXmpAnswer>() : await lookUp([jpeg.fileId], api.lookupEmbeddedXmp, 'Could not read the embedded XMP to seed the JPEG sidecar')
+		const seeded = seededSidecar(answers.get(source.fileId), jpeg === null ? { packet: null } : embeddedSourceOf(embedded.get(jpeg.fileId)), now())
 		if (seeded === null) {
 			return true
 		}

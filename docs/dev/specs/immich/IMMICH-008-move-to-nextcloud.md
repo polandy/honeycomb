@@ -246,5 +246,6 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 ## Out of scope
 
 The removal from Immich with its recheck, the copy record table and the *In Nextcloud* tile marker
-(IMMICH-009); parallel downloads (TODO.md); pairing with unselected partners or by stack; editing a
-single name in step 2.
+(IMMICH-009); taking the embedded XMP of a JPEG alone into its new sidecar (TODO.md; the browser
+writes the sidecar and never has the original's bytes, ADR 0006); parallel downloads (TODO.md);
+pairing with unselected partners or by stack; editing a single name in step 2.

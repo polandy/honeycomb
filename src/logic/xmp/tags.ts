@@ -13,7 +13,7 @@ export interface TagWrite {
 }
 
 /** The tag fields honeycomb reads and writes (`docs/dev/07-tags.md` Reading). */
-const TAG_FIELD = {
+export const TAG_FIELD = {
 	tagsList: xmpKey(NAMESPACE.digiKam, 'TagsList'),
 	lastKeyword: xmpKey(NAMESPACE.microsoftPhoto, 'LastKeywordXMP'),
 	hierarchicalSubject: xmpKey(NAMESPACE.lr, 'hierarchicalSubject'),
@@ -96,8 +96,18 @@ function subjectOf(existing: XmpNode | undefined, write: TagWrite): XmpNode | nu
 		return keep
 	})
 	const added = [...leaves].filter((leaf) => !present.has(leaf)).map((leaf) => textNode(leaf))
-	const items = [...kept, ...added]
-	return items.length === 0 ? null : { value: { kind: 'array', array: 'Bag', items }, qualifiers: existing?.qualifiers ?? EMPTY_PACKET.properties }
+	return keywordBag([...kept, ...added], existing?.qualifiers ?? EMPTY_PACKET.properties)
+}
+
+/** The `dc:subject` keywords of the packets in one list, or null without any. */
+export function keywordsOf(packets: readonly XmpPacket[]): XmpNode | null {
+	const items = packets.flatMap(({ properties }) => itemNodes(properties.get(TAG_FIELD.subject)))
+	return keywordBag(items, EMPTY_PACKET.properties)
+}
+
+/** The keywords as `dc:subject`, or null without any. */
+function keywordBag(items: readonly XmpNode[], qualifiers: XmpNode['qualifiers']): XmpNode | null {
+	return items.length === 0 ? null : { value: { kind: 'array', array: 'Bag', items }, qualifiers }
 }
 
 /** The items of an array field, or the field itself when it is one text. */

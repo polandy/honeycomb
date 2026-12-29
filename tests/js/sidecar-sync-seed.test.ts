@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { EmbeddedXmpAnswer } from '../../src/logic/embedded-xmp.ts'
 import type { SavedSidecar, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -15,8 +16,8 @@ const RAW_SIDECAR = listingEntry(11, '/P/IMG_0001.NEF.xmp')
 const PAIR = pictureOf(listingEntry(1, '/P/IMG_0001.NEF'), listingEntry(2, '/P/IMG_0001.JPG'), RAW_SIDECAR)
 const JPEG_SIDECAR = '/P/IMG_0001.JPG.xmp'
 
-/** A sync whose lookup answers `lookup` (a thrown error when null) and whose saves answer `answer`; it records both. */
-function sync(lookup: SidecarLookupAnswer | null, answer: SidecarSaveAnswer = { result: 'saved', fileId: 30, etag: 'e', size: 1, mtime: 1 }) {
+/** A sync whose lookup answers `lookup` (a thrown error when null), whose saves answer `answer` and whose JPEG embeds `embedded`; it records both. */
+function sync(lookup: SidecarLookupAnswer | null, answer: SidecarSaveAnswer = { result: 'saved', fileId: 30, etag: 'e', size: 1, mtime: 1 }, embedded: EmbeddedXmpAnswer = { result: 'none' }) {
 	const lookups: number[][] = []
 	const saves: SidecarSaveItem[][] = []
 	const savedSidecars: SavedSidecar[][] = []
@@ -30,7 +31,7 @@ function sync(lookup: SidecarLookupAnswer | null, answer: SidecarSaveAnswer = { 
 			}
 			return fileIds.map(() => lookup)
 		},
-		lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' })),
+		lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => embedded),
 		saveSidecars: async (items) => {
 			saves.push([...items])
 			return items.map(() => answer)
@@ -64,6 +65,23 @@ describe('useSidecarSync: seed', () => {
 
 		expect(await sidecars.seed(PAIR, JPEG_SIDECAR, RAW_SIDECAR)).toBe(true)
 		expect(saves).toEqual([])
+	})
+
+	// spec: DELETE-003.19
+	it('adds what the JPEG embeds, and leaves the RAW while the JPEG cannot be read', async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const rated = read(xmp({ 'xmp:Rating': '3' }))
+		const readable = sync(rated, undefined, { result: 'read', bytes: xmp({ 'xmp:Rating': '1', 'photoshop:City': 'Lisbon' }) })
+		const locked = sync(rated, undefined, { result: 'locked' })
+
+		expect(await readable.sidecars.seed(PAIR, JPEG_SIDECAR, RAW_SIDECAR)).toBe(true)
+		expect(await locked.sidecars.seed(PAIR, JPEG_SIDECAR, RAW_SIDECAR)).toBe(false)
+
+		const packet = readXmp(readable.saves[0]![0]!.bytes)
+		expect([textOf(packet, 'xmp:Rating'), textOf(packet, 'photoshop:City')]).toEqual(['3', 'Lisbon'])
+		expect(locked.saves).toEqual([])
+		expect(warn).toHaveBeenCalledWith('Could not seed the JPEG sidecar; the RAW stays', { fileId: 11, reason: 'locked' })
+		warn.mockRestore()
 	})
 
 	// spec: XMP-003.8
