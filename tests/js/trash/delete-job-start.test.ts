@@ -381,15 +381,14 @@ describe('Stop while a delete is checked', () => {
 			joined.push(job.startPlanned(pictures('Oslo', 1, 9), planOf(pictures('Oslo', 1, 9))))
 			held.release()
 			await flushPromises()
-			server.state.stop = false
 			expect([job.markOf([5]), job.markOf([9])]).toEqual([null, 'queued'])
 			return step(after)
 		})
 		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
 		await Promise.all(joined)
 
-		expect(server.state.log).toEqual([1, 2, 9])
-		expect([job.phase.value, job.progress.value.skipped]).toEqual(['done', 1])
+		expect([...server.state.answers].filter(([, files]) => files[0]!.result === 'trashed').map(([id]) => id)).toEqual([9])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.skipped]).toEqual(['done', 1, 3])
 	})
 
 	// spec: DELETE-002.44
@@ -575,7 +574,7 @@ describe('a grid delete under way', () => {
 		await job.restore()
 
 		expect(hooks.restore).toHaveBeenCalledWith([{ files: [1], flag: 'picked' }, { files: [2], flag: 'picked' }])
-		expect(hooks.restored).toHaveBeenCalledWith(new Set([1, 2]))
+		expect(hooks.restored).toHaveBeenCalledWith(new Set([1, 2]), new Set(['Rome']))
 		expect([job.phase.value, job.lines.value]).toEqual(['restored', ['Restored 2 photos', 'They have their flags back']])
 	})
 })

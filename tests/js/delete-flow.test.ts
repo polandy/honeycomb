@@ -201,7 +201,7 @@ describe('useDeleteFlow: what an answer moved', () => {
 
 	// spec: DELETE-002.43
 	it('lists the open folder again after a restore of a run it took up, which it did not confirm itself', () => {
-		const { deleting, reloads } = flow({ shows: (folder) => folder === '/Trip' })
+		const { deleting, reloads } = flow({ folderSet: () => ({ paths: ['/Trip'], subfolders: false }) })
 
 		deleting.restored(new Set([99]), new Set(['/Elsewhere']))
 		expect(reloads).toEqual([])

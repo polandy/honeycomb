@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { breadcrumbs, folderListings, folderSetKey, isHiddenFolder, summarise, tapFolder, tickAbove, toggleFolder } from '../../../src/logic/folder-set.ts'
+import { breadcrumbs, folderListings, folderSetKey, isHiddenFolder, showsFolder, summarise, tapFolder, tickAbove, toggleFolder } from '../../../src/logic/folder-set.ts'
 
 describe('toggleFolder', () => {
 	it.each([
@@ -184,6 +184,20 @@ describe('folderListings', () => {
 	// spec: LISTING-003.22
 	it('excludes nothing without subfolders', () => {
 		expect(folderListings({ paths: ['/Trip'], subfolders: false, excluded: ['/Trip/Raw'] })).toEqual([{ path: '/Trip', excluded: [] }])
+	})
+})
+
+describe('showsFolder', () => {
+	it.each([
+		['a ticked folder', '/A', false, true],
+		['a folder below it without subfolders', '/A/B', false, false],
+		['a folder below it with subfolders', '/A/B', true, true],
+		['an excluded folder', '/A/X', true, false],
+		['a folder below an excluded one', '/A/X/Y', true, false],
+		['a ticked folder below an excluded one', '/A/X/T', true, true],
+		['a folder whose name only starts alike', '/AB', true, false],
+	])('%s', (_case, path, subfolders, expected) => {
+		expect(showsFolder({ paths: ['/A', '/A/X/T'], subfolders, excluded: ['/A/X'] }, path)).toBe(expected)
 	})
 })
 

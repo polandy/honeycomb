@@ -157,7 +157,7 @@ describe('a delete confirmed while a restore runs', () => {
 
 		await job.startPlanned(OSLO, planOf(OSLO))
 
-		expect(during).toEqual(['running', ['stop', 'hide']])
+		expect(during).toEqual(['checking', ['stop', 'hide']])
 		expect([job.phase.value, job.progress.value.moved]).toEqual(['done', 2])
 		expect(job.panel.value.problems).toEqual([expect.stringMatching(/^IMG_2\.JPG: /)])
 		expect(hooks.restored).toHaveBeenCalledWith(new Set([1, 3]), new Set(['Rome']))
@@ -166,7 +166,7 @@ describe('a delete confirmed while a restore runs', () => {
 
 describe('a second delete while it is checked', () => {
 	// spec: DELETE-002.13, DELETE-005.26
-	it('counts in the strip from the press, unmarked so its sidecars are still written, beside a run that is on', async () => {
+	it('counts in the strip from the press, unmarked so its sidecars are still written, and not in the end of the run before it', async () => {
 		const server = fakeRejectsRun(1)
 		const { job } = setup(server)
 		const oslo = heldPlan(OSLO)
@@ -178,11 +178,12 @@ describe('a second delete while it is checked', () => {
 		})
 		await job.startPlanned(ROME, planOf(ROME))
 		expect(during).toEqual([5, null, 'queued'])
+		expect([job.phase.value, job.progress.value.total, job.progress.value.moved, job.starting.value]).toEqual(['done', 3, 3, true])
 		oslo.release()
 		await second
 		await flushPromises()
 
-		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 5, 5])
+		expect([job.phase.value, job.progress.value.total, job.progress.value.moved]).toEqual(['done', 2, 2])
 	})
 
 	// spec: DELETE-002.13
