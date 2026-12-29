@@ -4,7 +4,6 @@
 -->
 <script setup lang="ts">
 import type { HotkeyIntent } from '../logic/hotkeys.ts'
-import type { LoupeBarControls } from '../logic/loupe-bar.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { Writability } from '../logic/writability.ts'
 import type { PhotoLoupeEmits, PhotoLoupeProps } from '../loupe/photo-loupe-props.ts'
@@ -15,6 +14,7 @@ import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
 import LoupeBar from './LoupeBar.vue'
 import LoupeEdges from './LoupeEdges.vue'
+import LoupeEmpty from './LoupeEmpty.vue'
 import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
 import LoupeInfo from './LoupeInfo.vue'
@@ -30,7 +30,6 @@ import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { VIEW_PRESETS } from '../logic/browse-preset.ts'
 import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
-import { loupeBarControls } from '../logic/loupe-bar.ts'
 import { NO_SWIPES } from '../logic/loupe-gesture.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
@@ -39,6 +38,7 @@ import { isVideoEntry } from '../logic/video.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
+import { useLoupeControls } from '../loupe/use-loupe-controls.ts'
 import { useLoupeLookalikes } from '../loupe/use-loupe-lookalikes.ts'
 import { useLoupePaging } from '../loupe/use-loupe-paging.ts'
 import { useLoupeSeries } from '../series/loupe-series.ts'
@@ -48,9 +48,7 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { t } from '../shared/l10n.ts'
-import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
-import { useWaitingPress } from '../shared/waiting-press.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	seriesOf: () => new Map(),
@@ -86,6 +84,8 @@ const { endShown, go, forward } = useLoupePaging(props, (index) => emit('update:
 
 const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')
+/** Whether the view shows no photo: the bar stays, disabled, and no part about a photo shows (LOUPE-002.31). */
+const empty = computed(() => props.pictures.length === 0)
 const panels = useLoupePanels(props.storage, props.viewState)
 const { infoOpen, infoWidth, navigationShown, gestureGuideSeen } = panels
 const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!), () => props.seriesSettled)
@@ -95,8 +95,10 @@ const kindsShown = computed(() => props.fileKinds && hasRaw(props.pictures))
 const stripPinned = computed(() => filmstripOpen.value && props.settings.filmstripPinned)
 const chromeFree = ref(false)
 const zoom = ref<number | null>(null)
-const overlays = useIdle(props.schedule, LOUPE_IDLE_MS, () => seriesHint.shown.value || Boolean(document.activeElement?.closest('.photo-loupe__overlay, .action-bar__row')))
+const overlays = useIdle(props.schedule, LOUPE_IDLE_MS, () => empty.value || seriesHint.shown.value || Boolean(document.activeElement?.closest('.photo-loupe__overlay, .action-bar__row')))
 const prefetcher = usePrefetch(props.decode)
+/** Whether the loupe has the reject-first layout, bar or edges, shown or hidden. */
+const rejectFirst = ref(false)
 const decisions = useLoupeDecisions({
 	pictures: () => props.pictures,
 	index: () => props.index,
@@ -110,12 +112,12 @@ const decisions = useLoupeDecisions({
 	swipeDecides: () => props.preset.swipeDecides,
 	toast: (toast) => emit('toast', toast),
 	allDecided: () => emit('allDecided'),
-	atEnd: () => void (barMode() && forward()),
+	atEnd: () => void (rejectFirst.value && forward()),
 })
 
 const picture = computed(() => props.pictures[props.index]!)
-const isVideo = computed(() => picture.value.rendered !== null && isVideoEntry(picture.value.rendered))
-const rotatable = computed(() => props.capabilities.rotate && !isVideo.value)
+const isVideo = computed(() => !empty.value && picture.value.rendered !== null && isVideoEntry(picture.value.rendered))
+const rotatable = computed(() => props.capabilities.rotate && !empty.value && !isVideo.value)
 /** The swipes the stage hints at and the guide shows: none in Browse. */
 const swipes = computed(() => (props.preset.swipeDecides ? props.settings.swipes : NO_SWIPES))
 const loupeSeries = useLoupeSeries({
@@ -130,51 +132,35 @@ const loupeSeries = useLoupeSeries({
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
 /** The shown photo's copies and similar photos, looked up after a dwell where the source offers it (LOUPE-001.44). */
-const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && !isVideo.value && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
+const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && !isVideo.value && !empty.value ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
 /** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
 const others = computed(() => (props.capabilities.series ? (loupeSeries.series.value?.members ?? []).filter((member) => member !== picture.value) : []))
 const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[index]!), props.imageUrl)
 
-watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
+watch(() => props.index, (index) => empty.value || prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
 watch(seriesHint.shown, (shown) => shown && overlays.wake())
 
-/** Whether the loupe is in landscape on touch, where the controls sit at the edges (LOUPE-002.22). */
-const touchLandscape = useMediaQuery('(orientation: landscape) and (pointer: coarse)')
-/** Whether a preview tier of the shown photo painted (LOUPE-002.28). */
-const painted = ref(false)
-/** Whether the loupe is in the Cull view, whatever the flag buttons' layout (LOUPE-001.40). */
-const inCull = computed(() => props.preset.autoAdvance && props.undoable !== null && props.results === null)
-/** The bar's controls; the Cull view is the one that advances (LOUPE-002.21–.31). */
-const controls = computed((): LoupeBarControls => loupeBarControls({
-	layout: props.settings.flagButtons,
-	cull: inCull.value,
-	touchLandscape: touchLandscape.value,
-	mirrored: props.settings.mirrorControls,
-	flag: decisions.common.value.flag,
-	canUndo: props.undoable === true,
-	ended: endShown.value,
-	empty: props.pictures.length === 0,
-	readOnly: props.writabilityOf(picture.value) === 'readOnly',
-	painted: painted.value,
-}))
-watch(() => controls.value.rejectFirst, (shown) => emit('barShown', shown), { immediate: true })
-/** Whether the loupe has the reject-first layout, bar or edges, shown or hidden. */
-function barMode(): boolean {
-	return controls.value.rejectFirst
-}
-/** Whether the bar shows: not hidden by *Flag buttons* or the chrome-free mode. */
-const barShown = computed(() => controls.value.bar && props.settings.flagButtonsShown && !chromeFree.value)
-/** Whether the edge stacks show, hidden as the bar is. */
-const edgesShown = computed(() => controls.value.edges && props.settings.flagButtonsShown && !chromeFree.value)
-/** Whether the large flag buttons of today's layout show. */
-const flagButtonsShown = computed(() => props.settings.flagButtonsShown && !controls.value.rejectFirst)
-const rejectWhenPainted = useWaitingPress(picture, painted, () => controls.value.rejectActs && decisions.decide({ kind: 'flag', flag: 'rejected' }))
-/** Rejects the shown photo, or unflags a rejected one; a press before it painted waits for the paint (LOUPE-002.23, .28). */
-function reject() {
-	if (controls.value.reject) {
-		rejectWhenPainted.press()
+const { painted, inCull, controls, barShown, edgesShown, flagButtonsShown, reject } = useLoupeControls({
+	props,
+	picture,
+	flag: () => decisions.common.value.flag,
+	ended: () => endShown.value,
+	chromeFree: () => chromeFree.value,
+	rejectShown: () => void decisions.decide({ kind: 'flag', flag: 'rejected' }),
+	barShownChanged: (shown) => {
+		rejectFirst.value = shown
+		emit('barShown', shown)
+	},
+})
+// An emptied view has no stage left to bring hidden overlays back.
+watch(empty, (none) => {
+	if (none) {
+		painted.value = false
+		zoom.value = null
+		chromeFree.value = false
+		overlays.wake()
 	}
-}
+})
 
 /** Takes back the latest step; the screen shows its photo (LOUPE-002.25). */
 function undo() {
@@ -188,30 +174,32 @@ const backFromEnd = () => dismissAndFocus(() => (endShown.value = false))
 /** Whether the folder's end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
 const folderCardShown = () => endShown.value && props.folderEnd !== null
 const page = (index: () => number) => () => void (folderCardShown() || go(index()))
+/** Runs an action on the shown photo, where the view has one. */
+const onPhoto = <T>(action: () => T) => () => (empty.value ? false : action())
 
 /** The loupe's keys (`docs/dev/plan.md` Keyboard shortcuts); the app's dispatcher runs them. */
 const hotkeys: HotkeyHandlers = {
 	previous: page(() => props.index - 1),
-	next: forward,
+	next: onPhoto(forward),
 	up: page(() => props.index - 1),
-	down: forward,
+	down: onPhoto(forward),
 	first: page(() => 0),
 	last: page(() => props.pictures.length - 1),
 	close: () => (folderCardShown() ? backFromEnd() : seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
 	grid: () => emit('close'),
-	header: () => void (chromeFree.value = !chromeFree.value),
+	header: onPhoto(() => void (chromeFree.value = !chromeFree.value)),
 	fullscreen: () => props.toggleFullscreen(root.value!),
-	zoom: () => stage.value!.toggleZoom(),
-	'zoom-in': () => stage.value!.toggleZoom(false),
-	'zoom-out': () => stage.value!.toggleZoom(true),
+	zoom: onPhoto(() => stage.value!.toggleZoom()),
+	'zoom-in': onPhoto(() => stage.value!.toggleZoom(false)),
+	'zoom-out': onPhoto(() => stage.value!.toggleZoom(true)),
 	info: () => panels.setInfoOpen(!infoOpen.value),
-	'info-overlay': () => stage.value!.stepInfoOverlay(),
+	'info-overlay': onPhoto(() => stage.value!.stepInfoOverlay()),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
 	...(props.undoable !== null && { undo }),
 	...(props.capabilities.rotate && { 'rotate-left': () => turn('left'), 'rotate-right': () => turn('right') }),
-	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
-	...(props.capabilities.similarity && { lookalikes: () => !isVideo.value && emit('openLookalikes', picture.value) }),
-	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
+	...(props.capabilities.tags && { tag: onPhoto(() => emit('tag', picture.value)) }),
+	...(props.capabilities.similarity && { lookalikes: onPhoto(() => void (isVideo.value || emit('openLookalikes', picture.value))) }),
+	...(props.capabilities.series && { compare: onPhoto(() => loupeSeries.compareAt(props.index)), 'pick-rest': onPhoto(loupeSeries.pickRest) }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && !waitsForPaint(intent) && decisions.decideByKey(intent, advance),
 }
 
@@ -249,7 +237,7 @@ onMounted(() => {
 		class="photo-loupe"
 		:data-tips-off="overlays.idle.value || undefined"
 		:class="{ 'photo-loupe--idle': overlays.idle.value, 'photo-loupe--chrome-free': chromeFree, 'photo-loupe--below-header': navigationShown && !chromeFree, 'photo-loupe--ended': endShown }"
-		:style="{ '--photo-loupe-panel': `${infoOpen ? infoWidth + DIVIDER_WIDTH : 0}px`, '--photo-loupe-rail': `${flagButtonsShown ? FLAG_RAIL : 0}px`, '--photo-loupe-bar': barShown ? 'var(--loupe-bar-height)' : '0px', '--photo-loupe-strip': stripPinned ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-overlay-strip': filmstripOpen && !stripPinned ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-filmstrip': filmstripOpen ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-filmstrip-height': `${FILMSTRIP_THUMB}px` }"
+		:style="{ '--photo-loupe-panel': `${infoOpen && !empty ? infoWidth + DIVIDER_WIDTH : 0}px`, '--photo-loupe-rail': `${flagButtonsShown ? FLAG_RAIL : 0}px`, '--photo-loupe-bar': barShown ? 'var(--loupe-bar-height)' : '0px', '--photo-loupe-strip': stripPinned ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-overlay-strip': filmstripOpen && !stripPinned ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-filmstrip': filmstripOpen ? 'var(--photo-loupe-filmstrip-height)' : '0px', '--photo-loupe-filmstrip-height': `${FILMSTRIP_THUMB}px` }"
 		role="dialog"
 		:aria-modal="!navigationShown"
 		:aria-label="t('honeycomb', 'Loupe')"
@@ -259,17 +247,17 @@ onMounted(() => {
 		@pointermove="$event.pointerType === 'mouse' && overlays.wake()">
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow
-				:picture="picture"
-				:name="picture.baseName"
+				:picture="empty ? null : picture"
+				:name="empty ? '' : picture.baseName"
 				:mode="props.mode"
 				:context="props.context"
 				:index="props.index"
 				:count="props.pictures.length"
 				:counter="props.counter"
-				:movable="props.capabilities.move"
-				:downloadable="props.capabilities.download"
+				:movable="props.capabilities.move && !empty"
+				:downloadable="props.capabilities.download && !empty"
 				:rotatable="rotatable"
-				:zoomable="!isVideo"
+				:zoomable="!isVideo && !empty"
 				:downloadBusy="props.downloadBusy"
 				:zoom="zoom"
 				:infoOpen="infoOpen"
@@ -278,9 +266,9 @@ onMounted(() => {
 				:flagButtonsShown="props.viewOnly ? null : settings.flagButtonsShown"
 				:series="loupeSeries.place.value"
 				:seriesHint="seriesHint.shown.value"
-				:unsaved="picture === props.unsaved"
-				:embeddedPreview="isEmbeddedPreview(picture)"
-				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
+				:unsaved="!empty && picture === props.unsaved"
+				:embeddedPreview="!empty && isEmbeddedPreview(picture)"
+				:kind="!empty && kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 				:flags="inCull ? props.flagCounts : null"
 				:results="props.results === null ? null : { running: props.results.running }"
 				:lookalikes="lookalikes.chip.value"
@@ -315,7 +303,9 @@ onMounted(() => {
 				class="photo-loupe__status"
 				:status="props.status"
 				@retry="emit('retry')" />
+			<LoupeEmpty v-if="empty" class="photo-loupe__stage" @grid="emit('close')" />
 			<LoupeStage
+				v-else
 				ref="stage"
 				class="photo-loupe__stage"
 				:pictures="props.pictures"
@@ -335,11 +325,12 @@ onMounted(() => {
 				@painted="painted = $event"
 				@update:zoom="zoom = $event" />
 			<LoupeNavButtons
+				v-if="!empty"
 				class="photo-loupe__overlay"
 				:index="props.index"
 				:count="props.pictures.length"
 				@page="go(props.index + $event)" />
-			<template v-if="infoOpen">
+			<template v-if="infoOpen && !empty">
 				<PanelDivider
 					class="photo-loupe__panel"
 					:width="infoWidth"
@@ -381,7 +372,8 @@ onMounted(() => {
 			v-if="!chromeFree && !props.viewOnly"
 			layout="loupe"
 			:common="decisions.common.value"
-			:readOnly="props.writabilityOf(picture) === 'readOnly'"
+			:readOnly="!empty && props.writabilityOf(picture) === 'readOnly'"
+			:noPhotos="empty"
 			:flags="flagButtonsShown"
 			:idle="overlays.idle.value"
 			:pinned="settings.ratingRowPinned"
@@ -389,7 +381,7 @@ onMounted(() => {
 			:tags="props.capabilities.tags"
 			v-on="overlays.control"
 			@decide="decisions.decide"
-			@tag="emit('tag', picture)">
+			@tag="empty || emit('tag', picture)">
 			<template v-if="controls.rejectFirst" #end>
 				<span class="photo-loupe__series-slot" :aria-hidden="loupeSeries.series.value === null || undefined">
 					<PickRestButton
@@ -421,15 +413,6 @@ onMounted(() => {
 			@undo="undo"
 			@reject="reject"
 			@next="forward" />
-		<LoupeEdges
-			v-if="edgesShown"
-			:controls="controls"
-			:painted="painted"
-			v-on="overlays.control"
-			@undo="undo"
-			@reject="reject"
-			@next="forward"
-			@pick="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 		<LoupeEndCard
 			v-if="endShown && (props.folderEnd !== null || props.results !== null)"
 			:end="props.folderEnd"
@@ -443,6 +426,15 @@ onMounted(() => {
 			@markDone="emit('markDone')"
 			@markDoneNext="emit('markDoneNext')"
 			@reopen="emit('reopen')" />
+		<LoupeEdges
+			v-if="edgesShown"
+			:controls="controls"
+			:painted="painted"
+			v-on="overlays.control"
+			@undo="undo"
+			@reject="reject"
+			@next="forward"
+			@pick="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 		<GestureGuide v-if="mounted && !gestureGuideSeen && !props.viewOnly" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>

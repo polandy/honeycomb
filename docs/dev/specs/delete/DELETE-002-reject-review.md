@@ -110,9 +110,9 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **Given** the summary of pictures whose files all pass
 - **When** the user confirms
 - **Then** every file is sent with its listing ETag, the pictures leave the grid and the loupe
-  (which shows the next photo, the previous at the end, or closes when none is left) as each
-  answer confirms them (DELETE-002.42), and the run ends *done* in the job strip
-  (DELETE-002.46), with no toast
+  (which shows the next photo, the previous at the end; when none is left it stays empty in
+  *Cull*, LOUPE-002.31, and closes elsewhere) as each answer confirms them (DELETE-002.42), and
+  the run ends *done* in the job strip (DELETE-002.46), with no toast
 
 ### DELETE-002.9 – The delete report (gap)
 
