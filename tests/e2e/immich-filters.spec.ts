@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 768, height: 1024 }
@@ -50,7 +50,7 @@ test.describe('Immich filters', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
 	test.beforeEach(async ({ page }) => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await addUser(ALICE)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)

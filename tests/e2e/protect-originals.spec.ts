@@ -8,12 +8,12 @@ import { occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
-test.beforeEach(() => {
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+test.beforeEach(async () => {
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 })
 
-test.afterEach(() => {
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+test.afterEach(async () => {
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 })
 
 // spec: DELETE-001.23

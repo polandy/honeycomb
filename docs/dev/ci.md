@@ -152,8 +152,9 @@ when:
    `scripts/e2e-image.sh`.
 4. `scripts/image-mirrors.sh` is green.
 
-## Deleting a user in an e2e spec
+## Adding and deleting a user in an e2e spec
 
-`deleteUser` (`tests/e2e/server.ts`) waits until the server has answered every open request, then runs
-`occ user:delete`; `scripts/e2e-user-delete.sh` (job `conventions`) names any other caller
+Every `occ` run (`tests/e2e/server.ts`) first waits until the server has answered every open request.
+`addUser` and `deleteUser` there run `occ user:add` and `occ user:delete`;
+`scripts/e2e-user-delete.sh` (job `conventions`) names any other caller
 ([coding standards](03-coding-standards.md)).

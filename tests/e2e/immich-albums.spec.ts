@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 /** The stub's own album holds its 12 newest uploads, the shared one none until the control route puts one in. */
 const OWN_ALBUM = 'Favourites 2026'
@@ -16,8 +16,8 @@ withoutSampleFiles()
 test.describe('the albums of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
-	test.beforeAll(() => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	test.beforeAll(async () => {
+		await addUser(ALICE)
 	})
 
 	test.afterAll(async () => {

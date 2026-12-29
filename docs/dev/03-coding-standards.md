@@ -85,12 +85,12 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   meanwhile finds them locked. Cases use `reducedMotion: 'reduce'` and wait on a visible
   state. A page that reads today, such as the Immich grid's default month or the year-review hint,
   gets a fixed date after the login (`page.clock.setFixedTime`, e.g. `STUB_TODAY` in
-  `tests/e2e/immich-grid.ts`), so the case passes on every date. A spec deletes its user only with
-  `deleteUser` (`tests/e2e/server.ts`; `scripts/e2e-user-delete.sh` fails on a `user:delete`
-  elsewhere); a new case that runs another `occ` command after its page worked first awaits
-  `requestsAnswered` (the older ones without it are in `TODO.md`). Both stop the page, then wait
-  until Apache has answered every request that arrived before: `occ` fails with `database is locked`
-  while one still writes. Leaving or closing a page drops a request in the browser only, the server
+  `tests/e2e/immich-grid.ts`), so the case passes on every date. A spec adds and deletes its user
+  only with `addUser` and `deleteUser` (`tests/e2e/server.ts`; `scripts/e2e-user-delete.sh` fails on
+  a `user:add` or `user:delete` elsewhere). Every `occ` run goes through `occ` there, which first
+  awaits `requestsAnswered`: `occ` fails with `database is locked` while a request still writes. So
+  the wait holds until Apache has answered every request that arrived before it; `deleteUser` and
+  `requestsAnswered`, given the page, stop it first, so it sends nothing more. Leaving or closing a page drops a request in the browser only, the server
   runs it to its end, and an earlier spec's page may have sent it. So the wait reads the server's
   journal of requests (`tests/e2e/nextcloud/apache/open-requests.sh`), not the page's; a request a
   route holds never reached the server and is not waited for. Each request it waits for is noted as

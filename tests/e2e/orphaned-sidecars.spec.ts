@@ -87,7 +87,7 @@ test('the move goes on with every page closed: the cron job ends it and the view
 	const context = page.context()
 	await page.close()
 
-	runBackgroundJob('TrashOrphanedSidecars')
+	await runBackgroundJob('TrashOrphanedSidecars')
 
 	const reopened = await context.newPage()
 	await reopened.goto('/index.php/apps/honeycomb/')

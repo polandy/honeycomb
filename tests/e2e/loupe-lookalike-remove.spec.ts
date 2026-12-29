@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -35,7 +35,7 @@ let ids: Record<string, number> = {}
 
 test.beforeEach(async ({ page }) => {
 	user = { username: `remove-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto(APP)
 	await resetViewState(page)
@@ -54,7 +54,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	await deleteUser(user.username, page)
 })
 
@@ -181,7 +181,7 @@ test('refuses a copy whose folder became a selection folder with 400 locked', as
 
 // spec: LOUPE-005.22
 test('shows the admin\'s note instead of the removal while originals are protected', async ({ page }) => {
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	const { group } = await openGroup(page, TRIP)
 	await expect(group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
 	await expect(group.locator('[data-lookalike-remove]')).toHaveCount(0)

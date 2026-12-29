@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, folderIdOf, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, requestsAnswered, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const ROOT = '/Library'
@@ -28,7 +28,7 @@ let user = { username: '', password: '' }
 /** A fresh user with `Library/Alps`, `Library/Beach/Auswahl` and the folder of the long name, each with one photo. */
 async function setUp(page: Page): Promise<void> {
 	user = { username: `folder-delete-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -42,7 +42,7 @@ async function setUp(page: Page): Promise<void> {
 
 test.afterEach(async ({ page }) => {
 	await requestsAnswered(page)
-	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	await deleteUser(user.username)
 })
 
@@ -141,7 +141,7 @@ test('a denied delete leaves the folder where it is and says why', async ({ page
 test('protected originals hide the entry, and a forced request answers 403 protected', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 })
 	await setUp(page)
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	const list = await openList(page)
 
 	await list.getByRole('button', { name: 'More for Alps' }).click()

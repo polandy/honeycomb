@@ -8,7 +8,7 @@ import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, seedPhotos } fr
 import { openFolderPicker, putSettings, resetViewState, seriesRead } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 /** Enough photos that the grid scrolls on every tested screen, and at least 20, so a copy shows the strip. */
@@ -25,7 +25,7 @@ let user = { username: '', password: '' }
 
 test.beforeEach(async ({ page }) => {
 	user = { username: `strip-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
-	clearCopyJobs()
+	await clearCopyJobs()
 	await deleteUser(user.username, page)
 })
 

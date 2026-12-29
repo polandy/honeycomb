@@ -18,24 +18,24 @@ export async function seedPhotos(folder: string, count: number, jpeg: Buffer, ow
 		`echo ${jpeg.toString('base64')} | base64 -d > IMG_0001.jpg`,
 		`for i in $(seq 2 ${count}); do cp IMG_0001.jpg "$(printf 'IMG_%04d.jpg' "$i")"; done`,
 	].join('\n'))
-	occ(['files:scan', '--path', `/${owner}/files/${folder}`])
+	await occ(['files:scan', '--path', `/${owner}/files/${folder}`])
 }
 
 /** Runs the queued copy job now, as cron would, until none is left. */
-export function runCopyJobs(): void {
+export async function runCopyJobs(): Promise<void> {
 	for (let pass = 0; pass < MOST_PASSES; pass++) {
-		const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
+		const jobs = JSON.parse(await occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
 		if (jobs.length === 0) {
 			return
 		}
-		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
+		await occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 	}
 	throw new Error(`the copy job was still queued after ${MOST_PASSES} runs`)
 }
 
 /** Runs what is queued, then forgets every copy job, so no later spec finds an ended strip. */
-export function clearCopyJobs(): void {
-	runCopyJobs()
+export async function clearCopyJobs(): Promise<void> {
+	await runCopyJobs()
 	sql('DELETE FROM *PREFIX*honeycomb_copy_items')
 	sql('DELETE FROM *PREFIX*honeycomb_copy_jobs')
 }

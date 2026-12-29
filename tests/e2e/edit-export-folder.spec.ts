@@ -367,25 +367,25 @@ const undoButton = (page: Page) => page.locator('.undo-toast').getByRole('button
 
 // spec: EDIT-008.11
 test('a server without a trash bin offers no Undo', async ({ page }) => {
-	occ(['app:disable', 'files_trashbin'])
+	await occ(['app:disable', 'files_trashbin'])
 	try {
 		const { folder } = await openLoupe(page)
 		await exportOnce(page, `${folder}/${COPY}`)
 		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
-		occ(['app:enable', 'files_trashbin'])
+		await occ(['app:enable', 'files_trashbin'])
 	}
 })
 
 // spec: EDIT-008.11
 test('protected originals offer no Undo', async ({ page }) => {
-	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	await occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
 		const { folder } = await openLoupe(page)
 		await exportOnce(page, `${folder}/${COPY}`)
 		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
-		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+		await occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
 })
 

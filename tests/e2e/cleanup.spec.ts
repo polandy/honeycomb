@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { apiHeaders, createFolder, JPEG, trashEntry, upload } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const TRASHBIN = `/remote.php/dav/trashbin/${ADMIN.username}`
@@ -28,10 +28,10 @@ async function asUser(browser: Browser, user: { username: string, password: stri
 }
 
 /** Runs the clean-up job now, whatever its interval. */
-function runCleanUp(): void {
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
+async function runCleanUp(): Promise<void> {
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
 	expect(jobs).toHaveLength(1)
-	occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
+	await occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
 }
 
 /** The flags of the folder's entries by file id, as the listing carries them. */
@@ -67,7 +67,7 @@ test('the clean-up job removes the flags of a file deleted for good', async ({ p
 
 	expect((await send(page, 'DELETE', `/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg`)).status()).toBe(204)
 	expect((await send(page, 'DELETE', await trashEntry(page, `${folder}/IMG_0001.jpg`))).status()).toBe(204)
-	runCleanUp()
+	await runCleanUp()
 
 	expect(await flagsOf(page, folder)).toEqual(new Map([[kept, 'picked']]))
 	const taken = await send(page, 'POST', `${API}/flags/take-over`, { flags: [{ fileId: kept, flag: 'rejected', keepRaw: false }] })
@@ -84,7 +84,7 @@ test('occ honeycomb:cleanup removes the flags of a file in the trash bin', async
 	await flag(page, [trashed, kept], 'rejected')
 	expect((await send(page, 'DELETE', `/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg`)).status()).toBe(204)
 
-	expect(occ(['honeycomb:cleanup'])).toMatch(/Removed [1-9]\d* orphaned flag rows?\./)
+	expect(await occ(['honeycomb:cleanup'])).toMatch(/Removed [1-9]\d* orphaned flag rows?\./)
 	await restore(page, `${folder}/IMG_0001.jpg`)
 
 	expect(await flagsOf(page, folder)).toEqual(new Map([[trashed, null], [kept, 'rejected']]))
@@ -98,7 +98,7 @@ test('cleans up orphaned data for an admin and refuses another user', async ({ b
 	expect(await cleaned.json()).toEqual({ removed: expect.any(Number) })
 
 	const user = { username: `plain-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await asUser(browser, user, async (other) => {
 		expect((await send(other, 'POST', `${API}/cleanup`)).status()).toBe(403)
 	})
@@ -108,15 +108,14 @@ test('cleans up orphaned data for an admin and refuses another user', async ({ b
 // spec: DECISIONS-002.13
 test('deleting a user removes their positions', async ({ browser }) => {
 	const user = { username: `gone-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	const addUser = () => occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	const position = { folderSet: { paths: ['/Trip'], subfolders: false }, fileId: 900_100, decided: 1, total: 2 }
-	addUser()
+	await addUser(user)
 	await asUser(browser, user, async (page) => {
 		expect((await send(page, 'PUT', `${API}/positions`, position)).status()).toBe(200)
 	})
 
 	await deleteUser(user.username)
-	addUser()
+	await addUser(user)
 
 	await asUser(browser, user, async (page) => {
 		expect(await (await send(page, 'GET', `${API}/positions`)).json()).toEqual({ positions: [] })
