@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { ListingEntry } from '../logic/listing.ts'
+import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { RawRemoval } from '../logic/raw-removal.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
@@ -22,6 +22,8 @@ const props = withDefaults(defineProps<{
 	/** The open step of the delete, if any. */
 	dialog: DeleteDialog | null
 	rejected: readonly Picture<ListingEntry>[]
+	/** The rejected pictures the review says were rejected with their series. */
+	seriesRejects?: ReadonlySet<Picture<SourceEntry>> | undefined
 	/** What *Remove RAWs* does while its summary is open. */
 	rawRemoval: RawRemoval | null
 	/** The rejects of the review that only a sidecar's `xmp:Rating` -1 rejects. */
@@ -42,7 +44,7 @@ const props = withDefaults(defineProps<{
 	container?: string | undefined
 	/** Whether the delete for good may be offered; true unless an admin turned it off. */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true, run: null, runVisible: false, stalled: false, ratingOnlyRejects: undefined, progress: undefined, container: undefined })
+}>(), { permanentDelete: true, run: null, runVisible: false, stalled: false, ratingOnlyRejects: undefined, seriesRejects: undefined, progress: undefined, container: undefined })
 
 const emit = defineEmits<{
 	rescue: [picture: Picture<ListingEntry>]
@@ -69,6 +71,7 @@ const emit = defineEmits<{
 	<RejectReview
 		v-else-if="props.dialog?.kind === 'review'"
 		:pictures="props.rejected"
+		:seriesRejects="props.seriesRejects"
 		:folderSet="props.folderSet"
 		:folders="props.folders"
 		:container="props.container"

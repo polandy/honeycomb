@@ -189,8 +189,7 @@ async function flushWrites() {
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
 const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, folderMode: () => cull.pairing.value.folderMode, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, queueFolders: () => deleteJob.progress.value.folders, openTrashBin: props.openTrashBin })
-const { dialog: deleteDialog } = deleting
-cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || seriesCompare.pair.open.value || deleteDialog.value !== null || deleting.busy.value)
+cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || seriesCompare.pair.open.value || deleting.dialog.value !== null || deleting.busy.value)
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
 const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, check, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const downloading = useDownloadFlow({ ...props.download, view: () => view.value, loupe, toast: toast.show, error: toast.showError })
@@ -257,7 +256,7 @@ function switchFolderSet(set: FolderSet) {
 }
 const whatsNew = useAppWhatsNew({ release: props.whatsNew, viewState: viewStateApi, dialogs, home, folderSet: () => folderSet.value, strips: [deleteJob, copy.job, ...edit.strips], cleanup, covered: () => !immichOnly.started.value || immichShown.value || pageShown.value || pickerOpen.value || leavePrompt.asking.value || toast.detailed.value !== null || moveRecord.notice.value !== null || moveRecord.report.value !== null })
 useHotkeys(() => {
-	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null || selectionFolders.viewer.shown.value !== null) {
+	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleting.dialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null || selectionFolders.viewer.shown.value !== null) {
 		return null
 	}
 	if (immichShown.value && !shortcutsOpen.value) {
@@ -388,6 +387,7 @@ useHotkeys(() => {
 			v-if="folderSet !== null"
 			:deleting="deleting"
 			:moving="moving"
+			:seriesRejects="cull.rejectedWithSeries.value"
 			:copying="copy.flow"
 			:roots="settings.libraryRoots"
 			:sidecars="sidecarFlow"

@@ -411,6 +411,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		series: seriesState.series,
 		everySeries: seriesState.everySeries,
 		seriesOf: seriesState.seriesOf,
+		rejectedWithSeries: seriesState.rejectedWithSeries,
 		qualityOf: seriesState.qualityOf,
 		openSeries: seriesState.openSeries,
 		seriesLoading: storedSeries.loading,
