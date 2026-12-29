@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.." || exit 1
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 failed=0
+# verify.sh exports its own ports to the tests it runs; each case here starts from none.
+unset HONEYCOMB_E2E_PORT HONEYCOMB_E2E_OLDEST_PORT
 
 # Fakes: a port is busy when listed, a process alive when listed, and each clock reading is four seconds later.
 cat >"$work/alive.sh" <<'STUB'
@@ -44,7 +46,7 @@ STUB
 chmod +x "$work/answers.sh" "$work/poll.sh"
 : >"$work/answering"
 export HONEYCOMB_E2E_PORTS_LOCK="$work/ports.lock" VERIFY_PORT_ANSWERS="$work/answers.sh" VERIFY_POLL="$work/poll.sh" \
-  ANSWERING_PORTS="$work/answering" POLL_IN="$work/poll-in" POLL_OUT="$work/poll-out"
+  ANSWERING_PORTS="$work/answering" POLL_IN="$work/poll-in"
 choose() {
   : >"$work/checks"
   printf '%s\n' "$@" >"$work/busy-ports"
@@ -87,45 +89,53 @@ fi
 
 # Apache answers only after the install, so the ports lock is held from the choice until every chosen
 # Nextcloud answers; a second chooser waits, then takes other ports. The hold ends when the chooser dies.
-mkfifo "$work/poll-in" "$work/poll-out" "$work/chooser-a" "$work/chooser-a.out" "$work/chooser-b.out"
+# The test holds every pipe open, so nothing blocks on opening one or dies writing to it; a chooser that ends says so.
+mkfifo "$work/poll-in" "$work/events" "$work/chooser-a" "$work/chooser-a.out"
+exec 4<>"$work/poll-in" 5<>"$work/events" 6<>"$work/chooser-a.out" 7<>"$work/chooser-a"
+export POLL_OUT="$work/events"
+hold_failed() {
+  echo "FAIL two choosers must take turns and different ports while the first Nextcloud is silent; want '$1', got '$2'"
+  exit 1
+}
+hold_expect() {
+  local got
+  read -r got <&"$1"
+  [ "$got" = "$2" ] || hold_failed "$2" "$got"
+}
 : >"$work/busy-ports"
 export BUSY_PORTS="$work/busy-ports" PORT_CHECKS="$work/checks"
-timeout 60 bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
-  e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; read -r <"$1"; wait' _ "$work/chooser-a" \
-  >"$work/chooser-a.out" &
-chooser_a=$!
-exec 6<"$work/chooser-a.out"
-read -r hold_got <&6
-exec 7>"$work/chooser-a"
-flock -n "$HONEYCOMB_E2E_PORTS_LOCK" true && hold_got="$hold_got, lock free before the ports answer"
+{
+  bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
+    e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; read -r <"$1"; wait' _ "$work/chooser-a" \
+    >"$work/chooser-a.out"
+  status=$?
+  # After a failure the work folder may be gone by now.
+  { echo "chooser A ended with status $status" | tee "$work/events" >"$work/chooser-a.out"; } 2>/dev/null
+} 4>&- 5>&- 6>&- 7>&- &
+hold_expect 6 "8180 9180"
+flock -n "$HONEYCOMB_E2E_PORTS_LOCK" true && hold_failed "a held ports lock" "lock free before the ports answer"
 echo 0 >"$work/ticks"
-VERIFY_CLOCK="$work/step-clock.sh $work/ticks" timeout 60 bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
-  e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; wait' >"$work/chooser-b.out" 2>/dev/null &
-chooser_b=$!
-# The tick comes only once the second chooser has found the lock busy, and the holder is polling.
-exec 5<"$work/chooser-b.out"
-read -r waiting_got <&5
-read -r polled <"$work/poll-out"
+{
+  VERIFY_CLOCK="$work/step-clock.sh $work/ticks" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
+    e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; wait' 2>/dev/null
+  echo "chooser B ended with status $?"
+} >"$work/events" 4>&- 5>&- 6>&- 7>&- &
+# The tick comes only once the second chooser has found the lock busy, and the holder is polling, in either order.
+read -r first <&5
+read -r second <&5
+both=$(printf '%s\n' "$first" "$second" | LC_ALL=C sort | paste -sd'+')
+want="polled+waiting for the ports lock ($HONEYCOMB_E2E_PORTS_LOCK)"
+[ "$both" = "$want" ] || hold_failed "$want" "$both"
 printf '%s\n' 8180 18180 9180 19180 >"$work/busy-ports"
 printf '%s\n' 8180 9180 >"$work/answering"
-echo tick >"$work/poll-in"
-hold_got="$hold_got
-$waiting_got
-$(cat <&5)"
-exec 5<&-
-wait "$chooser_b"
+echo tick >&4
+hold_expect 5 "got the ports lock after 4s"
+hold_expect 5 "8181 9181"
+hold_expect 5 "chooser B ended with status 0"
 echo >&7
-exec 7>&- 6<&-
-wait "$chooser_a"
-hold_want="8180 9180
-waiting for the ports lock ($HONEYCOMB_E2E_PORTS_LOCK)
-got the ports lock after 4s
-8181 9181"
-if [ "$hold_got" != "$hold_want" ]; then
-  echo "FAIL two choosers must take turns and different ports while the first Nextcloud is silent; got:"
-  echo "$hold_got"
-  failed=1
-fi
+hold_expect 5 "chooser A ended with status 0"
+wait
+exec 4>&- 5>&- 6>&- 7>&-
 if ! flock -w 10 "$HONEYCOMB_E2E_PORTS_LOCK" true; then
   echo "FAIL the ports lock must be released once the chooser is gone"
   failed=1
