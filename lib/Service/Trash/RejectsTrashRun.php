@@ -127,18 +127,38 @@ final class RejectsTrashRun {
 	 * @param array<int, list<array{fileId: int, result: TrashResult}>> $answers by picture id
 	 */
 	public function answered(array $answers): self {
+		$pictures = array_column($this->pictures, null, 'id');
 		$results = $this->results;
-		foreach ($answers as $id => $files) {
+		foreach (array_intersect_key($answers, $pictures) as $id => $files) {
 			foreach ($files as $file) {
 				$results[$id][$file['fileId']] = $file['result']->value;
 			}
 		}
-		$queued = array_values(array_diff($this->queued, array_keys($answers)));
-		$run = $this->with(['results' => $results, 'queued' => $queued, 'log' => [...$this->log, ...array_keys($answers)], 'tries' => 0]);
+		$answered = array_keys(array_intersect_key($answers, $pictures));
+		$gone = self::goneFiles(array_diff_key($answers, $pictures));
+		foreach ($gone === [] ? [] : $pictures as $id => $picture) {
+			$files = array_column($picture['files'], 'fileId', 'fileId');
+			$results[$id] = array_intersect_key($gone, $files) + ($results[$id] ?? []);
+			if (in_array($id, $this->queued, true) && array_diff_key($files, array_intersect($results[$id], self::GONE)) === []) {
+				$answered[] = $id;
+			}
+		}
+		$queued = array_values(array_diff($this->queued, $answered));
+		$run = $this->with(['results' => array_filter($results), 'queued' => $queued, 'log' => [...$this->log, ...$answered], 'tries' => 0]);
 		if ($run->ended()) {
 			return $run;
 		}
 		return $run->stop ? $run->ending(self::STOPPED) : ($queued === [] ? $run->ending(self::DONE) : $run);
+	}
+
+	/**
+	 * The files that went for pictures a later confirm replaced while their chunk was in flight; that confirm's pictures hold them now (DELETE-005.27).
+	 * @param array<int, list<array{fileId: int, result: TrashResult}>> $answers by picture id
+	 * @return array<int, string> the result by file id
+	 */
+	private static function goneFiles(array $answers): array {
+		$results = array_map(static fn (TrashResult $result): string => $result->value, array_column(array_merge([], ...array_values($answers)), 'result', 'fileId'));
+		return array_intersect($results, self::GONE);
 	}
 
 	/**
@@ -180,14 +200,15 @@ final class RejectsTrashRun {
 		return ($this->stop ? $this->withdrawn() : $this)->with(['stop' => false, 'end' => null, 'reason' => null]);
 	}
 
-	/** The run with its queued pictures answered `skipped`, as Stop left them; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
+	/** The run with its queued pictures answered `skipped`, as Stop left them, and their confirms to delete for good taken back; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
 	private function withdrawn(): self {
 		$byId = array_column($this->pictures, null, 'id');
 		$results = $this->results;
 		foreach ($this->queued as $id) {
 			$results[$id] = ($results[$id] ?? []) + array_fill_keys(array_column($byId[$id]['files'], 'fileId'), TrashResult::Skipped->value);
 		}
-		return $this->with(['results' => $results, 'queued' => [], 'log' => [...$this->log, ...$this->queued]]);
+		$held = array_merge([], ...array_map(static fn (int $id): array => array_column($byId[$id]['files'], 'fileId'), $this->queued));
+		return $this->with(['results' => $results, 'queued' => [], 'permanent' => array_values(array_diff($this->permanent, $held)), 'log' => [...$this->log, ...$this->queued]]);
 	}
 
 	/**
@@ -249,14 +270,15 @@ final class RejectsTrashRun {
 
 	/** The run with its failed pictures queued again, their files not gone sent with the ETags of the start (DELETE-005.29). */
 	public function retried(): self {
+		$run = $this->resumed();
 		$failed = [];
-		foreach ($this->pictures as $picture) {
-			$results = $this->results[$picture['id']] ?? [];
-			if (array_diff($results, [TrashResult::Skipped->value]) !== [] && !in_array($picture['id'], $this->queued, true) && array_intersect($results, [...self::STAYED, ...self::UNKEPT]) === [] && array_diff($results, self::GONE) !== []) {
+		foreach ($run->pictures as $picture) {
+			$results = $run->results[$picture['id']] ?? [];
+			if (array_diff($results, [TrashResult::Skipped->value]) !== [] && !in_array($picture['id'], $run->queued, true) && array_intersect($results, [...self::STAYED, ...self::UNKEPT]) === [] && array_diff($results, self::GONE) !== []) {
 				$failed[] = $picture['id'];
 			}
 		}
-		return $failed === [] ? $this : $this->resumed()->queueing($failed);
+		return $failed === [] ? $this : $run->queueing($failed);
 	}
 
 	/**
@@ -264,11 +286,12 @@ final class RejectsTrashRun {
 	 * @param list<int> $fileIds
 	 */
 	public function permanently(array $fileIds): self {
+		$run = $this->resumed();
 		$confirmed = [];
 		$pictures = [];
-		foreach ($this->results as $id => $files) {
+		foreach ($run->results as $id => $files) {
 			foreach ($files as $fileId => $result) {
-				if (in_array($fileId, $fileIds, true) && in_array($result, self::UNKEPT, true) && !in_array($id, $this->queued, true)) {
+				if (in_array($fileId, $fileIds, true) && in_array($result, self::UNKEPT, true) && !in_array($id, $run->queued, true)) {
 					$confirmed[] = $fileId;
 					$pictures[$id] = $id;
 				}
@@ -277,7 +300,7 @@ final class RejectsTrashRun {
 		if ($confirmed === []) {
 			return $this;
 		}
-		return $this->resumed()->queueing(array_values($pictures))->with(['permanent' => array_values(array_unique([...$this->permanent, ...$confirmed]))]);
+		return $run->queueing(array_values($pictures))->with(['permanent' => array_values(array_unique([...$run->permanent, ...$confirmed]))]);
 	}
 
 	/**

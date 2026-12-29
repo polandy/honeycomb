@@ -307,6 +307,78 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([...range(1, 10), 13], $this->trashed);
 	}
 
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAPhotoMovedForAStoppedDeleteCountsForTheLaterConfirmThatHoldsItsFile(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2, 1], $this->trashed);
+		$this->assertSame(['done', 1, [[1, ['trashed', 'trashed']]]], [$run['state'], $run['total'], self::answers($run)]);
+		$this->assertSame($run['answers'], $this->current()['answers']);
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testALaterConfirmOfAFileJustMovedIsAnsweredWithoutAnotherTrashCall(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function (): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), self::pictures(2));
+		});
+		$this->job()->start($this->user(), [$pair]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame(['done', [[2, ['trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.14, DELETE-005.27
+	public function testStopTakesBackAConfirmToDeleteForGoodThatWasNotSent(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', trashBin: false);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+		$this->job()->permanently($this->user(), [1], 0);
+		$this->job()->stop($this->user(), 0);
+		$this->assertSame('stopped', $this->current()['state']);
+		$this->assertSame('running', self::runOf($this->job()->permanently($this->user(), [1], 0))['state']);
+
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$this->assertSame([1], $stored['permanent']);
+		$stored['stop'] = true;
+		$this->runs->stored['alice'] = json_encode($stored, JSON_THROW_ON_ERROR);
+		$this->job()->start($this->user(), self::pictures(2));
+		$this->assertSame([], ((array)json_decode($this->runs->stored['alice'], true))['permanent']);
+		$this->job()->start($this->user(), self::pictures(1));
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2], $this->trashed);
+		$this->assertSame([[2, ['trashed']], [1, ['noTrashBin']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.13, DELETE-005.27
+	public function testAPartlyMovedPhotoStopHeldBackKeepsWhatItsFilesAnswered(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', failure: new LockedException('IMG_2.JPG'));
+		$this->job()->start($this->user(), [['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0]]);
+		$before = self::answers(self::runOf($this->job()->step($this->user(), 10)));
+		$this->assertSame([[1, ['trashed', 'locked']]], $before);
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$this->runs->stored['alice'] = json_encode(['queued' => [1], 'stop' => true, 'end' => null] + $stored, JSON_THROW_ON_ERROR);
+
+		$run = self::runOf($this->job()->start($this->user(), self::pictures(3)));
+
+		$this->assertSame([[1, ['trashed', 'locked']]], self::answers($run));
+	}
+
 	/** @return iterable<string, array{string, string}> what holds photo 1 back in a stopped run, and the answer after the confirm */
 	public static function confirmsAfterStop(): iterable {
 		yield 'delete for good' => ['permanently', 'deleted'];
