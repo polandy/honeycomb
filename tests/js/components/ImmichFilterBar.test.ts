@@ -6,7 +6,8 @@ import type { ImmichFilterChoices } from '../../../src/logic/immich-filter-choic
 import type { ImmichFilters, TimeOption } from '../../../src/logic/immich-filters.ts'
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import ImmichFilterBar from '../../../src/components/ImmichFilterBar.vue'
 import { defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
 import { COUNTS } from '../immich-cull-fixtures.ts'
@@ -174,7 +175,7 @@ describe('ImmichFilterBar', () => {
 	})
 
 	// spec: IMMICH-002.33
-	it('shows no numbers while counting and no device group without devices', () => {
+	it('shows no numbers while counting', () => {
 		const counting: ImmichFilterChoices = {
 			time: { row: TIME.row.map(({ option }) => ({ option, count: null })), year: 2026, months: TIME.months.map(({ option }) => ({ option, count: null })) },
 			devices: [],
@@ -185,6 +186,38 @@ describe('ImmichFilterBar', () => {
 		expect(row(wrapper, 'Year').map(({ text }) => text)).toEqual(['Last 7 days', '2026', '2014', '2011', 'All phone uploads'])
 		expect(row(wrapper, 'Month of 2026').filter(({ disabled }) => disabled)).toEqual([])
 		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos', 'Motion photos', 'Videos'])
+	})
+
+	// spec: IMMICH-007.7
+	it('scrolls a ticked device into view when the list arrives, and not when another chip is ticked', async () => {
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+			const [left, width] = this.getAttribute('aria-label') === 'No camera data' ? [900, 100] : [0, 500]
+			return new DOMRect(left, 0, width, 34)
+		})
+		const wrapper = mountBar({ devices: new Set([null]) }, { ...CHOICES, devices: [] })
+		const line = () => group(wrapper, 'Device').find('.filter-bar__line').element
+		await nextTick()
+
+		await wrapper.setProps({ choices: CHOICES, counts: COUNTS })
+		await nextTick()
+		expect(line().scrollLeft).toBe(500)
+
+		line().scrollLeft = 0
+		await wrapper.setProps({ filters: { ...DEFAULTS, devices: new Set([null, 'Pixel 9 Pro']) } })
+		await nextTick()
+		expect(line().scrollLeft).toBe(0)
+		vi.restoreAllMocks()
+	})
+
+	// spec: IMMICH-007.7
+	it('keeps the place of the device group while counting, and drops it once no device is counted', async () => {
+		const wrapper = mountBar({}, { ...CHOICES, devices: [] })
+		expect(group(wrapper, 'Device').classes()).toContain('immich-filter-bar__group--reserved')
+
+		await wrapper.setProps({ choices: CHOICES, counts: COUNTS })
+		expect(group(wrapper, 'Device').classes()).not.toContain('immich-filter-bar__group--reserved')
+
+		await wrapper.setProps({ choices: { ...CHOICES, devices: [] }, counts: COUNTS })
 		expect(group(wrapper, 'Device')).toBeUndefined()
 	})
 
