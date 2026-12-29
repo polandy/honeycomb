@@ -53,7 +53,8 @@ for (const viewport of VIEWPORTS) {
 			const dialog = page.getByRole('dialog', { name: 'Settings' })
 			await focusTaken(dialog)
 			await expect(dialog.getByRole('heading', { name: 'About' })).toBeInViewport()
-			await expect(dialog.getByText(INSTALLED, { exact: true })).toBeVisible()
+			// The What's new section repeats the version in a button, so only the paragraph names the version line.
+			await expect(dialog.getByRole('paragraph').filter({ hasText: new RegExp(`^\\s*${INSTALLED.replaceAll('.', '\\.')}\\s*$`) })).toBeVisible()
 			await expect(dialog.getByRole('link', { name: 'Every change on GitHub' })).toBeVisible()
 			await expectAccessible(page, `About, ${viewport.name}, ${scheme}`)
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
