@@ -88,8 +88,9 @@ jump, and leaves a phone's screen to the photos.
 - **Given** a screen 900 px wide or more, an opened library or album whose photos arrive before
   its counts
 - **When** the counts arrive, with any number of years and devices
-- **Then** the photos stay where they were, and a ticked device is scrolled into view; ticking a
-  chip in a scrolled line slides no chip of that line while the numbers are counted again
+- **Then** the photos stay where they were, and a ticked device or kind is scrolled into
+  view; ticking a kind in the scrolled line slides no chip of that line, neither while the numbers
+  are counted again nor when they bring another device
 
 ## Out of scope
 

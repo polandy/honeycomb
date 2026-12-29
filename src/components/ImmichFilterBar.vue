@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ImmichKind } from '../logic/immich-asset.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
 import type { ImmichFilters } from '../logic/immich-filters.ts'
@@ -45,6 +46,8 @@ interface Chip {
 	readonly choose: () => void
 }
 
+const KIND_LABEL = t('honeycomb', 'Kind')
+
 /** The chips as last counted: without their numbers a line would narrow and its scrolled chips slide. */
 const counted = shallowRef<ImmichFilterChoices | null>(null)
 watch(() => props.choices, (choices) => {
@@ -61,11 +64,11 @@ function heldCount<T>(choices: readonly { readonly value: T, readonly count: num
 const groups = computed(() => {
 	const { filters, choices } = props
 	const shown: { label: string, chips: Chip[], note: string | null }[] = [{
-		label: t('honeycomb', 'Kind'),
+		label: KIND_LABEL,
 		note: choices.kinds.every(({ available }) => available)
 			? null
 			: t('honeycomb', 'Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.'),
-		chips: choices.kinds.map(({ value, count, available }) => ({ key: value, label: kindLabel(value), count, held: heldCount(counted.value?.kinds, value), pressed: filters.kinds.has(value), blocked: available ? null : t('honeycomb', 'Not available yet'), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
+		chips: choices.kinds.map(({ value, count, available }) => ({ key: value, label: kindLabel(value), count, held: heldCount(counted.value?.kinds, value), pressed: filters.kinds.has(value), blocked: available ? null : t('honeycomb', 'Not available yet'), choose: () => toggleKind(value) })),
 	}]
 	// While counting the group keeps its place, so the grid below does not move when the counts bring the devices.
 	if (choices.devices.length > 0 || props.counts === null) {
@@ -89,15 +92,25 @@ const summaryRest = computed(() => {
 
 const lines = useTemplateRef<HTMLElement[]>('lines')
 
-/** Brings the first ticked chip of each line into view, so no filter applies unseen. */
+/** The kinds the user last ticked here; kinds from elsewhere, as an album's stored ones, are others. */
+let tickedKinds: ImmichFilters['kinds'] | null = null
+
+/** Brings the first ticked chip of each line into view, so no filter applies unseen; a kind line the user ticked in stays where they scrolled it. */
 async function revealTicked() {
 	await nextTick()
-	lines.value?.forEach(revealPressed)
+	const kindsTickedHere = tickedKinds !== null && tickedKinds.size === props.filters.kinds.size && [...tickedKinds].every((kind) => props.filters.kinds.has(kind))
+	lines.value?.filter((line) => !kindsTickedHere || line.parentElement?.getAttribute('aria-label') !== KIND_LABEL).forEach(revealPressed)
 }
 
 onMounted(revealTicked)
 // Only a changed list moves a line; ticking a chip leaves it where the user scrolled it.
 watch(() => JSON.stringify(props.choices.devices.map(({ value }) => value)), revealTicked)
+
+/** Ticks or unticks a kind and remembers that it was done here. */
+function toggleKind(kind: ImmichKind) {
+	tickedKinds = toggleChip(props.filters.kinds, kind)
+	update({ kinds: tickedKinds })
+}
 
 /** Emits the filters with the changes applied. */
 function update(changes: Partial<ImmichFilters>) {
