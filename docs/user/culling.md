@@ -149,6 +149,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   While honeycomb still reads your folders, the card shows at once and fills in the next folder when
   it is known. It says "End of the library." only once every folder is read.
   If the card says "Last change not saved", **Try again** beside it saves that change once more.
+  It also says how many series are not done, with **Open the first** to compare them; *Details* shows
+  how many series there are and how many are done.
   In *Cull* it shows one bar of the folder's rejected, unflagged and picked photos with "n of m
   photos stay"; at the end of several folders opened together it reads "End of n folders." with
   the bar and *Back to the grid*. In *Browse*, over search results and

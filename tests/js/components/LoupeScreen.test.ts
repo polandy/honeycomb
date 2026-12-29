@@ -100,6 +100,31 @@ describe('LoupeScreen', () => {
 		expect(summary().attention).toEqual([{ kind: 'notSaved' }, { kind: 'notShown', count: all.length - 1, first: 1 }])
 	})
 
+	// spec: BROWSE-003.33
+	it('gives the end card the series not done once their status is held, and compares the first', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const open = { key: 1, members: [all[0]!, all[1]!] }
+		const marked = { key: 3, members: [all[1]!, all[0]!] }
+		const settled = shallowRef(false)
+		const startOn = vi.fn()
+		const cull = { ...fake.context.cull, series: computed(() => [open]), everySeries: computed(() => [open, marked]), seriesSettled: computed(() => settled.value) }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, stepOpen: () => undefined, focus: () => undefined }
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull, folderTree, seriesCompare: { ...fake.context.seriesCompare, startOn } }, { PhotoLoupe: true })
+		const summary = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')!.summary!
+
+		expect(summary().series).toBeNull()
+		expect(summary().attention.map(({ kind }) => kind)).not.toContain('series')
+
+		settled.value = true
+		await flushPromises()
+		expect(summary().series).toEqual({ total: 2, done: 1 })
+		expect(summary().attention).toContainEqual({ kind: 'series', count: 1 })
+		summary().openSeries!()
+		expect(startOn).toHaveBeenCalledWith(open, all[0], expect.any(Function), 'loupe')
+	})
+
 	// spec: BROWSE-003.19
 	it('ends a folder set of several folders in Cull with their number, and has no end for one folder outside the tree', async () => {
 		const fake = await fakeCullContext()

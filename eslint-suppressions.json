@@ -214,7 +214,7 @@
   },
   "src/components/EndCardSummary.vue": {
     "literals/no-magic-string": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/FilterBar.vue": {
@@ -1137,11 +1137,6 @@
       "count": 3
     }
   },
-  "src/logic/end-summary.ts": {
-    "literals/no-magic-string": {
-      "count": 3
-    }
-  },
   "src/logic/face-jump.ts": {
     "literals/no-magic-string": {
       "count": 1
@@ -1745,11 +1740,6 @@
   "src/loupe/context-line-flow.ts": {
     "literals/no-magic-string": {
       "count": 10
-    }
-  },
-  "src/loupe/end-card-text.ts": {
-    "literals/no-magic-string": {
-      "count": 4
     }
   },
   "src/loupe/loupe-decisions.ts": {

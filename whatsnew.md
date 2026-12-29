@@ -16,6 +16,7 @@ since: 0.22.0
 - **Duplicates you cannot delete are left alone.** Copies in a read-only folder, or that the trash bin would not keep, are no longer offered for removal and say why. `Duplicates`
 - **Large libraries are ready sooner.** Ratings and tags of a big library appear several times faster the first time you open it. `Browse`
 - **digiKam versions are kept.** A photo you edited in digiKam is no longer offered for removal, nor is one whose edit history cannot be read. `Duplicates`
+- **Open the series still to do.** The card after the last photo says how many series are not done and opens the first one. `Loupe`
 
 ## 0.22.0
 
