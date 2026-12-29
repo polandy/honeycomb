@@ -143,6 +143,11 @@ own filters. Your decisions are the same everywhere, so a photo in two albums is
 album is deleted in Immich while you cull it, honeycomb says so and **Back to the source list**
 takes you to the library.
 
+When you have been through an album, open it and press **Mark done**. Its row then reads *Marked done*,
+its undecided photos count as decided, and the line above the list counts your done albums.
+Photos added later show as *3 new* on its row. **Reopen** takes the status back, and the message after
+either offers **Undo**. The status is yours alone and nothing is written to Immich.
+
 The **Folders** view of the Nextcloud source shows only your Nextcloud folders, nothing of Immich:
 albums are listed and opened in the Immich source. A connection that cannot be reached shows its
 state with **Retry** in the source list, and an album whose photos could not be counted shows

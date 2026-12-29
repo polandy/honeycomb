@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { expect, test } from '@playwright/test'
+import { contrast, style, surface } from './contrast.ts'
 import { resetViewState } from './cull.ts'
-import { ALICE, openFamily, tile } from './immich-grid.ts'
+import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
 import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+
+const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } }
 
 /** The stub's own album holds its 12 newest uploads, the shared one none until the control route puts one in. */
 const OWN_ALBUM = 'Favourites 2026'
@@ -61,4 +64,44 @@ test.describe('the albums of an Immich connection', () => {
 		await navigation.getByRole('button', { name: /^Library/ }).click()
 		await expect(main).toContainText('3,660 of 3,660 photos')
 	})
+
+	for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+		// spec: IMMICH-005.12, IMMICH-005.14, IMMICH-005.19, IMMICH-005.50
+		test(`marks an album done and reopens it, counted in the source list, on ${device}`, async ({ page }) => {
+			await page.setViewportSize(viewport)
+			await (device === 'phone' ? openFamilyNarrow(page) : openFamily(page))
+			const main = page.getByRole('main')
+			const navigation = page.getByRole('navigation', { name: 'honeycomb navigation' })
+			const album = navigation.getByRole('button', { name: new RegExp(`^${OWN_ALBUM}`) })
+			// Below 1024 px the source list is a drawer, which an opened album closes.
+			const drawer = async () => {
+				if (device === 'phone') {
+					await page.locator('.app-navigation-toggle').click()
+				}
+			}
+
+			await drawer()
+			await expect(navigation).toContainText('Immich albums done: 0 of 2')
+			await album.click()
+			await expect(tile(page, 1)).toBeVisible()
+			const grid = await tile(page, 1).boundingBox()
+
+			await main.getByRole('button', { name: 'Mark done' }).click()
+			await expect(main.getByRole('button', { name: 'Reopen' })).toBeVisible()
+			expect(await tile(page, 1).boundingBox()).toEqual(grid)
+			await expect(page.getByText(`Marked ${OWN_ALBUM} done`)).toBeVisible()
+			await drawer()
+			await expect(navigation).toContainText('Immich albums done: 1 of 2')
+			const pill = album.getByText('Marked done', { exact: true })
+			expect(contrast(await style(pill, 'color'), await surface(pill))).toBeGreaterThanOrEqual(4.5)
+			await drawer()
+
+			await main.getByRole('button', { name: 'Reopen' }).click()
+			await expect(main.getByRole('button', { name: 'Mark done' })).toBeVisible()
+			await drawer()
+			await expect(navigation).toContainText('Immich albums done: 0 of 2')
+			await expect(album).not.toContainText('Marked done')
+			expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
+		})
+	}
 })
