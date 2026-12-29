@@ -204,6 +204,32 @@ describe('LoupeStage zoom while the stage settles', () => {
 	})
 
 	// spec: LOUPE-001.49
+	it.each([
+		['the photo pinched last after a pinch', 900, 1000, 'scale(3)'],
+		['the photo zoomed on first after a two-finger tap', 802, 100, 'scale(2)'],
+	])('counts a carried zoom against %s', async (_title, x, time, before) => {
+		const pictures = picturesOf([
+			listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 }),
+			listingEntry(2, '/P/IMG_2.JPG', { width: 2000, height: 3000 }),
+		])
+		const { wrapper, resize, shown } = mountUnmeasured({ pictures, keepZoom: true, qualityOf: () => null })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.setProps({ index: 1 })
+		const stage = wrapper.find('.loupe-stage')
+		await pointer(stage, 'pointerdown', { id: 1, x: 600, y: 500, time: 0 })
+		await pointer(stage, 'pointerdown', { id: 2, x: 800, y: 500, time: 0 })
+		await pointer(stage, 'pointermove', { id: 2, x, y: 500, time: 50 })
+		await pointer(stage, 'pointerup', { id: 2, x, y: 500, time })
+		await pointer(stage, 'pointerup', { id: 1, x: 600, y: 500, time })
+		expect(shown('IMG_2').attributes('style')).toContain(before)
+
+		await resize(1000, 1000)
+
+		expect(shown('IMG_2').attributes('style')).toContain('scale(3)')
+	})
+
+	// spec: LOUPE-001.49
 	it('goes on with a drag at the new size when the stage changes under it', async () => {
 		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
 		await resize(1500, 1000)
