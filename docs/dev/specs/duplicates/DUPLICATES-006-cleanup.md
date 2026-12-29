@@ -397,7 +397,8 @@ just before, the last copy is never removed and everything can be restored.
 - **Then** the listing names the reason in the copy's `kept` and leaves it out of `savedBytes`; the
   group detail and the loupe show the reason in place of *Remove*; no removal and no batch holds the
   copy, while another copy of the group still goes; a group with nothing else to remove cannot be
-  ticked
+  ticked; while such a copy is the kept one it reads *Keep*, but a digiKam version or an unreadable
+  copy reads its reason even then
 - **Given** a copy that cannot be checked, or of which the user does not reach a file
 - **Then** it stays the same way
 
@@ -436,4 +437,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
 | 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |
 | 2026-12-29 | A copy the user may not delete or the trash bin would not keep is marked `kept` and leaves every removal and batch (.27, .28; ADR 0136) |
-| 2026-12-29 | digiKam versions stay too, read again at the removal (.28, ADR 0137) |
+| 2026-12-29 | digiKam versions stay too, read again at the removal (.27, .28, ADR 0137) |
