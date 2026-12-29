@@ -20,7 +20,7 @@ const COPY_STATUSES: readonly CopyAnswer['status'][] = ['verified', 'identical',
 export interface CopyPictureRequest {
 	readonly folder: string
 	readonly name: string
-	readonly files: readonly ({ readonly extension: string } & ({ readonly assetId: string } | { readonly size: number, readonly checksum: string }))[]
+	readonly files: readonly ({ readonly extension: string } & { readonly assetId: string, readonly size?: number, readonly checksum?: string })[]
 	readonly sidecar: string | null
 }
 
@@ -30,6 +30,8 @@ export interface CopyRequest {
 	readonly picture: CopyPictureRequest
 	readonly sidecar: string | null
 	readonly conflict: 'suffix' | 'skip'
+	/** Set for a picture whose earlier copy counts while it still holds (IMMICH-008.32). */
+	readonly before?: true
 	/** Set once the sidecar that follows is there: true when the browser wrote it, so the server carries the flag along, false when another program did (IMMICH-008.28, .30). */
 	readonly sidecarWritten?: boolean
 }

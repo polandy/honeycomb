@@ -23,7 +23,7 @@ afterEach(() => {
 async function mounted(options: Parameters<typeof fakeCopy>[0] = {}, album: string | null = 'Summer trip') {
 	const faked = fakeCopy(options)
 	const openFolder = vi.fn()
-	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } } })
+	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	const panel = mount(ImmichCopyPanel, { props: { job: faked.copy.job, openFolder, removeAllowed: faked.copy.confirm.allowed, remove: faked.copy.removeVerified } })
 	const confirm = mount(ImmichRemoveConfirm, { props: { confirm: faked.copy.confirm }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	wrappers.push(dialog, panel, confirm)
@@ -100,6 +100,22 @@ describe('the move to Nextcloud dialog', () => {
 
 		expect(copies.map(({ conflict }) => conflict)).toEqual(['suffix', 'skip', 'suffix'])
 		expect(dialog.find('.immich-copy').exists()).toBe(false)
+	})
+
+	// spec: IMMICH-008.32, IMMICH-008.33
+	it('says where a photo was copied before and takes it in on Copy again', async () => {
+		const { dialog } = await mounted({ answers: (pictures) => pictures.map((_, index) => (index === 0 ? { state: 'new', suffix: null, before: 'Old/zoo.jpg' } : { state: 'new', suffix: null })) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		const row = () => dialog.findAll('.immich-copy-names__row')[0]!
+
+		expect(row().text()).toContain('Copied before')
+		expect(row().find('.immich-copy-names__before code').text()).toBe('/Old/zoo.jpg')
+		expect(button(dialog, 'Not copied 1').exists()).toBe(true)
+		await button(dialog, 'Copy again').trigger('click')
+
+		expect([row().attributes('data-state'), row().find('.immich-copy-names__before').exists()]).toEqual(['new', false])
+		expect(document.activeElement).toBe(row().element)
 	})
 
 	it('refuses to go on into a target that takes no new file', async () => {

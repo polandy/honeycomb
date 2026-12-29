@@ -60,7 +60,7 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`) and `sidecarWritten`, true once the browser wrote the sidecar that follows, false once it found another program's there.
+	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`), `before`, true for one whose earlier copy counts while it holds (IMMICH-008.32), and `sidecarWritten`, true once the browser wrote the sidecar that follows, false once it found another program's there.
 	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string, awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 * @throws InvalidRequestException for a malformed request
 	 */
@@ -84,7 +84,8 @@ final class ImmichCopy {
 			$facts = $this->facts->of($connection, $ids);
 			$known = self::withFacts($picture, $ids, $facts);
 			$motionIds = array_values(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts), is_string(...)));
-			return $this->place($user, $connection, $known, $folder, $sidecar, $conflict === 'skip', $ids, $motionIds);
+			$earlier = ($request['before'] ?? false) === true ? $this->copiedBefore($user, $connection, $known, $ids, $motionIds) : null;
+			return $earlier ?? $this->place($user, $connection, $known, $folder, $sidecar, $conflict === 'skip', $ids, $motionIds);
 		} catch (CopyFailedException $failed) {
 			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
@@ -96,6 +97,23 @@ final class ImmichCopy {
 			};
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failure->value];
 		}
+	}
+
+	/**
+	 * The answer for a picture whose recorded copy still holds, recorded anew so it can leave Immich, also once restored there; null when it must be copied (IMMICH-008.32).
+	 * @param non-empty-list<string> $ids
+	 * @param list<string> $motionIds
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int}|null
+	 */
+	private function copiedBefore(IUser $user, Connection $connection, CopyPicture $picture, array $ids, array $motionIds): ?array {
+		$userFolder = $this->folders->userFolder($user);
+		$files = RecordedCopies::files($userFolder, $this->records->find($connection->user, $connection->id, $ids), $picture->members);
+		if ($files === null) {
+			return null;
+		}
+		$this->record($connection, $picture, $files, $motionIds, self::memberCount($ids, $motionIds));
+		$folder = dirname(RecordedCopies::path($userFolder, $files[0]));
+		return ['status' => CopyState::Identical->value, 'folder' => $folder === '.' ? '' : $folder, 'files' => array_map(static fn (File $file): string => $file->getName(), $files), 'suffix' => null];
 	}
 
 	/**
@@ -223,8 +241,17 @@ final class ImmichCopy {
 				$this->carryFlag($connection, $ids, $sidecar->follows ? $files : [$file]);
 			}
 		}
-		$this->record($connection, $picture, $files, $motionIds, count(array_unique([...$ids, ...$motionIds])));
+		$this->record($connection, $picture, $files, $motionIds, self::memberCount($ids, $motionIds));
 		return [];
+	}
+
+	/**
+	 * How many assets the picture has, its motion parts among them.
+	 * @param list<string> $ids
+	 * @param list<string> $motionIds
+	 */
+	private static function memberCount(array $ids, array $motionIds): int {
+		return count(array_unique([...$ids, ...$motionIds]));
 	}
 
 	/**

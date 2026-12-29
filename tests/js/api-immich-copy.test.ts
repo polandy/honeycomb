@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 const FACT = { assetId: 'a', name: 'A.jpg', size: 1, checksum: 's', takenAt: 0, make: null, model: null, kind: 'photo', motionId: null }
-const PICTURE = { folder: '2026', name: 'n', files: [{ extension: 'jpg', size: 1, checksum: 's' }], sidecar: null }
+const PICTURE = { folder: '2026', name: 'n', files: [{ assetId: 'a', extension: 'jpg', size: 1, checksum: 's' }], sidecar: null }
 
 describe('the copy api', () => {
 	// spec: IMMICH-008.2

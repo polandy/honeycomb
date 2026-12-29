@@ -4,6 +4,7 @@ import type { CopyRowState } from '../logic/immich-copy-plan.ts'
 import type { CopyItem, CopyQueue, CopyReason } from '../logic/immich-copy-queue.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 
+import { COPIED_BEFORE } from '../logic/immich-copy-plan.ts'
 import { copyProgress, withoutSidecar } from '../logic/immich-copy-queue.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
 
@@ -98,5 +99,7 @@ export function copyRowText(state: CopyRowState): string {
 			return t('honeycomb', 'Skipped: a different file has this name')
 		case 'identical':
 			return t('honeycomb', 'Already in Nextcloud · identical')
+		case COPIED_BEFORE:
+			return t('honeycomb', 'Copied before')
 	}
 }
