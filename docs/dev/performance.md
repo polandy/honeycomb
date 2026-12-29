@@ -116,6 +116,27 @@ measured value plus 25 %, rounded up.
 - **A limit is only raised in a pull request that says why**, with the new measured value in this
   table. A limit that is far above its measure after a speed-up is lowered the same way.
 
+## Sidecar lookups
+
+Measured 2026-12-29 on the newest e2e Nextcloud image (SQLite, file locks in the database, data on
+disk) with generated files: 40,000 empty JPEGs in 400 folders and 39,000 sidecars of 2.6 KB. Chromium
+opened the whole tree as one folder set with an empty XMP cache; previews were blocked. A listing
+holds 20,000 pictures, so that many sidecars are read. Before is `main` without the change of
+XMP-002.25, .26 and XMP-003.66.
+
+| Measure | Before | After |
+|---|---|---|
+| Queries of a lookup of 1,000 sidecars | 22,000 | 2,002, of them 2,000 by the `files_lock` app |
+| One request of 1,000 sidecars, alone (6 requests) | 2.7 to 4.7 s | 0.32 to 0.62 s |
+| The slowest lookup of the opening, three at once (2 runs) | 15.9 and 24.0 s | 0.42 and 0.45 s |
+| Until the last sidecar is read and its row stored (2 runs) | 88.9 and 101.7 s | 13.9 and 13.1 s |
+| A later opening, from the cache (5 in a row) | 5.7 to 6.5 s | 5.9 to 7.6 s |
+
+- The opening asks for 1,000 sidecars at a time before and 500 after.
+- No request timed out here, unlike on the real library that showed the fault, whose server took
+  10 s for 1,000 sidecars. At that old speed a pack of 500 takes 5 s, a sixth of its time-out.
+- `tests/php-db/SidecarLookupFilesTest.php` keeps the query count from growing with the sidecars.
+
 ## Visual hashes in the browser
 
 The cull hashes every picture of the folder set that has no hash yet, so the first open of a

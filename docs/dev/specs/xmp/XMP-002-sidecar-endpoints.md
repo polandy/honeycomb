@@ -53,7 +53,7 @@ the write is not detected.
 | `tooLarge` | Over 1 MiB | – |
 | `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
 | `notPermitted` | The user may not read it | The user may not update it or an image it belongs to (.23); for a new one, create files in its folder |
-| `locked` | Locked by another process | Locked by another process; for a new one, another request still holds its name after 10 s |
+| `locked` | Being written by another process | Locked by another process; for a new one, another request still holds its name after 10 s |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning | Any other storage error (`OCP\Files`), logged as a warning |
 
@@ -263,6 +263,22 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 - **When** the client saves it
 - **Then** it answers `changed` with that file's id; where a folder holds the path, without an id
 
+### XMP-002.25 – A lookup runs no queries of its own per sidecar
+
+- **Given** a lookup of 5 and one of 60 unchanged sidecars in several folders
+- **When** the server answers them
+- **Then** both run the same number of database queries beyond those the storage itself runs to hand
+  out the bytes (the `files_lock` app checks each file there), and take no file lock
+- **And** Nextcloud announces each sidecar read once (`BeforeNodeReadEvent`), as for any other read,
+  so the audit log names it
+
+### XMP-002.26 – A sidecar written while it is looked up is never answered half
+
+- **Given** a sidecar that another request or program is writing: the storage hands out fewer bytes
+  than the file cache states, or its modification time moves while it is read
+- **When** the client looks it up
+- **Then** it is read again under Nextcloud's file lock and answers its whole bytes, or `locked`
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -288,3 +304,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-26 | A new sidecar is created under the lock on names, so one created after the check is not replaced (.22, ADR 0018) |
 | 2026-12-26 | No sidecar is written for an image the user may not update (.23, XMP-008.29); an entry named exactly like the base name refuses a new shared sidecar (.4) |
 | 2026-12-28 | A new sidecar's `changed` names the file that holds its path (.24) |
+| 2026-12-29 | A lookup finds its sidecars with two queries and reads unchanged ones without a file lock (.25, .26, ADR 0017) |

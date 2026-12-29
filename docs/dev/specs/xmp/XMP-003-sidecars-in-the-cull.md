@@ -105,13 +105,13 @@ what the undone step wrote. A field another program changed since stays, the oth
 written, and the sidecar is reported as changed elsewhere (.61). A redo is a decision like any
 other and is written.
 
-**Requests.** The client packs sidecar lookups into requests of at most 1,000 file ids and 8 MiB by
-the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
-content; one sidecar over 24 KiB goes alone. A save is a `fetch`, and the packs of one save are sent
-together. The browser caps the bodies of all in-flight `keepalive` requests together at 64 KiB,
-so the packs are `keepalive` in order while their bodies (base64 and JSON included) total at
-most 60 KiB; the rest, and any pack alone over that, are normal requests (XMP-003.53).
-The server keeps no byte budget of its own.
+**Requests.** The client packs sidecar lookups into requests of at most 500 file ids and 8 MiB by
+the sizes the listing states, and asks a pack that timed out again in smaller pieces (.66). It
+packs saves into requests of at most 1,000 sidecars and 24 KiB of content; one sidecar over 24 KiB
+goes alone. A save is a `fetch`, and the packs of one save are sent together. The browser caps the
+bodies of all in-flight `keepalive` requests together at 64 KiB, so the packs are `keepalive` in
+order while their bodies (base64 and JSON included) total at most 60 KiB; the rest, and any pack
+alone over that, are normal requests (XMP-003.53). The server keeps no byte budget of its own.
 
 **Shared folders.** A picture in a shared folder is decided and written like any other rateable
 picture, without asking (ADR 0040).
@@ -347,8 +347,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** sidecars to look up or save
 - **When** the requests are sent
-- **Then** each carries at most 1,000 sidecars and 8 MiB, a save 24 KiB, by the listed size for a
-  lookup and the content for a save, cut in the order given; one sidecar over its limit goes alone
+- **Then** a lookup carries at most 500 sidecars and 8 MiB by the listed size, a save at most 1,000
+  and 24 KiB by the content, cut in the order given; one sidecar over its limit goes alone
 
 ### XMP-003.33 – Every refusal is named in its own words
 
@@ -577,9 +577,10 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** the pause ends at once and the pack is sent once more, as `keepalive` when its body fits
   the 64 KiB quota; limited again, its sidecars answer `failed`
 - **When** a save or lookup request gets no answer within 30 s
-- **Then** it is aborted; a save pack's sidecars answer `failed`, a lookup rejects with a
-  `RequestTimeoutError`, and the next write reads those sidecars again before it saves, over the
-  bytes and ETag that may have landed, never with the stale ones
+- **Then** it is aborted; a save pack's sidecars answer `failed`, a lookup is asked again in
+  pieces and rejects with a `RequestTimeoutError` when none answers (.66), and the next write reads
+  those sidecars again before it saves, over the bytes and ETag that may have landed, never with the
+  stale ones
 - **When** the server refuses a pack for another reason
 - **Then** no further pack starts and the save rejects once the packs in flight answered
 - **And** a save queue of rows (flags, series) waits at most 60 s however long a `429` asks
@@ -693,6 +694,19 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** an existing sidecar gains nothing of the embedded XMP; a JPEG without XMP, or with a refused
   one, gives the sidecar it gave before; the JPEG is never written
 
+### XMP-003.66 – A lookup that times out is asked again in smaller pieces
+
+- **Given** a lookup of sidecars or embedded XMP in one or more packs
+- **When** a pack gets no answer within 30 s
+- **Then** it is asked again in quarters, and a quarter that times out in quarters once more, so 500
+  files end in pieces of 32; a piece that small that times out answers `failed` for its files alone
+- **When** four requests in a row time out
+- **Then** no more is sent and the files without an answer answer `failed`
+- **When** a pack fails for another reason
+- **Then** its files answer `failed`, it is not asked again, and the other packs are still asked
+- **And** the answers that arrived are kept, each failure is logged with its cause and the number of
+  files, and the lookup rejects only when no request answered
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -740,3 +754,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-28 | A new sidecar whose path is taken is read, merged and saved once more too (.8) |
 | 2026-12-29 | The JPEG's embedded XMP counts in a folder with shared sidecars too: it is shown, and a new shared sidecar starts from it; clearing a flag creates no sidecar over embedded tags (.52) |
 | 2026-12-29 | A new sidecar starts from all of the embedded XMP with every kind of write, also a turn, not only from its decision (.65, .52; ADR 0032) |
+| 2026-12-29 | Lookups carry at most 500 files; one that times out is asked again in smaller pieces, and a failed one leaves the others' answers (.32, .56, .66) |
