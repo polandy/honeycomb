@@ -51,8 +51,7 @@ final class ImmichCopyCheck {
 			$folder = $node instanceof Folder ? $node : null;
 			$state = CopyNames::state($folder, $picture, null);
 			$free = $state === CopyState::Conflict ? CopyNames::free($folder, $picture, CopyNames::FIRST_SUFFIX) : null;
-			$ids = $assetIds[$index];
-			$copied = $state === CopyState::Identical || $ids === [] ? null : RecordedCopies::files($userFolder, $records, $ids);
+			$copied = $state === CopyState::Identical || $assetIds[$index] === [] ? null : RecordedCopies::files($userFolder, $records, $picture->members);
 			$answers[] = ['state' => $state->value, 'suffix' => $free[0] ?? null, 'suffixState' => $free === null ? null : $free[1]->value, ...($copied === null ? [] : ['before' => RecordedCopies::path($userFolder, $copied[0])])];
 		}
 		return ['writable' => $this->writable($userFolder, $target), 'pictures' => $answers];

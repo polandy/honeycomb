@@ -106,7 +106,7 @@ final class ImmichCopy {
 	 */
 	private function copiedBefore(IUser $user, Connection $connection, CopyPicture $picture, array $ids, array $motionIds): ?array {
 		$userFolder = $this->folders->userFolder($user);
-		$files = RecordedCopies::files($userFolder, $this->records->find($connection->user, $connection->id, $ids), $ids);
+		$files = RecordedCopies::files($userFolder, $this->records->find($connection->user, $connection->id, $ids), $picture->members);
 		if ($files === null) {
 			return null;
 		}

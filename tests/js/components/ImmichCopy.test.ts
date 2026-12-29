@@ -23,7 +23,7 @@ afterEach(() => {
 async function mounted(options: Parameters<typeof fakeCopy>[0] = {}, album: string | null = 'Summer trip') {
 	const faked = fakeCopy(options)
 	const openFolder = vi.fn()
-	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } } })
+	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	const panel = mount(ImmichCopyPanel, { props: { job: faked.copy.job, openFolder, removeAllowed: faked.copy.confirm.allowed, remove: faked.copy.removeVerified } })
 	const confirm = mount(ImmichRemoveConfirm, { props: { confirm: faked.copy.confirm }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	wrappers.push(dialog, panel, confirm)
@@ -115,6 +115,7 @@ describe('the move to Nextcloud dialog', () => {
 		await button(dialog, 'Copy again').trigger('click')
 
 		expect([row().attributes('data-state'), row().find('.immich-copy-names__before').exists()]).toEqual(['new', false])
+		expect(document.activeElement).toBe(row().element)
 	})
 
 	it('refuses to go on into a target that takes no new file', async () => {

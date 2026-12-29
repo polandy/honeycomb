@@ -7,6 +7,7 @@ import type { ImmichCopyFlow } from '../immich/immich-copy-flow.ts'
 import type { PlannedCopy } from '../logic/immich-copy-plan.ts'
 
 import { computed } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import { copyRowText } from '../immich/immich-copy-text.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -16,6 +17,12 @@ const props = defineProps<{
 }>()
 
 const flow = props.flow
+/** Takes a photo copied before in; its button goes, so the focus moves to the row. */
+function copyAgain(event: Event, key: string) {
+	(event.currentTarget as HTMLElement).closest('li')?.focus() // cast: a click's current target is its button
+	flow.copyAgain(key)
+}
+
 /** The shown rows grouped by target subfolder, in the order the folders first appear. */
 const groups = computed(() => {
 	const byFolder = new Map<string, PlannedCopy[]>()
@@ -56,6 +63,7 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 					v-for="row in rows"
 					:key="row.source.key"
 					class="immich-copy-names__row"
+					tabindex="-1"
 					:class="{ 'immich-copy-names__row--skip': !row.copies }"
 					:data-state="row.state">
 					<span class="immich-copy-names__old">{{ row.source.names.join(' + ') }}</span>
@@ -64,12 +72,9 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 					<span class="immich-copy-names__state">{{ copyRowText(row.state) }}</span>
 					<div v-if="row.before !== null" class="immich-copy-names__before">
 						<span>{{ t('honeycomb', 'At') }} <code>/{{ row.before }}</code></span>
-						<button
-							type="button"
-							v-bind="tip(t('honeycomb', 'Copy again'))"
-							@click="flow.copyAgain(row.source.key)">
+						<NcButton v-bind="tip(t('honeycomb', 'Copy again'))" @click="copyAgain($event, row.source.key)">
 							{{ t('honeycomb', 'Copy again') }}
-						</button>
+						</NcButton>
 					</div>
 					<div
 						v-if="row.state === 'conflict' || row.state === 'skipped'"

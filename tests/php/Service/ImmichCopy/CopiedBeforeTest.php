@@ -44,6 +44,17 @@ final class CopiedBeforeTest extends TestCase {
 		$this->assertSame(['state' => 'identical', 'suffix' => null, 'suffixState' => null], $this->checkPair('pair'));
 	}
 
+	// spec: IMMICH-008.32
+	public function testAnOriginalReplacedInImmichSinceIsCopiedAgain(): void {
+		$this->copyPair();
+		$this->asset(self::JPEG, 'DSCF1234.JPG', 'JPEG BYTES OF THE SHOT');
+
+		$this->assertArrayNotHasKey('before', $this->checkPair('fresh', 'JPEG BYTES OF THE SHOT'));
+		$this->assertSame('verified', $this->copyBefore()['status']);
+		$this->assertSame('JPEG BYTES OF THE SHOT', $this->bytes['Photos/Zoo/pair.JPG']);
+		$this->assertSame($this->ids['Photos/Zoo/pair.JPG'], $this->copyRecords->rows['alice/alice-phone/' . self::JPEG]->fileId);
+	}
+
 	/** @return array<string, array{\Closure(self): void}> what happened to the earlier copy */
 	public static function lost(): array {
 		return [
@@ -124,10 +135,10 @@ final class CopiedBeforeTest extends TestCase {
 	}
 
 	/** @return array<string, mixed> the check's answer for the pair under the name in `Photos/Zoo` */
-	private function checkPair(string $name): array {
+	private function checkPair(string $name, string $jpeg = 'jpeg bytes of the shot'): array {
 		$files = [
 			['assetId' => self::RAW, 'extension' => 'RAF', 'size' => 21, 'checksum' => self::checksumOf('raw bytes of the shot')],
-			['assetId' => self::JPEG, 'extension' => 'JPG', 'size' => 22, 'checksum' => self::checksumOf('jpeg bytes of the shot')],
+			['assetId' => self::JPEG, 'extension' => 'JPG', 'size' => strlen($jpeg), 'checksum' => self::checksumOf($jpeg)],
 		];
 		return $this->checker()->check($this->alice(), $this->connection(), ['target' => '/Photos', 'pictures' => [['folder' => 'Zoo', 'name' => $name, 'files' => $files, 'sidecar' => null]]])['pictures'][0];
 	}
