@@ -53,7 +53,7 @@ describe('failed writes', () => {
 		expect(retryPlan(failed, shown({ 1: rated, 2: rated }))?.rewrite).toEqual([{ fields: ['flag'], fileIds: [1] }, { fields: ['rating'], fileIds: [2] }])
 	})
 
-	// spec: BROWSE-003.32, XMP-003.43
+	// spec: BROWSE-003.32
 	it('writes no flag to a sidecar once flags are not written through', () => {
 		const failed = withFailed(new Map(), failedFields([{ fileId: 1, ...PICKED }], ['flag'], new Map([[1, PICKED]])))
 

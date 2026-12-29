@@ -196,7 +196,7 @@ describe('useCull: Try again on the last change not saved', () => {
 		expect(cull.writesNotSaved.value).toBe(false)
 	})
 
-	// spec: BROWSE-003.32, XMP-003.43
+	// spec: BROWSE-003.32
 	it('offers no sidecar write of a flag after writing flags to the sidecars is turned off', async () => {
 		const { cull, settings, picture, open } = cullWith({ failing: { IMG_10: 'locked' }, writeFlags: true })
 		await open(SET, ENTRIES)
