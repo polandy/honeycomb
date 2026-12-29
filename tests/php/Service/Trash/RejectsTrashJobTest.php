@@ -319,7 +319,7 @@ final class RejectsTrashJobTest extends TestCase {
 
 		$run = self::runOf($this->job()->step($this->user(), 10));
 
-		$this->assertSame([2, 1], $this->trashed);
+		$this->assertSame([2, 1], $this->trashed());
 		$this->assertSame(['done', 1, [[1, ['trashed', 'trashed']]]], [$run['state'], $run['total'], self::answers($run)]);
 		$this->assertSame($run['answers'], $this->current()['answers']);
 	}
@@ -373,6 +373,27 @@ final class RejectsTrashJobTest extends TestCase {
 
 		$this->assertSame(['skipped', 'trashed'], array_column(self::answers($news), 1, 0)[1] ?? null);
 		$this->assertNotContains(1, $this->trashed);
+	}
+
+	// spec: DELETE-005.12, DELETE-005.29
+	public function testARunStoppedTwiceTellsTheFileThatWentAndTryAgainSendsTheRest(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+			$this->job()->stop($this->user(), 0);
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame(['stopped', [[1, ['skipped', 'trashed']]]], [$run['state'], self::answers($run)]);
+		$this->assertSame([2], $this->trashed);
+
+		$this->job()->retry($this->user(), 0);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([2, 1], $this->trashed());
 	}
 
 	// spec: DELETE-005.12, DELETE-005.29
