@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0135). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0136). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -59,7 +59,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | What's new after an update | [0132](0132-release-text-in-whatsnew-md.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
-| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
+| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md), [0135](0135-the-users-shares-read-once-per-listing.md) |
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
 | RAWs of done folders: the RAW decision per done folder, the removable-RAWs listing and RAW pictures in the run | [0114](0114-raw-decision-per-done-folder.md), [0115](0115-removable-raws-listing-and-raw-run.md) |
 | A late flag save of a page never overwrites its newer one: the save order | [0116](0116-save-order-of-a-page.md) |

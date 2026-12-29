@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AlbumDone, AlbumPage, AlbumsFailure, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
+import type { AlbumDone, AlbumPage, AlbumsDoneTally, AlbumsFailure, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
 import type { DecisionRow, ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ConnectionState, ConnectionStatus, FailedState, ImmichAvailability, ImmichConnection } from '../logic/immich-connections.ts'
 import type { CountsRequest, ImmichCounts } from '../logic/immich-counts.ts'
@@ -120,6 +120,29 @@ function isAlbum(value: unknown): value is ImmichAlbum {
 /** The user's Done status of an album as the server answers it. */
 function isAlbumDone(value: unknown): value is AlbumDone {
 	return isRecord(value) && typeof value.at === 'number' && typeof value.assets === 'number'
+}
+
+/** Marks the album done for the user with the `assets` they saw; Immich is not written (IMMICH-005.12, .41). */
+export async function immichAlbumDone(connectionId: string, albumId: string, assets: number): Promise<AlbumDone> {
+	const { data } = await axios.put<unknown>(generateUrl(`${API}/immich/{connectionId}/albums/{albumId}/done`, { connectionId, albumId }), { assets })
+	if (!isAlbumDone(data)) {
+		throw new ApiResponseError('The Immich album done answer came without at and assets; check the server\'s version.')
+	}
+	return { at: data.at, assets: data.assets }
+}
+
+/** Reopens the album: removes the user's Done status (IMMICH-005.14). */
+export async function immichReopenAlbum(connectionId: string, albumId: string): Promise<void> {
+	await axios.delete(generateUrl(`${API}/immich/{connectionId}/albums/{albumId}/done`, { connectionId, albumId }))
+}
+
+/** How many albums the connection holds and how many the user marked done (IMMICH-005.19). */
+export async function immichAlbumsDoneTally(connectionId: string): Promise<AlbumsDoneTally> {
+	const { data } = await axios.get<unknown>(generateUrl(`${API}/immich/{connectionId}/albums/done`, { connectionId }))
+	if (!isRecord(data) || typeof data.done !== 'number' || typeof data.albums !== 'number') {
+		throw new ApiResponseError('The Immich albums tally came without done and albums; check the server\'s version.')
+	}
+	return { done: data.done, albums: data.albums }
 }
 
 /** An album's numbers, counted per request (IMMICH-005.8). */

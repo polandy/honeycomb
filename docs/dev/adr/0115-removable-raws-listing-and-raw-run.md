@@ -10,6 +10,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Amends: [0108](0108-delete-rejected-as-a-server-run.md) (a run picture may name files to keep),
   [0091](0091-restore-after-delete-rejected.md) (a restored RAW takes its JPEG's flag),
   [0093](0093-delete-runs-as-a-client-background-job.md) (the strip shows RAW runs too)
+- Amended by: [0135](0135-the-users-shares-read-once-per-listing.md) (the shares are read once per
+  listing)
 - Extends: [0090](0090-rejects-listing-across-library-folders.md) (the same scope, checks and cap),
   [0114](0114-raw-decision-per-done-folder.md), [0040](0040-flags-per-picture-in-the-database.md)
 

@@ -46,7 +46,8 @@ expect one-over-among-many fail src/logic/at-limit.ts src/logic/over-limit.ts
 warns() {
   local name=$1 want=$2 got
   shift 2
-  if (cd "$work" && "$OLDPWD/source-sizes.sh" "$@") 2>/dev/null | grep -q '^warning: '; then got=warn; else got=quiet; fi
+  local out
+  if out=$(cd "$work" && "$OLDPWD/source-sizes.sh" "$@" 2>/dev/null) && grep -q '^warning: ' <<<"$out"; then got=warn; else got=quiet; fi
   if [ "$got" != "$want" ]; then
     echo "FAIL $name: want $want got $got"
     failed=1

@@ -15,7 +15,10 @@ fail() { echo "FAIL $1"; failed=1; }
 # The lines of job $1, without its key.
 job() { awk -v key="  $1:" '$0 == key { on = 1; next } on && /^  [^ #]/ { exit } on' "$WORKFLOW"; }
 # has <job> <whole line>
-has() { grep -qxF -- "$2" <<<"$(job "$1")" || fail "$1 lacks the line '$2'"; }
+has() {
+  local text
+  text=$(job "$1") && grep -qxF -- "$2" <<<"$text" || fail "$1 lacks the line '$2'"
+}
 
 has typescript-static "$TS_IF"
 has typescript-static "    needs: changes"
@@ -43,7 +46,7 @@ has typescript "        run: scripts/vitest-merge.sh build/vitest-blobs"
 for name in typescript-static typescript-tests typescript; do
   minutes=$(job "$name" | sed -nE 's/^    timeout-minutes: ([0-9]+)$/\1/p')
   [ -n "$minutes" ] && [ "$minutes" -le "$MAX_MINUTES" ] || fail "$name: limit '$minutes', want at most $MAX_MINUTES minutes"
-  ! job "$name" | grep -q 'continue-on-error' || fail "$name has continue-on-error"
+  text=$(job "$name") && ! grep -q 'continue-on-error' <<<"$text" || fail "$name has continue-on-error or cannot be read"
 done
 
 # job|test step command|most minutes for the step: the job limit from before the step had its own

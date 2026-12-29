@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
+import { ApiResponseError, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
@@ -281,6 +281,47 @@ describe('immichAlbumSummary', () => {
 			vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data })
 			await expect(immichAlbumSummary('andy-phone', ICELAND)).rejects.toThrow(ApiResponseError)
 		}
+	})
+})
+
+describe('the album done routes', () => {
+	const ICELAND = 'a1b2c3d4-0000-4000-8000-000000000001'
+	const ROUTE = `/index.php/apps/honeycomb/api/v1/immich/andy-phone/albums/${ICELAND}/done`
+
+	// spec: IMMICH-005.12, IMMICH-005.41
+	it('marks an album done with the photos the user saw', async () => {
+		vi.mocked(axios.put).mockReset().mockResolvedValueOnce({ data: { at: 1_795_000_000, assets: 40 } })
+
+		await expect(immichAlbumDone('andy-phone', ICELAND, 40)).resolves.toEqual({ at: 1_795_000_000, assets: 40 })
+		expect(axios.put).toHaveBeenCalledWith(ROUTE, { assets: 40 })
+	})
+
+	it('refuses a done answer without its time and count', async () => {
+		vi.mocked(axios.put).mockReset().mockResolvedValueOnce({ data: { at: '1' } })
+
+		await expect(immichAlbumDone('andy-phone', ICELAND, 40)).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: IMMICH-005.14
+	it('reopens an album', async () => {
+		vi.mocked(axios.delete).mockReset().mockResolvedValueOnce({ data: '' })
+
+		await expect(immichReopenAlbum('andy-phone', ICELAND)).resolves.toBeUndefined()
+		expect(axios.delete).toHaveBeenCalledWith(ROUTE)
+	})
+
+	// spec: IMMICH-005.19
+	it('answers how many albums the connection holds and how many are done', async () => {
+		vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data: { done: 4, albums: 12 } })
+
+		await expect(immichAlbumsDoneTally('andy-phone')).resolves.toEqual({ done: 4, albums: 12 })
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/immich/andy-phone/albums/done')
+	})
+
+	it('refuses a tally without its numbers', async () => {
+		vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data: { done: 4 } })
+
+		await expect(immichAlbumsDoneTally('andy-phone')).rejects.toThrow(ApiResponseError)
 	})
 })
 

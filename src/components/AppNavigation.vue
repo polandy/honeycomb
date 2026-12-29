@@ -3,12 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import type { NavigationModes } from '../browse/mode-words.ts'
 import type { Page } from '../folders/navigation-items.ts'
 import type { ImmichAlbums as AlbumsShown } from '../immich/immich-album-list.ts'
 import type { SourceKind } from '../immich/immich-source.ts'
 import type { ConnectionLine } from '../immich/immich-text.ts'
 import type { PageView } from '../logic/browse-preset.ts'
+import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
@@ -53,7 +55,7 @@ const props = withDefaults(defineProps<{
 	/** The opened connection's id. */
 	connectionId?: string | null
 	/** The opened connection's albums, none outside the Immich source (IMMICH-005.4). */
-	albums?: AlbumsShown | null
+	albums?: AlbumsShown & { tally?: Readonly<Ref<AlbumsDoneTally | null>> } | null
 	/** The opened album, null for the library. */
 	albumId?: string | null
 	/** The page of its own shown, none on the cull page. */
@@ -170,6 +172,7 @@ function openInApp(page: Page) {
 					:list="props.albums.list.value"
 					:summaries="props.albums.summaries.value"
 					:albumId="props.albumId"
+					:tally="props.albums.tally?.value"
 					@open="closeOnNarrowScreen(); emit('openAlbum', $event)"
 					@more="props.albums.more()"
 					@retry="props.albums.retry()" />

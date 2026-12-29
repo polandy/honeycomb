@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { ImmichAlbumDoneApi } from '../../src/immich/immich-album-done.ts'
 import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
@@ -12,11 +13,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import ImmichScreen from '../../src/components/ImmichScreen.vue'
-import { mountApp, SILENT_IMMICH_CULL } from './app-cull.ts'
+import { mountApp, NO_IMMICH_ALBUMS, SILENT_IMMICH_CULL } from './app-cull.ts'
 
 enableAutoUnmount(afterEach)
 
 const PHONE = { id: 'andy-phone', label: 'Andy · Phone', url: 'https://immich.example', picksAsFavorites: false }
+const UNLISTED = 'a1b2c3d4-0000-4000-8000-000000000009'
 const KIDS = { id: 'kids', label: 'Kids', url: 'https://immich.example', picksAsFavorites: false }
 const OK = { state: 'ok', account: 'andy', version: '2.3.1', total: 3660 } as const
 const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
@@ -27,7 +29,15 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 	const asked: string[] = []
 	const requests: [string, AssetsRequest][] = []
 	const writes: ViewStatePatch[] = []
-	const immichAlbums: ImmichAlbumsApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) }
+	const marked: [string, string, number][] = []
+	const counted: string[] = []
+	const immichAlbums: ImmichAlbumsApi & ImmichAlbumDoneApi = {
+		...NO_IMMICH_ALBUMS,
+		albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }),
+		summary: async (_connection, albumId) => (counted.push(albumId), { assetCount: 3, picked: 0, rejected: 0, undecided: 3, newestAt: 1_794_996_400 }),
+		done: async (connectionId, albumId, assets) => (marked.push([connectionId, albumId, assets]), { at: 1_795_000_000, assets }),
+		tally: async () => ({ done: marked.length, albums: 1 }),
+	}
 	const immichCull: ImmichCullApi = { ...SILENT_IMMICH_CULL, assets: (id, request) => (requests.push([id, request]), new Promise(() => undefined)) }
 	const { wrapper } = mountApp({
 		immich,
@@ -38,13 +48,13 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 	await flushPromises()
 	wrapper.findComponent(AppNavigation).vm.$emit('chooseSource', 'immich')
 	await flushPromises()
-	return { wrapper, asked, requests, writes, navigation: () => wrapper.findComponent(AppNavigation) }
+	return { wrapper, asked, requests, writes, marked, counted, navigation: () => wrapper.findComponent(AppNavigation) }
 }
 
 describe('App: Immich albums', () => {
 	// spec: IMMICH-005.6
 	it('hands the Nextcloud source\'s Folders page nothing of Immich', async () => {
-		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) } })
+		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined), done: NO_IMMICH_ALBUMS.done, reopen: NO_IMMICH_ALBUMS.reopen, tally: NO_IMMICH_ALBUMS.tally } })
 		await flushPromises()
 		const home = wrapper.findComponent(FoldersHome)
 
@@ -100,6 +110,36 @@ describe('App: Immich albums', () => {
 		expect(navigation().props('albumId')).toBeNull()
 		expect(requests.at(-1)![0]).toBe('kids')
 		expect(requests.at(-1)![1].albumId).toBeUndefined()
+	})
+
+	// spec: IMMICH-005.12, IMMICH-005.19, IMMICH-005.50
+	it('marks the open album done from the screen and counts it in the navigation', async () => {
+		const { marked, navigation, wrapper } = await onImmich()
+		navigation().vm.$emit('openAlbum', ICELAND.albumId)
+		await flushPromises()
+
+		wrapper.findComponent(ImmichScreen).vm.$emit('toggleDone')
+		await flushPromises()
+
+		expect(marked).toEqual([['andy-phone', ICELAND.albumId, 3]])
+		expect(wrapper.findComponent(ImmichScreen).props('mark')).toMatchObject({ done: true })
+		expect(navigation().props('albums')?.tally?.value).toEqual({ done: 1, albums: 1 })
+	})
+
+	// spec: IMMICH-005.50
+	it('counts an album again when it opens, and again when the Immich source comes back', async () => {
+		const { counted, navigation } = await onImmich()
+		const times = () => counted.filter((id) => id === UNLISTED).length
+
+		navigation().vm.$emit('openAlbum', UNLISTED)
+		await flushPromises()
+		expect(times()).toBe(1)
+
+		navigation().vm.$emit('chooseSource', 'nextcloud')
+		await flushPromises()
+		navigation().vm.$emit('chooseSource', 'immich')
+		await flushPromises()
+		expect(times()).toBe(2)
 	})
 
 	// spec: IMMICH-005.42
