@@ -15,9 +15,10 @@ const COPIED = assetOf('a1', 'IMG_1.jpg', 1)
 const NEW = assetOf('a2', 'IMG_2.jpg', 2)
 const DECISION: Decision = { flag: 'picked', rating: 3, colourLabel: null, keepRaw: false }
 
-const FILE: SourceEntry = { fileId: 3, path: 'Photos/DSC_1.jpg', mtime: 0, mime: 'image/jpeg', captureTime: null, orientation: null, width: null, height: null, camera: null, flag: 'unflagged', rating: null, colourLabel: null, keepRaw: false }
-const folderPhoto: Picture<SourceEntry> = { ...COPIED, rendered: FILE }
-const rawOnly: Picture<SourceEntry> = { ...COPIED, rendered: null }
+const FILE: SourceEntry = { fileId: 3, path: 'Photos/DSC_1.jpg', mtime: 0, mime: 'image/jpeg', captureTime: null, orientation: null, width: null, height: null, camera: null, flag: null, keepRaw: null, flagUpdated: null }
+const GROUP = { folder: 'Photos', baseName: 'DSC_1', sidecars: [], ambiguous: false }
+const folderPhoto: Picture<SourceEntry> = { ...GROUP, rendered: FILE, raw: null }
+const rawOnly: Picture<SourceEntry> = { ...GROUP, rendered: null, raw: FILE }
 /** A move that has copied the first asset only. */
 const copy = { inNextcloud: (asset: { assetId: string }) => asset.assetId === 'a1' } as ImmichCopy
 
