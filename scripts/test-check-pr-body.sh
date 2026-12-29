@@ -183,12 +183,15 @@ echo call >>"$curlstub/awk-calls"
 exec "$real_awk" "\$@"
 STUB
 chmod +x "$curlstub/awk-fails/awk"
-for from in 1 2 3; do
+# From call 4 on nothing fails: the stub itself passes calls through.
+for from in 1 2 3 4; do
+  want='2 Could not read the ## Screenshots sections.'
+  [ "$from" -lt 4 ] || want='0 '
   rm -f "$curlstub/awk-calls"
   status=0
   out=$(echo src/components/Grid.vue | PATH="$curlstub/awk-fails:$PATH" AWK_FAILS_FROM=$from SCREENSHOT_COMMENTS='' \
     PULL_REQUEST_BODY=$'## Screenshots\n<img src="https://example.org/a.png">' ./check-pr-screenshots.sh 2>&1) || status=$?
-  check "screenshots reader-fails-from-call-$from" '2 Could not read the ## Screenshots sections.' "$status $out"
+  check "screenshots reader-fails-from-call-$from" "$want" "$status $out"
 done
 
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
