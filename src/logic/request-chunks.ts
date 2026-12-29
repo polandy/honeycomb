@@ -116,8 +116,8 @@ export function stoppedResults<R>(sent: ChunkedAnswer<{ readonly fileId: number 
 	return results
 }
 
-/** How many items and bytes one sidecar request carries at most (ADR 0032). */
-export const PACK_LIMITS = { items: 1000, bytes: 8 * 1024 * 1024 }
+/** How many files and bytes one lookup asks for at most: half the server's limits, so it fits its time-out on a slow server too (ADR 0032, XMP-003.66). */
+export const PACK_LIMITS = { items: 500, bytes: 8 * 1024 * 1024 }
 
 /** The most decoded sidecar bytes the server takes or answers in one request (XMP-002.19). */
 export const SIDECAR_REQUEST_BYTES = 16 * 1024 * 1024

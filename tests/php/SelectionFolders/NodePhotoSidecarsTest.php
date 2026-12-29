@@ -15,16 +15,19 @@ use OCA\Honeycomb\SelectionFolders\Xmp\PacketTags;
 use OCA\Honeycomb\SelectionFolders\Xmp\TagChange;
 use OCA\Honeycomb\SelectionFolders\Xmp\XmpReader;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
+use OCA\Honeycomb\Service\Files\UnlockedRead;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Xmp\EmbeddedXmpReader;
 use OCA\Honeycomb\Service\Xmp\JpegXmp;
 use OCA\Honeycomb\Tests\Service\FakeSidecarFolder;
+use OCA\Honeycomb\Tests\Service\FakeStorageTimes;
 use OCA\Honeycomb\Tests\Service\Settings\FakeRoots;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\Constants;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotPermittedException;
 use OCP\Lock\LockedException;
@@ -70,7 +73,7 @@ final class NodePhotoSidecarsTest extends TestCase {
 		$time->method('getTime')->willReturn(1_000);
 		$writer = $this->writer();
 		$photos = $this->userPhotos();
-		return new NodePhotoSidecars($photos, $this->rootsGuard($roots), new SettingsService($this->createStub(IUserConfig::class)), new SidecarReader($photos, new NullLogger(), new StorageFreshness()), new EmbeddedXmpReader($photos, new JpegXmp(), new NullLogger()), $writer, $time);
+		return new NodePhotoSidecars($photos, $this->rootsGuard($roots), new SettingsService($this->createStub(IUserConfig::class)), new SidecarReader($photos, new NullLogger(), new StorageFreshness(), new UnlockedRead(new StorageFreshness(), $this->createStub(IEventDispatcher::class)), new FakeStorageTimes(1_700_000_000)), new EmbeddedXmpReader($photos, new JpegXmp(), new NullLogger()), $writer, $time);
 	}
 
 	/** Reads the photo and adds the tag as a run does. */
