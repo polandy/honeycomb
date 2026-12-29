@@ -48,6 +48,14 @@ describe('delete queue answers', () => {
 	})
 
 	// spec: DELETE-005.13
+	// spec: DELETE-005.27
+	it('counts a picture Stop held back as skipped with that reason, one partly moved before as failed', () => {
+		const of = [picture(1), picture(2, 'A', 2)]
+		const queue = applyAnswers(queueOfRun(run(of)), [{ id: 1, files: of[0]!.files.map(({ fileId }) => ({ fileId, result: 'skipped' })) }, { id: 2, files: of[1]!.files.map(({ fileId }, index) => ({ fileId, result: index === 0 ? 'trashed' : 'skipped' })) }], 0)
+
+		expect(queue.entries.map(({ state, reason }) => [state, reason])).toEqual([['skipped', 'stoppedFirst'], ['failed', 'skipped']])
+	})
+
 	it('counts a changed or vanished picture as skipped, and one partly gone after a resend as moved', () => {
 		const sent = [picture(1), picture(2), picture(3, 'A', 2)]
 		const queue = applyAnswers(queueOfRun(run(sent)), answers(sent, { 1: 'changed', 2: 'notFound', 3: 'notFound' }), 0)
