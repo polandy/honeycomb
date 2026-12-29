@@ -168,10 +168,28 @@ final class RejectsTrashRun {
 	}
 
 	/**
-	 * The run with a further delete's pictures: one holding a file that is queued or gone is not added twice, one that stayed or failed is replaced and queued again, and Stop is lifted (DELETE-005.27); a queued one confirmed with another flag takes that decision (ADR 0138).
+	 * The run with a further delete's pictures: one holding a file that is queued or gone is not added twice, one that stayed or failed is replaced and queued again (DELETE-005.27); a queued one confirmed with another flag takes that decision (ADR 0138). A run asked to stop goes on with these pictures alone.
 	 * @param list<RunPicture> $pictures
 	 */
 	public function joined(array $pictures): self {
+		return ($this->stop ? $this->withdrawn() : $this)->with(['stop' => false])->adding($pictures);
+	}
+
+	/** The run with its queued pictures answered `skipped`, as Stop left them; one whose chunk is in flight answers again when it is done (DELETE-005.12). */
+	private function withdrawn(): self {
+		$byId = array_column($this->pictures, null, 'id');
+		$results = $this->results;
+		foreach ($this->queued as $id) {
+			$results[$id] = ($results[$id] ?? []) + array_fill_keys(array_column($byId[$id]['files'], 'fileId'), TrashResult::Skipped->value);
+		}
+		return $this->with(['results' => $results, 'queued' => [], 'log' => [...$this->log, ...$this->queued]]);
+	}
+
+	/**
+	 * The run with further pictures queued, those it holds already left out or replaced.
+	 * @param list<RunPicture> $pictures
+	 */
+	private function adding(array $pictures): self {
 		$held = [];
 		foreach ($this->pictures as $picture) {
 			$queued = in_array($picture['id'], $this->queued, true);
@@ -199,7 +217,6 @@ final class RejectsTrashRun {
 			'pictures' => [...array_map(fn (array $picture): array => $this->confirmedAgain($picture, $again), $kept), ...$fresh],
 			'results' => array_intersect_key($this->results, array_flip($keptIds)),
 			'queued' => [...array_values(array_intersect($this->queued, $keptIds)), ...array_column($fresh, 'id')],
-			'stop' => false,
 		]);
 	}
 
@@ -222,7 +239,7 @@ final class RejectsTrashRun {
 	 * @param non-empty-list<RunPicture> $pictures
 	 */
 	public function extended(array $pictures): self {
-		return $this->joined($pictures)->with(['stop' => $this->stop, ...($this->end === self::DONE ? ['end' => null, 'reason' => null] : [])]);
+		return $this->adding($pictures)->with($this->end === self::DONE ? ['end' => null, 'reason' => null] : []);
 	}
 
 	/** The run with its failed pictures queued again, their files not gone sent with the ETags of the start (DELETE-005.29). */
@@ -230,7 +247,7 @@ final class RejectsTrashRun {
 		$failed = [];
 		foreach ($this->pictures as $picture) {
 			$results = $this->results[$picture['id']] ?? [];
-			if ($results !== [] && !in_array($picture['id'], $this->queued, true) && array_intersect($results, [...self::STAYED, ...self::UNKEPT]) === [] && array_diff($results, self::GONE) !== []) {
+			if (array_diff($results, [TrashResult::Skipped->value]) !== [] && !in_array($picture['id'], $this->queued, true) && array_intersect($results, [...self::STAYED, ...self::UNKEPT]) === [] && array_diff($results, self::GONE) !== []) {
 				$failed[] = $picture['id'];
 			}
 		}
