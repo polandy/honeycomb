@@ -7,8 +7,12 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
+import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import { browseHash } from '../../src/logic/browse-address.ts'
+import { locationHash } from '../../src/logic/cull-location.ts'
+import { positionFileId } from '../../src/logic/resume-position.ts'
 import { decidedFlags, ENTRIES, mountApp, NO_LIBRARY, shownNames } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
 import { listingEntry } from './logic/listing-entries.ts'
@@ -19,7 +23,18 @@ const SERIES = [1, 2, 3, 4].map((id) => listingEntry(id, `/Photos/Alps/IMG_${id}
 /** Browse on /Photos/Alps, which lists `entries` as /Photos/Trip does, and the positions saved. */
 async function browseAlps(entries = ENTRIES) {
 	const saved: ResumePosition[] = []
+	let address = ''
+	let changed = () => {}
 	const mounted = mountApp({
+		location: {
+			read: () => address,
+			write: (next: string) => void (address = next),
+			push: (next: string) => void (address = next),
+		},
+		onHashChange: (run: () => void) => {
+			changed = run
+			return () => undefined
+		},
 		library: { ...NO_LIBRARY, listLibraryFolders: async () => ({ folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 3 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: null }) },
 		loadSettings: async () => ({ libraryRoots: ['/Photos'] }),
 		listEntries: async () => ({ entries, truncated: false, folders: [] }),
@@ -33,7 +48,13 @@ async function browseAlps(entries = ENTRIES) {
 	await flushPromises()
 	mounted.wrapper.findComponent(FoldersHome).props('home').browse(ALPS)
 	await flushPromises()
-	return { ...mounted, saved }
+	/** Edits or pastes the address in the open tab. */
+	const paste = async (next: string) => {
+		address = next
+		changed()
+		await flushPromises()
+	}
+	return { ...mounted, saved, paste }
 }
 
 type App = Awaited<ReturnType<typeof browseAlps>>['wrapper']
@@ -95,6 +116,26 @@ describe('App: Browse and the resume position', () => {
 		expect(wrapper.findComponent(PhotoGrid).props('folderSet')).toEqual({ paths: ['/Photos/Trip'], subfolders: false })
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(true)
 		expect(saved).toEqual([])
+	})
+})
+
+describe('App: an address that switches Browse to Cull', () => {
+	// spec: DECISIONS-002.28
+	it.each([
+		['a cull address', locationHash(ALPS, null)],
+		['a Browse address in the Cull view', browseHash({ path: '/Photos/Alps', subfolders: false, view: 'cull', fileId: null })],
+	])('stores the position while paging after %s of the open folder', async (_, hash) => {
+		const { wrapper, saved, paste } = await browseAlps()
+
+		await paste(hash)
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		wrapper.findComponent(PhotoLoupe).vm.$emit('update:index', 1)
+		await flushPromises()
+
+		expect(wrapper.findComponent(GridToolbar).props('view').pageView).toBe('cull')
+		const shown = wrapper.findComponent(PhotoLoupe).props('pictures')[1]!
+		expect(saved.at(-1)).toEqual({ folderSet: ALPS, fileId: positionFileId(shown), decided: 0, total: 3 })
 	})
 })
 

@@ -247,6 +247,7 @@ IMAGES-001.
 | 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 | 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
 | 2026-12-26 | LOUPE-001.3, .37: the end card shows at once while the folder tree is read (BROWSE-003.29) |
+| 2026-12-29 | LOUPE-001.48: the info sheet gives way to the end card |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -597,3 +598,11 @@ IMAGES-001.
   a duration. The strip's layout does not move, and the file kind squares, the flag mark and the
   series frame stay on top. A picture that loads shows no fallback; a tap on the thumbnail, or a
   changed file, asks for the preview again
+
+### LOUPE-001.48 – The info sheet gives way to the end card
+
+- **Given** the info panel is open and it shows as a bottom sheet (LOUPE-001.21)
+- **When** the end card shows (BROWSE-003, SEARCH-003.16)
+- **Then** the sheet is not shown, so every button of the card can be pressed and the card does not
+  move; the panel stays open, and *Back to the last photo* shows it again. The side panel of a wider
+  screen stays where it is, under the card
