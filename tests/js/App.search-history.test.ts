@@ -17,6 +17,8 @@ import SearchBackChip from '../../src/components/SearchBackChip.vue'
 import SearchField from '../../src/components/SearchField.vue'
 import SearchResults from '../../src/components/SearchResults.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
+import { locationHash } from '../../src/logic/cull-location.ts'
+import { positionFileId } from '../../src/logic/resume-position.ts'
 import { ENTRIES, mountApp, NO_LIBRARY, sidecarApi } from './app-cull.ts'
 import { fakeHistory } from './fake-history.ts'
 import { row } from './logic/folder-fixtures.ts'
@@ -27,6 +29,8 @@ const B = '#/browse/Photos/B?v=1'
 const C = '#/browse/Photos/C?v=1'
 const DOLO = '#/browse/search?v=1&q=dolo'
 const XYZ = '#/browse/search?v=1&q=xyz'
+
+const SET_A = { paths: ['/Photos/A'], subfolders: false }
 
 const LISTING: Listing = { entries: ENTRIES, truncated: false, folders: [] }
 
@@ -104,6 +108,7 @@ async function openApp(start = A, holding = false) {
 		after,
 		openResultFolder: (path: string) => after(() => wrapper.findComponent(SearchResults).vm.$emit('open', path)),
 		select: (path: string) => after(() => wrapper.findComponent(BrowseTree).vm.$emit('select', path)),
+		pageView: () => (wrapper.findComponent(TOOLBAR).vm.$attrs.view as { pageView: string }).pageView,
 		folder: () => wrapper.findComponent(BrowseTree).props('selected'),
 		results: () => (wrapper.findComponent(SearchResults).exists() ? wrapper.findComponent(SearchResults).props('query') : null),
 		chip: () => (wrapper.findComponent(SearchBackChip).exists() ? wrapper.findComponent(SearchBackChip).props('query') : null),
@@ -434,6 +439,41 @@ describe('App: a search opened from its address', () => {
 
 		expect(requests).toEqual([])
 		expect(history.entries).toEqual([address])
+	})
+
+	// spec: BROWSE-006.5, DECISIONS-002.28
+	it.each([
+		['a Browse address in the Cull view', `${A}&view=cull`, null],
+		['a Browse address in the Cull view with a photo', `${A}&view=cull&photo=4`, 4],
+		['a cull address', locationHash(SET_A, null), null],
+		['a cull address with a photo', locationHash(SET_A, 4), 4],
+	])('leaves the results and switches the view for %s of the folder under them', async (_, address, photo) => {
+		const { wrapper, history, search, after, folder, results, pageView } = await openApp()
+		expect(pageView()).toBe('browse')
+		await search('dolo')
+
+		await after(() => history.paste(address))
+
+		expect([folder(), results(), pageView()]).toEqual(['/Photos/A', null, 'cull'])
+		const loupe = wrapper.findComponent(PhotoLoupe)
+		expect(loupe.exists() ? positionFileId(loupe.props('pictures')[loupe.props('index')]!) : null).toBe(photo)
+		expect(history.entries).toHaveLength(3)
+		expect(history.pushed).toEqual([DOLO])
+	})
+
+	// spec: BROWSE-006.5, DECISIONS-002.28
+	it('goes back from the results to an entry of the open folder in the other view', async () => {
+		const { history, search, after, results, pageView } = await openApp()
+		await after(() => history.paste(`${A}&view=cull`))
+		await search('dolo')
+		expect(history.entries).toEqual([A, `${A}&view=cull`, DOLO])
+
+		await after(history.back)
+		expect([results(), pageView(), history.shown()]).toEqual([null, 'cull', `${A}&view=cull`])
+		await after(history.back)
+
+		expect([results(), pageView(), history.shown()]).toEqual([null, 'browse', A])
+		expect(history.entries).toEqual([A, `${A}&view=cull`, DOLO])
 	})
 
 	it('opens Browse for a search address that cannot be read', async () => {

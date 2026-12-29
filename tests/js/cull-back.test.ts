@@ -17,12 +17,14 @@ function setup(open: boolean, restoring = false) {
 	const enter = vi.fn()
 	const enterBrowse = vi.fn()
 	const enterSearch = vi.fn()
-	const reenter = vi.fn()
+	const calls: unknown[] = []
+	const reenter = vi.fn((place: unknown) => void calls.push(place))
+	const show = vi.fn((view: unknown) => void calls.push(view))
 	useCullBack({ listen: (run) => {
 		fire = run
 		return stop
-	}, hash: () => hash, current: () => (open ? SET : null), restoring: () => restoring, leave, stay, enter, enterBrowse, enterSearch, reenter })
-	return { leave, stay, stop, enter, enterBrowse, enterSearch, reenter, back: (to: string) => {
+	}, hash: () => hash, current: () => (open ? SET : null), restoring: () => restoring, leave, stay, enter, enterBrowse, enterSearch, reenter, show })
+	return { leave, stay, stop, enter, enterBrowse, enterSearch, reenter, calls, back: (to: string) => {
 		hash = to
 		fire()
 	} }
@@ -124,6 +126,17 @@ describe('useCullBack', () => {
 		expect(reenter.mock.calls).toEqual([[address]])
 		expect(enterBrowse).not.toHaveBeenCalled()
 		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.5, DECISIONS-002.28
+	it('shows the open folder before it switches the view, since the view cannot switch over results', () => {
+		const { calls, back } = setup(true)
+		const address = { path: '/Trip', subfolders: false, view: 'browse', fileId: null } as const
+
+		back(browseHash(address))
+		back(locationHash(SET, 5))
+
+		expect(calls).toEqual([address, 'browse', expect.objectContaining({ fileId: 5 }), 'cull'])
 	})
 
 	// spec: BROWSE-006.14
