@@ -60,9 +60,10 @@ item 4). The owner picked no further kind for now; the best later candidate is
   unclassified asset as a kind of its own.
 - **While they are not available,** such an asset is listed and counted as a photo, and the *Kind*
   group says when the two kinds come: in a row of its own in the sheet, at the end of the group's
-  one line in the panel, whose height it leaves alone (IMMICH-007.7). A stored filter that names one drops it when the counts
-  arrive, or without counts when the listing refuses it, and the listing starts over. The kinds are
-  available again only after a finished pass that still has its rows.
+  one line in the panel, whose height it leaves alone (IMMICH-007.7). A stored filter that names
+  one drops it when the counts arrive, or without counts when the listing refuses it, and the
+  listing starts over. The kinds are available again only after a finished pass that still has its
+  rows.
 - **Where a listing pages:** kinds with `photo` among them page from Immich, and an entry whose
   kind is not chosen is left out, so a page can be short. Classified kinds without `photo` page
   from honeycomb's table, together with `live` and `video` when chosen; such a listing cannot start

@@ -7,7 +7,7 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
 import type { ImmichFilters } from '../logic/immich-filters.ts'
 
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ImmichTimeFilter from './ImmichTimeFilter.vue'
 import RatingFilter from './RatingFilter.vue'
@@ -37,10 +37,25 @@ interface Chip {
 	readonly key: string
 	readonly label: string
 	readonly count: number | null
+	/** The number before, whose space the chip keeps while counting. */
+	readonly held: number | null
 	readonly pressed: boolean
 	/** Why the chip cannot be chosen, `null` when it can. */
 	readonly blocked: string | null
 	readonly choose: () => void
+}
+
+/** The chips as last counted: without their numbers a line would narrow and its scrolled chips slide. */
+const counted = shallowRef<ImmichFilterChoices | null>(null)
+watch(() => props.choices, (choices) => {
+	if (props.counts !== null) {
+		counted.value = choices
+	}
+}, { immediate: true })
+
+/** The choice's number as last counted. */
+function heldCount<T>(choices: readonly { readonly value: T, readonly count: number | null }[] | undefined, value: T): number | null {
+	return choices?.find((choice) => choice.value === value)?.count ?? null
 }
 
 const groups = computed(() => {
@@ -50,14 +65,14 @@ const groups = computed(() => {
 		note: choices.kinds.every(({ available }) => available)
 			? null
 			: t('honeycomb', 'Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.'),
-		chips: choices.kinds.map(({ value, count, available }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), blocked: available ? null : t('honeycomb', 'Not available yet'), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
+		chips: choices.kinds.map(({ value, count, available }) => ({ key: value, label: kindLabel(value), count, held: heldCount(counted.value?.kinds, value), pressed: filters.kinds.has(value), blocked: available ? null : t('honeycomb', 'Not available yet'), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
 	}]
 	// While counting the group keeps its place, so the grid below does not move when the counts bring the devices.
 	if (choices.devices.length > 0 || props.counts === null) {
 		shown.push({
 			label: t('honeycomb', 'Device'),
 			note: null,
-			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, pressed: filters.devices.has(value), blocked: null, choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
+			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, held: heldCount(counted.value?.devices, value), pressed: filters.devices.has(value), blocked: null, choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
 		})
 	}
 	return shown
@@ -123,6 +138,7 @@ function update(changes: Partial<ImmichFilters>) {
 					{{ chip.label }}
 					<span v-if="chip.blocked !== null" class="immich-filter-bar__count">{{ chip.blocked }}</span>
 					<span v-else-if="chip.count !== null" class="immich-filter-bar__count">{{ formatNumber(chip.count) }}</span>
+					<span v-else-if="chip.held !== null" class="immich-filter-bar__count immich-filter-bar__count--held">{{ formatNumber(chip.held) }}</span>
 				</button>
 				<span v-if="group.note !== null" class="immich-filter-bar__note" role="status">{{ group.note }}</span>
 			</div>
@@ -175,6 +191,10 @@ function update(changes: Partial<ImmichFilters>) {
 
 .immich-filter-bar__count {
 	font-weight: normal;
+}
+
+.immich-filter-bar__count--held {
+	visibility: hidden;
 }
 
 /* In the sheet a row of its own below the chips; in the panel the end of their line, whose height must not grow (IMMICH-007.7). */
