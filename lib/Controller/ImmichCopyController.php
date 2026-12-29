@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichRestore;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -34,6 +35,7 @@ final class ImmichCopyController extends Controller {
 		private ImmichCopyCheck $check,
 		private ImmichCopy $copy,
 		private ImmichRemoval $removal,
+		private ImmichRestore $restoring,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -95,6 +97,21 @@ final class ImmichCopyController extends Controller {
 	public function remove(string $connectionId, mixed $assetIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->removal->remove(
 			$user,
+			$this->connections->find($user->getUID(), $connectionId),
+			$assetIds,
+		)));
+	}
+
+	/**
+	 * Takes up to 100 assets the removal moved to Immich's trash back out, each picture whole (IMMICH-009.22).
+	 *
+	 * @return Response<*, *>
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/restore')]
+	public function restore(string $connectionId, mixed $assetIds = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->restoring->restore(
 			$this->connections->find($user->getUID(), $connectionId),
 			$assetIds,
 		)));

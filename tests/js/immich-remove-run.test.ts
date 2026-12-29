@@ -47,7 +47,7 @@ function job(remove: ReturnType<typeof endpoint>['remove'], stored: Record<strin
 	if (queue !== null) {
 		stored[KEY] = serialiseCopy(queue)
 	}
-	const made = useImmichCopyJob({ copy: async () => Promise.reject(new Error('no copy here')), remove, storage: fakeStorage(stored), user: 'alice' })
+	const made = useImmichCopyJob({ copy: async () => Promise.reject(new Error('no copy here')), remove, restore: async () => [], storage: fakeStorage(stored), user: 'alice' })
 	made.offerStored()
 	return made
 }

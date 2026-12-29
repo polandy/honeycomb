@@ -7,6 +7,7 @@ import type { JobStatus } from '../shared/feedback.ts'
 
 import { computed } from 'vue'
 import { answerBlock, blockAssetIds, createRemoval, failBlock, markRemoving, nextBlock, reloadedRemoval, removablePictures, removalEnd, removalProgress, requeueRemoval, settleRemoval, stopRemoval } from '../logic/immich-remove-queue.ts'
+import { runEnd } from '../logic/immich-restore-queue.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -50,7 +51,7 @@ export function useRemovalRun(context: RemovalRunContext) {
 				failures = 0
 			} catch (error) {
 				logger.warn('A block of the removal from Immich failed', { error })
-				setRun(failBlock(run(), keys, reasonOf(error)))
+				setRun(failBlock(run(), keys, removalFailure(error)))
 				if (++failures >= FAILURES_IN_ROW) {
 					setRun(stopRemoval(run()))
 				}
@@ -62,7 +63,7 @@ export function useRemovalRun(context: RemovalRunContext) {
 
 	/** Starts the removal of the queue's verified pictures, or of the given ones. */
 	function start(queue: CopyQueue, pictures?: readonly Omit<RemovalItem, 'state' | 'reason'>[]) {
-		context.set({ ...queue, kept: false, removal: createRemoval(pictures ?? removablePictures(queue)) })
+		context.set({ ...queue, kept: false, restored: false, removal: createRemoval(pictures ?? removablePictures(queue)) })
 		fireAndLog(drive(), 'Could not remove the photos from Immich')
 	}
 
@@ -90,7 +91,7 @@ export function useRemovalRun(context: RemovalRunContext) {
 	function reloaded(stored: RemovalRun): JobStatus {
 		const removal = reloadedRemoval(stored)
 		setRun(removal)
-		return nextBlock(removal).length > 0 ? 'paused' : removalEnd(settleRemoval(removal))
+		return nextBlock(removal).length > 0 ? 'paused' : runEnd(settleRemoval(removal))
 	}
 
 	const progress = computed(() => (context.queue.value?.removal ? removalProgress(context.queue.value.removal) : null))
@@ -99,6 +100,6 @@ export function useRemovalRun(context: RemovalRunContext) {
 }
 
 /** Why a block failed: no answer in time, or another failure. */
-function reasonOf(error: unknown): RemovalReason {
+export function removalFailure(error: unknown): RemovalReason {
 	return error instanceof RequestTimeoutError ? 'noAnswer' : 'failed'
 }

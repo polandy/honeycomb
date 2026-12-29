@@ -136,14 +136,15 @@ removal separately (step 4).
    reason. A live photo whose motion video has no verified copy stays too, however long ago it
    was copied; to remove it, copy it again with *Include the motion part of live photos* on (not
    with **Skip**, which changes nothing). A skipped or failed photo is never removed. The
-   removal runs in the same strip; after a reload it waits with **Resume**.
+   removal runs in the same strip; after a reload it waits with **Resume**. At its end, **Restore
+   in Immich** takes the removed photos back out of Immich's trash; the copies in Nextcloud stay.
 
 **Keep in Immich** ends as a copy. The photos then carry an *In Nextcloud* pill in the Immich
 grid; select them any time and choose **Remove N from Immich…** in the action bar for the same
 confirmation and check. While your admin protects the originals, no removal is offered.
 
 The Immich API key needs the `asset.download` scope for the copy and `asset.delete` for the
-removal ([API key scopes](admin/immich.md#api-key-scopes)).
+removal and the restore ([API key scopes](admin/immich.md#api-key-scopes)).
 
 ## Albums
 

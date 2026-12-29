@@ -87,6 +87,7 @@ final class WriteRateLimitTest extends TestCase {
 			'ImmichController::write' => [['limit' => 600, 'period' => 60]],
 			'ImmichCopyController::copyPicture' => [['limit' => 600, 'period' => 60]],
 			'ImmichCopyController::remove' => [['limit' => 600, 'period' => 60]],
+			'ImmichCopyController::restore' => [['limit' => 600, 'period' => 60]],
 			'LibraryController::keepRaws' => [['limit' => 600, 'period' => 60]],
 			'LibraryController::markAllDone' => [['limit' => 600, 'period' => 60]],
 			'LibraryController::markDone' => [['limit' => 600, 'period' => 60]],
