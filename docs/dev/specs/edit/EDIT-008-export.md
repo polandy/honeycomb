@@ -222,8 +222,9 @@ Everything else is dropped, maker notes included; the copy states its own EXIF v
 above the 64 KB a JPEG allows loses its largest fields until it fits, the date and the camera
 last. An original without EXIF, or of another format (PNG, WebP, HEIC), gives a copy whose
 only EXIF field is the sRGB colour space. A CR3 never fails the export for its metadata: a box that
-is missing or cut, or whose length does not fit, is left out, as is a metadata box that cannot be
-read.
+is missing or cut is left out, as is a metadata box that cannot be read or whose byte order differs
+from that of the first one read. A box whose length does not fit is left out with every box behind
+it in the same parent.
 
 An original is broken, and the export fails, when a JPEG has no end or a segment is cut, when a
 RAF is cut before or inside its embedded JPEG's header, or when a directory or a kept value of

@@ -80,7 +80,7 @@ describe('withMetadata of a CR3 original', () => {
 	it.each([
 		['is not a TIFF structure', box('CMT1', text('not a TIFF structure'))],
 		['is empty', box('CMT1')],
-		['is cut by a length too short', box('CMT1', buildTiff({ littleEndian: true, main: MAIN }).subarray(0, 40))],
+		['holds a cut TIFF structure', box('CMT1', buildTiff({ littleEndian: true, main: MAIN }).subarray(0, 40))],
 	])('leaves out a metadata box that %s', (_case, broken) => {
 		const copy = copyOf(buildCr3(cmt2, broken, cmt4))
 
