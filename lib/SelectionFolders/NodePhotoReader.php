@@ -65,7 +65,7 @@ final readonly class NodePhotoReader implements PhotoReader {
 	#[\Override]
 	public function withPixelHash(IUser $user, FileRow $row): FileRow {
 		if ($row->isPixelTryOpen()) {
-			$this->logger->warning('The process ended while a photo of the selection-folders scan was decoded; it is skipped and its pair stays.', ['fileId' => $row->fileId, 'path' => $row->path]);
+			$this->logger->warning('The process ended while a photo of the selection-folders scan was decoded; it is skipped and its pair stays.', ['fileId' => $row->fileId]);
 			return $row->withPixelHash(null);
 		}
 		try {

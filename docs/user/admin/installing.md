@@ -60,9 +60,9 @@ be one of honeycomb's. Your photos and sidecars are not touched.
   failed. Raise the limit, then click *Resume*.
 - **In cron:** that cron run ends there, so the jobs after it, of any app, wait for the next run.
 
-The warning `The process ended while a photo of the selection-folders scan was decoded` names a photo
-an earlier run stopped at. That run goes on without it, and its copy stays; a new scan tries it once
-more.
+The warning `The process ended while a photo of the selection-folders scan was decoded` names, by its
+file id, a photo an earlier run stopped at (`https://<your Nextcloud>/f/<file id>` opens it). That run
+goes on without it, and its copy stays; a new scan tries it once more.
 
 The warning `The library is too large to read ahead for the selection folders` is different: there
 are more photos and sidecars than the reading ahead takes: more than 1,000,000 in all, or more than

@@ -607,7 +607,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** it has no pixel hash, as one above 60 megapixels (002.6)
 - **Given** a photo whose decoding ends the process, in the background job or in a scan
 - **Then** the try was stored before it, so the next run of the same kind does not decode it again,
-  names it once in the log and goes on with the other photos, whose hashes are kept; a pair compared
+  names its file id once in the log and goes on with the other photos, whose hashes are kept; a pair compared
   in the scan is *Edited* with the reason "could not compare the pixels"
 - **Given** a photo that ended the background job
 - **Then** a scan tries it itself, once
