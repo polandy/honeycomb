@@ -251,6 +251,41 @@ describe('App: the search in the browser history', () => {
 		expect(history.entries).toEqual([A, XYZ])
 	})
 
+	it('keeps the entry of a closed search whose folder changed since, before the next search', async () => {
+		const { wrapper, history, search, after } = await openApp()
+		await search('dolo')
+		await after(() => wrapper.findComponent(SearchField).vm.$emit('clear'))
+		await after(() => wrapper.findComponent(BrowseTree).vm.$emit('update:includeSubfolders', true))
+		expect(history.entries).toEqual([A, `${A}&sub=1`])
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, `${A}&sub=1`, XYZ])
+	})
+
+	it('keeps the entry of a search closed over another folder than it started from, before the next search', async () => {
+		const { wrapper, history, search, openResultFolder, after } = await openApp()
+		await search('dolo')
+		await openResultFolder('/Photos/B')
+		await after(history.back)
+		await after(() => wrapper.findComponent(SearchField).vm.$emit('clear'))
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, B, XYZ])
+	})
+
+	// spec: BROWSE-006.5
+	it('adds a search again after Back from the last one', async () => {
+		const { history, search, after } = await openApp()
+		await search('dolo')
+		await after(history.back)
+
+		await search('xyz')
+
+		expect(history.entries).toEqual([A, XYZ])
+	})
+
 	it('adds a search after a folder opened since the last one closed', async () => {
 		const { wrapper, history, search, select, after } = await openApp()
 		await search('dolo')
@@ -367,6 +402,16 @@ describe('App: a search opened from its address', () => {
 		expect([folder(), results(), requests]).toEqual(['/Photos/A', null, []])
 		expect(wrapper.findComponent(UndoToast).props('toast')?.message).toBe('This folder is no longer there')
 		expect(history.entries).toEqual([A])
+	})
+
+	// spec: BROWSE-006.17
+	it('shows a pasted search in place of Folders', async () => {
+		const { wrapper, history, results, after } = await openApp()
+		await after(() => wrapper.findComponent(AppNavigation).vm.$emit('openFolders'))
+
+		await after(() => history.paste(XYZ))
+
+		expect([results(), history.shown()]).toEqual(['xyz', XYZ])
 	})
 
 	// spec: BROWSE-006.17
