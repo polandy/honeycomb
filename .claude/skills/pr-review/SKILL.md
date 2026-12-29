@@ -188,7 +188,9 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   CI does not run is a blocker. Before `tests/e2e/` exists, the gate is `n/a`.
 - Red: fix the cause on the branch, run `scripts/verify.sh` (a spec you touched: that spec alone),
   commit, push and wait for the new run with one `gh pr checks <PR> --watch` in the background.
-  Never re-run a red job unchanged, never skip or retry a failing test.
+  Never re-run a red job unchanged, never skip or retry a failing test. Only exception: an e2e job red
+  with `Slow machine: … No test ran.`, and only with it, may be started again
+  (`docs/dev/02-workflow.md` §2.6).
 
 ## 7. Freshness
 
