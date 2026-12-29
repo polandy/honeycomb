@@ -3,7 +3,7 @@
 import type { ImmichEntry } from '../logic/immich-asset.ts'
 import type { Job } from '../shared/jobs.ts'
 import type { CopyFlowContext } from './immich-copy-flow.ts'
-import type { CopyPicture, RemovePictures } from './immich-copy-job.ts'
+import type { CopyPicture, RemovePictures, RestorePictures } from './immich-copy-job.ts'
 import type { SidecarAfterCopy } from './immich-copy-sidecar.ts'
 import type { RemoveConfirmContext } from './immich-remove-confirm.ts'
 
@@ -25,6 +25,7 @@ export interface ImmichCopyApi {
 	readonly saveSidecars: SidecarAfterCopy['saveSidecars']
 	readonly writeCheck: RemoveConfirmContext['check']
 	readonly remove: RemovePictures
+	readonly restore: RestorePictures
 }
 
 /** What the copy needs of the app besides its endpoints. */
@@ -39,7 +40,7 @@ export type ImmichCopyContext = Omit<CopyFlowContext, 'facts' | 'check' | 'job' 
 /** The move to Nextcloud: the dialog, its run registered as a job and offered again after a reload, and the removal's confirmation (IMMICH-008, IMMICH-009). */
 export function useImmichCopy(context: ImmichCopyContext) {
 	const now = () => ({ epochMs: context.now(), offsetMinutes: -new Date(context.now()).getTimezoneOffset() })
-	const job = useImmichCopyJob({ copy: copyThenSidecar({ ...context.api, now }), remove: context.api.remove, storage: context.storage, user: context.user })
+	const job = useImmichCopyJob({ copy: copyThenSidecar({ ...context.api, now }), remove: context.api.remove, restore: context.api.restore, storage: context.storage, user: context.user })
 	const confirm = useImmichRemoveConfirm({ check: context.api.writeCheck, originalsProtected: context.originalsProtected === true })
 	const flow = useImmichCopyFlow({ ...context, facts: context.api.facts, check: context.api.check, job, language: uiLanguage(), runId: () => `copy-${context.now()}` })
 	context.register(job.job)

@@ -201,6 +201,7 @@ describe('the copy job with a sidecar that fails', () => {
 				removed.push(...assetIds)
 				return assetIds.map((assetId) => ({ assetId, state: 'removed' as const }))
 			},
+			restore: async () => [],
 			storage: fakeStorage(),
 			user: 'alice',
 		})
@@ -217,7 +218,7 @@ describe('the copy job with a sidecar that fails', () => {
 	// spec: IMMICH-008.29
 	it('does not call the photos copied when one lacks its sidecar and another failed otherwise', async () => {
 		const { copy } = server({ save: () => ({ result: 'noSpace' }) })
-		const job = useImmichCopyJob({ copy: async (connectionId, request) => request.picture.name === 'name-b' ? { status: 'failed', folder: '', files: [], reason: 'gone' } : copy(connectionId, request), remove: async () => [], storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy: async (connectionId, request) => request.picture.name === 'name-b' ? { status: 'failed', folder: '', files: [], reason: 'gone' } : copy(connectionId, request), remove: async () => [], restore: async () => [], storage: fakeStorage(), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a', { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! }), queued('b')]))
 		await ended(job)
 
@@ -228,7 +229,7 @@ describe('the copy job with a sidecar that fails', () => {
 	// spec: IMMICH-008.29
 	it('does not call the photos copied that were never sent after three failures', async () => {
 		const { copy } = server({ save: () => ({ result: 'noSpace' }) })
-		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage(), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd'].map((key) => queued(key, { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! }))))
 		await ended(job)
 
@@ -240,7 +241,7 @@ describe('the copy job with a sidecar that fails', () => {
 	it('writes the sidecar on Try again', async () => {
 		let full = true
 		const { copy, saves } = server({ save: () => (full ? { result: 'noSpace' } : SAVED) })
-		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage(), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a', { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! })]))
 		await ended(job)
 
@@ -255,7 +256,7 @@ describe('the copy job with a sidecar that fails', () => {
 	it('writes the sidecar on Resume when the tab closed between the copy and it', async () => {
 		const { copy, steps } = server({ placed: true })
 		const before = markCopying(createCopyQueue('copy-1', 'family', '/Photos', [queued('a', { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! })]), 'a')
-		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage({ 'honeycomb.immichCopy.alice': serialiseCopy(before) }), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage({ 'honeycomb.immichCopy.alice': serialiseCopy(before) }), user: 'alice' })
 		job.offerStored()
 		expect(job.status.value).toBe('paused')
 
@@ -270,11 +271,11 @@ describe('the copy job with a sidecar that fails', () => {
 	it('keeps the reason for a reload', async () => {
 		const stored: Record<string, string> = {}
 		const { copy } = server({ save: () => ({ result: 'locked' }) })
-		const job = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(stored), user: 'alice' })
+		const job = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage(stored), user: 'alice' })
 		job.start(createCopyQueue('copy-1', 'family', '/Photos', [queued('a', { extension: 'jpg.xmp', bytes: requestOf('jpg.xmp').sidecar! })]))
 		await ended(job)
 
-		const reloaded = useImmichCopyJob({ copy, remove: async () => [], storage: fakeStorage(stored), user: 'alice' })
+		const reloaded = useImmichCopyJob({ copy, remove: async () => [], restore: async () => [], storage: fakeStorage(stored), user: 'alice' })
 		reloaded.offerStored()
 
 		expect(reloaded.queue.value!.items[0]).toMatchObject({ state: 'failed', reason: 'sidecar' })

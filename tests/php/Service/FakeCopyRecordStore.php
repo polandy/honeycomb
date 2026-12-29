@@ -54,6 +54,16 @@ final class FakeCopyRecordStore implements CopyRecordStore {
 	}
 
 	#[\Override]
+	public function markRestored(string $userId, string $connectionId, array $assetIds): void {
+		foreach ($assetIds as $id) {
+			$record = $this->rows["$userId/$connectionId/$id"] ?? null;
+			if ($record !== null) {
+				$this->rows["$userId/$connectionId/$id"] = new CopyRecord($record->assetId, $record->pictureId, $record->members, $record->fileId, $record->size, $record->checksum, $record->etag, $record->motion);
+			}
+		}
+	}
+
+	#[\Override]
 	public function keepOnly(array $kept): int {
 		$before = count($this->rows);
 		$this->rows = array_filter($this->rows, static function (string $key) use ($kept): bool {

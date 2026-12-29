@@ -6,10 +6,12 @@ import type { RemovalItem, RemovalResult, RemovalRun } from '../logic/immich-rem
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
+import type { RestoreRunContext } from './immich-restore-run.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, NO_SIDECAR, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
 import { restoreCopy, serialiseCopy, StoredCopyError, storedCopyKey } from '../logic/immich-copy-storage.ts'
+import { isRestore, restoreProgress } from '../logic/immich-restore-queue.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -18,6 +20,7 @@ import { SidecarNotWrittenError } from './immich-copy-sidecar.ts'
 import { copyDetail, copyHeadline } from './immich-copy-text.ts'
 import { useRemovalRun } from './immich-remove-run.ts'
 import { removalDetail, removalHeadline } from './immich-remove-text.ts'
+import { useRestoreRun } from './immich-restore-run.ts'
 
 /** After this many requests in a row without an answer no further picture is sent. */
 const FAILURES_IN_ROW = 3
@@ -30,10 +33,14 @@ export type CopyPicture = (connectionId: string, request: CopyRequest) => Promis
 /** What the removal asks of the server: one block moved to Immich's trash (IMMICH-009). */
 export type RemovePictures = (connectionId: string, assetIds: readonly string[]) => Promise<RemovalResult[]>
 
-/** The job's seams: the copy and removal requests, the browser's storage and the user whose run it keeps. */
+/** What *Restore in Immich* asks of the server: one block taken back out of Immich's trash (IMMICH-009.22). */
+export type RestorePictures = RestoreRunContext['restore']
+
+/** The job's seams: the copy, removal and restore requests, the browser's storage and the user whose run it keeps. */
 export interface CopyJobContext {
 	readonly copy: CopyPicture
 	readonly remove: RemovePictures
+	readonly restore: RestorePictures
 	readonly storage: BrowserStorage
 	readonly user: string | null
 }
@@ -66,6 +73,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	}
 
 	const removal = useRemovalRun({ remove: context.remove, queue, set, status })
+	const { restore } = useRestoreRun({ restore: context.restore, queue, set, status })
 
 	/** Runs what waits: the removal once it started, else the copy. */
 	async function drive() {
@@ -165,7 +173,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	/** Copies the failed pictures again, or those Stop left (IMMICH-008.22). */
 	function again(which: 'failed' | 'notCopied') {
 		if (queue.value !== null && queue.value.removal === null && status.value !== 'running' && status.value !== 'stopping') {
-			set(requeue(queue.value, [which]))
+			set({ ...requeue(queue.value, [which]), kept: false, restored: false })
 			fireAndLog(drive(), 'Could not copy the photos to Nextcloud')
 		}
 	}
@@ -223,11 +231,11 @@ export function useImmichCopyJob(context: CopyJobContext) {
 
 	/** The done and total photos of the stage that runs. */
 	function counts() {
-		const shown = run.value === null ? progress.value! : removal.progress.value!
+		const shown = run.value === null ? progress.value! : isRestore(run.value) ? restoreProgress(run.value) : removal.progress.value!
 		return { done: shown.settled, total: shown.total }
 	}
 
-	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, keep, dismiss, offerStored, busy }
+	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, restore, keep, dismiss, offerStored, busy }
 }
 
 /** Why a picture whose copy threw failed. */

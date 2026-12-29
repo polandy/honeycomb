@@ -15,6 +15,7 @@ since: 0.22.0
 - **Cull screenshots and messenger images apart.** Two new kinds filter an Immich library, and the info panel says why a photo counts as one. `Immich > Filters`
 - **Moved photos keep tags and title.** A JPEG with stars or a flag moved from Immich keeps its tags, title and caption in the new sidecar. `Immich > Move to Nextcloud`
 - **See which photos you moved before.** Step 2 names where the earlier copy is now and skips it; Copy again takes it in. `Immich > Move to Nextcloud`
+- **Take moved photos back.** After removing photos from Immich, Restore in Immich brings them back out of its trash; the copies stay. `Immich > Move to Nextcloud`
 
 ## 0.23.0
 

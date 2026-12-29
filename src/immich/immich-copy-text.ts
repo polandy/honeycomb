@@ -7,6 +7,7 @@ import type { JobStatus } from '../shared/feedback.ts'
 import { COPIED_BEFORE } from '../logic/immich-copy-plan.ts'
 import { copyProgress, withoutSidecar } from '../logic/immich-copy-queue.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
+import { allBack } from './immich-restore-text.ts'
 
 /** The strip's and panel's headline for the run in its status (IMMICH-008.21, IMMICH-008.22). */
 export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
@@ -19,6 +20,9 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'paused':
 			return n('honeycomb', 'Paused: copied {done} of {total} photo to Nextcloud', 'Paused: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.settled, total: progress.total })
 		case 'done':
+			if (queue.restored === true) {
+				return n('honeycomb', 'Copied {count} photo to Nextcloud · restored in Immich', 'Copied {count} photos to Nextcloud · restored in Immich', progress.verified, { count: progress.verified })
+			}
 			if (queue.kept) {
 				return n('honeycomb', 'Copied {count} photo to Nextcloud · kept in Immich', 'Copied {count} photos to Nextcloud · kept in Immich', progress.verified, { count: progress.verified })
 			}
@@ -46,6 +50,9 @@ export function copyDetail(queue: CopyQueue, status: JobStatus): string {
 	}
 	if (status === 'failed') {
 		return ''
+	}
+	if (queue.restored === true) {
+		return allBack()
 	}
 	return n('honeycomb', '{count} verified · nothing has left Immich', '{count} verified · nothing has left Immich', progress.verified, { count: progress.verified })
 }
