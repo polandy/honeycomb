@@ -20,9 +20,11 @@ $ui || exit 0
 sections() {
   awk '/^## Screenshots/ { on = 1; next } /^#/ { on = 0 } on' <<<"${1//$'\r'/}"
 }
+# The opening of an image, the tag in any case and however its name ends.
+image_start='!\[|<img([[:space:]/>]|$)'
 has_image() {
   local text
-  text=$(sections "$1") && grep -qE '!\[|<img[ >]' <<<"$text"
+  text=$(sections "$1") && grep -qiE "$image_start" <<<"$text"
 }
 
 if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
@@ -39,12 +41,12 @@ fi
 with_url='!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+'
 # The URL of every image in the sections.
 image_urls() {
-  sections "$1" | grep -oE "$with_url" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
+  sections "$1" | grep -oiE "$with_url" | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//I'
 }
 # Whether an image in the sections has no URL to check: the longest match at its start is then the bare opening.
 lacks_url() {
   local found
-  found=$(sections "$1" | grep -oE "$with_url|!\[|<img[ >]") && grep -qxE '!\[|<img[ >]' <<<"$found"
+  found=$(sections "$1" | grep -oiE "$with_url|$image_start") && grep -qixE "$image_start" <<<"$found"
 }
 # Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
 own_type() {
