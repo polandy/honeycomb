@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\FolderKind;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\KeptReason;
+use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -23,6 +24,7 @@ use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakePairingLists;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\FakeVersionHistories;
@@ -46,7 +48,7 @@ final class DuplicateTrashTest extends TestCase {
 	private FakeLocks $cleanupLocks;
 	private FakeVersionHistories $histories;
 	private bool $trashBinOff = false;
-	/** How often a folder with a sidecar was listed. */
+	/** How often the folder of `inOneFolder` was listed. */
 	private int $listings = 0;
 
 	/** @var array<int, Node> */
@@ -77,7 +79,7 @@ final class DuplicateTrashTest extends TestCase {
 		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories);
+		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories, new FakePairingLists(PairingExtensions::fromRequest(['cr2', 'x9r'], ['jpg'])));
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -268,35 +270,50 @@ final class DuplicateTrashTest extends TestCase {
 		$this->assertSame([], $this->histories->listed);
 	}
 
-	/** A folder holding the sidecar 8 under `$name`. */
-	private function folderWithSidecar(string $name): Folder {
+	/**
+	 * Puts files into one folder, by file id; the versions among them are given apart.
+	 * @param array<int, string> $names
+	 * @param list<int> $versions
+	 */
+	private function inOneFolder(array $names, array $versions): void {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getId')->willReturn(90);
 		$folder->method('getPath')->willReturn('/alice/files/Photos');
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
-		$this->histories->reasons = [8 => KeptReason::Version, 9 => KeptReason::Version];
-		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($name): array {
+		$files = [];
+		foreach ($names as $fileId => $name) {
+			$files[$fileId] = $this->file($fileId, $name, str_ends_with(strtolower($name), '.xmp') ? 'application/octet-stream' : 'image/jpeg', folder: $folder);
+		}
+		$this->nodes = array_replace($this->nodes, $files);
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($files): array {
 			$this->listings++;
-			return [$this->file(9, 'IMG_10.jpg.xmp', 'application/octet-stream'), $this->file(8, $name, 'application/octet-stream'), $this->createStub(Folder::class)];
+			return [...array_values($files), $this->createStub(Folder::class)];
 		});
-		return $folder;
+		$this->histories->reasons = array_fill_keys($versions, KeptReason::Version);
 	}
 
-	/** @return array<string, array{int, string, string, string}> the file beside its sidecar, the names of both, and the result */
-	public static function unsentSidecars(): array {
+	/** @return array<string, array{array<int, string>, string}> the files of the folder, 8 being the version, and the result */
+	public static function unsentFiles(): array {
 		return [
-			'of the kept copy' => [1, 'IMG_1.jpg', 'IMG_1.jpg.xmp', 'keeperChanged'],
-			'of the kept copy, shared with its RAW' => [1, 'IMG_1.jpg', 'IMG_1.xmp', 'keeperChanged'],
-			'of the kept copy, in capitals' => [1, 'IMG_1.jpg', 'IMG_1.jpg.XMP', 'keeperChanged'],
-			'of the kept copy, in other letters' => [1, 'IMG_1.jpg', 'img_1.JPG.Xmp', 'keeperChanged'],
-			'of the copy to remove' => [3, 'IMG_1 copy.jpg', 'IMG_1 copy.xmp', 'version'],
+			'the sidecar of the kept copy' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.jpg.xmp'], 'keeperChanged'],
+			'the sidecar of the kept copy, shared with its RAW' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.xmp'], 'keeperChanged'],
+			'the sidecar of the kept copy, in capitals' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1.jpg.XMP'], 'keeperChanged'],
+			'the sidecar of the kept copy, in other letters' => [[1 => 'IMG_1.jpg', 8 => 'img_1.JPG.Xmp'], 'keeperChanged'],
+			'a darktable duplicate of the kept copy' => [[1 => 'IMG_1.jpg', 8 => 'IMG_1_01.jpg.xmp'], 'keeperChanged'],
+			'the JPEG of the kept RAW' => [[1 => 'IMG_1.cr2', 8 => 'IMG_1.jpg'], 'keeperChanged'],
+			'the sidecar of the copy to remove' => [[3 => 'IMG_1 copy.jpg', 8 => 'IMG_1 copy.xmp'], 'version'],
+			'a darktable duplicate of the copy to remove' => [[3 => 'IMG_1 copy.jpg', 8 => 'IMG_1 copy_02.jpg.xmp'], 'version'],
+			'the JPEG of the RAW to remove' => [[3 => 'IMG_1 copy.cr2', 8 => 'IMG_1 copy.jpg'], 'version'],
+			'the JPEG of the sidecar to remove' => [[3 => 'IMG_1 copy.jpg.xmp', 8 => 'IMG_1 copy.jpg'], 'version'],
+			'the JPEG of a RAW only the user pairs' => [[3 => 'IMG_1 copy.x9r', 8 => 'IMG_1 copy.jpg'], 'version'],
 		];
 	}
 
 	// spec: DUPLICATES-006.28
-	#[DataProvider('unsentSidecars')]
-	public function testASidecarTheRequestLeavesOutIsReadToo(int $fileId, string $name, string $sidecar, string $result): void {
-		$this->nodes[$fileId] = $this->file($fileId, $name, folder: $this->folderWithSidecar($sidecar));
+	/** @param array<int, string> $names */
+	#[DataProvider('unsentFiles')]
+	public function testAFileOfThePictureTheRequestLeavesOutIsReadToo(array $names, string $result): void {
+		$this->inOneFolder($names, [8]);
 
 		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
 
@@ -305,11 +322,8 @@ final class DuplicateTrashTest extends TestCase {
 	}
 
 	// spec: DUPLICATES-006.28
-	public function testTheSidecarOfAnotherPhotoCountsForNoneAndAFolderIsListedOnce(): void {
-		$folder = $this->folderWithSidecar('IMG_11.xmp');
-		foreach ([1 => 'IMG_1.jpg', 3 => 'IMG_1 copy.jpg', 5 => 'IMG_5.jpg', 6 => 'IMG_5 copy.jpg'] as $fileId => $name) {
-			$this->nodes[$fileId] = $this->file($fileId, $name, folder: $folder);
-		}
+	public function testAnotherPictureCountsForNoneAndAFolderIsListedOnce(): void {
+		$this->inOneFolder([1 => 'IMG_1.jpg', 3 => 'IMG_1 copy.jpg', 5 => 'IMG_5.jpg', 6 => 'IMG_5 copy.jpg', 8 => 'IMG_11.jpg', 9 => 'IMG_11.xmp'], [8, 9]);
 
 		$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
 
