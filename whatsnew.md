@@ -11,9 +11,9 @@ since: 0.22.0
 
 ### en
 
-- **Finish what is left over.** The card after the last photo, clear of the info panel, has Try again, says how many series are not done and opens the first. `Loupe`
+- **Finish what is left over.** The card after the last photo, clear of the info panel, has Try again for failed saves, counts series not done and opens the first. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
-- **Duplicates spares some copies.** No removal of digiKam edits or unreadable edit history, nor, saying why, in a read-only folder or if the trash bin won't keep it. `Duplicates`
+- **Duplicates spares some copies.** digiKam-edited or unreadable-history photos stay, as do copies in read-only folders or ones the trash bin won't keep, saying why. `Duplicates`
 - **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
 
 ## 0.22.0
