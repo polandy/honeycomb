@@ -7,7 +7,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { ref, shallowRef } from 'vue'
-import { PICTURE_STATE, restorePicture } from '../logic/delete-queue.ts'
+import { restorable, restorePicture } from '../logic/delete-queue.ts'
 import { restoredCount } from '../logic/library-rejects.ts'
 import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
 import { logger } from '../shared/logger.ts'
@@ -30,7 +30,7 @@ export function useDeleteRestore(send: (request: readonly RestoreRequest[]) => P
 
 	/** Restores the moved photos of the queue in chunks. */
 	async function restore(queue: DeleteQueue): Promise<RestoreEnd> {
-		const pictures = queue.entries.filter(({ state }) => state === PICTURE_STATE.moved).map(({ picture }) => picture)
+		const pictures = restorable(queue)
 		const request = pictures.map(({ files }) => files.map(({ fileId }) => fileId))
 		const pictureOf = new Map<readonly number[], QueuedPicture>(pictures.map((picture, index) => [request[index]!, picture]))
 		restoring.value = { done: 0, total: request.length }

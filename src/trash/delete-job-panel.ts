@@ -9,7 +9,7 @@ import { PICTURE_STATE } from '../logic/delete-queue.ts'
 import { MOVED_RESULTS, serverFailure, SIBLING_SKIPPED } from '../logic/trash-report.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { folderState } from './delete-job-phase.ts'
-import { countText, folderCause, folderName, movedSizeText, panelTitle, partialNote, runningNote, stayedNote, stillWorkingText } from './delete-job-text.ts'
+import { countText, folderCause, folderName, movedSizeText, panelTitle, partialNote, runningNote, stayedNote, stillWorkingText, withDeleted } from './delete-job-text.ts'
 import { stayReason } from './trash-text.ts'
 
 /** One folder row of the panel. */
@@ -45,9 +45,9 @@ export interface UnkeptName {
 /** What the panel shows in a phase: counts, notes and one row per folder (DELETE-005.24, .29). */
 export function deletePanel(phase: DeletePhase | null, progress: QueueProgress, ended: boolean, timeLeft: string, facts: Pick<StripFacts, 'folder' | 'mixed' | 'stalled'>, problems: readonly string[], stayed: readonly string[]): DeletePanel {
 	return {
-		title: panelTitle(phase ?? 'checking'),
+		title: panelTitle(phase ?? 'checking', progress),
 		count: countText(progress.done, progress.total),
-		moved: movedSizeText(progress.files, progress.bytes),
+		moved: withDeleted(movedSizeText(progress.files, progress.bytes), progress),
 		timeLeft: ended ? '' : timeLeft,
 		note: phase === 'partial' ? partialNote(progress.failed, facts.mixed) : (ended ? '' : runningNote()),
 		stayed: ended ? stayedNote(progress.skipped) : '',
@@ -70,10 +70,13 @@ const MOST_NAMED = 100
 /** "IMG_2.JPG: No longer rejected", every photo or file that stayed with its reason, as far as this tab knows the names (DELETE-002.9, .16, .22). */
 export function stayedLines(queue: DeleteQueue, nameOf: (fileId: PictureId) => string | null): string[] {
 	const lines = queue.entries.flatMap(({ picture, state, reason, results }) => {
-		if (reason === null) {
+		// Failed without an answer per file: the start did not go through, and the folder row says why once.
+		if (reason === null || (state === PICTURE_STATE.failed && results.length === 0)) {
 			return []
 		}
-		const left = state === PICTURE_STATE.skipped ? [] : results.filter(({ result }) => !MOVED_RESULTS.has(result) && result !== SIBLING_SKIPPED)
+		const own = results.filter(({ result }) => !MOVED_RESULTS.has(result) && result !== SIBLING_SKIPPED)
+		// A photo decided anew or gone answers so for every file: its first one names it.
+		const left = state === PICTURE_STATE.skipped ? own.slice(0, 1) : own
 		const named = left.length > 0 ? left.map(({ fileId, result }) => ({ fileId, why: serverFailure(result) })) : [{ fileId: picture.files[0]!.fileId, why: reason }]
 		return named.map(({ fileId, why }) => ({ name: nameOf(fileId), why: stayReason(why, picture) }))
 	}).filter(({ name }) => name !== null).map(({ name, why }) => `${name}: ${why}`)

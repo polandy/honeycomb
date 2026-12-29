@@ -63,7 +63,7 @@ interface Outcome {
 	readonly protectedEnd: boolean
 }
 
-const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
+const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, restorable: 0, deletedFiles: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
 
 /** The app's delete-rejected run on the server, mirrored in the tab: its strip, panel, marks and job row (ADR 0108, DELETE-005.23 to .29, .44 to .49). */
 export function useDeleteJob(hooks: DeleteJobHooks) {
@@ -107,8 +107,8 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	}))
 	const lines = computed<[string, string]>(() => (phase.value === null ? ['', ''] : stripLines(phase.value, progress.value, facts.value)))
 	const tone = computed(() => phaseTone(phase.value))
-	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.moved, facts.value.protectedEnd ? 0 : progress.value.failed))
-	const restoreLabel = computed(() => restoreLabelText(progress.value.moved))
+	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.restorable, facts.value.protectedEnd ? 0 : progress.value.failed))
+	const restoreLabel = computed(() => restoreLabelText(progress.value.restorable))
 	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value, problems.value, outcome.value === null || queue.value === null ? [] : stayedLines(queue.value, (fileId) => names.get(fileId) ?? null)))
 	const marks = computed(() => (isLocal(queue.value) && outcome.value === null ? NO_MARKS : runMarks(queue.value, outcome.value !== null)))
 

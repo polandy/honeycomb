@@ -60,6 +60,29 @@ function movedText(photos: number): string {
 	return n('honeycomb', 'Moved {count} photo to trash', 'Moved {count} photos to trash', photos, { count: formatNumber(photos) })
 }
 
+/** Whether every photo that went was deleted for good, none to the trash bin. */
+function onlyDeleted(progress: QueueProgress): boolean {
+	return progress.restorable === 0 && progress.deletedFiles > 0
+}
+
+/** "Moved 2 photos to trash", or "Deleted 2 photos permanently" when none went to the trash bin (DELETE-002.21). */
+function doneText(progress: QueueProgress): string {
+	return onlyDeleted(progress)
+		? n('honeycomb', 'Deleted {count} photo permanently', 'Deleted {count} photos permanently', progress.moved, { count: formatNumber(progress.moved) })
+		: movedText(progress.restorable)
+}
+
+/** "120 MB freed · Restore possible", without the promise when nothing can come back. */
+function freedText(progress: QueueProgress): string {
+	const size = formatFileSize(progress.bytes)
+	return onlyDeleted(progress) ? t('honeycomb', '{size} freed', { size }) : t('honeycomb', '{size} freed · Restore possible', { size })
+}
+
+/** The line with "1 file deleted permanently" after it, for files the trash bin did not keep (DELETE-002.21). */
+export function withDeleted(line: string, { deletedFiles }: QueueProgress): string {
+	return deletedFiles === 0 ? line : `${line} · ${n('honeycomb', '{count} file deleted permanently', '{count} files deleted permanently', deletedFiles, { count: formatNumber(deletedFiles) })}`
+}
+
 /** "Moved 3 of 6 · 3 failed". */
 function partialText(progress: QueueProgress): string {
 	return t('honeycomb', 'Moved {moved} of {total} · {failed} failed', { moved: formatNumber(progress.moved), total: formatNumber(progress.total), failed: formatNumber(progress.failed) })
@@ -84,7 +107,7 @@ export function stripLines(phase: DeletePhase, progress: QueueProgress, facts: S
 		case 'stopping':
 			return [t('honeycomb', 'Stopping…'), facts.stalled ? stillWorkingText() : t('honeycomb', 'Waiting for the requests on their way')]
 		case 'done':
-			return [movedText(progress.moved), withSkipped(t('honeycomb', '{size} freed · Restore possible', { size: formatFileSize(progress.bytes) }), progress)]
+			return [doneText(progress), withSkipped(withDeleted(freedText(progress), progress), progress)]
 		case 'partial':
 			return [partialText(progress), withSkipped(t('honeycomb', 'Tap for details and Try again'), progress)]
 		case 'stopped':
@@ -92,7 +115,7 @@ export function stripLines(phase: DeletePhase, progress: QueueProgress, facts: S
 		case 'failed':
 			return [t('honeycomb', 'Not moved'), facts.protectedEnd ? originalsProtectedText() : failedLine(progress, facts.cause)]
 		case 'restoring':
-			return [t('honeycomb', 'Restoring · {done} of {total}', { done: formatNumber(facts.restoreDone), total: formatNumber(progress.moved) }), t('honeycomb', 'From the Nextcloud trash bin')]
+			return [t('honeycomb', 'Restoring · {done} of {total}', { done: formatNumber(facts.restoreDone), total: formatNumber(progress.restorable) }), t('honeycomb', 'From the Nextcloud trash bin')]
 		case 'restored':
 			return [restoredPhotosText(facts.restored), restoredFlagText(facts.restored, facts.mixed)]
 	}
@@ -135,7 +158,7 @@ function notMovedLine(photos: number, mixed: boolean): string {
 }
 
 /** The panel's title in each phase (DELETE-005.24). */
-export function panelTitle(phase: DeletePhase): string {
+export function panelTitle(phase: DeletePhase, progress: QueueProgress): string {
 	switch (phase) {
 		case 'stopping':
 			return t('honeycomb', 'Stopping…')
@@ -145,7 +168,7 @@ export function panelTitle(phase: DeletePhase): string {
 			return t('honeycomb', 'Not moved')
 		case 'done':
 		case 'stopped':
-			return t('honeycomb', 'Moved to trash')
+			return onlyDeleted(progress) ? t('honeycomb', 'Deleted permanently') : t('honeycomb', 'Moved to trash')
 		case 'restoring':
 			return t('honeycomb', 'Restoring from the trash bin')
 		case 'restored':
@@ -208,7 +231,7 @@ export function endAnnouncement(phase: DeletePhase, progress: QueueProgress, fac
 	if (phase === 'partial') {
 		return n('honeycomb', 'Moved {moved} of {count} photo to trash; {failed} failed.', 'Moved {moved} of {count} photos to trash; {failed} failed.', progress.total, { moved: formatNumber(progress.moved), count: formatNumber(progress.total), failed: formatNumber(progress.failed) })
 	}
-	return phase === 'done' ? `${movedText(progress.moved)}.` : `${stripLines(phase, progress, facts).join('. ')}.`
+	return phase === 'done' ? `${doneText(progress)}.` : `${stripLines(phase, progress, facts).join('. ')}.`
 }
 
 /** "Restored 2 photos. They are rejected again." (DELETE-005.41). */

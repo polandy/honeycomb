@@ -48,7 +48,7 @@ export function phaseTone(phase: DeletePhase | null): DeleteTone {
 }
 
 /** The panel's actions in a phase; *Try again* where `retryable` photos failed. */
-export function phaseActions(phase: DeletePhase | null, moved: number, retryable: number): DeleteJobAction[] {
+export function phaseActions(phase: DeletePhase | null, restorable: number, retryable: number): DeleteJobAction[] {
 	switch (phase) {
 		case DELETE_PHASE.checking:
 		case DELETE_PHASE.running:
@@ -56,9 +56,9 @@ export function phaseActions(phase: DeletePhase | null, moved: number, retryable
 			return ['stop', 'hide']
 		case DELETE_PHASE.done:
 		case DELETE_PHASE.stopped:
-			return moved > 0 ? ['restore', 'close'] : ['close']
+			return restorable > 0 ? ['restore', 'close'] : ['close']
 		case DELETE_PHASE.partial:
-			return moved > 0 ? ['restore', 'retry', 'close'] : ['retry', 'close']
+			return restorable > 0 ? ['restore', 'retry', 'close'] : ['retry', 'close']
 		case DELETE_PHASE.failed:
 			return retryable > 0 ? ['retry', 'close'] : ['close']
 		case DELETE_PHASE.restored:

@@ -7,7 +7,7 @@ import type { TrashMark } from './trash-mark.ts'
 import type { TrashFailure, TrashRequestFile, TrashResponseFile } from './trash-report.ts'
 
 import { TRASH_MARK } from './trash-mark.ts'
-import { isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS } from './trash-report.ts'
+import { DELETED, isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS } from './trash-report.ts'
 
 /** One picture of a delete run: its folder, every file with its ETag, and its size. */
 export interface QueuedPicture {
@@ -81,6 +81,10 @@ export interface QueueProgress {
 	readonly skipped: number
 	readonly unkept: number
 	readonly failed: number
+	/** The moved photos with a file in the trash bin, which *Restore* can bring back. */
+	readonly restorable: number
+	/** The files deleted for good (DELETE-002.21). */
+	readonly deletedFiles: number
 	readonly files: number
 	readonly bytes: number
 	readonly folders: readonly FolderProgress[]
@@ -172,12 +176,23 @@ export function queueEnd(queue: DeleteQueue): QueueEnd {
 	return goneFiles(queue).length > 0 ? QUEUE_END.partial : QUEUE_END.failed
 }
 
+/** The moved photos as *Restore* asks for them, without the files deleted for good (DELETE-002.21). */
+export function restorable(queue: DeleteQueue): QueuedPicture[] {
+	return queue.entries.filter(({ state }) => state === PICTURE_STATE.moved).flatMap(({ picture, results }) => {
+		const deleted = new Set(results.filter(({ result }) => result === DELETED).map(({ fileId }) => fileId))
+		const files = picture.files.filter(({ fileId }) => !deleted.has(fileId))
+		return files.length === 0 ? [] : [{ ...picture, files }]
+	})
+}
+
 /** The counts of the run and of each folder. */
 export function queueProgress(queue: DeleteQueue): QueueProgress {
 	const moved = queue.entries.filter(({ state }) => state === PICTURE_STATE.moved)
 	const folders = [...new Set(queue.entries.map(({ picture }) => picture.folder))]
 	return {
 		...counts(queue.entries),
+		restorable: restorable(queue).length,
+		deletedFiles: queue.entries.flatMap(({ results }) => results).filter(({ result }) => result === DELETED).length,
 		files: moved.reduce((sum, { picture }) => sum + picture.files.length, 0),
 		bytes: moved.reduce((sum, { picture }) => sum + picture.bytes, 0),
 		folders: folders.map((folder) => folderProgress(folder, queue.entries.filter(({ picture }) => picture.folder === folder))),
