@@ -60,8 +60,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	/** The file of the open set's stored position, which a count saved without the loupe keeps, also when its picture is gone (DECISIONS-002.10). */
 	let storedFileId: number | null = null
 	let counting = false
-	/** Whether the stored position of the open set was read, so a decision may start a new one (DECISIONS-002.22). */
-	const read = ref(false)
+	/** Whether the server is known to hold no position of the open set, so a decision may start one (DECISIONS-002.22). */
+	const unstored = ref(false)
 	const visit = useBrowseVisit({ take: cull.takeActiveSeconds, giveBack: cull.giveBackActiveSeconds })
 	/** The folder set the state above belongs to. */
 	let openedKey: string | null = null
@@ -96,11 +96,11 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	const state = computed(() => {
 		const shown = cull.shown()
 		const { decided, total } = cull.progress()
-		return { shownId: shown === null ? null : positionFileId(shown), folderSet: cull.folderSet(), decided, total, count: cull.countState?.() ?? COUNT_STATE.FINAL, browse: cull.pageView() === BROWSE_VIEW, stored: storedCount.value, read: read.value, recorded: cull.recorded() }
+		return { shownId: shown === null ? null : positionFileId(shown), folderSet: cull.folderSet(), decided, total, count: cull.countState?.() ?? COUNT_STATE.FINAL, browse: cull.pageView() === BROWSE_VIEW, stored: storedCount.value, unstored: unstored.value, recorded: cull.recorded() }
 	})
 
 	/** Notes what a final count says: the stored one is out of step, or the first decision after Browse makes a position (DECISIONS-002.22). */
-	function noteCount({ browse, stored, read: known, recorded, ...progress }: typeof state.value) {
+	function noteCount({ browse, stored, unstored: startable, recorded, ...progress }: typeof state.value) {
 		const count = { decided: progress.decided, total: progress.total }
 		const outOfStep = stored !== null && (count.decided !== stored.decided || count.total !== stored.total)
 		if (browse) {
@@ -108,7 +108,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 			return
 		}
 		counting ||= outOfStep
-		if (!tracking && known && stored === null && visit.decidedSince(recorded)) {
+		if (!tracking && startable && stored === null && visit.decidedSince(recorded)) {
 			fileId.value = cull.focused()
 			tracking = fileId.value !== null
 		}
@@ -126,8 +126,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	// After the render: a folder set opens in the Cull view for a moment before Browse puts its own back.
 	watch(state, (now, previous) => {
 		if (now.folderSet !== null && folderSetKey(now.folderSet) !== openedKey) {
-			// Opened without an offer, such as by section: its stored position is still unread.
-			readStored(reset(), false)
+			// Opened by section, without an offer: its count is partial, so a stored one stays (BROWSE-005).
+			readStored(reset(), false, false)
 		}
 		visit.show(now.browse, now.recorded)
 		if (now.shownId !== null && !now.browse) {
@@ -138,7 +138,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 			dismiss()
 		}
 		if (now.count === COUNT_STATE.FINAL) {
-			noteCount({ ...now, stored: storedCount.value, read: read.value })
+			noteCount({ ...now, stored: storedCount.value, unstored: unstored.value })
 		}
 		const position = wantedPosition({ ...now, stored: storedCount.value })
 		if (position !== null && JSON.stringify(position) !== sent) {
@@ -156,7 +156,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		storedCount.value = null
 		storedFileId = null
 		counting = false
-		read.value = false
+		unstored.value = false
 		visit.end()
 		const set = cull.folderSet()
 		openedKey = set === null ? null : folderSetKey(set)
@@ -164,16 +164,16 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		return ++opening
 	}
 
-	/** Reads the stored position of the folder set just opened: its count to keep in step, and its picture to offer when `offering` and still there. */
-	function readStored(opened: number, offering: boolean) {
+	/** Reads the stored position of the folder set just opened: its count to keep in step, and its picture to offer when `offering` and still there; not `counted`, only whether there is one. */
+	function readStored(opened: number, offering: boolean, counted = true) {
 		api.loadPositions().then((answer) => {
 			const set = cull.folderSet()
 			const position = set === null ? null : positionOf(parsePositions(answer), set)
 			if (opened !== opening) {
 				return
 			}
-			read.value = true
-			if (position === null) {
+			unstored.value = position === null
+			if (position === null || !counted) {
 				return
 			}
 			storedFileId = position.fileId

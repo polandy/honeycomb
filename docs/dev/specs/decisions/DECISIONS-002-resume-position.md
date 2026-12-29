@@ -89,6 +89,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
   picture (DECISIONS-002.24). Switching that folder to *Cull* stores its resume position from then
   on: at the picture the loupe shows, else with the first decision in the grid, also one that leaves
   the decided count as it is (a rating), at the focused photo.
+  A large subtree opened by section (BROWSE-005) keeps its stored count until the loupe shows a
+  photo in *Cull*, as its photos are still being listed.
 
 ## Acceptance criteria
 
