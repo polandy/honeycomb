@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision } from '../decision.ts'
-import type { XmpPacket } from './model.ts'
+import type { XmpPacket, XmpTime } from './model.ts'
 
 import { UNDECIDED } from '../decision.ts'
 import { sidecarDecision } from './decision.ts'
 import { LABEL_TEXTS, PROPERTY, simpleText } from './fields.ts'
-import { mergeDecision } from './merge.ts'
+import { checkedSidecar, mergeDecision } from './merge.ts'
 import { EMPTY_PACKET, NAMESPACE, xmpKey, xmpName } from './model.ts'
+import { readXmp } from './parse.ts'
 import { keywordsOf, mergeTags, pictureTags, TAG_FIELD } from './tags.ts'
 
 /** Develop settings and history are in the JPEG's pixels already: a sidecar holding them would apply them a second time. */
@@ -42,6 +43,11 @@ export function overEmbedded(sidecar: XmpPacket, embedded: XmpPacket): XmpPacket
 	}
 	const keywords = keywordsOf([start, sidecar])
 	return mergeTags(keywords === null ? stated : { ...stated, properties: new Map(stated.properties).set(TAG_FIELD.subject, keywords) }, { tags, removed: [] })
+}
+
+/** The bytes of a new sidecar that holds only a decision, started from what the JPEG beside it embeds, or as they are for a JPEG without XMP (IMMICH-008.28). */
+export function decidedOverEmbedded(decided: Uint8Array, embedded: XmpPacket | null, time: XmpTime): Uint8Array {
+	return embedded === null ? decided : checkedSidecar(overEmbedded(readXmp(decided), embedded), false, time)
 }
 
 /** The packet with the decision written as into a new sidecar, over what it states. */

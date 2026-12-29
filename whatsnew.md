@@ -12,6 +12,7 @@ since: 0.22.0
 ### en
 
 - **Cull screenshots and messenger images apart.** Two new kinds filter an Immich library, and the info panel says why a photo counts as one. `Immich > Filters`
+- **Moved photos keep tags and title.** A JPEG with stars or a flag moved from Immich keeps every value it holds in its new sidecar. `Immich > Move to Nextcloud`
 
 ## 0.23.0
 

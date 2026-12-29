@@ -37,7 +37,9 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   (Nextcloud refuses `.part` names) with size and SHA-1 counted, then all parts of the picture are
   renamed together. A new digiKam-first sidecar `<ext>.xmp` from honeycomb's decision goes along
   for a picture with a flag, rating or colour label; the flag and *Keep RAW* also go into the flag
-  rows of the new files.
+  rows of the new files. The sidecar of a JPEG alone hides what the JPEG embeds (XMP-003.65), so the
+  browser writes it after the copy, from the placed file; until it is there the copy is not recorded
+  and the photo cannot leave Immich.
 - **The run:** a job of kind `immich-copy` in the job strip with a panel that lists each photo's
   state. *Stop* ends after the picture in flight. Three failures in a row stop sending. The run is
   stored in the browser; after a reload it shows *Paused* with *Resume*. It ends *done*,
@@ -167,7 +169,7 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 ### IMMICH-008.17 – Sidecar and flag rows
 
-- **Given** a picked asset with *Keep RAW*
+- **Given** a picked asset with *Keep RAW*, a RAW or another picture that is no JPEG alone
 - **When** it is copied
 - **Then** a digiKam-first sidecar with its flag and rating is placed with it, and the flag rows of
   the new files say picked and Keep RAW; an undecided asset gets neither
@@ -243,9 +245,38 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   recorded for the removal from Immich. The removal's recheck (IMMICH-009) stays as it is: the
   recorded etag is that of the file the request itself wrote and verified
 
+### IMMICH-008.28 – The sidecar of a JPEG alone
+
+- **Given** a JPEG alone, or the JPEG still of a live photo, with a flag, rating or colour label
+- **When** it is copied
+- **Then** the copy names the sidecar without its bytes, and the server places and verifies the file,
+  answers its file id as `awaitsSidecar` and records no copy; the browser reads the XMP the placed
+  file embeds and creates the sidecar `<ext>.xmp` from all of it (XMP-003.65), honeycomb's decision
+  over it; where the decision has no stars, no flag or no colour label, the embedded one stays. A JPEG
+  without XMP, or with a refused one, gets the decision alone
+- **And** the browser asks the copy again: the server finds the file and its sidecar, answers
+  `identical` and records the copy; only then is the photo verified
+
+### IMMICH-008.29 – A sidecar that is not written keeps the photo in Immich
+
+- **Given** a placed JPEG whose sidecar is missing or no whole XMP packet, because the tab closed
+  after the copy, the embedded XMP could not be read, or the write failed
+- **When** the run ends, resumes or copies the photo again, also in a later run
+- **Then** no copy is recorded, so the photo cannot be removed from Immich; the run fails it as
+  `sidecar` with *Copied, but its sidecar could not be written; the next try writes it*, and
+  *Try again*, *Resume* or a new copy writes the sidecar without copying the file again
+
+### IMMICH-008.30 – A sidecar already there
+
+- **Given** a JPEG alone already in Nextcloud with a sidecar, or one that another program creates
+  while honeycomb writes its own
+- **When** the photo is copied
+- **Then** that sidecar stays as it is and the copy is recorded
+- **And** an identical JPEG without a sidecar whose flag row holds another flag than the asset was
+  decided in Nextcloud: it gets no sidecar and is recorded
+
 ## Out of scope
 
 The removal from Immich with its recheck, the copy record table and the *In Nextcloud* tile marker
-(IMMICH-009); taking the embedded XMP of a JPEG alone into its new sidecar (TODO.md; the browser
-writes the sidecar and never has the original's bytes, ADR 0006); parallel downloads (TODO.md);
-pairing with unselected partners or by stack; editing a single name in step 2.
+(IMMICH-009); the embedded XMP of a HEIC or video, which honeycomb does not read (XMP-005); parallel
+downloads (TODO.md); pairing with unselected partners or by stack; editing a single name in step 2.

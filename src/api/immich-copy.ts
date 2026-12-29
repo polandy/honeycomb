@@ -24,7 +24,7 @@ export interface CopyPictureRequest {
 	readonly sidecar: string | null
 }
 
-/** One copy request: the target, the picture, the sidecar's bytes in base64 and the choice for a conflict (IMMICH-008.12). */
+/** One copy request: the target, the picture, the sidecar's bytes in base64, null for one that follows the copy (IMMICH-008.28), and the choice for a conflict (IMMICH-008.12). */
 export interface CopyRequest {
 	readonly target: string
 	readonly picture: CopyPictureRequest
@@ -64,10 +64,10 @@ export async function immichCopyCheck(connectionId: string, target: string, pict
 export async function immichCopy(connectionId: string, request: CopyRequest): Promise<CopyAnswer> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/copy`, { connectionId }), request)
 	const status = isRecord(data) ? COPY_STATUSES.find((each) => each === data.status) : undefined
-	if (!isRecord(data) || status === undefined || typeof data.folder !== 'string' || !Array.isArray(data.files) || !data.files.every((file) => typeof file === 'string')) {
+	if (!isRecord(data) || status === undefined || typeof data.folder !== 'string' || !Array.isArray(data.files) || !data.files.every((file) => typeof file === 'string') || !(data.awaitsSidecar === undefined || Number.isInteger(data.awaitsSidecar))) {
 		throw new ApiResponseError('The copy came without a status; check the server\'s version.')
 	}
-	return { status, folder: data.folder, files: data.files, ...(typeof data.reason === 'string' ? { reason: data.reason } : {}) }
+	return { status, folder: data.folder, files: data.files, ...(typeof data.reason === 'string' ? { reason: data.reason } : {}), ...(typeof data.awaitsSidecar === 'number' ? { awaitsSidecar: data.awaitsSidecar } : {}) }
 }
 
 /** Moves one block of at most 100 assets whose copy is verified to Immich's trash and answers each asset (IMMICH-009). */

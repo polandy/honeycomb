@@ -4,7 +4,7 @@ import type { CopyRowState } from '../logic/immich-copy-plan.ts'
 import type { CopyItem, CopyQueue, CopyReason } from '../logic/immich-copy-queue.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 
-import { copyProgress } from '../logic/immich-copy-queue.ts'
+import { copyProgress, withoutSidecar } from '../logic/immich-copy-queue.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
 
 /** The strip's and panel's headline for the run in its status (IMMICH-008.21, IMMICH-008.22). */
@@ -27,6 +27,9 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'stopped':
 			return n('honeycomb', 'Stopped: copied {done} of {total} photo to Nextcloud', 'Stopped: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.verified, total: progress.total })
 		case 'failed':
+			if (withoutSidecar(queue) > 0) {
+				return n('honeycomb', 'Copied, but could not write {count} sidecar. Nothing left Immich. Try again.', 'Copied, but could not write {count} sidecars. Nothing left Immich. Try again.', withoutSidecar(queue), { count: withoutSidecar(queue) })
+			}
 			return t('honeycomb', 'Could not copy the photos. Nothing was copied, nothing left Immich. Try again.')
 	}
 }
@@ -73,6 +76,7 @@ export function copyReasonText(reason: CopyReason): string {
 		noSpace: t('honeycomb', 'No space left in Nextcloud.'),
 		noPermission: t('honeycomb', 'No permission to create files in the target folder.'),
 		name: t('honeycomb', 'No free name was left for it.'),
+		sidecar: t('honeycomb', 'Copied, but its sidecar could not be written; the next try writes it.'),
 		failed: t('honeycomb', 'Could not copy it.'),
 	}
 	return `${texts[reason]} ${t('honeycomb', 'Stays in Immich.')}`

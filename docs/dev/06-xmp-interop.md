@@ -191,6 +191,7 @@ by the same rules, as the JPEG's sidecar with the JPEG's modification time, and 
 When a write of any kind creates the JPEG's sidecar, its own or the one it shares with its RAW, the
 new sidecar starts from all of the embedded XMP but develop settings (XMP-003.65; a RAW's embedded
 XMP is never read), so digiKam, which then reads only the sidecar, loses none of it (see Writing).
+*Move to Nextcloud* does the same for a JPEG alone, once its file is placed (IMMICH-008.28).
 
 **Several sidecars of one picture.** When they disagree, the most recently modified sidecar wins
 as a whole, a tie goes to the RAW member's sidecar, and the conflict is logged (LIBRARY-001.8).
