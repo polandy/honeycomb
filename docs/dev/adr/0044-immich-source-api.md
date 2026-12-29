@@ -81,7 +81,8 @@ default 100. The answer is `{"entries", "nextCursor", "previousCursor"}`, newest
 first, ties by asset id; a cursor is `null` at the end it names.
 
 1. **An entry** carries `assetId`, `name` (the original file name), `takenAt`, `cameraModel`,
-   `kind`, `width`, `height`, `duration` (seconds, `null` for a photo), `stackSize` (`null`
+   `kind`, `kindRule` (the matched rule of a classified kind, else `null`, IMMICH-006), `width`,
+   `height`, `duration` (seconds, `null` for a photo), `stackSize` (`null`
    outside a stack), `updatedAt` (Immich's, as a string) and the decision's `rating`,
    `colourLabel`, `flag` and `keepRaw` (ADR 0043).
 2. **Two paging modes**, chosen by the server from the filters. When the decision filter admits
@@ -89,7 +90,10 @@ first, ties by asset id; a cursor is `null` at the end it names.
    label asked), the server pages Immich's search with the time, device and kind filters and drops
    the entries the decision filter refuses; such a page may hold fewer than `size` entries, or
    none, and still have a `nextCursor`. Otherwise it pages the decision table's matching rows and
-   fetches their assets by id (ADR 0043).
+   fetches their assets by id (ADR 0043). The library's `screenshot` and `messenger` without
+   `photo` page from honeycomb's table the same way, undecided assets too, and take no `from`
+   (`400`); with `photo`, or in an album, Immich's search is paged and entries of other kinds are
+   dropped (ADR 0077, IMMICH-006).
 3. **Several devices or kinds** are branches of one Immich search: Immich's `filter` (v3.2 and
    later) ANDs its top-level fields with an `or` of branches, so each branch is one device
    condition (the models, or *no camera data*) and one kind. At most 20 devices, else `400`.
@@ -138,12 +142,12 @@ listing and a list of `{"takenAfter", "takenBefore"}` for the time options. The 
   "ratings": {"0": 3500, "1": 0, "2": 40, "3": 80, "4": 30, "5": 10},
   "colourLabels": {"red": 4},
   "devices": [{"model": "Pixel 9 Pro", "count": 2810}, {"model": null, "count": 112}],
-  "kinds": {"photo": 3100, "live": 400, "video": 160, "screenshot": 85, "messenger": null},
+  "kinds": {"photo": 2985, "live": 400, "video": 160, "screenshot": 85, "messenger": 30},
   "periods": [1204, 318]
 }
 ```
 
-A count of `screenshot` or `messenger` is `null` while the classification has not run yet
+The counts of `screenshot` and `messenger` are both `null` until the first classification has finished
 (ADR 0077, IMMICH-006).
 
 `total` is Immich's count (`POST /search/statistics`) for the filters; the flag, rating and colour

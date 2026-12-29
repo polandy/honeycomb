@@ -16,7 +16,7 @@ use OCP\ICacheFactory;
 /**
  * The toolbar's, flag chips' and filter options' numbers: Immich's statistics with the decision table's groups (IMMICH-002.13, ADR 0044).
  * @psalm-import-type DecisionGroup from ImmichDecisionStore
- * @psalm-type Counts = array{total: int, undecided: int, decided: int, matching: int, flags: array<string, int>, ratings: object, colourLabels: object, devices: list<array{model: ?string, count: int}>, kinds: array<string, int>, periods: list<int>}
+ * @psalm-type Counts = array{total: int, undecided: int, decided: int, matching: int, flags: array<string, int>, ratings: object, colourLabels: object, devices: list<array{model: ?string, count: int}>, kinds: array<string, ?int>, periods: list<int>}
  */
 final class ImmichCounts {
 	/** More time options than the toolbar offers is a bad request. */
@@ -30,6 +30,8 @@ final class ImmichCounts {
 	private const int MEMBERS_PAGE = 1000;
 
 	private ICache $cache;
+	/** @var array<string, list<ClassifiedAsset>> each album's assets of a classified kind, read once per request */
+	private array $albumClassified = [];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -37,6 +39,7 @@ final class ImmichCounts {
 		private ImmichSearchFilter $filter,
 		private ImmichDecisionStore $store,
 		private ITimeFactory $time,
+		private ClassifiedKinds $kinds,
 		ICacheFactory $caches,
 	) {
 		$this->cache = $caches->createLocal(self::CACHE_PREFIX);
@@ -44,6 +47,7 @@ final class ImmichCounts {
 
 	/**
 	 * The numbers for the filters; each facet counts under the filters of the other groups (IMMICH-002.14).
+	 * Before the first pass has finished, the classified kinds count as null and are dropped from the filters (IMMICH-006.8).
 	 * @param array<array-key, mixed> $filters
 	 * @param array<array-key, mixed> $periods each `{takenAfter, takenBefore}`
 	 * @param mixed $albumId the album counted, null for the library (ADR 0077)
@@ -52,6 +56,9 @@ final class ImmichCounts {
 	public function of(Connection $connection, array $filters, array $periods, mixed $albumId = null): array {
 		$checked = new ListingFilters($filters, $albumId);
 		$this->checkPeriods($periods);
+		if (!$this->kinds->areReady($connection)) {
+			$checked = $checked->unclassified();
+		}
 		if ($checked->albumId !== null) {
 			$this->client->requireAlbum($connection, $checked->albumId);
 		}
@@ -140,7 +147,9 @@ final class ImmichCounts {
 	 */
 	private function albumGroups(Connection $connection, ListingFilters $filters, int $now): array {
 		$members = array_map(strval(...), array_keys($this->members($connection, $filters, $now)));
-		$decisions = $members === [] ? [] : $this->store->find($connection->user, $connection->id, $members);
+		$kinds = $filters->storedKinds();
+		// Immich holds the classified assets as photos, so its answer mixes the three kinds.
+		$decisions = array_filter($members === [] ? [] : $this->store->find($connection->user, $connection->id, $members), static fn (AssetDecision $decision): bool => $kinds === [] || in_array($decision->kind, $kinds, true));
 		return array_map(static fn (AssetDecision $decision): array => ['flag' => $decision->flag, 'rating' => $decision->rating, 'colourLabel' => $decision->colourLabel, 'count' => 1], array_values($decisions));
 	}
 
@@ -169,23 +178,60 @@ final class ImmichCounts {
 		return $members;
 	}
 
-	/** @return array<string, int> */
+	/** @return array<string, ?int> null for a kind not available yet */
 	private function kinds(Connection $connection, ListingFilters $filters, int $now): array {
 		$kinds = [];
-		foreach (AssetKind::NATIVE as $kind) {
-			$kinds[$kind->value] = $this->total($connection, $filters->with(['kinds' => [$kind->value]]), $now);
+		foreach (AssetKind::cases() as $kind) {
+			$available = $filters->classified || in_array($kind, AssetKind::NATIVE, true);
+			$kinds[$kind->value] = $available ? $this->total($connection, $filters->with(['kinds' => [$kind->value]]), $now) : null;
 		}
 		return $kinds;
 	}
 
+	/** Immich's number for the kinds it tells itself, with the classified assets it holds as photos moved to their own kinds. */
 	private function total(Connection $connection, ListingFilters $filters, int $now): int {
+		$photos = in_array(AssetKind::Photo, $filters->kinds, true);
+		if (!$filters->classified || (!$photos && !$filters->choosesClassified())) {
+			return $this->immichTotal($connection, $filters, $now);
+		}
+		if (!$photos && $filters->albumId === null) {
+			// The listing pages these kinds from the table, so its motion photos and videos count from there too.
+			return array_sum($this->classified($connection, $filters, $now));
+		}
+		$native = array_values(array_filter($filters->kinds, static fn (AssetKind $kind): bool => in_array($kind, AssetKind::NATIVE, true)));
+		$total = $native === [] ? 0 : $this->immichTotal($connection, $filters->with(['kinds' => array_map(static fn (AssetKind $kind): string => $kind->value, $native)]), $now);
+		$classified = $this->classified($connection, $filters, $now);
+		foreach (AssetKind::CLASSIFIED as $kind) {
+			$chosen = in_array($kind, $filters->kinds, true);
+			if ($chosen !== $photos) {
+				$total += ($chosen ? 1 : -1) * ($classified[$kind->value] ?? 0);
+			}
+		}
+		return max(0, $total);
+	}
+
+	/**
+	 * How many assets of each classified kind pass the time and device filters, of the library without photos those of each chosen kind; an album's from its members, as the table knows no albums.
+	 * @return array<string, int>
+	 */
+	private function classified(Connection $connection, ListingFilters $filters, int $now): array {
+		if ($filters->albumId === null) {
+			$kinds = array_map(static fn (AssetKind $kind): string => $kind->value, in_array(AssetKind::Photo, $filters->kinds, true) ? AssetKind::CLASSIFIED : $filters->kinds);
+			return $this->cached($connection, 'classified', [$filters->takenAfter, $filters->takenBefore, $filters->devices, $kinds], fn (): array => $this->kinds->counts($connection, $filters->with(['kinds' => $kinds])));
+		}
+		$this->albumClassified["{$connection->id}/{$filters->albumId}"] ??= $this->kinds->among($connection, array_map(strval(...), array_keys($this->members($connection, new ListingFilters([], $filters->albumId), $now))));
+		$passing = array_filter($this->albumClassified["{$connection->id}/{$filters->albumId}"], static fn (ClassifiedAsset $asset): bool => $filters->admitsFacets($asset->takenAt, $asset->cameraModel));
+		return array_count_values(array_map(static fn (ClassifiedAsset $asset): string => $asset->kind->value, $passing));
+	}
+
+	private function immichTotal(Connection $connection, ListingFilters $filters, int $now): int {
 		$filter = $this->filter->of($filters, $now);
 		return $this->cached($connection, 'total', $filter, fn (): int => $this->client->statistics($connection, $filter));
 	}
 
 	/**
-	 * Immich's answer from the cache, else asked and kept for a few seconds; a failure is never kept.
-	 * @template T of int|list<string>
+	 * The answer from the cache, else asked and kept for a few seconds; a failure is never kept.
+	 * @template T of int|list<string>|array<string, int>
 	 * @param array<array-key, mixed> $request
 	 * @param \Closure(): T $ask
 	 * @return T

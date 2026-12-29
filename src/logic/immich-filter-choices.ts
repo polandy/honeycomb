@@ -21,35 +21,52 @@ export interface TimeChoices {
 	readonly months: readonly CountedTimeOption[]
 }
 
-/** What the last counts answer had, so the chips stay in place while counting again. */
+/** What the counts answers had, so the chips stay in place while counting again. */
 export interface KnownOptions {
+	/** Every model listed since the connection or album opened. */
 	readonly devices: readonly (string | null)[]
 	/** The years with uploads, newest first. */
 	readonly years: readonly number[]
+	/** The kinds not classified yet. */
+	readonly unavailable: readonly ImmichKind[]
 }
 
 /** Nothing known before the first counts answer. */
-export const NOTHING_KNOWN: KnownOptions = { devices: [], years: [] }
+export const NOTHING_KNOWN: KnownOptions = { devices: [], years: [], unavailable: [] }
+
+/** A kind chip; an unavailable one cannot be chosen until the first classification has finished (IMMICH-006.8). */
+export interface KindChoice extends FilterChoice<ImmichKind> {
+	readonly available: boolean
+}
 
 /** The chips the Immich filter bar shows (IMMICH-002.30). */
 export interface ImmichFilterChoices {
 	readonly time: TimeChoices
 	readonly devices: readonly FilterChoice<string | null>[]
-	readonly kinds: readonly FilterChoice<ImmichKind>[]
+	readonly kinds: readonly KindChoice[]
 }
 
-/** The device chips: the counted models, or the known ones while counting, and every chosen one. */
+/** The device chips: the known models, the counted and the chosen ones, a model the counts do not list counted 0, so no chip goes while filtering. */
 export function deviceChoices(counts: ImmichCounts | null, known: readonly (string | null)[], chosen: ReadonlySet<string | null>): FilterChoice<string | null>[] {
-	const listed: FilterChoice<string | null>[] = counts === null
-		? known.map((value) => ({ value, count: null }))
-		: counts.devices.map(({ model, count }) => ({ value: model, count }))
-	const missing = [...chosen].filter((value) => !listed.some((choice) => choice.value === value))
-	return [...listed, ...missing.map((value) => ({ value, count: counts === null ? null : 0 }))]
+	const counted = new Map(counts?.devices.map(({ model, count }) => [model, count]))
+	return mergedDevices([...known, ...counted.keys(), ...chosen]).map((value) => ({ value, count: counts === null ? null : counted.get(value) ?? 0 }))
 }
 
-/** The kind chips with their counts. */
-export function kindChoices(counts: ImmichCounts | null): FilterChoice<ImmichKind>[] {
-	return IMMICH_KINDS.map((value) => ({ value, count: counts?.kinds[value] ?? null }))
+/** The models once each in their first order, *No camera data* last. */
+function mergedDevices(models: readonly (string | null)[]): (string | null)[] {
+	const named = [...new Set(models)].filter((model) => model !== null)
+	return models.includes(null) ? [...named, null] : named
+}
+
+/** The kinds a counts answer has no number for. */
+function unavailableKinds(counts: ImmichCounts): ImmichKind[] {
+	return IMMICH_KINDS.filter((kind) => (counts.kinds[kind] ?? null) === null)
+}
+
+/** The kind chips with their counts; while counting, those known to be unavailable stay so. */
+export function kindChoices(counts: ImmichCounts | null, known: readonly ImmichKind[]): KindChoice[] {
+	const unavailable = counts === null ? known : unavailableKinds(counts)
+	return IMMICH_KINDS.map((value) => ({ value, count: counts?.kinds[value] ?? null, available: !unavailable.includes(value) }))
 }
 
 /** The year row (a year counted 0 only while chosen or current) and the chosen year's month row; while counting the known years. */
@@ -65,11 +82,12 @@ export function timeChoices(options: readonly TimeOption[], counts: readonly num
 	}
 }
 
-/** The device models and the years with uploads of a counts answer. */
-export function knownOptions(counts: ImmichCounts, options: readonly TimeOption[]): KnownOptions {
+/** What is known after a counts answer: its device models beside those known before, its years with uploads and its unavailable kinds. */
+export function knownOptions(counts: ImmichCounts, options: readonly TimeOption[], before: readonly (string | null)[]): KnownOptions {
 	return {
-		devices: counts.devices.map(({ model }) => model),
+		devices: mergedDevices([...before, ...counts.devices.map(({ model }) => model)]),
 		years: options.flatMap((option, index) => option.kind === 'year' && (counts.periods[index] ?? 0) > 0 ? [option.year] : []),
+		unavailable: unavailableKinds(counts),
 	}
 }
 
@@ -78,7 +96,7 @@ export function filterChoices(filters: ImmichFilters, counts: ImmichCounts | nul
 	return {
 		time: timeChoices(options, counts?.periods ?? null, filters.time, known.years, now, calendar),
 		devices: deviceChoices(counts, known.devices, filters.devices),
-		kinds: kindChoices(counts),
+		kinds: kindChoices(counts, known.unavailable),
 	}
 }
 

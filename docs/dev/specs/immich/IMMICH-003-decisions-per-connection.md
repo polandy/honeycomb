@@ -25,7 +25,9 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   in `updated_by`) is a row of
   the source `immich` in `honeycomb_decisions` (ADR 0054), the facets copied from the listing
   (`takenAt`, `cameraModel`, `kind`, `assetUpdatedAt`) a row of `honeycomb_immich_assets`, both
-  keyed by (connection, asset id) and the user. The decision filter and the counts join the two.
+  keyed by (connection, asset id) and the user. A listed `screenshot` or `messenger` is stored as
+  `photo` until a classification pass has read the asset, whose kind the row then keeps
+  (IMMICH-006.10). The decision filter and the counts join the two.
   The Immich decisions never read, change or remove a row of the source `file` (IMMICH-003.22).
 - **Keys and the UI** are the cull's (KEYS-001, LOUPE-002): *P*, *X*, *U*, *1*–*5*, *0*, swipe up
   and down, auto-advance after a pick or reject, the reject toast with *Undo*. A rejected tile is

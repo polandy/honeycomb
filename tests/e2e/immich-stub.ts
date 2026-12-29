@@ -12,13 +12,15 @@ export interface StubState {
 	favourite?: number[]
 	albums?: number[]
 	corrupt?: number[]
+	screenshots?: number[]
+	messenger?: number[]
 	error?: StubError
 	/** The body of every `DELETE /assets`, in order. */
 	trashCalls?: { ids?: unknown, force?: unknown }[]
 }
 
 /** Sends the change to the stub's control route and returns its state. */
-async function control(body?: { reset?: true, error?: StubError, albums?: number[], corrupt?: number[] }): Promise<StubState> {
+async function control(body?: { reset?: true, error?: StubError, albums?: number[], corrupt?: number[], screenshots?: number[], messenger?: number[] }): Promise<StubState> {
 	const response = await fetch(`${STUB_URL}/__stub/state`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
 	if (!response.ok) {
 		throw new Error(`The stub's control route answered ${response.status}`)
@@ -44,6 +46,11 @@ export async function setStubError(error: StubError): Promise<void> {
 /** Puts the uploads at the indexes in a shared album. */
 export async function putInAlbum(albums: number[]): Promise<void> {
 	await control({ albums })
+}
+
+/** Names the uploads at the indexes as screenshots (`Screenshot_E2E_0005`) and messenger images (`IMG-20261119-WA0008`), without camera data. */
+export async function nameUploads(screenshots: number[], messenger: number[]): Promise<void> {
+	await control({ screenshots, messenger })
 }
 
 /** Makes the originals of the uploads at the indexes differ from their checksum in Immich. */
