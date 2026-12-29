@@ -41,6 +41,20 @@ describe('useCull: deciding search results', () => {
 		expect(cull.decisionOf(picture).flag).toBe('unflagged')
 	})
 
+	// spec: STATS-001.94
+	it('counts a result\'s rejection as one decision', async () => {
+		const { cull, flags } = cullWith()
+		cull.open(SET, ENTRIES)
+		const picture = result()
+		cull.adopt([picture], found(31))
+		await flushPromises()
+
+		cull.decide({ kind: 'flag', flag: 'rejected' }, [picture])
+		await flushPromises()
+
+		expect(flags.saves.flat().map((item) => [item.fileId, item.counts ?? null])).toEqual([[20, { pictures_decided: 1, pictures_rejected: 1 }], [21, null]])
+	})
+
 	// spec: SEARCH-005.3
 	it('writes a result\'s rating to its sidecars', async () => {
 		const { cull, writes } = cullWith()
