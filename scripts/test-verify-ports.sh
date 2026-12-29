@@ -121,7 +121,7 @@ hold_expect 6 "8180 9180"
 flock -n "$HONEYCOMB_E2E_PORTS_LOCK" true && hold_failed "a held ports lock" "lock free before the ports answer"
 echo 0 >"$work/ticks"
 {
-  VERIFY_CLOCK="$work/step-clock.sh $work/ticks" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
+  VERIFY_CLOCK="$work/step-clock.sh $work/ticks" bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
     flock() { [ "$1" = -n ] || echo "blocking on the ports lock"; command flock "$@"; }
     e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; wait' 2>/dev/null
   echo "chooser B ended with status $?"
@@ -145,7 +145,15 @@ hold_expect 5 polled
 echo 9180 >>"$work/answering"
 echo tick >&4
 hold_expect 5 "got the ports lock after 4s"
-hold_expect 5 "8181 9181"
+# B stays alive, so its holder polls too; both its ports answer at one tick, which must end the hold without another poll.
+want="8181 9181+polled"
+hold_read 5 "$want"
+seen=$got$'\n'
+hold_read 5 "$want"
+seen=$(printf '%s' "$seen$got" | LC_ALL=C sort | paste -sd'+')
+[ "$seen" = "$want" ] || hold_failed "$want" "$seen"
+printf '%s\n' 8181 9181 >>"$work/answering"
+echo tick >&4
 hold_expect 5 "chooser B ended with status 0"
 echo >&7
 hold_expect 5 "chooser A ended with status 0"
