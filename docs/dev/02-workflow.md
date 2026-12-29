@@ -191,8 +191,8 @@ during a task becomes an issue as above.
   `tsconfig*` or `package*.json`, or `appinfo/info.xml` (its `max-version` selects the removed and
   deprecated globals). The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
-  run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
-  `origin/main` to compare with. Its last lines name
+  run only when the branch touches `scripts/**`, any `*.sh`, `.githooks/*`, the CI workflow or its
+  actions, or without an `origin/main` to compare with. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
@@ -456,7 +456,9 @@ answer; the GitHub API may confirm a PNG at a commit of this repository, because
 refuses shared runners at times: only for a `.png` path of letters, digits, `.`, `_`, `-` and `/`
 without a `.`, `..` or empty segment, whose bytes are a PNG, and only at a full commit SHA, not a
 tag object. For every other link and image type, and when the API fails, the image host's answer
-counts).
+counts). A 404, another refusal or a wrong type is red at once; a host that does not answer (a failed
+transfer, 408, 429 or 5xx) is asked three times, five seconds apart, and then red as not answering;
+later images of that run are then asked once.
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the

@@ -54,7 +54,7 @@ for i in $(seq 1 3 40); do echo "$((i % 8 + 1)) 5 $work/many/spec-$i.spec.ts"; d
 many() { SHARD_COUNT=8 WORKFLOW="$work/ci.yml" E2E_DIR="$work/many" SHARDS_FILE="$work/many.txt" scripts/e2e-shards.sh "$@" 2>&1; }
 check union-is-the-directory "$(find "$work/many" -name '*.spec.ts' | sort)" "$(for n in $(seq 8); do many files "$n"; done | sort)"
 check union-passes-check "" "$(many check)"
-check listed-spec-keeps-its-shard 5 "$(for n in $(seq 8); do many files "$n" | grep -qx "$work/many/spec-4.spec.ts" && echo "$n"; done)"
+check listed-spec-keeps-its-shard 5 "$(for n in $(seq 8); do grep -qx "$work/many/spec-4.spec.ts" <<<"$(many files "$n")" && echo "$n"; done)"
 
 write "$all
 2 1 $work/e2e/i.spec.ts"
