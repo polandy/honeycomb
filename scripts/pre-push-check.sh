@@ -32,7 +32,7 @@ fi
 messages=$(git log --no-merges --format=%B "$base..HEAD")
 
 # Code changes owe a docs or TODO.md change, or a Docs-Unchanged line in a commit message.
-if printf '%s\n' "$files" | grep -qE '^(lib|src|appinfo|templates|css)/'; then
+if grep -qE '^(lib|src|appinfo|templates|css)/' <<<"$files"; then
   if ! grep -qE '^(docs/|TODO\.md$)' <<<"$files" && ! grep -qE '^Docs-Unchanged: *[^ ]' <<<"$messages"; then
     fail "Code changed but neither docs/ nor TODO.md did: update them, or add 'Docs-Unchanged: <document> <reason>' to a commit body."
   fi
