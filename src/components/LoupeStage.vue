@@ -153,7 +153,7 @@ watch(() => zoomed.value && edited.value === null && sources.value.full, (full) 
 
 const gestures = loupeGestures(() => ({ ...size.value, zoomed: zoomed.value }))
 let panFrom: Zoom = FIT
-let pinchFrom: { zoom: Zoom, on: typeof zoomedOn, centre: PinchCentre } = { zoom: FIT, on: null, centre: { x: 0, y: 0, distance: 0 } }
+let pinchFrom: { zoom: Zoom, on: Picture<SourceEntry> | null, centre: PinchCentre } = { zoom: FIT, on: null, centre: { x: 0, y: 0, distance: 0 } }
 
 /** A centre relative to the stage's middle, as zooming counts it. */
 function centred(centre: PinchCentre): PinchCentre {
