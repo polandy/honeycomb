@@ -17,7 +17,7 @@ export type DuplicateStatus = 'clear' | 'check' | 'decide'
 export type KeeperRule = 'folder' | 'pair' | 'original' | 'pixels' | 'metadata' | 'oldest'
 
 /** Why a copy stays, whatever is kept (DUPLICATES-006.27). */
-export type KeptReason = 'notPermitted' | 'noTrashBin' | 'tooLarge'
+export type KeptReason = 'version' | 'unreadable' | 'notPermitted' | 'noTrashBin' | 'tooLarge'
 
 /** One file of a copy. */
 export interface DuplicateFile {
@@ -95,7 +95,7 @@ const TIERS: readonly string[] = ['exact', 'same']
 const STATUSES: readonly string[] = ['clear', 'check', 'decide']
 const RULES: readonly string[] = ['folder', 'pair', 'original', 'pixels', 'metadata', 'oldest']
 const ROLES: readonly string[] = ['raw', 'rendered', 'sidecar']
-const KEPT_REASONS: readonly string[] = ['notPermitted', 'noTrashBin', 'tooLarge']
+const KEPT_REASONS: readonly string[] = ['version', 'unreadable', 'notPermitted', 'noTrashBin', 'tooLarge']
 const PHASES: readonly string[] = ['content', 'rendered', 'raw']
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null

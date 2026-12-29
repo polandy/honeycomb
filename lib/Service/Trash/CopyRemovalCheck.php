@@ -10,13 +10,14 @@ namespace OCA\Honeycomb\Service\Trash;
 use OCA\Honeycomb\Domain\DuplicateCopy;
 use OCA\Honeycomb\Domain\KeptReason;
 use OCA\Honeycomb\Domain\Store\KeptCopies;
+use OCA\Honeycomb\Domain\Store\VersionHistories;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Checks for the listing what `TrashService` checks again at the removal: whether the user may delete every file of a copy and the trash bin would keep it (DUPLICATES-006.27, ADR 0136). */
+/** Checks for the listing what `TrashService` checks again at the removal: whether a copy is a digiKam version, the user may delete all its files and the trash bin would keep them (DUPLICATES-006.27, ADR 0136). */
 final class CopyRemovalCheck implements KeptCopies {
 	private const string TRASH_BIN_APP = 'files_trashbin';
 
@@ -25,6 +26,7 @@ final class CopyRemovalCheck implements KeptCopies {
 		private UserPhotos $photos,
 		private IAppManager $apps,
 		private TrashBinGuard $trashBinGuard,
+		private VersionHistories $histories,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -60,6 +62,10 @@ final class CopyRemovalCheck implements KeptCopies {
 	 * @param \Closure(File): ?float $roomOf
 	 */
 	private function reasonOf(DuplicateCopy $copy, array $files, \Closure $roomOf): ?KeptReason {
+		$version = $this->versionOf(array_intersect_key($files, array_column($copy->files, 'fileId', 'fileId')));
+		if ($version !== null) {
+			return $version;
+		}
 		foreach ($copy->files as ['fileId' => $fileId]) {
 			$file = $files[$fileId] ?? null;
 			$reason = $file === null ? KeptReason::NotPermitted : $this->refusal($file, $roomOf);
@@ -68,6 +74,15 @@ final class CopyRemovalCheck implements KeptCopies {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether one of a copy's files is a digiKam version, named before one that cannot be read.
+	 * @param array<int, File> $files
+	 */
+	private function versionOf(array $files): ?KeptReason {
+		$reasons = array_map($this->histories->listed(...), $files);
+		return in_array(KeptReason::Version, $reasons, true) ? KeptReason::Version : (in_array(KeptReason::Unreadable, $reasons, true) ? KeptReason::Unreadable : null);
 	}
 
 	/** @param \Closure(File): ?float $roomOf */
