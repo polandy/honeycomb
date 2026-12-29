@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Service\Files\FolderPictures;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Support\LockWait;
@@ -22,6 +23,7 @@ use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakePairingLists;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
@@ -71,7 +73,6 @@ final class CleanupTrashTest extends TestCase {
 		$folder->method('getId')->willReturn($id);
 		$folder->method('getPath')->willReturn("/alice/files/$path");
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
-		$folder->method('getDirectoryListing')->willReturn([]);
 		return $folder;
 	}
 
@@ -83,7 +84,7 @@ final class CleanupTrashTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$photos = new UserPhotos(new UserFolderResolver($root));
-		$trash = new DuplicateTrash($this->service($nodes), $photos, $this->hashes, $this->originalsGuard(), new FakeFolderKindStore(), new FolderLocks(new FakeReleasedFolders()), new UserJobLock(new FakeLocks(), new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), new FakeVersionHistories(), new FakePairingLists());
+		$trash = new DuplicateTrash($this->service($nodes), $photos, $this->hashes, $this->originalsGuard(), new FakeFolderKindStore(), new FolderLocks(new FakeReleasedFolders()), new UserJobLock(new FakeLocks(), new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), new FakeVersionHistories(), new FolderPictures($photos, new FakeLibraryFiles(), new FakePairingLists()));
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturn(self::KEY);
 		$time = $this->createStub(ITimeFactory::class);

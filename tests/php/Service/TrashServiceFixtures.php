@@ -92,7 +92,6 @@ trait TrashServiceFixtures {
 			$parent->method('getId')->willReturn(99);
 			$parent->method('getPath')->willReturn('/alice/files/Fixtures');
 			$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
-			$parent->method('getDirectoryListing')->willReturn([]);
 		}
 		$file = $this->createStub(File::class);
 		$file->method('getParent')->willReturn($parent);
