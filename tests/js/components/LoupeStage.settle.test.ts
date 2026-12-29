@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
 import { SHARPNESS_METHOD } from '../../../src/logic/sharpness.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
+import { pointer } from './loupe-pointer.ts'
 
 const PICTURES = picturesOf([1, 2].map((id) => listingEntry(id, `/P/IMG_${id}.JPG`, { width: 3000, height: 2000 })))
 /** Every photo is sharpest in its top left corner. */
@@ -130,5 +131,54 @@ describe('LoupeStage zoom while the stage settles', () => {
 
 		expect(shown().attributes('style')).toContain('translate(0px, 0px) scale(3)')
 		expect(percent()).toBe(100)
+	})
+
+	// spec: LOUPE-001.49
+	it('keeps a spot carried to a photo of another shape when that photo loads, so paging back shows it again', async () => {
+		const pictures = picturesOf([
+			listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 }),
+			listingEntry(2, '/P/IMG_2.JPG', { width: 2000, height: 3000 }),
+		])
+		const { wrapper, resize, shown } = mountUnmeasured({ pictures, keepZoom: true })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		await wrapper.setProps({ index: 1 })
+		const image = shown('IMG_2')
+		Object.defineProperties(image.element, { naturalWidth: { value: 683 }, naturalHeight: { value: 1024 } })
+
+		await image.trigger('load')
+		await wrapper.setProps({ index: 0 })
+
+		expect(shown().attributes('style')).toMatch(/translate\(750(\.\d+)?px, 500(\.\d+)?px\) scale\(2\)/)
+	})
+
+	// spec: LOUPE-001.49
+	it('goes on with a drag at the new size when the stage changes under it', async () => {
+		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		const stage = wrapper.find('.loupe-stage')
+		await pointer(stage, 'pointerdown', { x: 700, time: 0 })
+		await pointer(stage, 'pointermove', { x: 600, time: 100 })
+
+		await resize(750, 500)
+		await pointer(stage, 'pointermove', { x: 500, time: 200 })
+
+		expect(shown().attributes('style')).toContain('translate(-200px, 0px) scale(4)')
+	})
+
+	// spec: LOUPE-001.49
+	it('goes on with a pinch at the new size when the stage changes under it', async () => {
+		const { wrapper, resize, shown } = mountUnmeasured({ qualityOf: () => null })
+		await resize(1500, 1000)
+		wrapper.vm.toggleZoom()
+		const stage = wrapper.find('.loupe-stage')
+		await pointer(stage, 'pointerdown', { id: 1, x: 650, y: 300, time: 0 })
+		await pointer(stage, 'pointerdown', { id: 2, x: 850, y: 300, time: 0 })
+
+		await resize(750, 500)
+		await pointer(stage, 'pointermove', { id: 2, x: 800, y: 300, time: 100 })
+
+		expect(shown().attributes('style')).toContain('translate(68.75px, 12.5px) scale(3)')
 	})
 })
