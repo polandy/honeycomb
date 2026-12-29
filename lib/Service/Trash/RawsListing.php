@@ -29,7 +29,6 @@ use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\IUser;
-use OCP\Share\IManager as IShareManager;
 
 /**
  * Lists the pairs of the done folders of a library scope whose RAWs are still to decide, folder by folder, with whether each folder is shared and writable (DELETE-006.4–6; ADR 0115).
@@ -46,7 +45,7 @@ final class RawsListing {
 		private ListedFiles $listed,
 		private FlagStore $flags,
 		private FolderDoneStore $done,
-		private IShareManager $shares,
+		private UserShares $shares,
 		private OriginalsGuard $originals,
 		private int $cap = Limits::PICTURES,
 	) {
@@ -82,9 +81,8 @@ final class RawsListing {
 		$paths = array_intersect_key($paths, $done);
 		asort($paths, SORT_STRING);
 		$userFolder = $this->folders->userFolder($user);
-		$shares = new FolderShares($this->shares, $user->getUID(), $userFolder);
 		$left = $this->cap;
-		$folders = [];
+		$found = [];
 		foreach ($paths as $fileId => $path) {
 			$node = $this->node($user, $path);
 			$pictures = $node === null ? [] : $this->rawPictures($userFolder, $node);
@@ -95,19 +93,25 @@ final class RawsListing {
 				$left -= count($pictures);
 			}
 			if ($node !== null && array_filter($pictures, static fn (array $picture): bool => !$picture['keepRaw']) !== []) {
-				$folders[] = [
-					'fileId' => $fileId,
-					'path' => $path,
-					'shared' => $shares->isShared($node),
-					'writable' => ($node->getPermissions() & Constants::PERMISSION_DELETE) !== 0,
-					'pictures' => $pictures,
-				];
+				$found[] = ['fileId' => $fileId, 'path' => $path, 'node' => $node, 'pictures' => $pictures];
 			}
 			if ($left < 0) {
-				return ['folders' => $folders, 'truncated' => true];
+				break;
 			}
 		}
-		return ['folders' => $folders, 'truncated' => false];
+		if ($found === []) {
+			return ['folders' => [], 'truncated' => $left < 0];
+		}
+		// Read after the folders, so a share made meanwhile counts.
+		$shares = $this->shares->of($user->getUID(), $userFolder);
+		$folders = array_map(static fn (array $folder): array => [
+			'fileId' => $folder['fileId'],
+			'path' => $folder['path'],
+			'shared' => $shares->isShared($folder['node']),
+			'writable' => ($folder['node']->getPermissions() & Constants::PERMISSION_DELETE) !== 0,
+			'pictures' => $folder['pictures'],
+		], $found);
+		return ['folders' => $folders, 'truncated' => $left < 0];
 	}
 
 	/** The folder at `$path`, or null when it vanished or became unreadable since the scan. */
