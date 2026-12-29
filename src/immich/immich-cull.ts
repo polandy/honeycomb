@@ -17,10 +17,10 @@ import type { useToast } from '../shared/toast.ts'
 import type { ImmichCullApi, ImmichShape } from './immich-picture-source.ts'
 
 import { computed, readonly, ref, shallowRef } from 'vue'
-import { immichFailureState, isUnknownAlbum } from '../api/index.ts'
+import { immichFailureState, isRefusedRequest, isUnknownAlbum } from '../api/index.ts'
 import { useCullCore } from '../cull/cull-core.ts'
 import { imageMember } from '../logic/image-tiers.ts'
-import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
+import { assetDecision, assetPicture, CLASSIFIED_KINDS, decisionRow } from '../logic/immich-asset.ts'
 import { countsAfterDecision } from '../logic/immich-counts.ts'
 import { changedImmichFilters, filterChoices, knownOptions, NOTHING_KNOWN } from '../logic/immich-filter-choices.ts'
 import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-storage.ts'
@@ -126,6 +126,18 @@ export function useImmichCull(context: ImmichCullContext) {
 		restart()
 	}
 
+	/** Drops the chosen kinds that are not available and starts over, at a resume's asset while it is not listed; answers whether one was (IMMICH-006.8). */
+	function dropUnavailable(): boolean {
+		const kinds = new Set([...filters.value.kinds].filter((kind) => !known.value.unavailable.includes(kind)))
+		if (kinds.size === filters.value.kinds.size) {
+			return false
+		}
+		filters.value = { ...filters.value, kinds }
+		keep(filters.value)
+		restart(loaded.value.started ? null : from)
+		return true
+	}
+
 	/** Keeps the filters of the open library or album for its next open. */
 	function keep(next: ImmichFilters) {
 		context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar), album.value)
@@ -165,9 +177,12 @@ export function useImmichCull(context: ImmichCullContext) {
 		const asked = generation
 		try {
 			const answer = await source!.counts(countsRequest(filters.value, periodOptions.value, now(), calendar))
-			if (asked === generation) {
+			if (asked !== generation) {
+				return
+			}
+			known.value = knownOptions(answer, periodOptions.value, known.value.devices)
+			if (!dropUnavailable()) {
 				counts.value = answer
-				known.value = knownOptions(answer, periodOptions.value)
 			}
 		} catch (error) {
 			logger.error('Could not count the Immich uploads', { error })
@@ -190,7 +205,14 @@ export function useImmichCull(context: ImmichCullContext) {
 				fireAndLog(askNext(), 'Could not ask the next Immich page')
 			}
 		} catch (error) {
-			if (asked === generation) {
+			if (asked !== generation) {
+				return
+			}
+			if (isRefusedRequest(error) && counts.value === null && [...filters.value.kinds].some((kind) => CLASSIFIED_KINDS.has(kind))) {
+				// Without counts, as for a key that may not ask them, the refusal alone tells that the kinds are not classified.
+				known.value = { ...known.value, unavailable: [...CLASSIFIED_KINDS] }
+			}
+			if (!dropUnavailable()) {
 				loaded.value = pageFailed(loaded.value, 'next', immichFailureState(error))
 				albumGone.value = album.value !== null && isUnknownAlbum(error)
 				logger.error('Could not load an Immich page', { error })

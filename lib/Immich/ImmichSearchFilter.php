@@ -101,7 +101,7 @@ final class ImmichSearchFilter {
 		if ($filters->albumId !== null) {
 			$filter['albumIds'] = ['any' => [$filters->albumId]];
 		}
-		$branches = $this->branches($this->deviceAtoms($filters->devices), array_map($this->kindAtom(...), $filters->kinds));
+		$branches = $this->branches($this->deviceAtoms($filters->devices), array_values(array_unique(array_map($this->kindAtom(...), $filters->kinds), SORT_REGULAR)));
 		if ($branches !== []) {
 			$filter['or'] = $branches;
 		}

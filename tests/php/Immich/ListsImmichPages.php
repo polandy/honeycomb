@@ -22,6 +22,8 @@ use OCP\Security\ICrypto;
 
 /** The listing of alice's phone connection against the fake Immich server, at a clock the test moves. */
 trait ListsImmichPages {
+	use ClassifiesKinds;
+
 	private const int NOW = 1_795_000_000;
 
 	private FakeImmichDecisionStore $decisions;
@@ -38,8 +40,8 @@ trait ListsImmichPages {
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
-		$entries = new AssetEntries($this->copies ??= new FakeCopyRecordStore());
-		return new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions));
+		$entries = new AssetEntries($this->copies ??= new FakeCopyRecordStore(), $this->classifiedKinds());
+		return new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions, $this->kindStore()), $this->classifiedKinds());
 	}
 
 	private static function id(int $n): string {

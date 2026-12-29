@@ -32,10 +32,14 @@ final class ListingFilters {
 	/** @var list<ColourLabel> */
 	private readonly array $colourLabels;
 
-	/** @param array<array-key, mixed> $raw the request's `filters` */
+	/**
+	 * @param array<array-key, mixed> $raw the request's `filters`
+	 * @param bool $classified whether the connection's assets are classified, so screenshots and messenger images are no photos (IMMICH-006)
+	 */
 	public function __construct(
 		private array $raw,
 		mixed $albumId = null,
+		public readonly bool $classified = true,
 	) {
 		if (array_diff(array_keys($raw), self::KEYS) !== []) {
 			throw self::malformed();
@@ -47,7 +51,7 @@ final class ListingFilters {
 		$this->takenAfter = self::time($raw['takenAfter'] ?? null);
 		$this->takenBefore = self::time($raw['takenBefore'] ?? null);
 		$this->devices = self::devices($raw['devices'] ?? []);
-		$this->kinds = array_map(static fn (string $kind): AssetKind => AssetKind::fromRequest($kind) ?? throw self::malformed(), self::strings($raw['kinds'] ?? []));
+		$this->kinds = array_map(static fn (string $kind): AssetKind => AssetKind::tryFrom($kind) ?? throw self::malformed(), self::strings($raw['kinds'] ?? []));
 		$this->flags = array_map(static fn (string $flag): Flag => Flag::tryFrom($flag) ?? throw self::malformed(), self::strings($raw['flags'] ?? []));
 		$this->rating = self::rating($raw['rating'] ?? null);
 		$this->colourLabels = array_map(static fn (string $label): ColourLabel => ColourLabel::tryFrom($label) ?? throw self::malformed(), self::strings($raw['colourLabels'] ?? []));
@@ -59,7 +63,38 @@ final class ListingFilters {
 	 * @param array<string, mixed> $override
 	 */
 	public function with(array $override): self {
-		return new self([...$this->raw, ...$override], $this->albumId);
+		return new self([...$this->raw, ...$override], $this->albumId, $this->classified);
+	}
+
+	/** The same filters before the first pass has finished: without the classified kinds, whose assets count as photos. */
+	public function unclassified(): self {
+		$kinds = array_filter($this->kinds, static fn (AssetKind $kind): bool => in_array($kind, AssetKind::NATIVE, true));
+		return new self([...$this->raw, 'kinds' => array_map(static fn (AssetKind $kind): string => $kind->value, array_values($kinds))], $this->albumId, false);
+	}
+
+	/** Whether the filters choose a kind only the classification tells. */
+	public function choosesClassified(): bool {
+		return array_filter($this->kinds, static fn (AssetKind $kind): bool => in_array($kind, AssetKind::CLASSIFIED, true)) !== [];
+	}
+
+	/** Whether Immich cannot page the filters: they admit no undecided picture, or choose the library's classified kinds without the photos Immich holds them as; an album is small enough to leave out its photos. */
+	public function needsTable(): bool {
+		return !$this->admitsUndecided() || ($this->albumId === null && $this->choosesClassified() && !in_array(AssetKind::Photo, $this->kinds, true));
+	}
+
+	/**
+	 * The kinds of the stored assets that pass, none for every kind.
+	 * @return list<AssetKind>
+	 */
+	public function storedKinds(): array {
+		return !$this->classified && in_array(AssetKind::Photo, $this->kinds, true) ? [...$this->kinds, ...AssetKind::CLASSIFIED] : $this->kinds;
+	}
+
+	/** Whether an asset of this capture time and camera model passes the time and device filters. */
+	public function admitsFacets(int $takenAt, ?string $cameraModel): bool {
+		return $takenAt >= ($this->takenAfter ?? $takenAt)
+			&& ($this->takenBefore === null || $takenAt < $this->takenBefore)
+			&& ($this->devices === [] || in_array($cameraModel, $this->devices, true));
 	}
 
 	/** Whether a picture of this decision passes the flag, rating and colour label filters. */
