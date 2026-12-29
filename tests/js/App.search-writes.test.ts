@@ -125,7 +125,7 @@ describe('useSearch: the writes before a run', () => {
 		error.mockRestore()
 	})
 
-	// spec: XMP-008.25, SEARCH-002.5
+	// spec: XMP-008.25
 	it('asks nothing for a run stopped while the writes are still on their way', async () => {
 		let written = () => {}
 		const flow = search(() => new Promise((resolve) => (written = resolve)))
