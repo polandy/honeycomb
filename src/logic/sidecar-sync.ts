@@ -26,6 +26,7 @@ import { withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
 import { takenBack } from './xmp/edit-take-back.ts'
+import { startFromEmbedded } from './xmp/embedded-start.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
 import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
 import { readableXmp, readXmp } from './xmp/parse.ts'
@@ -148,7 +149,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const newest = stating.find(({ name }) => name === winner?.name)
 	const statedOrientation = newest === undefined ? null : sidecarValues(readXmp(newest.bytes)).orientation
 	const packets = [...targets.flatMap(({ source }) => (source === null ? [] : readableXmp(source.bytes) ?? [])), ...embeddedPackets]
-	const editorFor = (fields: ChangedFields) => editorOf(fields, isPair(picture), packets, statedOrientation)
+	const editorFor = (fields: ChangedFields) => editorOf(fields, isPair(picture), packets, statedOrientation, inEmbedded.packet !== null)
 	const { change, creates } = editorFor(edit)
 	const embeddedPath = jpeg === null ? null : replacingSidecarPath(picture)
 	// A new sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
@@ -157,6 +158,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const mayCreate = edit.edit === undefined || targets.every(({ fileId, source }) => fileId === null || source !== null)
 	const keepsDecision = edit.edit !== undefined && edit.decision === undefined
 	const baseOf = (path: string) => (path === embeddedPath && inEmbedded.packet !== null && !keepsDecision ? sidecarDecision(inEmbedded.packet, isPair(picture)) : stated)
+	const startOf = (path: string) => (path === embeddedPath && inEmbedded.packet !== null ? startFromEmbedded(inEmbedded.packet, isPair(picture)) : EMPTY_PACKET)
 	const isTurnOfUndo = edit.takesBack?.some(({ to, turns }) => turns && to.orientation === edit.orientation) === true
 	const written = (path: string, sidecar: ReadSidecar, own: SidecarEdit): Uint8Array => {
 		if (edit.takesBack === undefined) {
@@ -175,7 +177,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			continue
 		}
 		try {
-			const packet = source === null ? EMPTY_PACKET : readXmp(source.bytes)
+			const packet = source === null ? startOf(path) : readXmp(source.bytes)
 			const states = sidecarDecision(packet, isPair(picture))
 			if (source !== null && fileId !== null) {
 				foreign.met(fileId, source === answer ? source.etag : null, states)
@@ -244,16 +246,17 @@ export function targetsOf(picture: Picture<ListingEntry>, known: Known, paths?: 
 		})
 }
 
-/** How the write changes a sidecar, a new one (with a `base`) starting from that decision, and whether it creates missing ones: a decision does as `createsFor` says; a tag change applies to the union of the sources read, and creates them only while tags are left; an edit only while it writes a property. A sidecar created with an edit also takes the picture's tags and orientation, as the newest sidecar decides what the picture shows. */
-function editorOf(write: ChangedFields, pair: boolean, sources: readonly XmpPacket[], statedOrientation: number | null): { change: (packet: XmpPacket, base: Decision | null) => XmpPacket, creates: boolean } {
+/** How the write changes a sidecar, a new one (with a `base`) starting from that decision, and whether it creates missing ones: a decision does as `createsFor` says; a tag change applies to the union of the sources read, and creates them only while tags are left; an edit only while it writes a property. A sidecar created with an edit also takes the picture's tags and orientation, as the newest sidecar decides what the picture shows; so does the RAW's created beside a JPEG with embedded XMP (`hidesEmbedded`) with its decision and orientation. */
+function editorOf(write: ChangedFields, pair: boolean, sources: readonly XmpPacket[], statedOrientation: number | null, hidesEmbedded: boolean): { change: (packet: XmpPacket, base: Decision | null) => XmpPacket, creates: boolean } {
 	const { decision, tags, orientation, edit } = write
 	const changedTags = tags === undefined ? null : tagWrite(sources, tags)
-	const orientationOnly = orientation !== undefined && decision === undefined && changedTags === null && edit === undefined
+	const orientationOnly = !hidesEmbedded && orientation !== undefined && decision === undefined && changedTags === null && edit === undefined
 	const decide = (packet: XmpPacket, base: Decision | null) => (base !== null ? mergeDelta(packet, decision ?? {}, pair, base) : (decision === undefined ? packet : mergeDelta(packet, decision, pair)))
 	const change = (packet: XmpPacket, base: Decision | null) => {
 		const takesOver = edit !== undefined && base !== null
 		const newTags = changedTags ?? (takesOver ? tagWrite(sources, { added: [], removed: [] }) : null)
-		const newOrientation = orientation ?? (takesOver ? statedOrientation : null)
+		const repeatsTurn = takesOver || (hidesEmbedded && base !== null && packet.properties.size === 0)
+		const newOrientation = orientation ?? (repeatsTurn ? statedOrientation : null)
 		const decided = orientationOnly ? packet : decide(packet, base)
 		const tagged = newTags === null ? decided : mergeTags(decided, newTags)
 		const oriented = newOrientation === null ? tagged : mergeOrientation(tagged, newOrientation)

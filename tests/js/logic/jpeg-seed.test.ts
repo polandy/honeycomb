@@ -6,6 +6,7 @@ import { readXmp } from '../../../src/logic/xmp/parse.ts'
 import { read, xmp } from './sidecar-answers.ts'
 import { CANONICAL_TIME, itemsOf, key, textOf } from './xmp/xmp-builders.ts'
 
+const NO_EMBEDDED = { packet: null }
 const REGIONS = 'http://www.metadataworkinggroup.com/schemas/regions/'
 const RAW_SIDECAR = new TextEncoder().encode(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:digiKam="http://www.digikam.org/ns/1.0/" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/"
@@ -18,7 +19,7 @@ const RAW_SIDECAR = new TextEncoder().encode(`<x:xmpmeta xmlns:x="adobe:ns:meta/
 describe('seededSidecar', () => {
 	// spec: DELETE-003.12
 	it('takes every field of the RAW sidecar, other programs\' too and digiKam\'s pick fields, but Keep RAW', () => {
-		const seeded = seededSidecar(read(RAW_SIDECAR), CANONICAL_TIME)
+		const seeded = seededSidecar(read(RAW_SIDECAR), NO_EMBEDDED, CANONICAL_TIME)
 
 		expect(seeded).not.toBeNull()
 		const packet = readXmp((seeded as { bytes: Uint8Array }).bytes)
@@ -36,12 +37,12 @@ describe('seededSidecar', () => {
 
 	// spec: DELETE-003.12
 	it('gives no sidecar for a RAW sidecar holding nothing but Keep RAW', () => {
-		expect(seededSidecar(read(xmp({ 'honeycomb:KeepRaw': 'True' })), CANONICAL_TIME)).toBeNull()
+		expect(seededSidecar(read(xmp({ 'honeycomb:KeepRaw': 'True' })), NO_EMBEDDED, CANONICAL_TIME)).toBeNull()
 	})
 
 	// spec: DELETE-003.12
 	it('seeds a RAW sidecar holding nothing but a pick label and Keep RAW with the pick label alone', () => {
-		const seeded = seededSidecar(read(xmp({ 'digiKam:PickLabel': '3', 'honeycomb:KeepRaw': 'True' })), CANONICAL_TIME)
+		const seeded = seededSidecar(read(xmp({ 'digiKam:PickLabel': '3', 'honeycomb:KeepRaw': 'True' })), NO_EMBEDDED, CANONICAL_TIME)
 
 		const packet = readXmp((seeded as { bytes: Uint8Array }).bytes)
 		expect(textOf(packet, 'digiKam:PickLabel')).toBe('3')
@@ -50,8 +51,8 @@ describe('seededSidecar', () => {
 
 	// spec: DELETE-003.9
 	it('says why a RAW sidecar that could not be read again or is refused seeds nothing', () => {
-		expect(seededSidecar(undefined, CANONICAL_TIME)).toEqual({ reason: 'unreachable' })
-		expect(seededSidecar({ result: 'locked' }, CANONICAL_TIME)).toEqual({ reason: 'locked' })
-		expect(seededSidecar(read(new TextEncoder().encode('<x:xmpmeta')), CANONICAL_TIME)).toEqual({ reason: 'malformed' })
+		expect(seededSidecar(undefined, NO_EMBEDDED, CANONICAL_TIME)).toEqual({ reason: 'unreachable' })
+		expect(seededSidecar({ result: 'locked' }, NO_EMBEDDED, CANONICAL_TIME)).toEqual({ reason: 'locked' })
+		expect(seededSidecar(read(new TextEncoder().encode('<x:xmpmeta')), NO_EMBEDDED, CANONICAL_TIME)).toEqual({ reason: 'malformed' })
 	})
 })

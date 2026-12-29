@@ -349,7 +349,7 @@ describe('SimilarityView', () => {
 		await flushPromises()
 
 		expect(wrapper.text()).not.toContain('Loading…')
-		expect(wrapper.find('[role="tree"]').attributes('aria-busy')).toBeUndefined()
+		expect(wrapper.get('.folder-tree').attributes('aria-busy')).toBeUndefined()
 	})
 
 	// spec: SETTINGS-001.37

@@ -46,6 +46,12 @@ final readonly class PacketDecision {
 		return new self($valid, self::flagOf($packet) ?? ($rating === (float)self::REJECTED ? self::REJECTED : 0), self::colourLabelOf($packet), $keepRaw);
 	}
 
+	/** Whether `xmp:Label` holds a text of the user's own label set. */
+	public static function holdsUnknownLabel(XmpPacket $packet): bool {
+		$text = $packet->text(XmpNames::LABEL) ?? '';
+		return $text !== '' && !in_array($text, self::LABEL_TEXTS, true);
+	}
+
 	/** @return array<string, XmpNode> the properties that state it in a new sidecar */
 	public function properties(): array {
 		$texts = [XmpNames::RATING => (string)$this->rating];

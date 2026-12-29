@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { focusTaken } from './cull.ts'
-import { createFolder } from './files.ts'
 import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const VIEWPORTS = [
@@ -25,8 +24,6 @@ test.beforeEach(async ({ page }) => {
 	user = { username: `ver-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
-	// The scans need a folder in the tree: an empty tree fails them (TODO.md).
-	await createFolder(page, 'Photos', user.username)
 	await page.clock.setFixedTime(NO_YEAR_REVIEW)
 })
 
@@ -36,7 +33,7 @@ test.afterEach(async ({ page }) => {
 
 for (const viewport of VIEWPORTS) {
 	for (const scheme of SCHEMES) {
-		// spec: APP-001.41, SETTINGS-001.43
+		// spec: APP-001.41, SETTINGS-001.43, LISTING-003.32
 		test(`the footer shows the installed version and opens Settings at About, ${viewport.name}, ${scheme}`, async ({ page }) => {
 			await page.setViewportSize(viewport)
 			await page.emulateMedia({ colorScheme: scheme })

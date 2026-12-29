@@ -83,7 +83,7 @@ describe('planSaves of a new shared sidecar', () => {
 		['a JPEG alone', inSharedFolder(JPG)],
 		['a pair', inSharedFolder(NEF, JPG)],
 	])('starts it from the embedded XMP of %s', (_name, picture) => {
-		expect(plan(picture, { decision: { rating: 2 } }, EMBEDDED)).toEqual({ saves: [[SHARED, { ...STATED, rating: 2 }, undefined]], failed: [] })
+		expect(plan(picture, { decision: { rating: 2 } }, EMBEDDED)).toEqual({ saves: [[SHARED, { ...STATED, rating: 2 }, ['People/Anna']]], failed: [] })
 		expect(plan(picture, WEDDING, EMBEDDED)).toEqual({ saves: [[SHARED, STATED, ['Events/Wedding', 'People/Anna']]], failed: [] })
 	})
 

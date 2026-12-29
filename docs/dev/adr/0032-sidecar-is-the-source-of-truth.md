@@ -282,3 +282,12 @@ again before the decided count was final: 315 s on 41,000 photos. A row is now v
 oldest reader that states the same decision, orientation and tags; what a later reader added is
 read behind it. Raise that oldest reader together with `XMP_READER` when a rule for the decision,
 the orientation or the tags changes, and only `XMP_READER` when a row gains a value.
+
+## Amendment 2026-12-29: what a new sidecar takes over (XMP-003.65)
+
+*Truth* 1 said "every value of the embedded XMP"; the code took over the decision, and the tags only
+with a tag change. A new sidecar that hides embedded XMP now starts as a copy of it, unknown fields
+included, so digiKam reads after the write what it read before. Three namespaces stay behind:
+`crs:`, `darktable:` and `honeycomb:` hold settings and history already in the JPEG's pixels, which
+a program reading them from the sidecar would apply a second time. The decision goes over in
+honeycomb's own fields.
