@@ -1214,7 +1214,7 @@
   },
   "src/logic/immich-copy-queue.ts": {
     "literals/no-magic-string": {
-      "count": 28
+      "count": 26
     }
   },
   "src/logic/immich-copy-storage.ts": {
