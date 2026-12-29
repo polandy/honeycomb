@@ -50,6 +50,20 @@ final class NodePhotoSidecarsTest extends TestCase {
 		return '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:digiKam="http://www.digikam.org/ns/1.0/"><digiKam:TagsList><rdf:Seq><rdf:li>' . $tag . '</rdf:li></rdf:Seq></digiKam:TagsList></rdf:Description></rdf:RDF></x:xmpmeta>';
 	}
 
+	/** A JPEG that embeds the packet. */
+	private static function jpegWith(string $xmp): string {
+		$packet = "http://ns.adobe.com/xap/1.0/\x00" . $xmp;
+		return "\xFF\xD8\xFF\xE1" . pack('n', strlen($packet) + 2) . $packet . "\xFF\xD9";
+	}
+
+	/** Renames the RAW's sidecar to the shared form, which the folder then follows, and embeds a tag in the JPEG. */
+	private function shareSidecars(): void {
+		unset($this->disk[self::SIDECAR]);
+		$this->ids['IMG_0001.xmp'] = 13;
+		$this->disk['IMG_0001.xmp'] = self::tagged('Own/tag');
+		$this->disk['IMG_0002.JPG'] = self::jpegWith(self::tagged('In/jpeg'));
+	}
+
 	/** @param list<string> $roots the library roots of the user */
 	private function sidecars(array $roots = []): NodePhotoSidecars {
 		$time = $this->createStub(ITimeFactory::class);
@@ -95,8 +109,7 @@ final class NodePhotoSidecarsTest extends TestCase {
 
 	// spec: SELFOLDERS-004.15
 	public function testAJpegsEmbeddedTagsGoIntoItsNewSidecar(): void {
-		$packet = "http://ns.adobe.com/xap/1.0/\x00" . self::tagged('In/jpeg');
-		$jpeg = "\xFF\xD8\xFF\xE1" . pack('n', strlen($packet) + 2) . $packet . "\xFF\xD9";
+		$jpeg = self::jpegWith(self::tagged('In/jpeg'));
 		$this->disk['IMG_0002.JPG'] = $jpeg;
 
 		$this->tag(self::JPEG_ID);
@@ -128,6 +141,40 @@ final class NodePhotoSidecarsTest extends TestCase {
 		$sidecars->save($this->user(), $photo, new TagChange([self::TAG], []), $files);
 
 		$this->assertSame(['Other/program', self::TAG], $this->tagsIn('IMG_0002.JPG.xmp'));
+	}
+
+	// spec: XMP-003.52
+	public function testAJpegsEmbeddedTagsGoIntoItsNewSharedSidecar(): void {
+		$this->shareSidecars();
+		$jpeg = $this->disk['IMG_0002.JPG'];
+
+		$this->tag(self::JPEG_ID);
+
+		$this->assertSame(['In/jpeg', self::TAG], $this->tagsIn('IMG_0002.xmp'));
+		$this->assertArrayNotHasKey('IMG_0002.JPG.xmp', $this->disk);
+		$this->assertSame($jpeg, $this->disk['IMG_0002.JPG']);
+	}
+
+	// spec: XMP-003.52
+	public function testNoSharedSidecarIsCreatedWhileTheJpegCannotBeRead(): void {
+		$this->shareSidecars();
+		$this->failures = ['fopen' => new LockedException('jpeg')];
+
+		$this->assertLeftAlone(TagFailure::ReadOnly, self::JPEG_ID);
+	}
+
+	// spec: XMP-003.52
+	public function testASharedSidecarCreatedBetweenReadAndWriteKeepsItsTagAndTakesNoEmbeddedOne(): void {
+		$this->shareSidecars();
+		$sidecars = $this->sidecars();
+		$files = new FolderFiles();
+		$photo = $sidecars->open($this->user(), self::JPEG_ID, $files);
+		$this->ids['IMG_0002.xmp'] = 12;
+		$this->disk['IMG_0002.xmp'] = self::tagged('Other/program');
+
+		$sidecars->save($this->user(), $photo, new TagChange([self::TAG], []), $files);
+
+		$this->assertSame(['Other/program', self::TAG], $this->tagsIn('IMG_0002.xmp'));
 	}
 
 	// spec: SELFOLDERS-004.9
