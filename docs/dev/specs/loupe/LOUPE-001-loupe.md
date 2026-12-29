@@ -248,6 +248,7 @@ IMAGES-001.
 | 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
 | 2026-12-26 | LOUPE-001.3, .37: the end card shows at once while the folder tree is read (BROWSE-003.29) |
 | 2026-12-29 | LOUPE-001.48: the info sheet gives way to the end card |
+| 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -606,3 +607,20 @@ IMAGES-001.
 - **Then** the sheet is not shown, so every button of the card can be pressed and the card does not
   move; the panel stays open, and leaving the card (*Back to the last photo*, or paging back) shows
   it again. The side panel of a wider screen stays where it is, under the card
+
+### LOUPE-001.49 – The zoom outlasts a stage that still settles
+
+- **Given** the loupe or the series viewer has just opened and its stage has no size yet
+- **When** the user zooms by the key or the button
+- **Then** the photo zooms to 100 % as in LOUPE-001.7 as soon as the stage has a size; the same
+  again before that takes it back, and so does another picture, except in the series viewer
+  (SERIES-002.3)
+- **When** the photo is zoomed and the stage changes its size, or the loaded image has another
+  aspect than the listing said
+- **Then** the zoom keeps its percentage and its spot, within the photo's edges, also during a drag
+  or a pinch. In the series viewer these are those of the photo last zoomed or pinched, so
+  paging back shows them again (SERIES-002.3); a drag on another photo moves only the spot. A zoom
+  that would show the photo smaller than fitted fits it, and a stage that is hidden for a while
+  changes nothing
+- **When** the zoomed photo leaves the list and another one takes its place (.22)
+- **Then** that one is shown fitted (.8), in the series viewer at the same zoom (SERIES-002.3)
