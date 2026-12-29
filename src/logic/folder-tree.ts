@@ -40,6 +40,13 @@ export type Branch =
 /** Why a note row stands in for the children of an expanded folder. */
 export type TreeNote = 'loading' | 'failed' | 'empty'
 
+const NOTE_LOADING: TreeNote = 'loading'
+
+/** No folder or group to show and none on the way, so there is nothing to be a tree (LISTING-003.32). */
+export function isBare(rows: readonly TreeRow[]): boolean {
+	return rows.every((row) => 'note' in row && row.note !== NOTE_LOADING)
+}
+
 /** The top-level folders outside the library roots, folded into one group row. */
 export interface OutsideGroup {
 	readonly isOutside: (path: string) => boolean
