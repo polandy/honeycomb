@@ -55,7 +55,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   DUPLICATES-006.1 changes: a higher rating, added tags (one tag set per keeper), a merged flag,
   a colour label, *Keep RAW*. It reads no file: ratings, labels, tags and what a sidecar says of a
   flag or *Keep RAW* are those the server has read so far (DUPLICATES-006, *What the copies hold*),
-  so `merge` can miss a change or count one the merge will not make.
+  so `merge` can miss a change or count one the merge will not make. Nor does it check which copies
+  stay (DUPLICATES-006.27), so `follow` counts a group of which no copy may go.
 - **Errors** of both routes (APP-004): a path outside the library roots, empty or malformed, `400
   bad-path`; the same folder twice, or a `keep` that is neither folder (or missing in the preview),
   `400 bad-value`; a path that is no folder `404 folder-not-found`; a pair with a folder of kind

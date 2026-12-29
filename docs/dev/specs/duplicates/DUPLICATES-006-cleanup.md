@@ -102,11 +102,11 @@ just before, the last copy is never removed and everything can be restored.
 
   Its verdict stands in place of *Remove*, as for a locked copy, which reads *Locked* whatever else
   holds. The removal, the batch and `savedBytes` leave it out; the other copies of the group go as
-  before. It can still be chosen with *Keep this one instead* or *Keep this one too*, and a suggested
-  keeper that stays is still the keeper; it has no *Remove this copy*. A group of which no copy may
-  go shows no saving, its tick is off with "No copy is marked Remove", and it offers no removal. The
-  trash endpoint checks each file again right before the move and leaves the copy whole when one is
-  refused (DELETE-001).
+  before. It can still be chosen with *Keep this one instead* or *Keep this one too* (*Keep this
+  one* while nothing is kept), and a suggested keeper that stays is still the keeper; it has no
+  *Remove this copy*. A group of which no copy may go shows no saving, its tick is off with "No copy
+  is marked Remove", and it offers no removal. The trash endpoint checks each file again right
+  before the move and leaves the copy whole when one is refused (DELETE-001).
 - **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
   `trashed` copy for it, SELFOLDERS-006) and no copy in it waits any more, its remaining copies are
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
@@ -396,10 +396,12 @@ just before, the last copy is never removed and everything can be restored.
 
 ### DUPLICATES-006.28 – The removal checks again
 
-- **Given** `POST /api/v1/duplicates/trash` with a copy that got one of these obstacles after the page
-  was built
+- **Given** `POST /api/v1/duplicates/trash` with a copy of which the user may no longer delete a file,
+  or whose storage or size the trash bin does not take, since the page was built
 - **Then** no file of the copy is moved, the refused file answers `notPermitted`, `noTrashBin` or
   `tooLarge` and the others `skipped`, and the other groups go
+- **Given** the trash bin was switched off since
+- **Then** the whole request is refused with `409` and nothing is moved (DELETE-001)
 
 ## Out of scope
 

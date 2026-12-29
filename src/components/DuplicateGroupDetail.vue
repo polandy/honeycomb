@@ -96,7 +96,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 					{{ t('honeycomb', 'Remove this copy') }}
 				</NcButton>
 				<NcButton
-					v-else-if="each.verdict === 'undecided'"
+					v-else-if="props.kept.length === 0"
 					variant="primary"
 					v-bind="tip(t('honeycomb', 'Keep this one'))"
 					@click="emit('keepInstead', each.index)">

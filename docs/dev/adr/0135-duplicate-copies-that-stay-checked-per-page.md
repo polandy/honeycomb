@@ -48,7 +48,8 @@ are read-only on the server, a trash bin that is off and one that is too small.
 ## Consequences
 
 - The list is sorted, and the folder pairs are summed, by the saving before the check, so a group
-  with a copy that stays can stand higher than what it frees.
+  with a copy that stays can stand higher than what it frees. The preview of a pair rule counts
+  before the check too: a group that follows the rule may have no copy that may go.
 - A page answers later by the look-up of its files; the grouping itself is unchanged. The room in the
   trash bin is read once per folder, not per file.
 - A read-only copy can still be the suggested keeper. When the merge has to write to it, that write
