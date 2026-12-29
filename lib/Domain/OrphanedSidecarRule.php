@@ -39,7 +39,7 @@ final class OrphanedSidecarRule {
 			}
 			if (PhotoFiles::isSidecar($node)) {
 				$sidecars[$node->getName()] = $node;
-			} elseif (self::isMedia($node)) {
+			} elseif (PhotoFiles::isMedia($node)) {
 				$media[] = $node->getName();
 			}
 		}
@@ -79,11 +79,6 @@ final class OrphanedSidecarRule {
 			}
 		}
 		return false;
-	}
-
-	/** A photo, including untyped RAW files, or a video. */
-	private static function isMedia(File $file): bool {
-		return PhotoFiles::isPhoto($file) || self::isVideo($file);
 	}
 
 	/** @param array<string, true> $owners media file names and their names without the extension, in lower case */
