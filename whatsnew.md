@@ -13,9 +13,9 @@ since: 0.22.0
 
 - **Finish up after the last photo.** On the card there, tap Try again when a change was not saved. It also counts the series not done and opens the first. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
-- **Duplicates you cannot delete are left alone.** Copies in a read-only folder, or that the trash bin would not keep, are no longer offered for removal and say why. `Duplicates`
+- **Duplicates not safe to remove stay.** Copies the trash bin would not keep, in a read-only folder, edited in digiKam or with an unreadable edit history say why. `Duplicates`
 - **Large libraries are ready sooner.** Ratings and tags of a big library appear several times faster the first time you open it. `Browse`
-- **digiKam versions are kept.** A photo you edited in digiKam is no longer offered for removal, nor is one whose edit history cannot be read. `Duplicates`
+- **Undo of an edit tells you what it could not restore.** It waits for a locked sidecar, names one that still keeps the edit, and lets you undo it again. `Loupe > Edit`
 
 ## 0.22.0
 

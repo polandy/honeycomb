@@ -18,6 +18,8 @@ export interface SidecarTrace {
 	readonly path: string
 	readonly before: Uint8Array | null
 	readonly after: Uint8Array
+	/** Whether the server failed on the save, so it may not have written it. */
+	readonly isUnsure?: boolean
 }
 
 /** A save to take back: `to` is the picture's edit before it, for a sidecar it created; `turns` where it turned the photo. */

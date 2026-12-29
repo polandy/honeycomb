@@ -173,7 +173,13 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			failed.push({ path, picture, reason: (answer?.result ?? 'unreachable') as SidecarFailureReason })
 			continue
 		}
-		if (fileId === null && (!mayCreate || (!creates && path !== replacesEmbedded))) {
+		// A failed save may have created it: a save to its path answers with the file that is there.
+		const mayExist = fileId === null && edit.takesBack?.some(({ trace }) => trace.path === path && trace.isUnsure === true) === true
+		if (mayExist && !mayCreate) {
+			failed.push({ path, picture, reason: failed.at(-1)?.reason ?? UNREACHABLE })
+			continue
+		}
+		if (fileId === null && !mayExist && (!mayCreate || (!creates && path !== replacesEmbedded))) {
 			continue
 		}
 		try {
@@ -269,12 +275,17 @@ function editorOf(write: ChangedFields, pair: boolean, sources: readonly XmpPack
 	return { change, creates }
 }
 
-/** What the saves did to each picture's sidecars; one the server refused did nothing, one without an answer may have. */
+/** The answer for a sidecar the server failed on or did not answer for in time, which it may have written. */
+const SAVE_FAILED: SidecarSaveFailure = 'failed'
+
+/** What the saves did to each picture's sidecars; one the server refused did nothing, one that failed or has no answer may have. */
 export function sidecarTraces(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[] | null): ReadonlyMap<Picture<ListingEntry>, readonly SidecarTrace[]> {
 	const traces = new Map<Picture<ListingEntry>, readonly SidecarTrace[]>()
 	saves.forEach(({ picture, path, before, item }, index) => {
-		if (answers === null || answers[index]?.result === SAVED) {
-			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes }])
+		const result = answers?.[index]?.result
+		const isUnsure = answers === null || result === SAVE_FAILED
+		if (isUnsure || result === SAVED) {
+			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes, ...(isUnsure ? { isUnsure } : {}) }])
 		}
 	})
 	return traces
