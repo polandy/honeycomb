@@ -33,10 +33,11 @@ Back and Forward walk the folders and searches the person went through.
   (`replaceState`): typing a refined query, the view switch, *Include subfolders*, opening,
   stepping and closing the loupe. Closing the search replaces its entry with the folder's. A folder
   opened while the results show, from a result or in the tree, adds its entry once it is open and
-  keeps the results behind the *← Results* chip; one whose listing fails adds none, and the folder
-  still open takes the results' entry. While the entry added last is one a search gave up in one of
-  these ways and only repeats the folder before it, the next results to show take it instead of
-  adding one, those of a new search as well as those the chip shows again.
+  keeps the results behind the *← Results* chip; one that does not open (its listing fails, or the
+  user cancels the dialog of XMP-008.26) adds none, and the folder still open takes the results'
+  entry. While the entry added last is one a search gave up in one of these ways and only repeats
+  the folder before it, the next results to show take it instead of adding one, those of a new
+  search as well as those the chip shows again.
 - **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
   search, also with *Folders* on top; a folder that is already open keeps its view. The results
   still held behind the chip show again where they were left, without a new run; any other search
