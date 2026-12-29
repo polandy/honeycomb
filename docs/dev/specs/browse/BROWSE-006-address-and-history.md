@@ -27,7 +27,8 @@ Back and Forward walk the folders and searches the person went through.
   to run, or an empty `in`, makes the address one that cannot be read.
 - **History entries.** A new history entry (`pushState`) is added when another folder opens (tree,
   breadcrumbs, folder stepping, a folder result, *Show in folder*) and when a search shows its
-  first results. A folder opened while the address names no folder of *Browse* (from *Folders*,
+  first results, or shows them again by the *← Results* chip while they are not the entry before.
+  A folder opened while the address names no folder of *Browse* (from *Folders*,
   or after a cull of several folders) replaces the entry instead. Everything else replaces the
   current entry (`replaceState`): typing a refined query, the view switch, *Include subfolders*,
   opening, stepping and closing the loupe. Closing the search replaces its entry with the folder's;
@@ -39,8 +40,8 @@ Back and Forward walk the folders and searches the person went through.
   search, also with *Folders* on top. The results still held behind the chip show again where they
   were left, without a new run; any other search runs again. An entry without a photo focuses the
   photo last focused in that folder during this visit, else the first. The *← Results* chip is the
-  same step as Back while the results are the entry before, else it shows them in place of the
-  folder (SEARCH-003). Back to a folder from before the search closes the search, also while a
+  same step as Back while the results are the entry before, else it shows them with an entry of
+  their own (SEARCH-003). Back to a folder from before the search closes the search, also while a
   folder opened from its results is still on its way, which then does not open.
   Leaving a folder this way flushes its waiting sidecars like any folder switch (XMP-008).
   Until the entry's place is open, the address stays the entry's: nothing on the way there, such as
