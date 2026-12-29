@@ -12,4 +12,6 @@ since: 0.22.0
 ### en
 
 - **Scan and tag without waiting.** Start a scan of your selection folders or tag their photos, close the window and find it done later. `Selection folders`
+- **Empty a selection folder completely.** Edited copies and copies whose original is only a DNG can now move to the trip folder too. `Selection folders`
+- **Export large photos at full size.** The size Original now works for photos above 33 megapixels too. `Loupe > Export`
 - **See what's new after an update.** A note shows it once on Folders; every release stays readable in Settings. `Settings > About`
