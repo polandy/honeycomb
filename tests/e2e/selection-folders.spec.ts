@@ -237,6 +237,7 @@ test('scans the ticked folders with Pause and Resume and shows the preview besid
 })
 
 /** The screens a pair is looked at on: a phone, a small tablet and a desktop. */
+const PHOTOS = '**/selection-folders/photos'
 const VIEWING = [{ width: 390, height: 844 }, { width: 744, height: 1133 }, { width: 1280, height: 800 }] as const
 
 // spec: SELFOLDERS-003.6, SELFOLDERS-003.14, SELFOLDERS-003.15
@@ -259,7 +260,20 @@ test('a pair opens in the compare and a copy without original in the loupe, both
 		// A trial click scrolls the button clear of the footer, as the real one would.
 		await pair.click({ trial: true })
 		const before = await pair.boundingBox()
+		await screenshots(page, testInfo, `pairs-${viewport.width}`)
+		// The answer is held back, so the pair is seen while it opens.
+		let release = () => {}
+		const answered = new Promise<void>((resolve) => (release = resolve))
+		await page.route(PHOTOS, async (route) => {
+			await answered
+			await route.continue()
+		})
+		await pair.click({ trial: true })
 		await pair.click()
+		await expect(pair).toHaveAttribute('aria-busy', 'true')
+		expect(await pair.boundingBox()).toEqual(before)
+		await screenshots(page, testInfo, `opening-${viewport.width}`)
+		release()
 		await expect(compare.getByText('A · 017-IMG_3107')).toBeVisible()
 		await expect(compare.getByText('B · IMG_3107')).toBeVisible()
 		await expect(compare.getByRole('button', { name: /^(Pick|Reject|Unflag|Undo)/ })).toHaveCount(0)
@@ -268,6 +282,7 @@ test('a pair opens in the compare and a copy without original in the loupe, both
 		await screenshots(page, testInfo, `compare-${viewport.width}`)
 		await compare.getByRole('button', { name: 'Close' }).click()
 		await expect(compare).toHaveCount(0)
+		await page.unroute(PHOTOS)
 		await expect(pair).toBeFocused()
 		expect(await pair.boundingBox()).toEqual(before)
 

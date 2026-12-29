@@ -10,6 +10,7 @@ import { effectScope } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
+import PairCard from '../../../src/selection-folders/components/PairCard.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
 import { latest, noRunCalls, noTagCalls, scanStatus } from './selection-folders-fixtures.ts'
@@ -389,20 +390,27 @@ describe('the preview', () => {
 	})
 
 	// spec: SELFOLDERS-003.16
-	it('opens nothing over the list the user went back to while the files were asked', async () => {
+	it.each<[string, (page: Awaited<ReturnType<typeof mountView>>) => unknown]>([
+		['the user went back to the list', ({ wrapper }) => wrapper.find('.folder-detail__back').trigger('click')],
+		['the scope screen is shown', ({ wrapper }) => button(wrapper, 'Choose folders').trigger('click')],
+		['the tag confirm is open', ({ wrapper }) => wrapper.find('[data-step-tag]').trigger('click')],
+		['a pair was changed', ({ wrapper }) => wrapper.findComponent(PairCard).vm.$emit('flags', { excluded: true })],
+		['the page was closed', ({ module }) => module.close()],
+	])('opens nothing once %s while the files were asked', async (_when, moveOn) => {
 		let answer!: (entries: never[]) => void
 		const { api } = fakeApi({ latest: async () => latest(), photos: () => new Promise((resolve) => (answer = resolve)) })
-		const { wrapper, module } = await mountView(api)
-		await wrapper.find('.folder-list__open').trigger('click')
-		await wrapper.find('button.pair-card__open').trigger('click')
-		expect(module.viewer.opening.value).toBe(1)
+		const page = await mountView(api)
+		await page.wrapper.find('.folder-list__open').trigger('click')
+		await page.wrapper.find('button.pair-card__open').trigger('click')
+		expect(page.module.viewer.opening.value).toBe(1)
 
-		await wrapper.find('.folder-detail__back').trigger('click')
+		await moveOn(page)
+		await flushPromises()
 
-		expect(module.viewer.opening.value).toBeNull()
+		expect(page.module.viewer.opening.value).toBeNull()
 		answer([])
 		await flushPromises()
-		expect(module.viewer.shown.value).toBeNull()
+		expect(page.module.viewer.shown.value).toBeNull()
 	})
 
 	// spec: SELFOLDERS-002.15

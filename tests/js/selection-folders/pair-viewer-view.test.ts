@@ -93,11 +93,12 @@ describe('PairViewer', () => {
 		expect(wrapper.findComponent(GestureGuide).exists()).toBe(false)
 		expect(document.activeElement).toBe(loupe)
 		expect(wrapper.findComponent(PhotoLoupe).props('settings')).toMatchObject({ swipes: NO_SWIPES, flagButtonsShown: false })
-		for (const key of ['p', 'x', 'u']) {
+		for (const key of ['p', 'x', 'u', 'b']) {
 			loupe.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 		}
 		await flushPromises()
 		expect(calls.filter(([name]) => name !== 'reveal')).toEqual([])
+		expect(Object.keys(wrapper.findComponent(PhotoLoupe).emitted()).filter((name) => ['decide', 'updateSettings', 'toast'].includes(name))).toEqual([])
 
 		loupe.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 		await flushPromises()
