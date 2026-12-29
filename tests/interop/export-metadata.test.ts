@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { withMetadata } from '../../src/logic/edit/export-metadata.ts'
-import { buildJpeg, buildRaf, buildTiff, fullJpeg, fullTiff, JFIF, MAIN } from '../fixtures/edit/export/originals.ts'
+import { buildJpeg, buildRaf, buildTiff, fullCr3, fullJpeg, fullTiff, JFIF, MAIN } from '../fixtures/edit/export/originals.ts'
 
 const SIZE = { width: 24, height: 16 }
 const ENCODED = buildJpeg(SIZE.width, SIZE.height, [JFIF])
@@ -56,6 +56,7 @@ describe('ExifTool reads the metadata of an exported copy', () => {
 		['a big endian JPEG', fullJpeg(false)],
 		['a RAW header', fullTiff(true)],
 		['a RAF', buildRaf(fullJpeg(true))],
+		['a CR3', fullCr3(true)],
 	])('of %s without a warning', (_case, original) => {
 		const reading = readCopy(original)
 

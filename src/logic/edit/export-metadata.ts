@@ -3,6 +3,7 @@
 import type { Size } from '../loupe-zoom.ts'
 import type { ExifBlock, ExifField, ExifFields, KeptTags } from './exif-tiff.ts'
 
+import { isCr3, readCr3Exif } from './cr3-exif.ts'
 import { ExportMetadataError, isTiff, longField, MALFORMED, readExif, shortField, TRUNCATED, writeExif } from './exif-tiff.ts'
 
 export { ExportMetadataError } from './exif-tiff.ts'
@@ -93,10 +94,10 @@ const MAX_TIFF_LENGTH = MAX_SEGMENT_LENGTH - LENGTH_SIZE - EXIF_IDENTIFIER.lengt
 /** No picture is shorter; every known signature fits. */
 const MIN_ORIGINAL_LENGTH = 16
 
-/** The encoded JPEG with the capture data of the original: a JPEG, a TIFF-based RAW or a RAF. */
+/** The encoded JPEG with the capture data of the original: a JPEG, a TIFF-based RAW, a RAF or a CR3. */
 export function withMetadata(encoded: Uint8Array, original: Uint8Array, { size, removeLocation }: MetadataOptions): Uint8Array {
-	const tiff = exifBlockOf(original)
-	const metadata = tiff === null ? colourSpaceOnly() : fittingBlock(captureData(tiff, removeLocation), size)
+	const captured = captureData(original, removeLocation)
+	const metadata = captured === null ? colourSpaceOnly() : fittingBlock(captured, size)
 	const segments = segmentsOf(encoded)
 	requireEnd(encoded, segments)
 	const kept = segments.filter(({ marker }) => marker !== APP1 && marker !== START_OF_SCAN)
@@ -143,10 +144,16 @@ function exifOfJpeg(segments: readonly Segment[]): Uint8Array | null {
 	return segment?.payload.subarray(EXIF_IDENTIFIER.length) ?? null
 }
 
-/** The fields the copy takes from the original. */
-function captureData(tiff: Uint8Array, removeLocation: boolean): ExifBlock {
-	const block = readExif(tiff, KEPT)
-	return removeLocation ? { ...block, gps: new Map() } : block
+/** The fields the copy takes from the original; null for one that has none to give. */
+function captureData(original: Uint8Array, removeLocation: boolean): ExifBlock | null {
+	const block = isCr3(original) ? readCr3Exif(original, KEPT) : tiffData(original)
+	return block === null || !removeLocation ? block : { ...block, gps: new Map() }
+}
+
+/** The kept fields of the original's EXIF block, if it has one. */
+function tiffData(original: Uint8Array): ExifBlock | null {
+	const tiff = exifBlockOf(original)
+	return tiff === null ? null : readExif(tiff, KEPT)
 }
 
 /** The metadata of a copy whose original has none. */

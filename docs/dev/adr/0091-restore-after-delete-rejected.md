@@ -47,7 +47,7 @@ from its sidecar; when the original folder is gone it restores into the user's r
 - **Protect originals.** With `protect_originals` on the endpoint answers 403 `protected` like
   trash and move: the switch means honeycomb moves no original (ADR 0079).
 - **Rule 8 of ADR 0086, amended.** A bulk delete started from the *Library* screen ends with
-  **Restore** next to *Done* and in its toast; it restores what that run moved, while it is in the
+  **Restore** next to *Close* and in its toast; it restores what that run moved, while it is in the
   trash bin. The other bulk moves keep *Open trash bin*.
 
 ## Consequences

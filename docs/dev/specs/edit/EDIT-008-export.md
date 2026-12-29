@@ -208,7 +208,8 @@ no other button moves while paging.
 
 **The metadata.** The copy has one EXIF block, right after the start of the file; it replaces
 EXIF and XMP the browser's encoder wrote. It is read from the original's EXIF block: of a JPEG,
-of a RAW file built as TIFF, or of the JPEG embedded in a RAF. What is kept is a closed list:
+of a RAW file built as TIFF, or of the JPEG embedded in a RAF. A CR3 holds it as three boxes in
+`moov`, read as LISTING-004 reads them, and the location from a fourth. What is kept is a closed list:
 
 - the capture, digitising and change times with their offsets and sub-seconds
 - the camera's and the lens's make and model
@@ -219,8 +220,11 @@ of a RAW file built as TIFF, or of the JPEG embedded in a RAF. What is kept is a
 
 Everything else is dropped, maker notes included; the copy states its own EXIF version. A block
 above the 64 KB a JPEG allows loses its largest fields until it fits, the date and the camera
-last. An original without EXIF, or of another format (PNG, WebP, HEIC, CR3), gives a copy whose
-only EXIF field is the sRGB colour space.
+last. An original without EXIF, or of another format (PNG, WebP, HEIC), gives a copy whose
+only EXIF field is the sRGB colour space. A CR3 never fails the export for its metadata: a box that
+is missing or cut is left out, as is a metadata box that cannot be read or whose byte order differs
+from that of the first one read. A box whose length does not fit is left out with every box behind
+it in the same parent.
 
 An original is broken, and the export fails, when a JPEG has no end or a segment is cut, when a
 RAF is cut before or inside its embedded JPEG's header, or when a directory or a kept value of
@@ -290,6 +294,8 @@ anywhere, and data behind a JPEG's end is no error.
   dimensions, no embedded thumbnail, an sRGB tag, and no `crs:` setting, rating or flag; with
   *Remove the location* ticked it has no location; an original without EXIF gives a valid JPEG with
   the sRGB tag only; ExifTool reads each without a warning
+- **And** a CR3 keeps the same from its boxes; one that is missing, cut or unreadable leaves its
+  fields out and the export succeeds
 
 ### EDIT-008.9 – A broken original writes nothing
 
@@ -395,3 +401,4 @@ it out of a selection.
 | 2026-12-26 | *Original* above the drawing buffer is drawn in tiles, and the device's limit has an edge and an area: .4, .10 |
 | 2026-12-26 | A copy never pairs with a RAW: .18, the code `pairs-with-raw`; decided there: it covers the subfolders of *Separate subfolders* and honeycomb's own names take a counter |
 | 2026-12-26 | A photo of a share without download is not exported: .19 |
+| 2026-12-29 | A RAW-only CR3 keeps its capture data and location: .8 |

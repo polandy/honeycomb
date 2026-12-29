@@ -199,3 +199,36 @@ export function buildRaf(jpeg: Uint8Array, at = 160): Uint8Array {
 	header.set(bytesOf(jpeg.length, 4, false), 88)
 	return join(header, jpeg, text('sensor data'))
 }
+
+/** An ISO base media box. */
+export function box(type: string, ...content: readonly (Uint8Array | readonly number[])[]): Uint8Array {
+	const body = join(...content)
+	return join(bytesOf(body.length + 8, 4, false), text(type), body)
+}
+
+/** The `uuid` under which Canon keeps its metadata boxes. */
+export const CANON_UUID = [0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48] as const
+
+/** The metadata boxes of a full photo: the main, the EXIF and the location directory, each a TIFF of its own. */
+export function cmtBoxes(littleEndian: boolean): { cmt1: Uint8Array, cmt2: Uint8Array, cmt4: Uint8Array } {
+	return {
+		cmt1: box('CMT1', buildTiff({ littleEndian, main: MAIN })),
+		cmt2: box('CMT2', buildTiff({ littleEndian, main: EXIF })),
+		cmt4: box('CMT4', buildTiff({ littleEndian, main: GPS })),
+	}
+}
+
+/** A CR3 of boxes only: these in Canon's box of `moov`, and the sensor data behind it. */
+export function buildCr3(...boxes: readonly Uint8Array[]): Uint8Array {
+	return join(
+		box('ftyp', text('crx '), [0, 0, 0, 1], text('crx isom')),
+		box('moov', box('uuid', new Uint8Array(16)), box('uuid', CANON_UUID, box('CNCV', text('CanonCR3_001')), ...boxes), box('mvhd', new Uint8Array(8))),
+		box('mdat', text('sensor data')),
+	)
+}
+
+/** A CR3 with everything a camera writes. */
+export function fullCr3(littleEndian: boolean): Uint8Array {
+	const { cmt1, cmt2, cmt4 } = cmtBoxes(littleEndian)
+	return buildCr3(cmt1, cmt2, cmt4)
+}
