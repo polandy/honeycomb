@@ -301,8 +301,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **When** the run reaches it
 - **Then** the server checks the copy again, answers `identical` with its path and records it anew,
   so the photo counts as verified and can leave Immich, also when it was removed and restored there
-  since; a copy that no longer holds is copied as a new one. A decision made after the earlier copy
-  is not carried over
+  since; a copy that no longer holds is copied as a new one, its decision with it. A decision made
+  after the earlier copy is not carried over
 
 ### IMMICH-008.33 – Copy again
 
