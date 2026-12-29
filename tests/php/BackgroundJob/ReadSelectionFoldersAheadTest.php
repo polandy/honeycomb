@@ -59,7 +59,7 @@ final class ReadSelectionFoldersAheadTest extends TestCase {
 				$callback($user);
 			}
 		});
-		$ahead = new ReadAhead($this->candidates, $listing, new FakePhotoReader(), new FakeScanStore(), $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time);
+		$ahead = new ReadAhead($this->candidates, $listing, new FakePhotoReader(), new FakeScanStore(), $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time, $this->createStub(LoggerInterface::class));
 		$job = new ReadSelectionFoldersAhead($time, $ahead, $users, $logger ?? $this->createStub(LoggerInterface::class));
 		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
 	}

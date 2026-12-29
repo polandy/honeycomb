@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
+use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ReadAheadStates;
@@ -18,7 +19,9 @@ use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** The reading ahead and the scan after it, on recorded reads (SELFOLDERS-002.29 to 002.34, ADR 0131). */
 final class ReadAheadTest extends TestCase {
@@ -36,6 +39,7 @@ final class ReadAheadTest extends TestCase {
 	private FakeScanStore $scans;
 	private FakeUserWork $work;
 	private FakeLockingProvider $locks;
+	private LoggerInterface $logger;
 	private int $now = 10_000;
 	/** Seconds each look at the clock takes. */
 	private int $tick = 0;
@@ -50,6 +54,7 @@ final class ReadAheadTest extends TestCase {
 		$this->scans = new FakeScanStore($this->ahead);
 		$this->work = new FakeUserWork();
 		$this->locks = new FakeLockingProvider();
+		$this->logger = $this->createStub(LoggerInterface::class);
 		$this->listing->folders = [100 => self::TRIP . '/Selektion'];
 		$this->listing->addLibrary(5, '/Archive/IMG_5.jpg', 'h5');
 		$this->listing->addLibrary(20, '/Trips/2018/IMG_20.jpg', 'h20');
@@ -72,8 +77,8 @@ final class ReadAheadTest extends TestCase {
 		return $time;
 	}
 
-	private function readAhead(): ReadAhead {
-		return new ReadAhead($this->candidates, $this->listing, $this->reader, $this->scans, $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), $this->work, $this->locks, $this->time());
+	private function readAhead(int $blockFiles = 5_000, int $maxHeld = 1_000, int $maxFiles = 1_000): ReadAhead {
+		return new ReadAhead($this->candidates, $this->listing, $this->reader, $this->scans, $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), $this->work, $this->locks, $this->time(), $this->logger, $blockFiles, $maxHeld, $maxFiles);
 	}
 
 	/** @return array<int, array{?string, list<int>, ?string}> the rule, the originals and the pixels of each copy after a scan to its end */
@@ -364,6 +369,119 @@ final class ReadAheadTest extends TestCase {
 	// spec: SELFOLDERS-002.34
 	public function testTheProgressSaysThatItHasNotBegun(): void {
 		$this->assertSame(['done' => 0, 'total' => 0], $this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testItNeverHoldsMoreOfTheLibraryThanOneBlock(): void {
+		foreach (range(0, 23) as $n) {
+			$folder = intdiv($n, 3);
+			$this->listing->addLibrary(200 + $n, "/Archive/$folder/IMG_$n.jpg", "a$n");
+		}
+		$this->scan();
+		$this->forgetReads();
+		$this->listing->takeLargestLoad();
+		$this->changeLibrary(210, 'changed');
+		$this->readAhead(blockFiles: 4)->run($this->user(), self::BUDGET);
+
+		$this->assertSame(0, $this->scans->fullLoads);
+		$this->assertLessThanOrEqual(4, $this->listing->takeLargestLoad());
+		$this->assertSame([210], $this->reader->reads);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testBlocksOfOneFileChangeNeitherTheOrderNorWhatIsCompared(): void {
+		$key = new ExifKey('2019:07:01 10:00:00', null, 'Maker', 'Body');
+		$this->listing->addLibrary(50, self::TRIP . '/Day 3/IMG_50.jpg', 'h50', exif: $key);
+		$this->listing->addLibrary(51, self::TRIP . '/Day 4/IMG_51.jpg', 'h51', exif: $key);
+		$this->listing->addCopy(100, 43, self::TRIP . '/Selektion/burst.jpg', 'burst', exif: $key);
+		$this->readAhead(blockFiles: 1)->run($this->user(), self::BUDGET);
+
+		$this->assertSame([40, 41, 42, 43, 30, 31, 50, 51, 20, 5], $this->reader->reads);
+		$this->assertSame([40, 30], $this->reader->pixelReads);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testABlockIsFreedBeforeTheNextOneIsListed(): void {
+		// A batch of copies keeps the one file read from reaching into the library.
+		foreach (range(300, 299 + ReadAhead::BATCH) as $id) {
+			$this->listing->addCopy(100, $id, self::TRIP . "/Selektion/$id.jpg", "c$id");
+		}
+		$this->readAhead(blockFiles: 1)->run($this->user(), 0);
+
+		$this->assertSame([40], $this->reader->reads);
+		$this->assertSame(1, $this->listing->takeLargestLoad());
+		$this->assertSame(0, $this->listing->mostKept);
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testOnlyThePicturesACopyMayMatchCountForTheMatch(): void {
+		// 3 copies, a block of 1 and the 2 matched originals; the library holds 4.
+		$this->readAhead(blockFiles: 1, maxHeld: 6)->run($this->user(), self::BUDGET);
+
+		$this->assertSame([40, 30], $this->reader->pixelReads);
+		$this->assertTrue((new ReadAheadStates($this->userConfig()))->get('anna')?->complete);
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testTooManyCopiesEndTheRunBeforeTheLibraryIsListed(): void {
+		$this->readAhead(maxHeld: 2)->run($this->user(), self::BUDGET);
+
+		$this->assertSame([], $this->listing->excludedCalls);
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testALibraryStillTooLargeAfterNewFilesWereReadIsNotLoggedAgain(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning');
+		$this->logger = $logger;
+		$this->readAhead(1, 5)->run($this->user(), self::BUDGET);
+		$this->listing->addLibrary(6, '/Archive/IMG_6.jpg', 'h6');
+		$this->listing->addLibrary(7, '/Archive/2/IMG_7.jpg', 'h7');
+		$this->readAhead(1, 5)->run($this->user(), 0);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		$this->assertSame($this->now, $this->readAhead()->dueSince('anna'));
+		$this->readAhead(1, 5)->run($this->user(), self::BUDGET);
+
+		$this->assertCount(9, $this->reader->reads);
+	}
+
+	/** @return array<string, array{int, int, int}> the most rows held, the most files and the files read before the run ends; the library's largest block holds one file */
+	public static function tooLarge(): array {
+		return ['the copies' => [2, 1_000, 0], 'the largest block beside the copies' => [3, 1_000, 0], 'the library' => [1_000, 6, 0], 'what the copies may match' => [5, 1_000, 7]];
+	}
+
+	// spec: SELFOLDERS-002.45
+	#[DataProvider('tooLarge')]
+	public function testALibraryTooLargeEndsTheRunInOrderAndIsLoggedOnce(int $maxHeld, int $maxFiles, int $read): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('The library is too large to read ahead for the selection folders', $this->callback(static fn (array $context): bool => $context['user'] === 'anna'));
+		$this->logger = $logger;
+		$this->readAhead(1, $maxHeld, $maxFiles)->run($this->user(), self::BUDGET);
+		$this->assertNull($this->readAhead()->dueSince('anna'));
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		$this->now += ReadAhead::IDLE_SECONDS;
+		$this->readAhead(1, $maxHeld, $maxFiles)->run($this->user(), self::BUDGET);
+
+		$this->assertCount($read, $this->reader->reads);
+		$this->assertSame([], $this->reader->pixelReads());
+		$this->assertSame([self::LOCK, self::LOCK], $this->locks->released);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertCount(7, $this->reader->reads());
+		$this->assertSame([40, 30], $this->reader->pixelReads());
+	}
+
+	// spec: SELFOLDERS-002.45
+	public function testTheRowsOfATooLargeLibraryGoOnceTheLastCandidateIsGone(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->now += ReadAhead::IDLE_SECONDS;
+		$this->readAhead(maxFiles: 1)->run($this->user(), self::BUDGET);
+		$this->assertCount(7, $this->ahead->all('anna'));
+		$this->candidates->paths = [];
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([], $this->ahead->all('anna'));
 	}
 
 	// spec: SELFOLDERS-002.35
