@@ -44,6 +44,10 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
 		trash: async () => Promise.reject(new Error('unused')),
+		photos: async (ids) => {
+			calls.push(`photos ${ids.join(',')}`)
+			return []
+		},
 		...overrides,
 	}
 	return { api, calls }
@@ -368,6 +372,20 @@ describe('the preview', () => {
 
 		expect(calls).toEqual(['folder 100 {"kind":"slideshow"}'])
 		expect(wrapper.find('[data-tag]').text()).toBe('Tag: Diashow/trip-a-2010')
+	})
+
+	// spec: SELFOLDERS-003.6, SELFOLDERS-003.14
+	it('asks the server for a pressed pair\'s files and keeps the open folder where it is', async () => {
+		const { api, calls } = fakeApi({ latest: async () => latest() })
+		const { wrapper, module } = await mountView(api)
+		await wrapper.find('.folder-list__open').trigger('click')
+
+		await wrapper.find('button.pair-card__open').trigger('click')
+		await flushPromises()
+
+		expect(calls).toEqual(['photos 1,10'])
+		expect(module.viewer.shown.value).toBeNull()
+		expect(wrapper.findComponent(FolderDetail).exists()).toBe(true)
 	})
 
 	// spec: SELFOLDERS-002.15
