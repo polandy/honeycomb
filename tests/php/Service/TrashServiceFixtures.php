@@ -133,14 +133,22 @@ trait TrashServiceFixtures {
 		return $file;
 	}
 
-	/** @param array<int, Node> $nodes alice's nodes by file id */
-	private function service(array $nodes, bool $trashBin = true, ?LoggerInterface $logger = null): TrashService {
+	/**
+	 * Alice's photos: the files she reaches by id and by search.
+	 * @param array<int, Node> $nodes
+	 */
+	private function userPhotos(array $nodes): UserPhotos {
 		$userFolder = $this->createStub(Folder::class);
 		$byId = static fn (int $id): ?Node => $nodes[$id] ?? null;
 		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($byId));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder], ...($this->bobSharesFiles ? [['bob', $userFolder]] : [])]);
+		return new UserPhotos(new UserFolderResolver($root));
+	}
+
+	/** @param array<int, Node> $nodes alice's nodes by file id */
+	private function service(array $nodes, bool $trashBin = true, ?LoggerInterface $logger = null): TrashService {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'files_trashbin' && $trashBin);
 		$userConfig = $this->createStub(IUserConfig::class);
@@ -151,7 +159,7 @@ trait TrashServiceFixtures {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
 		$spacing = new TrashNameSpacing($time, $this->clock(), $this->trashLocks(), new FakeCacheFactory(), new LockWait($this->clock()), $logger ?? $this->createStub(LoggerInterface::class));
-		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit(), $this->trashArrival());
+		return new TrashService($this->userPhotos($nodes), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit(), $this->trashArrival());
 	}
 
 	/**

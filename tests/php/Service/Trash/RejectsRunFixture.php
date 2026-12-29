@@ -58,7 +58,7 @@ trait RejectsRunFixture {
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'token-' . ++$this->tokens);
 		$logger ??= $this->createStub(LoggerInterface::class);
-		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock()), new FakeTransactions(), $logger), $this->runTime(), $random, $apps, $this->originalsGuard(), $this->flags(), $logger);
+		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock()), new FakeTransactions(), $logger), $this->runTime(), $random, $apps, $this->originalsGuard(), $this->userPhotos($this->nodes), $this->flags(), $logger);
 	}
 
 	/**
