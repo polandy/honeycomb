@@ -686,6 +686,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   (XMP-005)
 - **And** the RAW's sidecar created beside it gets the decision and the orientation, a turn
   included, because it wins a tie
+- **And** an `xmp:Label` text honeycomb does not know stays, beside the colour label another field
+  states, until the colour label changes
 - **And** of a property the JPEG embeds with two values the first goes over, the one honeycomb shows
 - **And** an existing sidecar gains nothing of the embedded XMP; a JPEG without XMP, or with a refused
   one, gives the sidecar it gave before; the JPEG is never written

@@ -5,7 +5,7 @@ import type { XmpPacket } from './model.ts'
 
 import { UNDECIDED } from '../decision.ts'
 import { sidecarDecision } from './decision.ts'
-import { PROPERTY } from './fields.ts'
+import { LABEL_TEXTS, PROPERTY, simpleText } from './fields.ts'
 import { mergeDecision } from './merge.ts'
 import { EMPTY_PACKET, NAMESPACE, xmpKey, xmpName } from './model.ts'
 import { keywordsOf, mergeTags, pictureTags, TAG_FIELD } from './tags.ts'
@@ -47,10 +47,16 @@ export function overEmbedded(sidecar: XmpPacket, embedded: XmpPacket): XmpPacket
 /** The packet with the decision written as into a new sidecar, over what it states. */
 function stating(packet: XmpPacket, decision: Decision, isPair: boolean): XmpPacket {
 	const stated = new Map(mergeDecision(EMPTY_PACKET, decision, { isPair, colourLabelChanged: false }).properties)
-	if (isDarktableWithoutLabel(packet)) {
+	if (isDarktableWithoutLabel(packet) || holdsUnknownLabel(packet)) {
 		stated.delete(PROPERTY.label)
 	}
 	return { ...packet, properties: new Map([...packet.properties, ...stated]) }
+}
+
+/** Whether `xmp:Label` holds a text of the user's own label set, which stays until the colour label changes. */
+function holdsUnknownLabel(packet: XmpPacket): boolean {
+	const text = simpleText(packet, PROPERTY.label)
+	return text !== undefined && text !== '' && !LABEL_TEXTS.some((known) => known === text)
 }
 
 /** Whether darktable wrote the packet without `xmp:Label`, which it would then show forever (`docs/dev/06-xmp-interop.md` Writing). */

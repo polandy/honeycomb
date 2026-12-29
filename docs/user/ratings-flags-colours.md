@@ -115,7 +115,7 @@ file's sidecar if they were changed at the same time.
 
 A JPEG without a sidecar of its own counts with the XMP stored inside it, as in digiKam; honeycomb
 reads it but never changes the photo. When your first change gives such a JPEG a sidecar, its own or
-one shared with its RAW, everything the photo holds inside is copied into it, except develop
+one shared with its RAW, everything its embedded XMP holds is copied into it, except develop
 settings, so digiKam shows the same values.
 
 Everything else in a sidecar — darktable's edit history, Lightroom's develop settings — stays as

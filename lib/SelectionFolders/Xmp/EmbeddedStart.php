@@ -15,7 +15,11 @@ final class EmbeddedStart {
 	/** For the sidecar that hides the embedded XMP: every value of it, also unknown ones, but develop settings; its decision in honeycomb's fields. */
 	public static function hiding(XmpPacket $embedded, bool $isPair): XmpPacket {
 		$carried = array_filter($embedded->properties, static fn (string $key): bool => !XmpNames::staysInJpeg($key), ARRAY_FILTER_USE_KEY);
-		return new XmpPacket([...$carried, ...PacketDecision::of($embedded, $isPair)->properties()], $embedded->prefixes);
+		$stated = PacketDecision::of($embedded, $isPair)->properties();
+		if (PacketDecision::holdsUnknownLabel($embedded)) {
+			unset($stated[XmpNames::LABEL]);
+		}
+		return new XmpPacket([...$carried, ...$stated], $embedded->prefixes);
 	}
 
 	/** For the RAW's sidecar beside it, which wins a tie: the decision and the orientation. */
