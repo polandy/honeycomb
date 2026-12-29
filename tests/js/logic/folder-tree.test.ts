@@ -3,7 +3,7 @@
 import type { Branch, TreeFolder } from '../../../src/logic/folder-tree.ts'
 
 import { describe, expect, it } from 'vitest'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, OUTSIDE_GROUP, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, isBare, OUTSIDE_GROUP, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
 
 const folder = (path: string, hasSubfolders = false): TreeFolder => ({ name: path.split('/').pop()!, path, hasSubfolders, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })
 const loaded = (...folders: TreeFolder[]): Branch => ({ state: 'loaded', folders })
@@ -23,6 +23,24 @@ function shown(expanded: string[], branches = BRANCHES) {
 			? `group:${row.count}${row.open ? '+' : ''}@${row.level}`
 			: `${row.note}:${row.parent}@${row.level}`))
 }
+
+describe('isBare', () => {
+	const rows = (root: Branch, outside?: { isOutside: () => boolean, open: boolean }) => visibleRows(new Map([[ROOT, root]]), new Set(), outside)
+
+	it.each<[string, Branch, boolean]>([
+		['no folder', loaded(), true],
+		['a failed list', { state: 'failed' }, true],
+		['a list on the way', { state: 'loading' }, false],
+		['a folder', loaded(folder('/A')), false],
+	])('is judged for %s', (_, root, bare) => {
+		expect(isBare(rows(root))).toBe(bare)
+	})
+
+	// spec: LISTING-003.32
+	it('is not bare with only the closed group of folders outside the roots', () => {
+		expect(isBare(rows(loaded(folder('/A')), { isOutside: () => true, open: false }))).toBe(false)
+	})
+})
 
 describe('visibleRows', () => {
 	// spec: LISTING-003.4
