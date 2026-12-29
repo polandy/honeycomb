@@ -139,7 +139,7 @@ final class NodePhotoReaderTest extends TestCase {
 
 		$this->assertEquals(self::listed()->withPixelHash(null), $this->reader()->withPixelHash($this->user(), $tried));
 		$this->assertSame(0, $this->loaded);
-		$this->assertSame([['Decoding a photo of the selection-folders scan ended the process; it is skipped and its pair stays.', ['fileId' => self::PHOTO, 'path' => '/IMG_7.jpg']]], $this->logged);
+		$this->assertSame([['The process ended while a photo of the selection-folders scan was decoded; it is skipped and its pair stays.', ['fileId' => self::PHOTO, 'path' => '/IMG_7.jpg']]], $this->logged);
 	}
 
 	// spec: SELFOLDERS-002.46

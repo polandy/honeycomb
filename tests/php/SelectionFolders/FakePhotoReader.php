@@ -26,6 +26,10 @@ final class FakePhotoReader implements PhotoReader {
 	public array $unhashable = [];
 	/** @var list<int> the files whose decoding ends the process */
 	public array $killing = [];
+	/** @var list<int> the files the memory left has no room for */
+	public array $tooLarge = [];
+	/** @var list<int> the files whose open try was closed, which is logged */
+	public array $closed = [];
 
 	#[\Override]
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
@@ -44,13 +48,14 @@ final class FakePhotoReader implements PhotoReader {
 	#[\Override]
 	public function withPixelHash(IUser $user, FileRow $row): FileRow {
 		if ($row->isPixelTryOpen()) {
+			$this->closed[] = $row->fileId;
 			return $row->withPixelHash(null);
 		}
 		$this->pixelReads[] = $row->fileId;
 		if (in_array($row->fileId, $this->killing, true)) {
 			throw new KilledProcess();
 		}
-		return $row->withPixelHash(FakeScanListing::$facts[$row->fileId]['pixel']);
+		return $row->withPixelHash(in_array($row->fileId, $this->tooLarge, true) ? null : FakeScanListing::$facts[$row->fileId]['pixel']);
 	}
 
 	/**
@@ -60,6 +65,11 @@ final class FakePhotoReader implements PhotoReader {
 	 */
 	public function reads(): array {
 		return $this->reads;
+	}
+
+	/** @return list<int> read through a method for the same reason */
+	public function closed(): array {
+		return $this->closed;
 	}
 
 	/** @return list<int> read through a method for the same reason */

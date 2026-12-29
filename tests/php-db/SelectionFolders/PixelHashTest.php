@@ -103,6 +103,16 @@ final class PixelHashTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-002.46
+	public function testTheFileAndItsPixelsTogetherKeepToTheBudget(): void {
+		$photo = self::fixture('camera.jpg');
+		$needed = 192 * 5 + strlen($photo);
+
+		$this->assertNull((new PixelHash(maxBytes: $needed - 1))->of($photo));
+		$this->assertNotNull((new PixelHash(maxBytes: $needed))->of($photo));
+		$this->assertSame(360_000_000, PixelHash::MAX_BYTES);
+	}
+
+	// spec: SELFOLDERS-002.46
 	public function testAPngCountsTwiceTheMemoryOfAJpeg(): void {
 		$image = imagecreatetruecolor(1000, 1000);
 		$this->assertNotFalse($image);

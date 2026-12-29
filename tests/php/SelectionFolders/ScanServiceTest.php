@@ -46,12 +46,12 @@ final class ScanServiceTest extends TestCase {
 		$this->listing->addLibrary(12, '/Photos/01-city-a/IMG_4000.jpg', 'other');
 	}
 
-	private function service(): ScanService {
+	private function service(int $chunk = 2): ScanService {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => sprintf('scan%016d', ++$this->scans));
-		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, $this->visual, 2);
+		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, $this->visual, $chunk);
 	}
 
 	private function user(): IUser {
@@ -207,6 +207,42 @@ final class ScanServiceTest extends TestCase {
 		$this->assertSame([2, 11], $this->reader->pixelReads);
 		$this->assertSame([200, 100], $status['finished']);
 		$this->assertSame('not-comparable', array_column($service->latest($this->user())['copies'], 'pixels', 'fileId')[2]);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testScanAgainTriesAPhotoWithoutAPixelHashAgain(): void {
+		$this->reader->tooLarge = [11];
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+		$pixels = fn (): ?string => array_column($service->latest($this->user())['copies'], 'pixels', 'fileId')[2];
+		$this->assertSame('not-comparable', $pixels());
+
+		$this->reader->tooLarge = [];
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000002');
+
+		$this->assertSame('equal', $pixels());
+		$this->assertSame([2, 11, 11], $this->reader->pixelReads);
+	}
+
+	// spec: SELFOLDERS-002.46
+	public function testAnOriginalOfTwoCopiesIsDecodedAndNamedOnce(): void {
+		$this->listing->addCopy(100, 4, '/selektion-trip-a-2010/018.jpg', 'resaved again', ids: new DocumentIds([], ['did:3111']), pixel: 'p3111');
+		$this->reader->killing = [11];
+		$service = $this->service(100);
+		$service->start($this->user(), [100, 200]);
+		try {
+			$this->runToEnd($service, 'scan0000000000000001');
+			$this->fail('No photo ended the process');
+		} catch (KilledProcess) {
+			$this->assertSame([], $this->reader->closed());
+		}
+
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$this->assertSame([11], $this->reader->closed());
+		$this->assertSame([2, 11, 4], $this->reader->pixelReads);
 	}
 
 	// spec: SELFOLDERS-002.9
