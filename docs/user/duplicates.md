@@ -142,9 +142,14 @@ only **Move 2 copies to trash** goes on.
 
 ### Copies that always stay
 
-Some copies cannot go to the trash bin. honeycomb never offers them for removal and says why where the
+Some copies are not for this cleanup. honeycomb never offers them for removal and says why where the
 verdict stands:
 
+- **Version, kept.** digiKam saved this photo as an edited version of another one. It is an edit you
+  made on purpose, so it stays, without a button. If honeycomb would have kept only the version, it
+  keeps the original instead, or asks you which copy to keep.
+- **Kept: its edit history could not be read.** honeycomb could not tell whether the photo is such a
+  version, for example because the file is damaged.
 - **Kept: you may not delete it.** You have no right to delete one of its files, as in a folder
   that is read-only on the server. (Folders others shared with you are never searched for duplicates.)
 - **Kept: the trash bin would not keep it.** Nextcloud's trash bin is off, or the storage the copy lies
@@ -152,8 +157,9 @@ verdict stands:
 - **Kept: too large for the trash bin.** One of its files is larger than your trash bin or your free
   space allows.
 
-The other copies of the group can still go, and you can still choose such a copy as the one to keep.
-The server checks all of this again right before it moves a file.
+The other copies of the group can still go. You can still choose such a copy as the one to keep,
+except for a digiKam version and a photo whose edit history could not be read. The server checks
+all of this again right before it moves a file.
 
 ## Clean up many groups at once
 

@@ -45,7 +45,7 @@ function writePath() {
 			return { written: written.length, failed: [] }
 		},
 		writeTags: async () => ({ written: 0, failed: [] }),
-	}, { decisions: steps, pictureOf: (fileId) => index.value.get(fileId), writesThrough: () => true, writeFlags: () => true, onFlagsNotSaved: () => undefined })
+	}, { decisions: steps, pictureOf: (fileId) => index.value.get(fileId), writesThrough: () => true, writeFlags: () => true, onFlagsNotSaved: () => undefined, redo: () => undefined })
 	/** Hands a step's rows to the writes, as the cull does. */
 	function store({ to, before, back }: CullWrite) {
 		writes.write(to, before, back ? -1 : 1)

@@ -27,6 +27,7 @@ import { warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
 import { COUNT_STATE, countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { doneFolderDecided } from '../logic/done-folder.ts'
+import { redoIntent } from '../logic/failed-writes.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds, pairPictures } from '../logic/pairing.ts'
@@ -108,7 +109,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'
 	const tags = useCullTags(api.tags, sidecars.writeTags, writesThrough)
-	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictureOf, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken), taken.map(({ picture }) => picture)) })
+	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictureOf, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken), taken.map(({ picture }) => picture)), redo: (field, to, pictures) => decide(redoIntent(field, to), pictures) })
 	const folderPaths = computed(() => pictureFolders(pictures.value, compareNames))
 	const folders = computed(() => folderPaths.value.length)
 	const options = useViewOptions(storage, () => folders.value)
@@ -358,6 +359,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		pendingFlags: flags.pending,
 		savingFlags: flags.saving,
 		writesNotSaved: writes.notSaved,
+		retrySave: writes.retrySave,
 		writesFailed: writes.failures,
 		hideFlags: flags.hide,
 		takeSkipped: access.takeSkipped,

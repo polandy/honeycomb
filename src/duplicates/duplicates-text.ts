@@ -86,6 +86,8 @@ const VERDICT_WORDS: Readonly<Record<Verdict, () => string>> = {
 	remove: () => t('honeycomb', 'Remove'),
 	undecided: () => t('honeycomb', 'Not chosen yet'),
 	locked: () => t('honeycomb', 'Locked: selection folder'),
+	version: () => t('honeycomb', 'Version, kept'),
+	unreadable: () => t('honeycomb', 'Kept: its edit history could not be read'),
 	notPermitted: () => t('honeycomb', 'Kept: you may not delete it'),
 	noTrashBin: () => t('honeycomb', 'Kept: the trash bin would not keep it'),
 	tooLarge: () => t('honeycomb', 'Kept: too large for the trash bin'),

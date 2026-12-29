@@ -13,12 +13,13 @@ use OCA\Honeycomb\Domain\LibraryRootPaths;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\Store\PairingLists;
 use OCP\Config\IUserConfig;
 use OCP\IUser;
 use stdClass;
 
 /** Keeps each user's settings as one JSON object, self-changing lists each under its own key; the client checks fields (ADR 0014, ADR 0051). */
-final class SettingsService {
+final class SettingsService implements PairingLists {
 	/** The largest encoded settings object, or list, that is stored. */
 	public const int MAX_BYTES = 8192;
 
@@ -49,7 +50,7 @@ final class SettingsService {
 		return $settings;
 	}
 
-	/** The user's pairing extension lists (LISTING-002), the defaults when the stored ones are unset or invalid. */
+	#[\Override]
 	public function pairing(string $userId): PairingExtensions {
 		$settings = $this->storedObject($userId);
 		try {
