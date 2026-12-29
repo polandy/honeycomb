@@ -1,31 +1,28 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, ServerRun } from '../logic/delete-queue.ts'
+import type { DeleteQueue, QueuedPicture, QueueEnd, ServerRun } from '../logic/delete-queue.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
 import type { DeleteJobHooks } from './delete-job-hooks.ts'
-import type { DeleteJobAction } from './delete-job-phase.ts'
-import type { StripFacts } from './delete-job-text.ts'
+import type { Outcome } from './delete-job-view.ts'
 import type { PlannedDelete } from './delete-start.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { applyAnswers, endRest, goneFiles, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, runMarks, soleCause, stopQueue } from '../logic/delete-queue.ts'
+import { applyAnswers, endRest, goneFiles, QUEUE_END, queueEnd, queueOfRun, runMarks, stopQueue } from '../logic/delete-queue.ts'
 import { TRASH_STOPS } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { useUnkeptAsk } from './delete-ask.ts'
-import { deletePanel, stayedLines } from './delete-job-panel.ts'
-import { jobStatus, phaseActions, phaseOf, phaseTone } from './delete-job-phase.ts'
-import { endAnnouncement, progressAnnouncement, restoredAnnouncement, restoreLabelText, startAnnouncement, stripLines, timeLeftText, unreachableNote } from './delete-job-text.ts'
+import { jobStatus } from './delete-job-phase.ts'
+import { endAnnouncement, progressAnnouncement, restoredAnnouncement, startAnnouncement, unreachableNote } from './delete-job-text.ts'
+import { useDeleteJobView } from './delete-job-view.ts'
 import { useDeleteRestore } from './delete-restore.ts'
 import { isLocal, useDeleteStart } from './delete-start.ts'
 import { useStall } from './stall-flow.ts'
 
 const NO_MARKS: ReadonlyMap<PictureId, TrashMark> = new Map()
-/** The photos answered before the time left is told (DELETE-005.24). */
-const TIME_LEFT_AFTER = 30
 const QUARTERS = 4
 /** The seconds before asking again when a step moved nothing (another worker holds the run) or the server could not be reached. */
 const POLL_SECONDS = 2
@@ -37,14 +34,6 @@ export type { DeleteJobHooks } from './delete-job-hooks.ts'
 export type { DeleteJobAction } from './delete-job-phase.ts'
 export type { DeletePanel, FolderRow, UnkeptName } from './delete-job-panel.ts'
 
-/** How the run ended, and the server's reason when it could not go on. */
-interface Outcome {
-	readonly end: QueueEnd
-	readonly protectedEnd: boolean
-}
-
-const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, restorable: 0, heldBack: 0, deletedFiles: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
-
 /** The app's delete-rejected run on the server, mirrored in the tab: its strip, panel, marks and job row (ADR 0108, DELETE-005.23 to .29, .44 to .49). */
 export function useDeleteJob(hooks: DeleteJobHooks) {
 	let driving: Promise<void> | null = null
@@ -53,6 +42,8 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	let quarter = 0
 	/** The files told as gone, so an answer read twice tells nothing twice. */
 	let gone = new Set<PictureId>()
+	/** The server's run that ended while another delete was still checked; its end shows once that is settled. */
+	let waitingEnd: ServerRun | null = null
 	const { stalled, arm: armStall } = useStall(hooks.schedule)
 	const queue = shallowRef<DeleteQueue | null>(null)
 	const outcome = shallowRef<Outcome | null>(null)
@@ -63,33 +54,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	const hidden = ref(false)
 	const expanded = ref(false)
 
-	const progress = computed(() => (queue.value === null ? EMPTY_PROGRESS : queueProgress(queue.value)))
-	const phase = computed(() => (queue.value === null
-		? null
-		: phaseOf({
-				restoring: restoring.value !== null,
-				restored: restored.value !== null,
-				asking: unkept.asking.value !== null,
-				end: outcome.value?.end ?? null,
-				stopping: queue.value.stopping,
-				done: progress.value.done,
-			})))
-	const timeLeft = computed(() => timeLeftText(queue.value === null ? null : remainingMs(queue.value, TIME_LEFT_AFTER)))
-	const facts = computed<StripFacts>(() => ({
-		folder: queue.value?.entries.find(({ state }) => state === PICTURE_STATE.queued)?.picture.folder ?? '',
-		timeLeft: timeLeft.value,
-		protectedEnd: outcome.value?.protectedEnd ?? false,
-		restoreDone: restoring.value?.done ?? 0,
-		restored: restored.value ?? 0,
-		mixed: queue.value?.entries.some(({ picture }) => picture.keep !== undefined || picture.flag !== undefined) ?? false,
-		stalled: stalled.value,
-		cause: soleCause(queue.value),
-	}))
-	const lines = computed<[string, string]>(() => (phase.value === null ? ['', ''] : stripLines(phase.value, progress.value, facts.value)))
-	const tone = computed(() => phaseTone(phase.value))
-	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.restorable, facts.value.protectedEnd ? 0 : progress.value.failed))
-	const restoreLabel = computed(() => restoreLabelText(progress.value.restorable))
-	const panel = computed(() => deletePanel(phase.value, progress.value, outcome.value !== null, timeLeft.value, facts.value, [...notRestored.value, ...problems.value], outcome.value === null || queue.value === null ? [] : stayedLines(queue.value, (fileId) => names.get(fileId) ?? null)))
+	const { progress, phase, facts, lines, tone, actions, restoreLabel, panel } = useDeleteJobView({ queue, outcome, asking: unkept.asking, restoring, restored, stalled, problems: () => [...notRestored.value, ...problems.value], fileName: (fileId) => names.get(fileId) ?? null })
 
 	/** Keeps the queue's next state, tells which files went, announces each quarter and asks about files the trash bin would not keep. */
 	function changed(next: DeleteQueue) {
@@ -150,6 +115,11 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		show,
 		started: () => hooks.announce(startAnnouncement(progress.value.total - progress.value.done)),
 		conclude,
+		settled: (protectedEnd) => {
+			if (waitingEnd !== null) {
+				endedBy(waitingEnd, true, protectedEnd || waitingEnd.reason === PROTECTED)
+			}
+		},
 		forget,
 		requestStop,
 	})
@@ -162,20 +132,26 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			unkept.reset()
 		}
 		cursor = run.answered
+		waitingEnd = null
 		outcome.value = null
 		quarter = 0
 		changed(starts.withOwn(queueOfRun(run)))
 	}
 
 	/** Whether the server's run ended, and shows how; only an end seen live is announced and refreshes the folders. */
-	function endedBy(run: ServerRun, live: boolean): boolean {
+	function endedBy(run: ServerRun, live: boolean, protectedEnd = run.reason === PROTECTED): boolean {
 		if (!SERVER_ENDS.has(run.state)) {
 			return false
 		}
-		const own = starts.withoutChecked(queue.value!)
-		const ended = run.state === 'failed' ? endRest(own, TRASH_STOPS.notSent) : own
+		if (starts.checking()) {
+			waitingEnd = run
+			armStall(false)
+			return true
+		}
+		waitingEnd = null
+		const ended = run.state === 'failed' ? endRest(queue.value!, TRASH_STOPS.notSent) : queue.value!
 		changed(ended)
-		conclude(run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended), run.reason === PROTECTED, live)
+		conclude(run.state === 'failed' ? QUEUE_END.failed : queueEnd(ended), protectedEnd, live)
 		return true
 	}
 
@@ -251,7 +227,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 
 	/** Steps the server's run unless it ended or is stepped already. */
 	async function goOn(): Promise<void> {
-		if (driving === null && queue.value !== null && outcome.value === null && !isLocal(queue.value)) {
+		if (driving === null && queue.value !== null && outcome.value === null && waitingEnd === null && !isLocal(queue.value)) {
 			await drive()
 		}
 	}
@@ -285,11 +261,11 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			forget()
 			return
 		}
-		if (run.id === runId) {
+		if (run.id === runId && run.state !== QUEUE_END.stopped) {
 			await reread()
 			await starts.resend(runId)
 		} else if (!await starts.resend(null)) {
-			// Another device replaced the run; what never started went as a start of its own, or there was nothing.
+			// Another device replaced the run, or it stopped and takes no more; what never started went as a start of its own, or there was nothing.
 			await reread()
 		}
 		await goOn()
@@ -302,7 +278,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 		starts.stop()
 		changed(stopQueue(queue.value))
-		if (!isLocal(queue.value)) {
+		if (!isLocal(queue.value) && waitingEnd === null) {
 			await requestStop()
 		}
 	}
@@ -344,6 +320,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		expanded.value = false
 		armStall(false)
 		starts.reset()
+		waitingEnd = null
 		gone = new Set()
 		quarter = 0
 		cursor = 0

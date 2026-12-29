@@ -39,6 +39,8 @@ export interface DeleteStartJob {
 	readonly show: (run: ServerRun) => void
 	readonly started: () => void
 	readonly conclude: (end: QueueEnd, protectedEnd: boolean, live: boolean) => void
+	/** No delete is checked any more: an end of the server's run that waited for that shows now. */
+	readonly settled: (protectedEnd: boolean) => void
 	readonly forget: () => void
 	readonly requestStop: () => Promise<void>
 }
@@ -132,11 +134,8 @@ export function useDeleteStart(job: DeleteStartJob) {
 		const queue = job.queue.value
 		const waiting = shown.map((picture) => ownEntry(picture, PICTURE_STATE.queued, null))
 		if (queue === null || job.ended()) {
-			const checked = unsent.filter(({ state }) => state === PICTURE_STATE.queued)
 			forgetUnsent()
-			unsent = checked
 			showLocal(shown)
-			job.changed(withUnsent(job.queue.value!, checked))
 		} else {
 			job.changed(withUnsent(queue, waiting))
 		}
@@ -265,13 +264,23 @@ export function useDeleteStart(job: DeleteStartJob) {
 		const alone = queue === null || isLocal(queue)
 		const hasFailed = unsent.some(({ state }) => state === PICTURE_STATE.failed)
 		const next = withUnsent(alone ? queueOfRun(localRun([])) : { ...queue, entries: held(queue) }, unsent)
-		job.changed(job.ended() ? withoutChecked(next) : next)
-		if (job.ended() || (alone && !unsent.some(({ state }) => state === PICTURE_STATE.queued))) {
+		job.changed(next)
+		if (checking()) {
+			return
+		}
+		if (alone || job.ended()) {
 			job.conclude(hasFailed ? queueEnd(next) : end ?? queueEnd(next), protectedEnd, true)
+		} else {
+			job.settled(protectedEnd)
 		}
 	}
 
-	/** The queue without the photos still checked: they belong to no ended run, and marked, their waiting sidecars would not be written. */
+	/** Whether a confirmed delete is still checked or on its way, so nothing shows as ended and *Stop* reaches it (DELETE-002.44). */
+	function checking(): boolean {
+		return unsent.some(({ state }) => state === PICTURE_STATE.queued)
+	}
+
+	/** The queue without the photos still checked: marked, their waiting sidecars would not be written. */
 	function withoutChecked(queue: DeleteQueue): DeleteQueue {
 		return { ...queue, entries: queue.entries.filter(({ picture, state }) => state !== PICTURE_STATE.queued || !own.has(picture)) }
 	}
@@ -314,6 +323,7 @@ export function useDeleteStart(job: DeleteStartJob) {
 		resend,
 		held,
 		withoutChecked,
+		checking,
 		/** The server's run with the photos only this tab knows. */
 		withOwn: (queue: DeleteQueue) => withUnsent(queue, unsent),
 		/** Holds back what is still being checked. */

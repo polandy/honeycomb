@@ -169,17 +169,8 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		return kind === DELETE_KIND.raws ? queuedCullRaw(picture, mode) : queuedWhole(picture, kind === DELETE_KIND.chosen ? flag : undefined)
 	}
 
-	/** Whether the cull still holds the picture, so it knows its decision; another folder set forgets it, and the server's own check decides. */
-	function isOpen(picture: Picture<ListingEntry>): boolean {
-		const ids = new Set(memberIds(picture))
-		return context.pictures().some((each) => memberIds(each).some((fileId) => ids.has(fileId)))
-	}
-
 	/** Whether the cull still says of the picture what the delete was confirmed for. */
 	function stillMeant(kind: DeleteKind, picture: Picture<ListingEntry>, flagBefore: Decision['flag'] | undefined): boolean {
-		if (!isOpen(picture)) {
-			return true
-		}
 		const decision = context.decisionOf(picture)
 		switch (kind) {
 			case DELETE_KIND.rejects:
@@ -195,13 +186,16 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 	async function plan(pictures: Pictures, { kind, flags, pairing }: Confirm): Promise<PlannedDelete> {
 		await context.flush()
 		const checked = kind === DELETE_KIND.chosen ? { passed: pictures, skipped: [] } : await context.check(pictures, kind, pairing)
+		// Another folder set forgets the decisions of these photos; the server's own check then decides.
+		const listed = new Set(context.pictures().flatMap(memberIds))
 		const queued: QueuedPicture[] = []
 		const skipped = [...checked.skipped]
 		for (const picture of checked.passed) {
 			const flagBefore = flags.get(picture)
-			if (stillMeant(kind, picture, flagBefore)) {
+			const isOpen = memberIds(picture).some((fileId) => listed.has(fileId))
+			if (!isOpen || stillMeant(kind, picture, flagBefore)) {
 				const sent = kind === DELETE_KIND.chosen ? context.current(picture) : picture
-				const each = queuedAs(kind, sent, isOpen(picture) ? context.decisionOf(picture).flag : flagBefore ?? UNDECIDED.flag, pairing.folderMode)
+				const each = queuedAs(kind, sent, isOpen ? context.decisionOf(picture).flag : flagBefore ?? UNDECIDED.flag, pairing.folderMode)
 				if (each !== null) {
 					queued.push(each)
 				}

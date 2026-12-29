@@ -159,7 +159,8 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   are written and the photos checked; the count rises with each answer until the last arrives
   (DELETE-002.45). How the server splits the run into chunks is DELETE-005.45
 - A delete confirmed beside a run counts in the strip from the press; its photos are dimmed once
-  the server holds them. A run that ends before that shows its end without them
+  the server holds them. The strip shows no end while one is checked, so *Stop* still reaches it; a
+  run that ended meanwhile shows its end when none of them starts
 - A delete confirmed while *Restore* runs takes over the strip, with *Stop*; the restore goes on,
   and the panel still lists what could not come back
 
