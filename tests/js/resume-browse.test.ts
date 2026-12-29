@@ -111,6 +111,20 @@ describe('useResume in Browse', () => {
 		expect(flow.saved).toEqual([{ folderSet: OTHER, fileId: 3, decided: 2, total: 3 }])
 	})
 
+	it('keeps the stored count of a folder set that opened by section, whose photos are still being listed', async () => {
+		const flow = resumeOn(async () => [stored(4, OTHER)])
+		flow.folderSet.value = OTHER
+		flow.progress.value = { decided: 0, total: 0 }
+		await show(flow, 'browse')
+
+		await show(flow, 'cull')
+		flow.progress.value = { decided: 1, total: 2 }
+		await flushPromises()
+		await rate(flow)
+
+		expect(flow.saved).toEqual([])
+	})
+
 	// spec: DECISIONS-002.21
 	it('leaves a stored position alone while looking, and keeps its count in step with a decision at its own picture', async () => {
 		const flow = await browsing(async () => [stored(4)])
