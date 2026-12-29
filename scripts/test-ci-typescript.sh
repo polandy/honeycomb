@@ -43,7 +43,7 @@ has typescript "        run: scripts/vitest-merge.sh build/vitest-blobs"
 for name in typescript-static typescript-tests typescript; do
   minutes=$(job "$name" | sed -nE 's/^    timeout-minutes: ([0-9]+)$/\1/p')
   [ -n "$minutes" ] && [ "$minutes" -le "$MAX_MINUTES" ] || fail "$name: limit '$minutes', want at most $MAX_MINUTES minutes"
-  ! job "$name" | grep -q 'continue-on-error' || fail "$name has continue-on-error"
+  ! grep -q 'continue-on-error' <<<"$(job "$name")" || fail "$name has continue-on-error"
 done
 
 # job|test step command|most minutes for the step: the job limit from before the step had its own

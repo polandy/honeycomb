@@ -97,7 +97,7 @@ export HONEYCOMB_SIGNING_KEY=$keys/honeycomb.key HONEYCOMB_SIGNING_CERT=$keys/ho
 if ! HONEYCOMB_SIGN_APP=$keys/sign-ok package; then
   fail "signed: package.sh failed: $(cat "$work/out")"
 else
-  listing | grep -qx honeycomb/appinfo/signature.json || fail "signed: no appinfo/signature.json in the tarball"
+  listed=$(listing) && grep -qx honeycomb/appinfo/signature.json <<<"$listed" || fail "signed: no appinfo/signature.json in the tarball"
   base64 -d "$app/$TARBALL.sig" >"$work/sig" 2>/dev/null &&
     openssl dgst -sha512 -verify "$keys/honeycomb.pub" -signature "$work/sig" "$app/$TARBALL" >/dev/null ||
     fail "signed: $TARBALL.sig does not verify with the certificate"

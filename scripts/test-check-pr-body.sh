@@ -169,7 +169,7 @@ HEAD_REF=release-please--branches--main--components--honeycomb shots release-exe
 HEAD_REF=dependabot/npm_and_yarn/vite-7 shots dependabot-exempt pass '' src/components/Grid.vue
 
 # A long section must not read as one without an image.
-long=$'## Screenshots\n![a](https://example.org/x.png)\n'$(seq 1 100000)
+long=$'## Screenshots\n![a](https://example.org/x.png)\n'$(seq 1 22000)
 SHOTS_BODY=$long shots long-section-with-image pass '' src/components/Grid.vue
 
 # With PR set the check lists the comments through gh itself; a stub stands in for the API.
