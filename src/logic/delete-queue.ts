@@ -3,7 +3,7 @@
 import type { PictureId } from './picture-id.ts'
 import type { TrashFailure, TrashRequestFile, TrashResponseFile } from './trash-report.ts'
 
-import { isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS } from './trash-report.ts'
+import { isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS, TRASH_STOPS } from './trash-report.ts'
 
 /** One picture of a delete run: its folder, every file with its ETag, and its size. */
 export interface QueuedPicture {
@@ -174,7 +174,7 @@ function queued(picture: QueuedPicture): QueueEntry {
 	return { picture, state: PICTURE_STATE.queued, reason: null, unkept: [] }
 }
 
-/** A picture after its files' results: skipped if one stayed or all vanished, unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason. */
+/** A picture after its files' results: skipped if one stayed, all vanished or *Stop* came before it (DELETE-005.27), unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason. */
 function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): QueueEntry {
 	const stayed = files.find(({ result }) => STAYED_RESULTS.has(result))
 	if (stayed !== undefined) {
@@ -183,6 +183,9 @@ function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): Queue
 	const unkept = files.filter(({ result }) => isUnkeptFailure(result))
 	if (unkept.length > 0) {
 		return { ...entry, state: PICTURE_STATE.unkept, reason: serverFailure(unkept[0]!.result), unkept: unkept.map(({ fileId }) => fileId) }
+	}
+	if (files.every(({ result }) => result === SIBLING_SKIPPED)) {
+		return { ...entry, state: PICTURE_STATE.skipped, reason: TRASH_STOPS.stoppedFirst }
 	}
 	const left = files.filter(({ result }) => !MOVED_RESULTS.has(result))
 	if (left.length === 0 || (left.length < files.length && left.every(({ result }) => result === GONE))) {

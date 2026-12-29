@@ -20,7 +20,7 @@ export function isServerTrashFailure(result: string): result is ServerTrashFailu
 }
 
 /** The reasons a delete names for a file its request left without an answer. */
-export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted', unreachable: 'unreachable', notStarted: 'notStarted' } as const
+export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted', unreachable: 'unreachable', notStarted: 'notStarted', stoppedFirst: 'stoppedFirst' } as const
 
 /** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run), was never sent, was not accepted or never reached the server. */
 export type TrashFailure = ServerTrashFailure | typeof TRASH_STOPS[keyof typeof TRASH_STOPS]

@@ -300,7 +300,9 @@ every device. Restore and the strip's states after the end live in the tab only.
   total becomes 231, the second run's folders are added to the panel, and the 3 photos are not
   sent twice; a delete confirmed after the run ended starts a new run
 - A delete confirmed while the run stops (DELETE-005.12) moves its own photos only: those the run
-  had not sent yet answer `skipped` and stay
+  had not sent yet answer `skipped` and stay, listed as *Stopped before it was sent*; a file that
+  went meanwhile counts for the later delete when that holds it, and a confirm to delete for good
+  that was not sent yet is taken back
 - *Try again* and a confirmed permanent delete after *Stop* send only the photos they name, never
   those *Stop* held back
 
