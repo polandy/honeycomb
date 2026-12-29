@@ -97,9 +97,14 @@ hold_failed() {
   echo "FAIL two choosers must take turns and different ports while the first Nextcloud is silent; want '$1', got '$2'"
   exit 1
 }
+# Turns a hang into a red that says what was waited for; far above what a busy host needs, and no check passes by it.
+hold_limit=60
+hold_read() {
+  read -r -t "$hold_limit" got <&"$1" || hold_failed "$2" "nothing within ${hold_limit}s"
+}
 hold_expect() {
   local got
-  read -r got <&"$1"
+  hold_read "$1" "$2"
   [ "$got" = "$2" ] || hold_failed "$2" "$got"
 }
 : >"$work/busy-ports"
@@ -116,24 +121,49 @@ hold_expect 6 "8180 9180"
 flock -n "$HONEYCOMB_E2E_PORTS_LOCK" true && hold_failed "a held ports lock" "lock free before the ports answer"
 echo 0 >"$work/ticks"
 {
-  VERIFY_CLOCK="$work/step-clock.sh $work/ticks" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
+  VERIFY_CLOCK="$work/step-clock.sh $work/ticks" bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
+    flock() { [ "$1" = -n ] || echo "blocking on the ports lock"; command flock "$@"; }
     e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; wait' 2>/dev/null
   echo "chooser B ended with status $?"
 } >"$work/events" 4>&- 5>&- 6>&- 7>&- &
-# The tick comes only once the second chooser has found the lock busy, and the holder is polling, in either order.
-read -r first <&5
-read -r second <&5
-both=$(printf '%s\n' "$first" "$second" | LC_ALL=C sort | paste -sd'+')
-want="polled+waiting for the ports lock ($HONEYCOMB_E2E_PORTS_LOCK)"
-[ "$both" = "$want" ] || hold_failed "$want" "$both"
+# A tick comes only once the second chooser blocks on the lock and the holder is polling, in any order.
+want="blocking on the ports lock+polled+waiting for the ports lock ($HONEYCOMB_E2E_PORTS_LOCK)"
+seen=
+for _ in 1 2 3; do
+  hold_read 5 "$want"
+  seen+=$got$'\n'
+done
+seen=$(printf '%s' "$seen" | LC_ALL=C sort | paste -sd'+')
+[ "$seen" = "$want" ] || hold_failed "$want" "$seen"
 printf '%s\n' 8180 18180 9180 19180 >"$work/busy-ports"
-printf '%s\n' 8180 9180 >"$work/answering"
+# The holder polls on while no port answers, and while only the first one does.
+echo tick >&4
+hold_expect 5 polled
+echo 8180 >"$work/answering"
+echo tick >&4
+hold_expect 5 polled
+echo 9180 >>"$work/answering"
 echo tick >&4
 hold_expect 5 "got the ports lock after 4s"
-hold_expect 5 "8181 9181"
+# B stays alive, so its holder polls too; both its ports answer at one tick, which must end the hold without another poll.
+want="8181 9181+polled"
+hold_read 5 "$want"
+seen=$got$'\n'
+hold_read 5 "$want"
+seen=$(printf '%s' "$seen$got" | LC_ALL=C sort | paste -sd'+')
+[ "$seen" = "$want" ] || hold_failed "$want" "$seen"
+printf '%s\n' 8181 9181 >>"$work/answering"
+echo tick >&4
 hold_expect 5 "chooser B ended with status 0"
 echo >&7
 hold_expect 5 "chooser A ended with status 0"
+# C is not listed as alive and none of its ports answers: its holder must end without a poll.
+: >"$work/answering"
+{
+  bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_ports_choose full; wait' 2>/dev/null
+  echo "chooser C ended with status $?"
+} >"$work/events" 4>&- 5>&- 6>&- 7>&- &
+hold_expect 5 "chooser C ended with status 0"
 wait
 exec 4>&- 5>&- 6>&- 7>&-
 if ! flock -w 10 "$HONEYCOMB_E2E_PORTS_LOCK" true; then
