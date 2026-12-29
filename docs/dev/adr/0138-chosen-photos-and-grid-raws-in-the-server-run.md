@@ -25,10 +25,11 @@ A chosen photo can wait minutes in the run, so the user may decide it anew befor
 
 - **A picture may carry `flag`**, the flag the user saw when choosing it (`picked`, `rejected`,
   `unflagged`); it then has no `keep`. When the server stores the picture, at the start or at a
-  join, it notes the flags its files' rows have then. Right before the move it compares: a file
-  whose row says another flag answers `decisionChanged` and the whole picture stays. A row that is
-  now *rejected* agrees with the delete, and an unflagged row that was cleaned up says the same as
-  before, so both go on.
+  join, it notes the flags its files' rows have then. When none of them says the flag the user saw,
+  the photo was decided anew on the way (a large start goes in parts), and that flag stands in.
+  Right before the move it compares: a file whose row says another flag answers `decisionChanged`
+  and the whole picture stays. A row that is now *rejected* agrees with the delete, and an unflagged
+  row that was cleaned up says the same as before, so both go on.
 - **A picture may carry `subfolders`**, the two names of the pairing (RAW, rendered), which the
   check of a RAW removal uses as the trash endpoint does.
 - **A chunk becomes one trash call per check**: rejected, chosen, and RAWs per pair of subfolder
