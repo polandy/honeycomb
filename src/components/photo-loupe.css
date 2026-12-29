@@ -146,4 +146,9 @@
 		border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
 		box-shadow: 0 -2px 12px var(--color-box-shadow);
 	}
+
+	/* The end card is modal; the sheet would cover its buttons (LOUPE-001.48). */
+	.photo-loupe--ended .photo-loupe__panel.loupe-info {
+		display: none;
+	}
 }
