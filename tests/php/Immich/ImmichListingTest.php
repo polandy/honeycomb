@@ -93,14 +93,15 @@ final class ImmichListingTest extends TestCase {
 		$this->library->add('copied', self::NOW - 10);
 		$this->library->add('removed', self::NOW - 20);
 		$this->library->add('plain', self::NOW - 30);
+		$this->library->add('awaiting', self::NOW - 40);
 		$this->copies = new FakeCopyRecordStore();
-		$this->copies->put('alice', 'alice-phone', [new CopyRecord('copied', 'copied', 1, 7, 3, 'c', 'e', false), new CopyRecord('removed', 'removed', 1, 8, 3, 'c', 'e', false)], 100);
+		$this->copies->put('alice', 'alice-phone', [new CopyRecord('copied', 'copied', 1, 7, 3, 'c', 'e', false), new CopyRecord('removed', 'removed', 1, 8, 3, 'c', 'e', false), new CopyRecord('awaiting', 'awaiting', CopyRecord::AWAITS_SIDECAR, 10, 3, 'c', 'e', false)], 100);
 		$this->copies->put('alice', 'other-connection', [new CopyRecord('plain', 'plain', 1, 9, 3, 'c', 'e', false)], 100);
 		$this->copies->markRemoved('alice', 'alice-phone', ['removed'], 200);
 
 		$entries = $this->listing()->page($this->connection(), [], null, 100)['entries'];
 
-		$this->assertSame([['copied', true], ['removed', false], ['plain', false]], array_map(static fn (array $entry): array => [$entry['assetId'], $entry['inNextcloud']], $entries));
+		$this->assertSame([['copied', true], ['removed', false], ['plain', false], ['awaiting', false]], array_map(static fn (array $entry): array => [$entry['assetId'], $entry['inNextcloud']], $entries));
 	}
 
 	public function testThePageAsksOneSearchNewestFirstWithExifAndStacks(): void {
