@@ -214,6 +214,18 @@ describe('the copy panel', () => {
 		expect(panel.findAll('li[data-removal]').map((row) => row.attributes('data-removal'))).toEqual(['removed', 'removed'])
 	})
 
+	// spec: IMMICH-009.23
+	it('says while a restore runs that a reload ends it, not that it resumes', async () => {
+		const stored = { 'honeycomb.immichCopy.alice': JSON.stringify({ version: 2, runId: 'r', connectionId: 'family', target: '', items: [], removal: [{ key: 'x', label: 'X.jpg', assetIds: ['x'], state: 'removed', reason: null }], kept: false }) }
+		const { copy } = fakeCopy({ stored, restore: () => new Promise(() => {}) })
+		const panel = mount(ImmichCopyPanel, { props: { job: copy.job, openFolder: () => {} } })
+		wrappers.push(panel)
+
+		await button(panel, 'Restore in Immich').trigger('click')
+
+		expect(panel.find('.immich-copy-panel__hint').text()).toBe('You can go on culling. A reload stops the restore; Restore in Immich then takes back the rest.')
+	})
+
 	// spec: IMMICH-009.22, IMMICH-009.23
 	it('offers Restore in Immich once photos left, names one that did not come back, then offers the removal again', async () => {
 		let gone = true

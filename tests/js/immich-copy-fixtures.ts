@@ -26,7 +26,7 @@ export const TRIP: readonly CopyAssetFacts[] = [
 ]
 
 /** The copy over fake endpoints that answer the trip's facts, `answers` for the check, `copy` per picture, Immich's check and `remove` per block. */
-export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean, writeCheck?: (assetIds: readonly string[]) => WriteCheck, remove?: (assetIds: readonly string[]) => RemovalResult[], restore?: (assetIds: readonly string[]) => RestoreResult[], protect?: boolean } = {}) {
+export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean, writeCheck?: (assetIds: readonly string[]) => WriteCheck, remove?: (assetIds: readonly string[]) => RemovalResult[], restore?: (assetIds: readonly string[]) => RestoreResult[] | Promise<RestoreResult[]>, protect?: boolean } = {}) {
 	const checks: { target: string, pictures: readonly CopyPictureRequest[] }[] = []
 	const copies: CopyRequest[] = []
 	const removals: string[][] = []
@@ -57,7 +57,7 @@ export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureReq
 			},
 			restore: async (_connectionId, assetIds) => {
 				restores.push([...assetIds])
-				return options.restore?.(assetIds) ?? assetIds.map((assetId) => ({ assetId, state: 'restored' as const }))
+				return await options.restore?.(assetIds) ?? assetIds.map((assetId) => ({ assetId, state: 'restored' as const }))
 			},
 		},
 		originalsProtected: options.protect ?? false,

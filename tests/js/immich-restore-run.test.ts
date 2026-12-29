@@ -145,7 +145,7 @@ describe('Restore in Immich', () => {
 		release()
 		await settled(made)
 
-		expect([made.status.value, made.headline.value, blocks.length]).toEqual(['partial', 'Restored 100 of 150 photos in Immich', 1])
+		expect([made.status.value, made.headline.value, blocks.length]).toEqual(['stopped', 'Stopped: restored 100 of 150 photos in Immich', 1])
 	})
 
 	// spec: IMMICH-009.22
@@ -159,15 +159,48 @@ describe('Restore in Immich', () => {
 	})
 
 	// spec: IMMICH-009.15, IMMICH-009.23
-	it('drops the restored photos from the count when the kept ones are removed again', async () => {
-		const queue = { ...createCopyQueue('remove-1', 'family', '', []), removal: { items: [{ key: 'x', label: 'X', assetIds: ['x'], state: 'restored', reason: null }, { key: 'y', label: 'Y', assetIds: ['y'], state: 'kept', reason: 'changed' }], stopping: false } } as const
-		const { made, removals } = job(queue)
+	it('keeps the restored photos as back and out of the count when a kept one is removed after a partial restore', async () => {
+		const { made, removals } = job(moved(['a', 'b', 'c'], ['c']), () => [{ assetId: 'id-a', state: 'restored' }, { assetId: 'id-b', state: 'removed', reason: 'noAnswer' }])
+		made.restore()
+		await settled(made)
 
 		made.againRemoval('kept')
 		await settled(made)
 
-		expect(removals).toEqual([['y']])
-		expect(made.headline.value).toBe('Moved 1 photo to Nextcloud · removed from Immich')
+		expect(removals).toEqual([['id-c']])
+		expect(made.run.value!.items.map(({ state, reason }) => [state, reason])).toEqual([['restored', null], ['removed', 'noAnswer'], ['removed', null]])
+		expect(made.headline.value).toBe('Moved 2 photos to Nextcloud · removed from Immich')
+		expect(made.removal.value).toMatchObject({ total: 2, settled: 2, removed: 2 })
+	})
+
+	// spec: IMMICH-009.22
+	it('ends a copy with a failed photo as that copy, live as after a reload, and copying it again is no restore', async () => {
+		const queue = moved(['a', 'b'])
+		const partly = { ...queue, items: [...queue.items, { ...queued('c'), state: 'failed', reason: 'checksum', path: null } as const] }
+		const { made, reload } = job(partly)
+
+		made.restore()
+		await settled(made)
+
+		const end = ['partial', 'Copied 2 photos to Nextcloud · 1 failed', 'The photos are back in Immich']
+		expect([made.status.value, made.headline.value, made.detail.value]).toEqual(end)
+		const after = reload()
+		expect([after.status.value, after.headline.value, after.detail.value]).toEqual(end)
+		after.again('failed')
+		await settled(after)
+		expect(after.detail.value).toBe('2 verified · nothing has left Immich')
+		expect(after.queue.value!).toMatchObject({ kept: false, restored: false })
+	})
+
+	// spec: IMMICH-009.23
+	it('shows a restore a reload broke off as stopped, the photos not yet back restorable', async () => {
+		const queue = moved(['a', 'b'])
+		const { made, blocks } = job({ ...queue, removal: { ...queue.removal!, restoring: true } })
+
+		expect([made.status.value, made.headline.value]).toEqual(['stopped', 'Stopped: restored 0 of 2 photos in Immich'])
+		made.restore()
+		await settled(made)
+		expect(blocks).toEqual([['id-a', 'id-b']])
 	})
 
 	// spec: IMMICH-009.22
