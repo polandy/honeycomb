@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { AlbumMark } from '../immich/immich-album-done.ts'
 import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
@@ -10,11 +11,12 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import BusyButton from './BusyButton.vue'
 import FlagFilter from './FlagFilter.vue'
 import ImmichWriteButton from './ImmichWriteButton.vue'
 import SelectionRow from './SelectionRow.vue'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flags: ReadonlySet<Flag>
@@ -28,6 +30,8 @@ const props = defineProps<{
 	selected: number
 	/** *Write to Immich* on the opened connection; without it the button is not shown (IMMICH-004.25). */
 	write?: ImmichWrite | undefined
+	/** *Mark done* or *Reopen* of the open album; none in the library (IMMICH-005.50). */
+	mark?: AlbumMark | null
 }>()
 
 const emit = defineEmits<{
@@ -36,7 +40,12 @@ const emit = defineEmits<{
 	'update:selecting': [selecting: boolean]
 	selectAll: []
 	selectNone: []
+	/** *Mark done* or *Reopen* was pressed. */
+	toggleDone: []
 }>()
+
+const markLabel = computed(() => (props.mark?.done ? t('honeycomb', 'Reopen') : t('honeycomb', 'Mark done')))
+const markingLabel = computed(() => (props.mark?.done ? t('honeycomb', 'Reopening…') : t('honeycomb', 'Marking…')))
 
 const countText = computed(() => {
 	if (props.counts === null) {
@@ -147,6 +156,15 @@ defineExpose({
 				@selectAll="emit('selectAll')"
 				@selectNone="emit('selectNone')"
 				@done="emit('update:selecting', false)" />
+		</div>
+		<div v-if="props.mark" class="immich-toolbar__album" :class="{ 'immich-toolbar__album--empty': props.mark.empty }">
+			<BusyButton
+				:busy="props.mark.busy"
+				:busyLabel="markingLabel"
+				v-bind="blockedTip(markLabel, props.mark.blocked)"
+				@click="props.mark.blocked === null && emit('toggleDone')">
+				{{ markLabel }}
+			</BusyButton>
 		</div>
 	</div>
 </template>
