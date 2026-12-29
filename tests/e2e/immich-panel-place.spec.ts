@@ -77,3 +77,17 @@ test.describe('on a touch screen', () => {
 		expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
 	})
 })
+
+test.describe('on a touch phone', () => {
+	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+	test('the filter sheet keeps the year chips at their touch height', async ({ page }) => {
+		await openFamilyNarrow(page)
+		await page.getByRole('button', { name: /^Filters: / }).click()
+		const sheet = page.getByRole('dialog', { name: 'Filters' })
+		await expect(sheet).toBeInViewport()
+
+		expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+		await expect(sheet.getByRole('group', { name: 'Year' }).getByRole('button').first()).toHaveCSS('height', '44px')
+	})
+})

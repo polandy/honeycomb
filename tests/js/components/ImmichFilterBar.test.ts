@@ -189,23 +189,27 @@ describe('ImmichFilterBar', () => {
 	})
 
 	// spec: IMMICH-007.7
-	it('scrolls a ticked device into view when the list arrives, and not when another chip is ticked', async () => {
+	it('scrolls a ticked device into view on opening and when the list arrives, and not when another chip is ticked', async () => {
 		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
 			const [left, width] = this.getAttribute('aria-label') === 'No camera data' ? [900, 100] : [0, 500]
 			return new DOMRect(left, 0, width, 34)
 		})
+		const line = (bar: Bar) => group(bar, 'Device').find('.filter-bar__line').element
+		const known = mountBar({ devices: new Set([null]) })
+		await nextTick()
+		expect(line(known).scrollLeft).toBe(500)
+
 		const wrapper = mountBar({ devices: new Set([null]) }, { ...CHOICES, devices: [] })
-		const line = () => group(wrapper, 'Device').find('.filter-bar__line').element
 		await nextTick()
 
 		await wrapper.setProps({ choices: CHOICES, counts: COUNTS })
 		await nextTick()
-		expect(line().scrollLeft).toBe(500)
+		expect(line(wrapper).scrollLeft).toBe(500)
 
-		line().scrollLeft = 0
+		line(wrapper).scrollLeft = 0
 		await wrapper.setProps({ filters: { ...DEFAULTS, devices: new Set([null, 'Pixel 9 Pro']) } })
 		await nextTick()
-		expect(line().scrollLeft).toBe(0)
+		expect(line(wrapper).scrollLeft).toBe(0)
 		vi.restoreAllMocks()
 	})
 
