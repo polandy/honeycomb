@@ -55,7 +55,7 @@ describe('the move to Nextcloud dialog', () => {
 		expect(checks[0]!.pictures[1]).toEqual({
 			folder: '2026/07_July/Summer-trip',
 			name: '20260801-090211_Summer-trip_1234',
-			files: [{ extension: 'RAF', size: 5200, checksum: 'sum-r' }, { extension: 'JPG', size: 1200, checksum: 'sum-j' }],
+			files: [{ assetId: 'r', extension: 'RAF', size: 5200, checksum: 'sum-r' }, { assetId: 'j', extension: 'JPG', size: 1200, checksum: 'sum-j' }],
 			sidecar: 'RAF.xmp',
 		})
 		expect(checks[0]!.pictures[2]!.files.map(({ extension }) => extension)).toEqual(['HEIC', 'MOV'])
@@ -67,6 +67,23 @@ describe('the move to Nextcloud dialog', () => {
 		expect(copy.flow.shown.value.map(({ source }) => source.key)).toEqual(['r'])
 		copy.flow.view.value = 'skipped'
 		expect(copy.flow.shown.value.map(({ source }) => source.key)).toEqual(['r'])
+	})
+
+	// spec: IMMICH-008.32, IMMICH-008.33
+	it('sends a picture copied before without its sidecar, one copied again as a new copy', async () => {
+		const { copy, copies } = fakeCopy({ answers: (pictures) => pictures.map(() => ({ state: 'new', suffix: null, before: 'Old/x.jpg' })) })
+		await copy.flow.start('family', SELECTION, 'Summer trip')
+		await copy.flow.toNames()
+		expect(copy.flow.counts.value.photos).toBe(0)
+		copy.flow.copyAgain('p1')
+
+		copy.flow.copy()
+		await flushed()
+
+		expect(copies.map(({ before, picture }) => [before, picture.sidecar])).toEqual([[undefined, null], [true, null], [true, null]])
+		await copy.flow.start('family', SELECTION, 'Summer trip')
+		await copy.flow.toNames()
+		expect(copy.flow.counts.value.photos, 'a new dialog forgets Copy again').toBe(0)
 	})
 
 	// spec: IMMICH-008.17, IMMICH-008.20

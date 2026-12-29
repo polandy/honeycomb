@@ -75,6 +75,50 @@ describe('the copy job', () => {
 		expect(job.status.value).toBe('failed')
 	})
 
+	// spec: IMMICH-008.31
+	it('copies two photos at a time once the folder has its first, and Stop lets both finish', async () => {
+		const waiting: (() => void)[] = []
+		let most = 0
+		const { requests, copy } = endpoint(async (request) => {
+			await new Promise<void>((resolve) => {
+				waiting.push(resolve)
+				most = Math.max(most, waiting.length)
+			})
+			return VERIFIED(request)
+		})
+		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage(), user: 'alice' })
+		job.start(createCopyQueue('copy-1', 'family', '/Photos', ['a', 'b', 'c', 'd', 'e'].map((key) => queued(key))))
+		await flushPromises()
+		expect(requests).toHaveLength(1)
+
+		waiting.pop()!()
+		await flushPromises()
+		expect(requests.map(({ picture }) => picture.name)).toEqual(['name-a', 'name-b', 'name-c'])
+		expect(job.queue.value!.items.map(({ state }) => state)).toEqual(['verified', 'copying', 'copying', 'waiting', 'waiting'])
+		waiting.pop()!()
+		await flushPromises()
+		expect(requests).toHaveLength(4)
+		job.stop()
+		waiting.splice(0).forEach((answer) => answer())
+		await settled(job)
+
+		expect([most, requests.length, job.status.value]).toEqual([2, 4, 'stopped'])
+		expect(job.queue.value!.items.map(({ state }) => state)).toEqual(['verified', 'verified', 'verified', 'verified', 'notCopied'])
+	})
+
+	// spec: IMMICH-008.32
+	it('sends a picture copied before as such, also after a reload', async () => {
+		const paused = createCopyQueue('copy-1', 'family', '/Photos', [{ ...queued('a'), before: true }, queued('b')])
+		const { requests, copy } = endpoint(VERIFIED)
+		const job = useImmichCopyJob({ copy, remove: noRemoval, storage: fakeStorage({ [KEY]: serialiseCopy(paused) }), user: 'alice' })
+		job.offerStored()
+
+		job.resume()
+		await settled(job)
+
+		expect(requests.map(({ before }) => before)).toEqual([true, undefined])
+	})
+
 	// spec: IMMICH-008.21
 	it('lets the picture in flight finish on Stop and starts no other', async () => {
 		let release = () => {}

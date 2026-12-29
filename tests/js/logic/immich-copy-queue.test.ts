@@ -20,6 +20,27 @@ describe('the copy queue', () => {
 		expect(copyProgress(queue)).toEqual({ total: 2, settled: 1, verified: 1, copied: 1, identical: 0, skipped: 0, failed: 0, notCopied: 1, bytesDone: 100, bytesTotal: 300 })
 	})
 
+	// spec: IMMICH-008.31
+	it('sends the first photo of a folder alone, and never two first photos of new folders at once', () => {
+		const items = [['a', 'x'], ['b', 'x'], ['c', 'y']].map(([key, folder]) => ({ ...queued(key!), folder: folder! }))
+		let queue = createCopyQueue('copy-1', 'family', '/Photos', items)
+
+		queue = markCopying(queue, nextItem(queue)!.key)
+		expect(nextItem(queue)).toBeNull()
+		queue = answerItem(queue, 'a', verified)
+		queue = markCopying(queue, 'b')
+		expect(nextItem(queue)?.key).toBe('c')
+		queue = markCopying(queue, 'c')
+		expect(nextItem(queue)).toBeNull()
+	})
+
+	// spec: IMMICH-008.31
+	it('takes a folder whose first photo failed as new still', () => {
+		const queue = failItem(run('a', 'b', 'c'), 'a', 'checksum')
+
+		expect(nextItem(markCopying(queue, 'b'))).toBeNull()
+	})
+
 	// spec: IMMICH-008.22
 	it('ends done when every picture was verified, identical or skipped', () => {
 		let queue = run('a', 'b', 'c')

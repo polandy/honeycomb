@@ -102,6 +102,21 @@ describe('the move to Nextcloud dialog', () => {
 		expect(dialog.find('.immich-copy').exists()).toBe(false)
 	})
 
+	// spec: IMMICH-008.32, IMMICH-008.33
+	it('says where a photo was copied before and takes it in on Copy again', async () => {
+		const { dialog } = await mounted({ answers: (pictures) => pictures.map((_, index) => (index === 0 ? { state: 'new', suffix: null, before: 'Old/zoo.jpg' } : { state: 'new', suffix: null })) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		const row = () => dialog.findAll('.immich-copy-names__row')[0]!
+
+		expect(row().text()).toContain('Copied before')
+		expect(row().find('.immich-copy-names__before code').text()).toBe('/Old/zoo.jpg')
+		expect(button(dialog, 'Not copied 1').exists()).toBe(true)
+		await button(dialog, 'Copy again').trigger('click')
+
+		expect([row().attributes('data-state'), row().find('.immich-copy-names__before').exists()]).toEqual(['new', false])
+	})
+
 	it('refuses to go on into a target that takes no new file', async () => {
 		const { dialog } = await mounted({ writable: false })
 
