@@ -177,7 +177,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 
 ### KEYS-001.16 – Esc closes the innermost first
 
-- **Given** the filter bar open and a search running
+- **Given** the filter bar open over the grid or the search results, and a search running
 - **When** the user presses `Esc` three times
 - **Then** the first closes the filter bar, the second stops the search, the third closes the search
 
@@ -256,3 +256,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-25 | `Shift+I` steps the info overlay in the loupe and in Edit (EDIT-009, task T30) |
 | 2026-12-26 | Nextcloud's own `Esc` hotkey no longer takes the key from the app (KEYS-001.22, honeycomb-761) |
 | 2026-12-29 | `Caps Lock` with a digit is proven in the grid (KEYS-001.18) |
+| 2026-12-29 | `\`, `Ctrl+L`, `/` and `Esc` on the filter bar work over the search results too (KEYS-001.16) |

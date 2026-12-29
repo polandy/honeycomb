@@ -7,6 +7,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { OpenedSource } from '../logic/opened-source.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
+import type { Filters } from '../logic/picture-filter.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Settings } from '../logic/settings.ts'
@@ -57,7 +58,7 @@ import { syncFlags } from './cull-flag-sync.ts'
 import { useCullFlags } from './cull-flags.ts'
 import { stepGone } from './cull-gone.ts'
 import { useCullTags } from './cull-tags.ts'
-import { useCullView } from './cull-view.ts'
+import { narrowPictures, useCullView } from './cull-view.ts'
 import { useCullWrites } from './cull-writes.ts'
 import { useFolderRows } from './folder-rows.ts'
 import { useWaitingSteps } from './waiting-steps.ts'
@@ -118,7 +119,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const grouped = computed(() => sectioned.value || options.grouped.value)
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value, api.isEdited)
-	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped, isEdited: api.isEdited })
+	const filtered = { decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped, isEdited: api.isEdited }
+	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, ...filtered })
 	const folderRows = useFolderRows({ reading: () => unread.value.size > 0, open: () => folderSet.value !== null })
 	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	/** The open pictures of a folder set's done folders that count as decided (FOLDERS-006.19). */
@@ -400,6 +402,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		showSaved: (rows: readonly StoredDecision[]) => void (steps.put(rows), settle(rows)),
 		decidedOf,
 		passes,
+		/** The found photos that pass the filters, as the grid narrows a folder's (SEARCH-003.5). */
+		narrow: (found: readonly Picture<ListingEntry>[], by: Filters) => narrowPictures(found, by, filtered),
 		common: steps.common,
 		/** Keeps a saved edit for undo without writing it again (EDIT-004.13). */
 		note: (step: EditStep) => steps.note(step),

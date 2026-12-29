@@ -12,6 +12,7 @@ since: 0.22.0
 ### en
 
 - **Save a failed change again.** When the card after the last photo says a change was not saved, tap Try again. `Loupe`
+- **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 
 ## 0.22.0
 

@@ -48,6 +48,8 @@ export interface ToolbarProgress {
 	readonly count?: CountState
 	/** Whether the shown count is a lower bound, as sections not listed are still to filter (BROWSE-005.7). */
 	readonly partial?: boolean
+	/** Whether the photos are search results, which the count line calls found photos (SEARCH-003.18). */
+	readonly found?: boolean
 }
 
 /** Selection mode and how many pictures it holds. */

@@ -15,7 +15,7 @@ import SeriesBrackets from './SeriesBrackets.vue'
 import TileInfo from './TileInfo.vue'
 import { useGridPinch } from '../grid/grid-pinch.ts'
 import { useGridSections } from '../grid/grid-sections.ts'
-import { useKeptFocus } from '../grid/kept-focus.ts'
+import { useJoinedPlace, useKeptFocus } from '../grid/kept-focus.ts'
 import { useTileInfo } from '../grid/tile-info-flow.ts'
 import { useTileSelection } from '../grid/tile-selection.ts'
 import { autoScrollStep } from '../logic/auto-scroll.ts'
@@ -181,7 +181,8 @@ function placeHeld(previous: readonly Picture<SourceEntry>[], next: readonly Pic
 }
 
 const sections = useGridSections({ sections: () => sectionList.value, groups: () => groups.value, layout: () => layout.value, height: () => height.value, scrollTop, focused, scroller: () => scroller.value, reveal, near: (folders) => emit('near', folders), pictures: () => props.pictures, keyOf: (picture) => imageMember(picture).fileId })
-useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: (previous, next) => placeHeld(previous, next) || sections.held(previous, next), toTop: () => {
+const joined = useJoinedPlace<Picture<SourceEntry>>({ keeps: () => props.keepsPlace, layout: () => layout.value, height: () => height.value, scrollTop, focused, scroller: () => scroller.value, focusTile: () => focusTile({ preventScroll: true }) })
+useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: (previous, next) => placeHeld(previous, next) || sections.held(previous, next) || joined(previous, next), toTop: () => {
 	scroller.value!.scrollTop = scrollTop.value = focused.value = 0
 } })
 watch(() => props.pictures[focused.value], (picture) => picture !== undefined && emit('focus', picture), { immediate: true })
@@ -273,10 +274,10 @@ async function reveal(index: number) {
 let focusWaiting = false
 
 /** Focuses the tile that takes the tab stop; waits for the tiles when none is mounted yet. */
-function focusTile() {
+function focusTile(options?: FocusOptions) {
 	const tile = scroller.value?.querySelector<HTMLElement>('[tabindex="0"]')
 	focusWaiting = tile === null || tile === undefined
-	tile?.focus()
+	tile?.focus(options)
 }
 
 watch([layout, () => props.pictures], () => focusWaiting && focusTile(), { flush: 'post' })

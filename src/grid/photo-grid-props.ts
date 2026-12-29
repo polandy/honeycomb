@@ -70,6 +70,8 @@ export interface PhotoGridProps {
 	touch?: boolean
 	/** The sections of a large subtree in the grid's folder order, the listed ones' pictures in `pictures` (BROWSE-005). */
 	sections?: readonly GridSection[] | null
+	/** Whether photos that join between the shown ones leave the grid at its place (SEARCH-003.20). */
+	keepsPlace?: boolean
 }
 
 /** What the photo grid emits. */

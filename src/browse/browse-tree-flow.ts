@@ -87,6 +87,8 @@ export interface BrowseTreeOptions {
 	fetchPage?: SearchOptions['fetchPage']
 	/** How the found files pair into pictures, the open cull's. */
 	pairing?(): PairingSettings
+	/** The found photos that pass the filters, as the open cull narrows its own. */
+	narrow?: SearchOptions['narrow']
 }
 
 /** The photo to show once the folder opens: focused in the grid or in the loupe. */
@@ -303,6 +305,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		selected: () => selected.value,
 		openFolder: (path, fileId) => openFound(path, fileId),
 		pairing: options.pairing,
+		narrow: options.narrow,
 		roots: options.roots,
 		scanning: options.scanning,
 		announce: options.announce,

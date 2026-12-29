@@ -3,9 +3,20 @@
 import type { SearchStatusInput } from '../../src/search/search-text.ts'
 
 import { describe, expect, it } from 'vitest'
-import { quarterText, reasonText, searchStatus, tailText } from '../../src/search/search-text.ts'
+import { foundCountText, quarterText, reasonText, searchStatus, tailText } from '../../src/search/search-text.ts'
 
 const RUNNING: SearchStatusInput = { state: 'running', query: 'img', scanned: 12_400, total: 48_000, approximate: false, photos: 37, folders: 2, elapsedMs: 0, folder: '/Photos/2026/B', unreadable: [] }
+
+describe('foundCountText', () => {
+	// spec: SEARCH-003.18
+	it('counts the found photos, and those shown while a filter hides some', () => {
+		expect(foundCountText(1_234, null)).toBe('1,234 found photos')
+		expect(foundCountText(1, null)).toBe('1 found photo')
+		expect(foundCountText(0, null)).toBe('0 found photos')
+		expect(foundCountText(52, 3)).toBe('3 of 52 found photos shown')
+		expect(foundCountText(1, 0)).toBe('0 of 1 found photo shown')
+	})
+})
 
 describe('searchStatus', () => {
 	// spec: SEARCH-002.1

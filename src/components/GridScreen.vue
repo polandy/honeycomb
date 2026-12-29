@@ -31,6 +31,7 @@ import { useCullContext } from '../cull/cull-context.ts'
 import { useGridExport } from '../edit/use-grid-export.ts'
 import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
+import { useGridFiltering } from '../grid/grid-filtering.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { COUNT_STATE, isPicked } from '../logic/decision.ts'
@@ -46,7 +47,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 
 const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, copying, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
-const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
+const { folderSet, pictures, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
 const searching = computed(() => search?.showing.value === true)
@@ -82,13 +83,13 @@ watch(selecting, (on) => {
 })
 /** Whether the search still finds more, for the *← Results* chip's "…". */
 const searchRunning = computed(() => search?.status.value.state === 'running')
-/** The *Photos (n)* count, from the first photo found or while the run is active (SEARCH-003.1). */
-const foundPhotos = computed(() => (search !== undefined && (searchRunning.value || search.pictures.value.length > 0) ? search.pictures.value.length : null))
+/** The *Photos (n)* count of the photos shown, from the first photo found or while the run is active (SEARCH-003.1). */
+const foundPhotos = computed(() => (search !== undefined && (searchRunning.value || search.pictures.value.length > 0) ? search.filtered.value.length : null))
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
 const searchField = useTemplateRef<InstanceType<typeof SearchField>>('searchField')
 const searchResults = useTemplateRef<InstanceType<typeof SearchResults>>('searchResults')
 /** Opens the loupe over the results at the photo. */
-const openResult = (index: number) => loupe.openResults(index, () => search?.pictures.value ?? [])
+const openResult = (index: number) => search !== undefined && loupe.openResults(index, search.paged)
 
 /** The grid's place when the search opened, given back when it closes (SEARCH-003.11). */
 let placeBefore: GridPlace = null
@@ -116,10 +117,11 @@ const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
 const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.value.filter((picture) => isPicked(cull.decisionOf(picture)))))
 const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters, listed: () => ({ flags: flagCounts(pictures.value, cull.decisionOf), ...progress.value, shown: view.value.length }) })
+const filtering = useGridFiltering({ cull, results: () => (searching.value ? search ?? null : null), folderFlags: () => subtree.toolbar.value?.flags ?? flagCounts(pictures.value, cull.decisionOf) })
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
-const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: subtree.toolbar.value?.flags ?? flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
-const toolbarProgress = computed<ToolbarProgress>(() => ({ ...(subtree.toolbar.value ?? { ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }), ...(cull.countState.value === COUNT_STATE.FINAL ? {} : { count: cull.countState.value }) }))
+const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, filtersOpen: filtersOpen.value, ...filtering.toolbar.value }))
+const toolbarProgress = computed<ToolbarProgress>(() => filtering.progress.value ?? ({ ...(subtree.toolbar.value ?? { ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }), ...(cull.countState.value === COUNT_STATE.FINAL ? {} : { count: cull.countState.value }) }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
 	const offer = home.done.offer.value
 	return offer && { state: offer.state, undecided: offer.undecided, at: offer.row.done?.at ?? null }
@@ -190,7 +192,7 @@ defineExpose({ grid })
 						@update:tileSize="cull.setTileSize"
 						@update:groupByFolder="groupByFolder = $event"
 						@update:fileNames="updateSettings({ showFileNames: $event })"
-						@update:flags="cull.setFlags"
+						@update:flags="filtering.setFlags"
 						@update:filtersOpen="filtersOpen = $event"
 						@update:sortOrder="sortOrder = $event"
 						@update:selecting="shownSelection.setSelecting"
@@ -246,15 +248,10 @@ defineExpose({ grid })
 			@retry="search.retry" />
 		<FilterBar
 			v-if="filtersOpen && headerShown"
-			:filters="filters"
-			:folders="folderPaths"
-			:folderSet="folderSet"
-			:shown="view.length"
-			:total="pictures.length"
+			v-bind="filtering.bar.value"
 			:known="cull.tags.known.value"
 			:ratingsLoading="cull.sidecarsLoading.value"
-			:defaults="cull.defaultFilters.value"
-			@update:filters="filters = $event" />
+			@update:filters="filtering.setFilters" />
 		<GridDoneBand
 			v-if="!searching"
 			:offer="home.done.offer.value"
@@ -272,7 +269,8 @@ defineExpose({ grid })
 			v-if="searching && search !== undefined"
 			ref="grid"
 			class="grid-screen__grid"
-			:pictures="search.pictures.value"
+			:pictures="search.filtered.value"
+			:keepsPlace="search.filterChoice.activeFilters.value > 0"
 			groupByFolder
 			:fileNames="settings.showFileNames"
 			:tileSize="tileSize"
@@ -299,13 +297,15 @@ defineExpose({ grid })
 					:empty="search.empty.value"
 					:folderScope="search.scope.value === 'folder' ? search.folderName.value : null"
 					:photos="foundPhotos"
+					:filteredOut="filtering.filteredOut.value"
 					@open="search.openFolder"
 					@showAll="search.showAllFolders"
 					@searchLibrary="search.searchLibrary"
 					@clear="search.clear"
+					@showAllFound="search.filterChoice.reset"
 					@up="searchField?.focus()" />
 			</template>
-			<template v-if="!search.empty.value" #end>
+			<template v-if="!search.empty.value && (searchRunning || !filtering.filteredOut.value)" #end>
 				<p class="grid-screen__search-tail search-tail">
 					{{ tailText(search.status.value.state) }}
 				</p>

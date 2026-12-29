@@ -114,6 +114,19 @@ describe('SearchResults', () => {
 		expect(state.findAll('button').map((button) => button.text())).toEqual(['Clear search'])
 	})
 
+	it('says no found photo passes the filter below the folder rows and offers every found photo', async () => {
+		const wrapper = mount(SearchResults, { props: { query: 'dolo', folders: SEVEN, shown: SEVEN, stale: false, empty: false, folderScope: null, photos: 0, filteredOut: true } })
+		const state = wrapper.find('.search-results__filtered-out')
+
+		expect(wrapper.findAll('.search-results__folder')).toHaveLength(7)
+		expect(state.find('p').text()).toBe('No found photo passes the filter.')
+		await state.find('button').trigger('click')
+
+		expect(state.find('button').text()).toBe('Show all found photos')
+		expect(wrapper.emitted('showAllFound')).toEqual([[]])
+		expect(results(SEVEN).find('.search-results__filtered-out').exists()).toBe(false)
+	})
+
 	// spec: SEARCH-003.10
 	it('steps the folder rows by Down and Up and hands Up on the first row back to the field', () => {
 		const wrapper = results(SEVEN, SEVEN.slice(0, 3))
