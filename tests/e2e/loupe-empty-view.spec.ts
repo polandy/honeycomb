@@ -4,6 +4,7 @@ import type { BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { expectAccessible } from './a11y.ts'
 import { appSettled, BAR_SETTINGS, putSettings, resetViewState, writesSettled } from './cull.ts'
 import { switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
@@ -76,6 +77,8 @@ const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width 
 /** The empty loupe: its message, its disabled controls in their places and no sideways scroll (LOUPE-002.31). */
 async function expectEmpty(page: Page, loupe: Locator, places: Awaited<ReturnType<typeof boxes>>) {
 	await expect(loupe.getByText('No photos in this folder')).toBeVisible()
+	await expect(loupe.getByRole('button', { name: 'Back to the grid' })).toBeInViewport({ ratio: 1 })
+	await expectAccessible(page, 'the empty loupe')
 	await expect(loupe.locator('.loupe-title-row__count')).toHaveText('0 photos')
 	for (const name of ['Reject', 'Next', 'Pick']) {
 		await expect(loupe.getByRole('button', { name, exact: true })).toBeDisabled()

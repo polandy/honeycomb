@@ -134,6 +134,19 @@ describe('useLoupeOpening on an empty view', () => {
 	})
 
 	// spec: LOUPE-002.31
+	it('closes over the search results, even where the view keeps an empty loupe', async () => {
+		const flow = useLoupeOpening(async () => undefined, () => true, () => true)
+		const found = shallowRef(pictures('/Day 1/IMG_1.jpg'))
+		flow.openResults(0, { found: () => found.value, filtered: () => found.value })
+
+		flow.loupe.value = { pictures: [], index: 0 }
+		await flushPromises()
+
+		expect(flow.loupe.value).toBeNull()
+		expect(flow.overResults.value).toBe(false)
+	})
+
+	// spec: LOUPE-002.31
 	it('shows a photo that comes back into the view in place', async () => {
 		const { flow, photo } = await emptied(true)
 

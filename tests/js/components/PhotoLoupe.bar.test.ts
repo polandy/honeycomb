@@ -354,7 +354,11 @@ describe('PhotoLoupe: an empty view', () => {
 	it('reads that the folder has no photos, counts none and keeps the bar with only Undo enabled', async () => {
 		const { wrapper } = await mountEmpty()
 
-		expect(wrapper.find('.photo-loupe__empty').text()).toBe('No photos in this folder')
+		const state = wrapper.find('.photo-loupe__empty')
+		expect(state.text()).toContain('No photos in this folder')
+		expect(state.text()).toContain('Nothing to cull here. The controls stay in place and are off.')
+		await state.findAll('button').find((each) => each.text() === 'Back to the grid')!.trigger('click')
+		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.find('.loupe-title-row__count').text()).toBe('0 photos')
 		expect(wrapper.find('.loupe-stage').exists()).toBe(false)
 		expect(bar(wrapper).findAll('button').map((each) => [each.attributes('aria-label'), each.attributes('aria-disabled') === 'true'])).toEqual([['Undo', false], ['Reject', true], ['Next', true]])

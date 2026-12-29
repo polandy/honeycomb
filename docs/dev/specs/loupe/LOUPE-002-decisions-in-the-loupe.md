@@ -304,9 +304,10 @@ Delete from the loupe: DELETE-002.
 - **Given** the loupe in *Cull*
 - **When** the last photo of the view leaves it (deleted, moved), or a folder step lands on a
   folder whose view shows no photo
-- **Then** the loupe stays, reads "No photos in this folder" where the photo was, counts
-  "0 photos", and the bar, or the edges, stay in place with every control but *Undo* disabled;
-  the decision keys change nothing
+- **Then** the loupe stays; where the photo was it reads "No photos in this folder" and
+  "Nothing to cull here. The controls stay in place and are off." with *Back to the grid*; it
+  counts "0 photos", and the bar, or the edges, stay in place with every control but *Undo*
+  disabled; the decision keys change nothing
 - **And** a photo that *Undo* or a failed save brings back into the view shows in place; in
   *Browse* and over search results the loupe closes instead
 

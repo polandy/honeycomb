@@ -185,6 +185,24 @@ describe('App: the Delete key and Delete…', () => {
 	})
 })
 
+describe('App: deleting the last photo in Browse', () => {
+	// spec: LOUPE-002.31
+	it('closes the loupe, which has no bar to keep', async () => {
+		const { wrapper, sent } = await openApp()
+		await press('v')
+		await openLoupe(wrapper)
+		expect(wrapper.findComponent(PhotoLoupe).props('preset').autoAdvance).toBe(false)
+
+		while (wrapper.findComponent(PhotoLoupe).exists()) {
+			await press('Delete')
+			summaryOf(wrapper).vm.$emit('confirm')
+			await flushPromises()
+		}
+
+		expect(sent).toHaveLength(3)
+	})
+})
+
 describe('App: removing RAWs', () => {
 	// spec: DELETE-003.1, DELETE-003.4, DELETE-003.6, DELETE-003.11
 	it('removes the RAWs of the view from the More menu, after a Keep RAW toggled there and back', async () => {
