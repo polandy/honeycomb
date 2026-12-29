@@ -194,7 +194,7 @@ export function queueProgress(queue: DeleteQueue): QueueProgress {
 	return {
 		...counts(queue.entries),
 		restorable: restorable(queue).length,
-		heldBack: queue.entries.filter(({ reason }) => reason === TRASH_STOPS.heldBack).length,
+		heldBack: queue.entries.filter(({ reason }) => reason === TRASH_STOPS.stoppedFirst).length,
 		deletedFiles: queue.entries.flatMap(({ results }) => results).filter(({ result }) => result === DELETED).length,
 		files: moved.reduce((sum, { picture }) => sum + picture.files.length, 0),
 		bytes: moved.reduce((sum, { picture }) => sum + picture.bytes, 0),

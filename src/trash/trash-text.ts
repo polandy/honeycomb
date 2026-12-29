@@ -25,7 +25,7 @@ const FAILURE_REASONS: Record<TrashFailure, () => string> = {
 	notStarted: () => t('honeycomb', 'honeycomb could not send the delete, so nothing moved'),
 	trashBinOff: () => t('honeycomb', 'The Nextcloud trash bin is off, and honeycomb deletes only into the trash bin'),
 	flagsSaving: () => t('honeycomb', 'Your flags are still saving, so nothing was deleted. Try again in a moment'),
-	heldBack: () => t('honeycomb', 'Stopped before it was sent'),
+	stoppedFirst: () => t('honeycomb', 'Stopped before it was sent'),
 	protected: () => t('honeycomb', 'Deleting and moving is turned off by the administrator'),
 	decisionChanged: () => t('honeycomb', 'No longer rejected; it stays in its folder'),
 	keeperChanged: () => t('honeycomb', 'The photo to keep changed; it stays in its folder'),

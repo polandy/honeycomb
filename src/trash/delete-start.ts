@@ -192,7 +192,7 @@ export function useDeleteStart(job: DeleteStartJob) {
 
 	/** Keeps the photos *Stop* held back before they were sent, as not moved. */
 	function holdBack(pictures: readonly QueuedPicture[]) {
-		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.skipped, TRASH_STOPS.heldBack)))
+		unsent.push(...pictures.map((picture) => unsentEntry(picture, PICTURE_STATE.skipped, TRASH_STOPS.stoppedFirst)))
 		showUnsent(false, QUEUE_END.stopped)
 	}
 
@@ -210,14 +210,15 @@ export function useDeleteStart(job: DeleteStartJob) {
 		showUnsent(job.protectedError(error))
 	}
 
-	/** Shows the photos only this tab knows: beside the server's run, or as an ended run of their own. */
+	/** Shows the photos only this tab knows: beside the server's run, or as an ended run of their own; failed ones win over `end`, so *Try again* stays. */
 	function showUnsent(protectedEnd: boolean, end?: QueueEnd) {
 		const queue = job.queue.value
 		const alone = queue === null || isLocal(queue)
+		const hasFailed = unsent.some(({ state }) => state === PICTURE_STATE.failed)
 		const next = withUnsent(alone ? queueOfRun(localRun([])) : { ...queue, entries: held(queue) }, unsent)
 		job.changed(next)
 		if (alone || job.ended()) {
-			job.conclude(end ?? queueEnd(next), protectedEnd, true)
+			job.conclude(hasFailed ? queueEnd(next) : end ?? queueEnd(next), protectedEnd, true)
 		}
 	}
 

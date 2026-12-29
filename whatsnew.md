@@ -7,6 +7,12 @@
 languages: en
 since: 0.22.0
 
+## 0.24.0
+
+### en
+
+- **Delete and go on culling.** Close the tab while a delete from the grid runs, and restore its photos when it ends. `Cull > Review rejects`
+
 ## 0.23.0
 
 ### en

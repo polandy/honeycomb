@@ -1,14 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { RejectsRunApi } from '../api/rejects-run.ts'
-import type { RestoreResponseFile } from '../api/rejects.ts'
-import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, RestoreRequest, ServerRun } from '../logic/delete-queue.ts'
-import type { Schedule } from '../logic/long-press.ts'
+import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, ServerRun } from '../logic/delete-queue.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
-import type { TrashResponseFile } from '../logic/trash-report.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
+import type { DeleteJobHooks } from './delete-job-hooks.ts'
 import type { DeleteJobAction } from './delete-job-phase.ts'
 import type { StripFacts } from './delete-job-text.ts'
 import type { PlannedDelete } from './delete-start.ts'
@@ -35,27 +32,8 @@ const POLL_SECONDS = 2
 const RETRY_SECONDS = 10
 const PROTECTED = 'protected'
 const SERVER_ENDS: ReadonlySet<string> = new Set(['done', 'stopped', 'failed'])
-/** What the job calls: the server's run, restore, the clock and where it reports. */
-export interface DeleteJobHooks {
-	readonly run: RejectsRunApi
-	readonly restore: (request: readonly RestoreRequest[]) => Promise<RestoreResponseFile[][]>
-	/** Writes the waiting decisions, so the server checks what the user says now. */
-	readonly flush: () => Promise<void>
-	readonly wait: (seconds: number) => Promise<void>
-	readonly now: () => number
-	readonly permanentDelete: () => boolean
-	/** Whether a request's error says the originals are protected. */
-	readonly protectedError: (error: unknown) => boolean
-	readonly announce: (text: string) => void
-	/** Runs the timer of the stall note. */
-	readonly schedule: Schedule
-	/** The files an answer took out of their folders, each told once. */
-	readonly answered: (files: readonly TrashResponseFile[]) => void
-	/** The files a restore brought back. */
-	readonly restored: (fileIds: ReadonlySet<PictureId>) => void
-	readonly ended: () => void
-}
 
+export type { DeleteJobHooks } from './delete-job-hooks.ts'
 export type { DeleteJobAction } from './delete-job-phase.ts'
 export type { DeletePanel, FolderRow, UnkeptName } from './delete-job-panel.ts'
 
