@@ -18,13 +18,19 @@ const SUMMARY: AlbumSummary = { assetCount: 40, picked: 10, rejected: 5, undecid
 const DONE: AlbumDone = { at: 1_795_000_000, assets: 40 }
 
 /** The flow over one listed album, with a server that answers at once unless told otherwise. */
-async function flowOn(summary: AlbumSummary = SUMMARY) {
+async function flowOn(summary: AlbumSummary = SUMMARY, once: () => AlbumSummary | undefined = () => summary, fails = false) {
 	const api = {
 		done: vi.fn<ImmichAlbumDoneApi['done']>(async (_connection, _album, assets) => ({ at: DONE.at, assets })),
 		reopen: vi.fn<ImmichAlbumDoneApi['reopen']>(async () => undefined),
 		tally: vi.fn<ImmichAlbumDoneApi['tally']>(async (): Promise<AlbumsDoneTally> => ({ done: 1, albums: 6 })),
 	}
-	const albums = useImmichAlbums({ albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: async () => summary })
+	const albums = useImmichAlbums({ albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => {
+		const answer = once()
+		if (fails) {
+			return Promise.reject(new Error('502'))
+		}
+		return answer === undefined ? new Promise<AlbumSummary>(() => undefined) : Promise.resolve(answer)
+	} })
 	const connectionId = ref<string | null>('andy-phone')
 	const albumId = ref<string | null>(ID)
 	const toasts: { message: string, action: ToastAction | null | undefined, duration: number | undefined }[] = []
@@ -49,7 +55,7 @@ describe('useImmichAlbumDone', () => {
 	// spec: IMMICH-005.12, IMMICH-005.50
 	it('marks the open album done with the photos it holds, shows it and offers Undo', async () => {
 		const { api, flow, toasts, done } = await flowOn()
-		expect(flow.mark.value).toEqual({ done: false, ready: true, busy: false, empty: false })
+		expect(flow.mark.value).toEqual({ done: false, blocked: null, busy: false, empty: false })
 
 		await flow.toggle()
 
@@ -121,12 +127,30 @@ describe('useImmichAlbumDone', () => {
 		expect(empty.flow.mark.value).toMatchObject({ empty: true })
 
 		empty.albumId.value = 'a1b2c3d4-0000-4000-8000-000000000009'
-		expect(empty.flow.mark.value).toEqual({ done: false, ready: false, busy: false, empty: false })
+		expect(empty.flow.mark.value).toEqual({ done: false, blocked: 'Counting…', busy: false, empty: false })
 		await empty.flow.toggle()
 		expect(empty.api.done).not.toHaveBeenCalled()
 
 		empty.albumId.value = null
 		expect(empty.flow.mark.value).toBeNull()
+	})
+
+	// spec: IMMICH-005.50
+	it('is blocked while the album is counted again and marks with the new count', async () => {
+		const counts = [SUMMARY]
+		const { api, albums, flow } = await flowOn(SUMMARY, () => counts.shift())
+
+		albums.recount(ID)
+		expect(flow.mark.value).toMatchObject({ blocked: 'Counting…' })
+		await flow.toggle()
+		expect(api.done).not.toHaveBeenCalled()
+	})
+
+	// spec: IMMICH-005.39, IMMICH-005.50
+	it('says so when the album could not be counted', async () => {
+		const { flow } = await flowOn(SUMMARY, () => undefined, true)
+
+		expect(flow.mark.value).toMatchObject({ blocked: 'Could not count' })
 	})
 
 	// spec: IMMICH-005.19

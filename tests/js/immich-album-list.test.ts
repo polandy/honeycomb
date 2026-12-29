@@ -238,6 +238,22 @@ describe('useImmichAlbums', () => {
 		expect(summaries.map((each) => each.albumId)).toEqual([album(1).albumId, album(3).albumId])
 	})
 
+	// spec: IMMICH-005.50
+	it('asks an album counted before its page arrives only once', async () => {
+		const { api, pages, summaries } = fakeApi()
+		const albums = useImmichAlbums(api)
+		albums.show('andy-phone')
+		albums.recount(album(1).albumId)
+
+		pages[0]!.answer.resolve({ albums: [album(1)], nextCursor: null })
+		await flushPromises()
+		summaries[0]!.answer.resolve(SUMMARY)
+		await flushPromises()
+
+		expect(summaries).toHaveLength(1)
+		expect(albums.recounting.value.size).toBe(0)
+	})
+
 	// spec: IMMICH-005.12, IMMICH-005.14
 	it('keeps a change made while the album recounts over the older answer', async () => {
 		const { api, pages, summaries } = fakeApi()

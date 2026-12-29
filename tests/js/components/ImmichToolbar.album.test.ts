@@ -10,7 +10,7 @@ import ImmichToolbar from '../../../src/components/ImmichToolbar.vue'
 
 enableAutoUnmount(afterEach)
 
-const OPEN = { done: false, ready: true, busy: false, empty: false }
+const OPEN: AlbumMark = { done: false, blocked: null, busy: false, empty: false }
 
 function mountToolbar(mark: AlbumMark | null) {
 	return mount(ImmichToolbar, { props: { flags: new Set<Flag>(), counts: null, activeFilters: 0, filtersOpen: false, selecting: false, selected: 0, mark } })
@@ -38,9 +38,13 @@ describe('ImmichToolbar on an album', () => {
 	})
 
 	// spec: IMMICH-005.50
-	it('disables the button until the album is counted and says it is busy while writing', async () => {
-		const wrapper = mountToolbar({ ...OPEN, ready: false })
-		expect(row(wrapper).find('button').attributes('disabled')).toBeDefined()
+	it('says why the button is blocked, which then does nothing, and that it is busy while writing', async () => {
+		const wrapper = mountToolbar({ ...OPEN, blocked: 'Counting…' })
+		const button = () => row(wrapper).find('button')
+		expect(button().attributes('aria-disabled')).toBe('true')
+		expect(button().attributes('disabled')).toBeUndefined()
+		expect(button().attributes('data-tip')).toBe('Mark done: Counting…')
+		await button().trigger('click')
 
 		await wrapper.setProps({ mark: { ...OPEN, busy: true } })
 		expect(row(wrapper).text()).toBe('Marking…')
