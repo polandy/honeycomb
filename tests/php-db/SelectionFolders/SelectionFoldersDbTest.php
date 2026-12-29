@@ -542,6 +542,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$trash = fn (): string => Server::get(CopyTrashService::class)->trash($this->user(), $sent)['pairs'][0][0]['result'];
 
 		$this->storePixelHash('2:' . substr($now, 2), $copy);
+		$this->assertSame('not-comparable', Server::get(ScanService::class)->latest($this->user())['copies'][0]['pixels']);
 		$this->assertSame('originalChanged', $trash());
 		$this->assertTrue($this->home($this->uid)->nodeExists('selektion_a/a.jpg'));
 

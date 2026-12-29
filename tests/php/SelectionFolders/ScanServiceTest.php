@@ -13,6 +13,7 @@ use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
+use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -243,6 +244,50 @@ final class ScanServiceTest extends TestCase {
 
 		$this->assertSame([11], $this->reader->closed());
 		$this->assertSame([2, 11, 4], $this->reader->pixelReads);
+	}
+
+	/** Leaves the files' pixel hashes as an update finds those of an earlier format: missing. */
+	private function dropPixelHashes(): void {
+		$rows = $this->store->rows('anna', [2, 11]);
+		$this->assertCount(2, array_filter($rows, static fn (FileRow $row): bool => $row->hasPixelHash()));
+		$this->store->saveFiles('anna', array_map(static fn (FileRow $row): FileRow => $row->withPixelHash(null)->withoutMissingPixels(), $rows));
+	}
+
+	private function pixelsOfTheReEncodedCopy(ScanService $service): ?string {
+		return array_column($service->latest($this->user())['copies'], 'pixels', 'fileId')[2];
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAFinishedScansEqualVerdictDoesNotOutliveItsHashes(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+		$this->assertSame('equal', $this->pixelsOfTheReEncodedCopy($service));
+
+		$this->dropPixelHashes();
+		$this->assertSame('not-comparable', $this->pixelsOfTheReEncodedCopy($service));
+
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000002');
+		$this->assertSame('equal', $this->pixelsOfTheReEncodedCopy($service));
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAScanResumedAfterItsHashesWentDoesNotKeepAnEqualVerdict(): void {
+		// Matched after the re-encoded copy, so the scan is still open then.
+		$this->listing->addCopy(100, 4, '/selektion-trip-a-2010/018.jpg', 'lonely too');
+		$service = $this->service(1);
+		$service->start($this->user(), [100, 200]);
+		do {
+			$status = $service->run($this->user(), 'scan0000000000000001');
+			$found = array_filter($this->store->pairs('anna'), static fn (PairRow $pair): bool => $pair->pixels === PairRow::PIXELS_EQUAL);
+		} while ($found === [] && !$status['done']);
+		$this->assertSame([1, false], [count($found), $status['done']]);
+
+		$this->dropPixelHashes();
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$this->assertSame('not-comparable', $this->pixelsOfTheReEncodedCopy($service));
 	}
 
 	// spec: SELFOLDERS-002.9
