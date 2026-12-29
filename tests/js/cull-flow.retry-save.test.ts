@@ -158,6 +158,70 @@ describe('useCull: Try again on the last change not saved', () => {
 	})
 
 	// spec: BROWSE-003.32
+	it('offers Try again once more when writing the sidecar again fails', async () => {
+		const { cull, picture, open } = cullWith({ failing: { IMG_10: 'locked' }, writeFlags: true })
+		await open(SET, ENTRIES)
+		await flushPromises()
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_10')])
+		await flushPromises()
+
+		cull.retrySave.value!()
+		await flushPromises()
+
+		expect(cull.writesNotSaved.value).toBe(true)
+		expect(cull.retrySave.value).not.toBeNull()
+	})
+
+	// spec: BROWSE-003.32
+	it('writes again a rating whose sidecar write ended without an answer', async () => {
+		const { cull, sidecars, writes, picture, open } = cullWith()
+		await open(SET, ENTRIES)
+		await flushPromises()
+		const write = sidecars.write
+		const rejected = async () => {
+			throw new Error('timeout')
+		}
+		Object.assign(sidecars, { write: rejected })
+		cull.decide({ kind: 'rating', rating: 3 }, [picture('IMG_10')])
+		await flushPromises()
+		cull.retrySave.value!()
+		await flushPromises()
+		expect(cull.writesNotSaved.value).toBe(true)
+		Object.assign(sidecars, { write })
+
+		cull.retrySave.value!()
+		await flushPromises()
+
+		expect(writes.map((each) => each.map(({ name, decision }) => [name, decision.rating]))).toEqual([[['IMG_10', 3]]])
+		expect(cull.writesNotSaved.value).toBe(false)
+	})
+
+	// spec: BROWSE-003.32, XMP-003.43
+	it('offers no sidecar write of a flag after writing flags to the sidecars is turned off', async () => {
+		const { cull, settings, picture, open } = cullWith({ failing: { IMG_10: 'locked' }, writeFlags: true })
+		await open(SET, ENTRIES)
+		await flushPromises()
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_10')])
+		await flushPromises()
+
+		settings.value = { ...settings.value, writeFlagsToXmp: false }
+
+		expect(cull.retrySave.value).toBeNull()
+	})
+
+	// spec: BROWSE-003.32
+	it('offers nothing after a failed save from the group of similar photos', async () => {
+		const { cull, picture } = await failingFlags()
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_9')])
+		await flushPromises()
+
+		await cull.saveFlags([{ fileId: 1, flag: 'picked', keepRaw: false }])
+
+		expect(cull.writesNotSaved.value).toBe(true)
+		expect(cull.retrySave.value).toBeNull()
+	})
+
+	// spec: BROWSE-003.32
 	it('offers nothing once another folder is open', async () => {
 		const { cull, picture, open } = await failingFlags()
 		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_9')])

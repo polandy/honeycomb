@@ -385,7 +385,8 @@ and .24 (FOLDERS-008.35).
 - **Then** each photo gets the value its failed save had, as an ordinary decision with its undo, and
   a sidecar that only lagged behind is written again; a double tap sends one request; a save that
   fails again brings "Last change not saved" and *Try again* back; a value changed or saved since is
-  left alone, and where nothing is left to save, as in another folder or after a save from the
+  left alone; a sidecar written again that fails again keeps the value shown, as after a write with no
+  answer, and a flag is not written to sidecars once that is turned off; where nothing is left to save, as in another folder or after a save from the
   group of similar photos, the line offers no *Try again*. The card keeps the focus
 
 ## Out of scope
