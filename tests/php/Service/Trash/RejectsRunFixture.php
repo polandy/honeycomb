@@ -68,4 +68,16 @@ trait RejectsRunFixture {
 	private static function pictures(int ...$fileIds): array {
 		return array_values(array_map(static fn (int $id): array => ['id' => $id, 'folder' => 'P', 'files' => [['fileId' => $id, 'etag' => "etag-$id"]], 'bytes' => 1], $fileIds));
 	}
+
+	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, flag: string} */
+	private static function chosen(int $fileId, string $flag): array {
+		return self::pictures($fileId)[0] + ['flag' => $flag];
+	}
+
+	private function setRow(int $fileId, ?Flag $flag): void {
+		unset($this->flags()->rows[$fileId]);
+		if ($flag !== null) {
+			$this->flags()->rows[$fileId] = new FileFlag($fileId, $flag, false, 100);
+		}
+	}
 }

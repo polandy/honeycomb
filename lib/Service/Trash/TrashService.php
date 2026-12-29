@@ -65,7 +65,7 @@ final class TrashService {
 	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG, which must also still lie beside it (DELETE-006.12, DELETE-006.14); with `rawRemovable` a picture that names none stays (DELETE-001.27)
 	 * @param ?\Closure(): void $afterEach runs after each picture, so a run can keep its lease (DELETE-005.47)
 	 * @param ?PairingRules $rules the subfolders a picture pairs across, none for the same folder
-	 * @param array<int, ?array<int, string>> $chosen per picture index, the flags its rows had when the user chose it, by file id: one decided anew since then stays (DELETE-002.49)
+	 * @param array<int, ?array{flag: string, rows: array<int, string>}> $chosen per picture index, the flag the user saw when choosing it and those its rows had then, by file id: one decided anew since then stays (DELETE-002.49)
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
@@ -145,7 +145,7 @@ final class TrashService {
 	 * @param non-empty-list<array{fileId: int, etag: string, permanent: bool}> $picture
 	 * @param list<int> $partners one the user does not reach fails any expectation, whatever its row says (DELETE-006.15)
 	 * @param ?array{string, string} $subfolders
-	 * @param ?array<int, string> $chosen
+	 * @param ?array{flag: string, rows: array<int, string>} $chosen
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 * @throws \OCP\DB\Exception when the rows cannot be read again
 	 */
@@ -173,16 +173,21 @@ final class TrashService {
 	}
 
 	/**
-	 * Whether a file's row says another flag than `$chosen`; a reject set since then agrees with the delete, and a cleaned-up unflagged row says the same.
+	 * Whether a file's row says another flag than `$chosen`; a reject set since then agrees with the delete, a cleaned-up unflagged row says the same, and so does a first row with the flag the user saw, taken from the sidecar.
 	 * @param array<int, FileFlag> $rows
 	 * @param list<int> $fileIds
-	 * @param array<int, string> $chosen
+	 * @param array{flag: string, rows: array<int, string>} $chosen
 	 */
 	private static function decidedAnew(array $rows, array $fileIds, array $chosen): bool {
 		foreach ($fileIds as $fileId) {
 			$now = ($rows[$fileId] ?? null)?->flag;
-			$before = $chosen[$fileId] ?? null;
-			if ($now?->value !== $before && $now !== Flag::Rejected && !($now === null && $before === Flag::Unflagged->value)) {
+			$before = $chosen['rows'][$fileId] ?? null;
+			$same = match (true) {
+				$now === null => $before === null || $before === Flag::Unflagged->value,
+				$before === null => $now->value === $chosen['flag'],
+				default => $now->value === $before,
+			};
+			if (!$same && $now !== Flag::Rejected) {
 				return true;
 			}
 		}

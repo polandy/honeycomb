@@ -29,7 +29,10 @@ A chosen photo can wait minutes in the run, so the user may decide it anew befor
   the photo was decided anew on the way (a large start goes in parts), and that flag stands in.
   Right before the move it compares: a file whose row says another flag answers `decisionChanged`
   and the whole picture stays. A row that is now *rejected* agrees with the delete, and an unflagged
-  row that was cleaned up says the same as before, so both go on.
+  row that was cleaned up says the same as before, so both go on. So does a first row with the flag
+  the user saw, which came from the sidecar. The notes stay on the server and are in no answer.
+- **A queued picture confirmed again with another flag** takes the later confirm's flag and rows; the
+  same flag again is a repeated start and changes nothing.
 - **A picture may carry `subfolders`**, the two names of the pairing (RAW, rendered), which the
   check of a RAW removal uses as the trash endpoint does.
 - **A chunk becomes one trash call per check**: rejected, chosen, and RAWs per pair of subfolder
@@ -44,8 +47,9 @@ A chosen photo can wait minutes in the run, so the user may decide it anew befor
 
 - Every delete of the app runs one way: one run per user, one strip, *Restore* at the end. The
   grid's dialog with *Run in background* and its client requests go.
-- A stored run without the new fields reads as before. A run stored with them is unreadable to an
-  older version, which logs and forgets it: nothing moves (DELETE-005.44).
+- A stored run without the new fields reads as before. An older version ignores them in a stored run:
+  it checks a chosen photo as a rejected one and a RAW as paired in one folder, so it moves less,
+  never more.
 - `POST /api/v1/trash` stays: a page from before the update still uses it, and so does the *Undo*
   of an export.
 - Considered and rejected: sending a chosen photo without any check, because a photo picked while

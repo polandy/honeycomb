@@ -145,7 +145,7 @@ final class RestoreServiceTest extends TestCase {
 		$this->assertSame([[102]], $this->flags->findCalls);
 	}
 
-	// spec: DELETE-002.43
+	// spec: DELETE-002.49
 	public function testAChosenPhotoComesBackWithTheFlagItHadNotRejected(): void {
 		foreach ([101, 102, 103] as $fileId) {
 			$this->trashed($fileId, "/Photos/Trip/IMG_$fileId.JPG");
@@ -157,7 +157,7 @@ final class RestoreServiceTest extends TestCase {
 		$this->assertSame([101 => Flag::Picked, 103 => Flag::Rejected], array_map(static fn (FileFlag $row): Flag => $row->flag, $this->flags->rows));
 	}
 
-	// spec: DELETE-002.43
+	// spec: DELETE-002.49
 	public function testRefusesAFlagItDoesNotKnow(): void {
 		$service = $this->service();
 		$user = $this->user();

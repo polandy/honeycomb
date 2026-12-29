@@ -13,7 +13,7 @@ use OCA\Honeycomb\Domain\WorkerLease;
  * The state of one user's delete-rejected run: the pictures fixed at the start, each file's answer, the pictures still queued, Stop and the end (DELETE-005.44, ADR 0108).
  * @psalm-type RunFile = array{fileId: int, etag: string}
  * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int, keep?: list<int>, subfolders?: array{string, string}, flag?: string, rows?: array<int, string>}
- * @psalm-type TrashCall = array{expect: ?string, subfolders: ?array{string, string}, pictures: array<int, list<array{fileId: int, etag: string, permanent?: true}>>, keeps: list<list<int>>, rows: list<?array<int, string>>}
+ * @psalm-type TrashCall = array{expect: ?string, subfolders: ?array{string, string}, pictures: array<int, list<array{fileId: int, etag: string, permanent?: true}>>, keeps: list<list<int>>, chosen: list<?array{flag: string, rows: array<int, string>}>}
  * @psalm-type Answer = array{id: int, files: list<array{fileId: int, result: string}>}
  * @psalm-type View = array{id: string, state: string, total: int, answered: int, reason: ?string, answers: list<Answer>, pictures?: list<RunPicture>, queued?: list<int>}
  */
@@ -113,10 +113,10 @@ final class RejectsTrashRun {
 			$expect = isset($picture['keep']) ? TrashExpectation::RawRemovable : (isset($picture['flag']) ? null : TrashExpectation::Rejected);
 			$subfolders = $picture['subfolders'] ?? null;
 			$key = ($expect === null ? '1' : ($expect === TrashExpectation::Rejected ? '0' : '2')) . implode('/', $subfolders ?? []);
-			$calls[$key] ??= ['expect' => $expect?->value, 'subfolders' => $subfolders, 'pictures' => [], 'keeps' => [], 'rows' => []];
+			$calls[$key] ??= ['expect' => $expect?->value, 'subfolders' => $subfolders, 'pictures' => [], 'keeps' => [], 'chosen' => []];
 			$calls[$key]['pictures'][$id] = $files;
 			$calls[$key]['keeps'][] = $picture['keep'] ?? [];
-			$calls[$key]['rows'][] = isset($picture['flag']) ? $picture['rows'] ?? [] : null;
+			$calls[$key]['chosen'][] = isset($picture['flag']) ? ['flag' => $picture['flag'], 'rows' => $picture['rows'] ?? []] : null;
 		}
 		ksort($calls, SORT_STRING);
 		return array_values($calls);
@@ -153,7 +153,7 @@ final class RejectsTrashRun {
 	}
 
 	/**
-	 * The run with a further delete's pictures: one holding a file that is queued or gone is not added twice, one that stayed or failed is replaced and queued again, and Stop is lifted (DELETE-005.27).
+	 * The run with a further delete's pictures: one holding a file that is queued or gone is not added twice, one that stayed or failed is replaced and queued again, and Stop is lifted (DELETE-005.27); a queued one confirmed with another flag takes that decision (ADR 0138).
 	 * @param list<RunPicture> $pictures
 	 */
 	public function joined(array $pictures): self {
@@ -167,22 +167,39 @@ final class RejectsTrashRun {
 			}
 		}
 		$fresh = [];
+		$again = [];
 		foreach ($pictures as $picture) {
 			$ids = array_column($picture['files'], 'fileId');
 			if (array_intersect_key($held, array_flip($ids)) === []) {
 				$fresh[] = $picture;
 				$held += array_fill_keys($ids, true);
+			} elseif (isset($picture['flag'])) {
+				$again[implode(',', $ids)] = $picture;
 			}
 		}
 		$replaced = array_flip(array_merge([], ...array_map(static fn (array $picture): array => array_column($picture['files'], 'fileId'), $fresh)));
 		$kept = array_values(array_filter($this->pictures, static fn (array $picture): bool => array_intersect_key($replaced, array_flip(array_column($picture['files'], 'fileId'))) === []));
 		$keptIds = array_column($kept, 'id');
 		return $this->with([
-			'pictures' => [...$kept, ...$fresh],
+			'pictures' => [...array_map(fn (array $picture): array => $this->confirmedAgain($picture, $again), $kept), ...$fresh],
 			'results' => array_intersect_key($this->results, array_flip($keptIds)),
 			'queued' => [...array_values(array_intersect($this->queued, $keptIds)), ...array_column($fresh, 'id')],
 			'stop' => false,
 		]);
+	}
+
+	/**
+	 * The picture, one still queued with the files, flag and rows of its later confirm in `$again`; the same flag says nothing new, so a repeated start lifts no hold.
+	 * @param RunPicture $picture
+	 * @param array<string, RunPicture> $again by the picture's file ids
+	 * @return RunPicture
+	 */
+	private function confirmedAgain(array $picture, array $again): array {
+		$later = $again[implode(',', array_column($picture['files'], 'fileId'))] ?? null;
+		if ($later === null || isset($picture['keep']) || ($later['flag'] ?? null) === ($picture['flag'] ?? null) || !in_array($picture['id'], $this->queued, true)) {
+			return $picture;
+		}
+		return array_replace($later, ['id' => $picture['id']]);
 	}
 
 	/**
@@ -260,7 +277,15 @@ final class RejectsTrashRun {
 		}
 		$state = $this->end ?? ($this->stop ? 'stopping' : 'running');
 		$view = ['id' => $this->id, 'state' => $state, 'total' => count($this->pictures), 'answered' => count($this->log), 'reason' => $this->reason, 'answers' => $answers];
-		return $full ? $view + ['pictures' => $this->pictures, 'queued' => $this->queued] : $view;
+		if (!$full) {
+			return $view;
+		}
+		// The rows may be of files the user cannot reach, so they stay on the server.
+		$shown = array_map(static function (array $picture): array {
+			unset($picture['rows']);
+			return $picture;
+		}, $this->pictures);
+		return $view + ['pictures' => $shown, 'queued' => $this->queued];
 	}
 
 	/** @return array<string, mixed> the stored form */

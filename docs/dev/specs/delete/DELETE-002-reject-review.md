@@ -429,8 +429,8 @@ Withdrawn by ADR 0138: a step the page cannot send is asked again and the run go
   ETags, go on with every page closed (DELETE-005.44), stay in place when rescued (DELETE-005.28),
   and the grid dims them with a *queued* badge until each answer removes them (DELETE-002.42)
 - A photo of *Delete…* or the `Delete` key goes whatever its flag, but one decided anew after the
-  start stays with `decisionChanged`, unless it is now rejected; *Restore* gives it back the flag
-  it had (ADR 0138)
+  start stays with `decisionChanged`, unless it is now rejected or confirmed again; *Restore* gives
+  it back the flag it had (ADR 0138)
 
 ### DELETE-002.50 – A reject without a preview still shows and can be rescued
 
@@ -497,4 +497,5 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-26 | The delete report's note on skipped photos points to the listed reasons (.16) |
 | 2026-12-28 | A sidecar merged where one would have been created goes with its picture (.17) |
 | 2026-12-29 | A tile says *Series* for a picture rejected with its series, by the one-pick rule (.52) |
+| 2026-12-29 | The server run holds a chosen photo decided anew, and *Restore* gives it back its flag (.49, ADR 0138) |
 | 2026-12-29 | The grid delete joins the server run and the job strip; the run dialog and *Run in background* are gone (.8, .9, .11, .13, .16, .21, .29, .33, .34, .42 to .47, .49 built, .7, .10, .31, .38 reworded, .14, .40, .41 withdrawn, ADR 0138) |
