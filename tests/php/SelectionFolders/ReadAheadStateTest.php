@@ -20,7 +20,13 @@ final class ReadAheadStateTest extends TestCase {
 	}
 
 	public function testAStateOfAnEarlierVersionIsNotTooLarge(): void {
-		$this->assertEquals(new ReadAheadState(3, 10, false, 500, false), ReadAheadState::fromJson('{"done":3,"total":10,"complete":false,"nextAt":500}'));
+		$this->assertEquals(new ReadAheadState(3, 10, false, 500, false, ''), ReadAheadState::fromJson('{"done":3,"total":10,"complete":false,"nextAt":500}'));
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAStateOfAnEarlierPixelFormatHasNoCurrentPixels(): void {
+		$this->assertFalse(ReadAheadState::fromJson('{"done":3,"total":3,"complete":true,"nextAt":500,"tooLarge":false}')?->hasCurrentPixels());
+		$this->assertTrue(ReadAheadState::fromJson((new ReadAheadState(3, 3, true, 500))->toJson())?->hasCurrentPixels());
 	}
 
 	/** @return array<string, array{string}> */

@@ -11,6 +11,7 @@ use OCA\Honeycomb\SelectionFolders\ExifReader;
 use OCA\Honeycomb\SelectionFolders\MemoryRoom;
 use OCA\Honeycomb\SelectionFolders\PixelHash;
 use OCA\Honeycomb\Tests\Fixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** GD runs in the Nextcloud image only, as GdPreviewPixelsTest. The hash of the decoded pixels that tells a re-encoded copy from an edited one (SELFOLDERS-002.5, 002.6, ADR 0106). */
@@ -26,7 +27,7 @@ final class PixelHashTest extends TestCase {
 		$this->assertNotSame(hash('sha256', $original), hash('sha256', $resaved));
 
 		$hash = (new PixelHash())->of($original);
-		$this->assertMatchesRegularExpression('/^2:[A-Za-z0-9+\/]{43}=$/', (string)$hash);
+		$this->assertMatchesRegularExpression('/^3:[A-Za-z0-9+\/]{43}=$/', (string)$hash);
 		$this->assertSame($hash, (new PixelHash())->of($resaved));
 	}
 
@@ -74,23 +75,66 @@ final class PixelHashTest extends TestCase {
 		imagegd($image);
 		$pixels = (string)ob_get_clean();
 
-		$this->assertSame('2:' . base64_encode(hash('sha256', "1\n" . $pixels, true)), (new PixelHash())->of($photo));
+		$this->assertSame('3:' . base64_encode(hash('sha256', "1\n" . $pixels, true)), (new PixelHash())->of($photo));
 	}
 
-	/** @psalm-suppress ForbiddenCode Only another process can run out of memory without ending the test. */
+	/**
+	 * What PHP answers to the code in a process of its own, with the app's loader as its argument.
+	 * @return array{int, string, string} the exit code, the output and the errors
+	 * @psalm-suppress ForbiddenCode Only another process can run out of memory or room without ending the test.
+	 */
+	private static function process(string $code, string $memory, string $before = ''): array {
+		$command = $before . 'exec ' . implode(' ', array_map(escapeshellarg(...), [PHP_BINARY, '-d', "memory_limit=$memory", '-d', 'display_errors=stderr', '-r', $code, '--', dirname(__DIR__, 3) . '/vendor/autoload.php']));
+		$process = proc_open(['sh', '-c', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($process);
+		$output = (string)stream_get_contents($pipes[1]);
+		$errors = (string)stream_get_contents($pipes[2]);
+		return [proc_close($process), $output, $errors];
+	}
+
 	// spec: SELFOLDERS-002.46
 	public function testALargePhotoIsHashedInTheMemoryOfOnePicture(): void {
 		// 24 megapixels decode to 96 MB; the limit has no room for a second copy of them.
 		$code = 'require $argv[1]; $image = imagecreatetruecolor(6000, 4000); imagefilledrectangle($image, 9, 9, 3000, 900, 0x3366aa);'
 			. 'ob_start(); imagejpeg($image); $jpeg = ob_get_clean(); unset($image); echo (new ' . PixelHash::class . '())->of($jpeg) ?? "none";';
-		$command = [PHP_BINARY, '-d', 'memory_limit=170M', '-d', 'display_errors=stderr', '-r', $code, '--', dirname(__DIR__, 3) . '/vendor/autoload.php'];
-		$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-		$this->assertIsResource($process);
-		$output = stream_get_contents($pipes[1]);
-		$errors = stream_get_contents($pipes[2]);
+		[$exit, $output, $errors] = self::process($code, '170M');
 
-		$this->assertSame([0, ''], [proc_close($process), $errors]);
-		$this->assertMatchesRegularExpression('/^2:[A-Za-z0-9+\/]{43}=$/', (string)$output);
+		$this->assertSame([0, ''], [$exit, $errors]);
+		$this->assertMatchesRegularExpression('/^3:[A-Za-z0-9+\/]{43}=$/', $output);
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAPhotoWhoseTemporaryFileHasNoRoomHasNoHash(): void {
+		$code = 'require $argv[1]; $image = imagecreatetruecolor(200, 200); ob_start(); imagejpeg($image); $jpeg = ob_get_clean();'
+			. 'try { echo (new ' . PixelHash::class . '())->of($jpeg) ?? "none"; } catch (\RuntimeException $e) { echo $e->getMessage(); }';
+
+		$this->assertSame([0, 'GD delivered 0 of 160011 bytes; the temporary directory may be full', ''], self::process($code, '170M', "trap '' XFSZ; ulimit -f 0; "));
+		$this->assertStringStartsWith('3:', self::process($code, '170M')[1]);
+	}
+
+	/** @return array<string, array{\Closure(string): string}> what arrives of the picture GD wrote */
+	public static function incomplete(): array {
+		return [
+			'nothing' => [static fn (string $picture): string => substr($picture, 0, 0)],
+			'the header alone' => [static fn (string $picture): string => substr($picture, 0, 11)],
+			'all but the last byte' => [static fn (string $picture): string => substr($picture, 0, -1)],
+			'one byte too many' => [static fn (string $picture): string => $picture . 'x'],
+		];
+	}
+
+	// spec: SELFOLDERS-002.47
+	public function testAWholePictureIsHashedHoweverItArrives(): void {
+		$photo = self::fixture('camera.jpg');
+		$this->assertSame((new PixelHash())->of($photo), (new PixelHash(arriving: static fn (string $picture): string => $picture))->of($photo));
+	}
+
+	/** @param \Closure(string): string $arrives */
+	// spec: SELFOLDERS-002.47
+	#[DataProvider('incomplete')]
+	public function testAPictureThatDoesNotArriveExactlyHasNoHash(\Closure $arrives): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('of 779 bytes; the temporary directory may be full');
+		(new PixelHash(arriving: $arrives))->of(self::fixture('camera.jpg'));
 	}
 
 	// spec: SELFOLDERS-002.46

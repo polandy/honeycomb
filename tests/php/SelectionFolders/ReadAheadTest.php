@@ -380,6 +380,27 @@ final class ReadAheadTest extends TestCase {
 		$this->assertSame([[], [30]], [$this->reader->pixelReads(), $this->reader->closed()]);
 	}
 
+	// spec: SELFOLDERS-002.47
+	public function testHashesOfAnEarlierFormatAreTakenAgainInSmallStepsWithoutAnyChange(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		// As the update finds it: the tables answer the earlier hashes as missing, the state is complete.
+		$this->ahead->rows['anna'] = array_map(static fn (FileRow $row): FileRow => $row->withPixelHash(null)->withoutMissingPixels(), $this->ahead->all('anna'));
+		$this->userValues['anna']['selection_read_ahead'] = json_encode(['done' => 7, 'total' => 7, 'complete' => true, 'nextAt' => $this->now, 'tooLarge' => false], JSON_THROW_ON_ERROR);
+		$this->forgetReads();
+
+		$this->assertNotNull($this->readAhead()->dueSince('anna'));
+		$this->readAhead()->run($this->user(), 0);
+		$this->assertSame([40], $this->reader->pixelReads());
+		$this->assertSame(['done' => 6, 'total' => 7], $this->readAhead()->progress($this->user()));
+		$this->readAhead()->run($this->user(), 0);
+		$this->assertSame([40, 30], $this->reader->pixelReads());
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[40, 30], []], [$this->reader->pixelReads(), $this->reader->reads()]);
+	}
+
 	// spec: SELFOLDERS-002.33
 	public function testOneUsersFilesAreNeverUsedForAnother(): void {
 		$this->readAhead()->run($this->user('bert'), self::BUDGET);
