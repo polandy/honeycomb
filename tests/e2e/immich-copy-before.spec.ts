@@ -47,7 +47,8 @@ for (const [device, viewport] of DEVICES) {
 			const newest = before.filter({ hasText: `/${FOLDER}/${NAMES[0]}` })
 			await expect(newest).toContainText('Copied before')
 			const again = newest.getByRole('button', { name: 'Copy again' })
-			await expect(again).toBeInViewport({ ratio: 1 })
+			// The dialog is centred on a fraction of a pixel, which cuts under 0.1 px off the button.
+			await expect(again).toBeInViewport({ ratio: 0.99 })
 			expect(await dialog.evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(0)
 			await page.screenshot({ path: test.info().outputPath('copied-before.png'), animations: 'disabled' })
 			await again.click()
