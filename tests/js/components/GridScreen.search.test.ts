@@ -44,14 +44,15 @@ async function mountWithSearch(page?: SearchPage) {
 	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined, search }
 	const grid = gridStub()
 	grid.calls.place = BEFORE
-	const wrapper = mountInCullContext(GridScreen, { ...fake.context, folderTree }, { PhotoGrid: grid.component, GridToolbar: true, FilterBar: true, GridNotices: true, SelectionBar: true, CullEmptyState: true })
+	const mountScreen = () => mountInCullContext(GridScreen, { ...fake.context, folderTree }, { PhotoGrid: grid.component, GridToolbar: true, FilterBar: true, GridNotices: true, SelectionBar: true, CullEmptyState: true })
+	const wrapper = mountScreen()
 	/** Types the text and presses Enter. */
 	const run = async (text: string) => {
 		search.setText(text)
 		search.submit()
 		await flushPromises()
 	}
-	return { search, grid: grid.calls, run, wrapper, cull: fake.context.cull }
+	return { search, grid: grid.calls, run, wrapper, mountScreen, cull: fake.context.cull }
 }
 
 describe('GridScreen with a search', () => {
@@ -206,6 +207,21 @@ describe('GridScreen with a search', () => {
 		await flushPromises()
 
 		expect(grid.restored).toEqual([null, null, RESULTS, null])
+	})
+
+	// spec: BROWSE-006.6
+	it('shows the results where they were left when the found folder\'s progress took the screen\'s place at once', async () => {
+		const { search, grid, run, wrapper, mountScreen } = await mountWithSearch()
+		await run('day')
+		grid.place = RESULTS
+
+		search.openFolder('/Photos/Day 2')
+		wrapper.unmount()
+		search.back()
+		mountScreen()
+		await flushPromises()
+
+		expect(grid.restored).toEqual([null, RESULTS])
 	})
 
 	// spec: APP-006.6
