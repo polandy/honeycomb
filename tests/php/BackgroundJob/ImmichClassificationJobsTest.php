@@ -72,6 +72,13 @@ final class ImmichClassificationJobsTest extends TestCase {
 		$this->assertSame([self::job('alice', 'alice-phone')], $this->queued, 'Bob\'s interval is six hours.');
 	}
 
+	// spec: IMMICH-006.18
+	public function testTheQueueIsNotLeftToTheMaintenanceWindow(): void {
+		$job = new QueueImmichClassifications($this->time(), $this->connections(), $this->classification(), $this->jobs());
+
+		$this->assertTrue($job->isTimeSensitive());
+	}
+
 	public function testWithoutAValidFileNothingIsQueued(): void {
 		$this->files->files[self::FILE] = '{';
 

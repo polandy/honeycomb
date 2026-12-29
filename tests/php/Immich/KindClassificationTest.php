@@ -246,6 +246,46 @@ final class KindClassificationTest extends TestCase {
 		$this->assertSame([true, false, false, true, false], array_map(static fn (array $body): bool => !isset($body['filter']['updatedAt']), $this->searches()));
 	}
 
+	public function testASecondRunLeavesTheConnectionToTheOneAtWork(): void {
+		$this->fill(1_500);
+		$meanwhile = [];
+		$searches = 0;
+		$this->immichRoute(self::SEARCH, /** @return array{int, string, string} */ function (array $options) use (&$meanwhile, &$searches): array {
+			$this->assertLessThan(3, ++$searches, 'A second run reads pages too.');
+			$meanwhile[] = [$this->classification()->isDue($this->connection()), $this->classification()->run($this->connection()), $this->classification()->isDue($this->connection('alice-camera'))];
+			return $this->library->search($options);
+		});
+
+		$this->assertFalse($this->classification()->run($this->connection()));
+
+		$this->assertSame([[false, false, true], [false, false, true]], $meanwhile);
+		$this->assertCount(2, $this->searches(), 'Only the run at work reads pages.');
+	}
+
+	public function testAKilledRunLetsTheConnectionGoAfterAWhile(): void {
+		$this->add('a', 'IMG_0001.jpg');
+		(new ClassificationStates($this->userConfig()))->lease($this->connection(), $this->now + 900);
+		$this->assertFalse($this->classification()->isDue($this->connection()));
+
+		$this->now += 900;
+
+		$this->assertTrue($this->classification()->isDue($this->connection()));
+		$this->classification()->run($this->connection());
+		$this->assertSame(['a' => 'photo'], $this->store->kinds('alice-phone'));
+	}
+
+	public function testAnOpenFirstPassStartsOverWhenItsAssetsLeftTheTable(): void {
+		$this->fill(1_500);
+		$this->searchSeconds = 130;
+		$this->assertTrue($this->classification()->run($this->connection()));
+		$this->store->rows = [];
+		$this->searchSeconds = 0;
+
+		$this->assertFalse($this->classification()->run($this->connection()));
+
+		$this->assertCount(1_500, $this->store->rows);
+	}
+
 	public function testAnUnchangedLibraryIsNeverReadWholeAgain(): void {
 		$this->add('a', 'IMG_0001.jpg');
 		$this->classification()->run($this->connection());

@@ -16,6 +16,8 @@ use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ClassifiedAsset;
 use OCA\Honeycomb\Immich\ListingFilters;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
 
 /** The classified kinds beside the decided assets' facets, against a real database (IMMICH-006). */
 final class ClassificationMapperTest extends DbTestCase {
@@ -41,6 +43,26 @@ final class ClassificationMapperTest extends DbTestCase {
 			[self::id(1), 'messenger', 'signal-name', 'Pixel 7', 200],
 			[self::id(2), 'photo', null, null, 200],
 		], $this->rows('alice-phone'));
+	}
+
+	public function testAHiddenAssetSeenAgainWithTheSameFacetsCountsAgain(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1)], 100);
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 100);
+		$this->decisions->markHidden('alice', 'alice-phone', [self::id(1) => true]);
+		$this->assertSame(0, $this->kinds->count('alice', 'alice-phone'));
+
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 200);
+
+		$this->assertSame([[self::id(1), 'photo', null, null, 200]], $this->rows('alice-phone'));
+		$this->assertSame(1, $this->kinds->count('alice', 'alice-phone'));
+	}
+
+	public function testADecisionSavedWhileThePageIsStoredLeavesNoAssetUnseen(): void {
+		$this->kinds->record('alice', 'alice-phone', [self::asset(1)], 100);
+
+		$this->mapperMeetingASave()->record('alice', 'alice-phone', [self::asset(1)], 200);
+
+		$this->assertSame([[self::id(1), 'photo', null, null, 200]], $this->rows('alice-phone'));
 	}
 
 	public function testRecordsAndForgetsMoreAssetsThanOneInListTakes(): void {
@@ -144,6 +166,23 @@ final class ClassificationMapperTest extends DbTestCase {
 
 		$this->assertSame([], $this->rows('alice-phone'));
 		$this->assertCount(1, $this->rows('bob-phone'));
+	}
+
+	/** A mapper that finds every row put anew and unseen after its first statement, as a decision saved meanwhile leaves it. */
+	private function mapperMeetingASave(): ClassificationMapper {
+		$statements = 0;
+		$db = $this->createStub(IDBConnection::class);
+		$db->method('beginTransaction')->willReturnCallback(fn () => $this->db->beginTransaction());
+		$db->method('commit')->willReturnCallback(fn () => $this->db->commit());
+		$db->method('rollBack')->willReturnCallback(fn () => $this->db->rollBack());
+		$db->method('getQueryBuilder')->willReturnCallback(function () use (&$statements): IQueryBuilder {
+			if (++$statements === 2) {
+				$save = $this->db->getQueryBuilder();
+				$save->update(self::TABLE)->set('seen_at', $save->createNamedParameter(null, IQueryBuilder::PARAM_NULL))->executeStatement();
+			}
+			return $this->db->getQueryBuilder();
+		});
+		return new ClassificationMapper($db);
 	}
 
 	private static function id(int $n): string {
