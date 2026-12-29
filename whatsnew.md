@@ -7,6 +7,12 @@
 languages: en
 since: 0.22.0
 
+## 0.23.0
+
+### en
+
+- **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
+
 ## 0.22.0
 
 ### en

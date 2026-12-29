@@ -86,7 +86,7 @@ These keys work while a photo is open in *Edit*; the culling keys do nothing the
 | Keys | What it does |
 |---|---|
 | `/` | Search folders and photos. On *Folders* it opens *Browse* with the search field. In the field `↓` moves to the results and `↑` on the first result back; `Esc` stops a running search, a second `Esc` closes it and puts the grid back where it was. |
-| `\` (backslash) | Show or hide the filter bar, with and without the vi keys. |
+| `\` (backslash) | Show or hide the filter bar, over search results too, with and without the vi keys. |
 | `Ctrl+L` | Switch the filters off, and on again. |
 | `Ctrl+A` | Select all photos that match the filter. |
 | `Ctrl+D` | Select none. |
