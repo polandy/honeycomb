@@ -319,7 +319,7 @@ final class RejectsTrashJobTest extends TestCase {
 
 		$run = self::runOf($this->job()->step($this->user(), 10));
 
-		$this->assertSame([2, 1], $this->trashed);
+		$this->assertSame([2, 1], $this->trashed());
 		$this->assertSame(['done', 1, [[1, ['trashed', 'trashed']]]], [$run['state'], $run['total'], self::answers($run)]);
 		$this->assertSame($run['answers'], $this->current()['answers']);
 	}
@@ -393,7 +393,7 @@ final class RejectsTrashJobTest extends TestCase {
 
 		$this->job()->retry($this->user(), 0);
 		$this->job()->step($this->user(), 10);
-		$this->assertSame([2, 1], $this->trashed);
+		$this->assertSame([2, 1], $this->trashed());
 	}
 
 	// spec: DELETE-005.12, DELETE-005.29
