@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
 use OCA\Honeycomb\Domain\WorkerLease;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
@@ -49,6 +50,7 @@ final class RejectsTrashJob implements UserRuns {
 		private ISecureRandom $random,
 		private IAppManager $appManager,
 		private OriginalsGuard $originals,
+		private UserPhotos $photos,
 		private FlagStore $flags,
 		private LoggerInterface $logger,
 	) {
@@ -68,8 +70,8 @@ final class RejectsTrashJob implements UserRuns {
 		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');
 		}
+		$parsed = $this->withRows($user, $parsed);
 		return $this->locked($user->getUID(), function (string $userId) use ($parsed): array {
-			$parsed = $this->withRows($parsed);
 			$run = $this->load($userId);
 			$run = $run === null || $run->ended() ? RejectsTrashRun::of('run-' . $this->random->generate(12, ISecureRandom::CHAR_ALPHANUMERIC), $parsed) : $run->joined($parsed);
 			$this->store->save($userId, $run->toArray());
@@ -88,12 +90,13 @@ final class RejectsTrashJob implements UserRuns {
 	public function add(IUser $user, string $runId, array $pictures): array {
 		$parsed = RejectsTrashRunForm::pictures($pictures);
 		$this->originals->refuse();
+		$parsed = $this->withRows($user, $parsed);
 		return $this->locked($user->getUID(), function (string $userId) use ($runId, $parsed): array {
 			$run = $this->load($userId);
 			if ($run === null || $run->id !== $runId) {
 				throw new RejectsRunGoneException('The delete run of this part is gone');
 			}
-			$run = $run->extended($this->withRows($parsed));
+			$run = $run->extended($parsed);
 			$this->store->save($userId, $run->toArray());
 			return ['run' => $run->view(0, false)];
 		});
@@ -121,7 +124,7 @@ final class RejectsTrashJob implements UserRuns {
 			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
 				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
 				[$answers, $reason] = $this->trashChunk($user, $run, $chunk, $this->leaseKeeper($userId, $token));
-				$run = $this->record($userId, $token, $chunk, $answers, $reason);
+				$run = $this->record($userId, $token, $run, $chunk, $answers, $reason);
 				if ($answers === null || $this->time->getTime() >= $deadline) {
 					break;
 				}
@@ -191,14 +194,15 @@ final class RejectsTrashJob implements UserRuns {
 	}
 
 	/**
-	 * The pictures, each chosen one with the flags its rows have now, so a flag set later keeps it (ADR 0138).
+	 * The pictures, each chosen one with the flags its rows have now, so a flag set later keeps it; a file the user cannot reach has none (ADR 0138).
 	 * @param non-empty-list<RunPicture> $pictures
 	 * @return non-empty-list<RunPicture>
 	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is stored
 	 */
-	private function withRows(array $pictures): array {
+	private function withRows(IUser $user, array $pictures): array {
 		$fileIds = array_merge([], ...array_map(static fn (array $picture): array => isset($picture['flag']) ? array_column($picture['files'], 'fileId') : [], $pictures));
-		$rows = $fileIds === [] ? [] : array_map(static fn (FileFlag $row): string => $row->flag->value, $this->flags->find($fileIds));
+		$reached = $this->photos->photos($user, $fileIds);
+		$rows = $reached === [] ? [] : array_map(static fn (FileFlag $row): string => $row->flag->value, $this->flags->find($reached));
 		return array_map(static fn (array $picture): array => isset($picture['flag']) ? ['rows' => self::rowsWhenChosen($picture['flag'], array_intersect_key($rows, array_flip(array_column($picture['files'], 'fileId'))))] + $picture : $picture, $pictures);
 	}
 
@@ -286,12 +290,12 @@ final class RejectsTrashJob implements UserRuns {
 	}
 
 	/**
-	 * Saves the chunk's answers and renews the lease, ends the run with `$reason`, or counts a thrown call; a run another worker took meanwhile stays as it is.
+	 * Saves the answers of the chunk sent from `$sent` and renews the lease, ends the run with `$reason`, or counts a thrown call; a run another worker took meanwhile stays as it is.
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
 	 * @param ?array<int, list<array{fileId: int, result: TrashResult}>> $answers
 	 */
-	private function record(string $userId, string $token, array $chunk, ?array $answers, ?string $reason): ?RejectsTrashRun {
-		return $this->locked($userId, function (string $userId) use ($token, $chunk, $answers, $reason): ?RejectsTrashRun {
+	private function record(string $userId, string $token, RejectsTrashRun $sent, array $chunk, ?array $answers, ?string $reason): ?RejectsTrashRun {
+		return $this->locked($userId, function (string $userId) use ($token, $sent, $chunk, $answers, $reason): ?RejectsTrashRun {
 			$run = $this->load($userId);
 			if ($run === null || !$run->heldBy($token)) {
 				return $run;
@@ -299,7 +303,7 @@ final class RejectsTrashJob implements UserRuns {
 			$run = match (true) {
 				$reason !== null => $run->ending(RejectsTrashRun::FAILED, $reason),
 				$answers === null => $run->threw($chunk),
-				default => $run->answered($answers),
+				default => $run->answered($run->standing($answers, $sent)),
 			};
 			if (!$run->ended()) {
 				$run = $run->leased(WorkerLease::from($token, $this->time->getTime()));
