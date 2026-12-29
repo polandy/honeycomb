@@ -604,5 +604,5 @@ IMAGES-001.
 - **Given** the info panel is open and it shows as a bottom sheet (LOUPE-001.21)
 - **When** the end card shows (BROWSE-003, SEARCH-003.16)
 - **Then** the sheet is not shown, so every button of the card can be pressed and the card does not
-  move; the panel stays open, and *Back to the last photo* shows it again. The side panel of a wider
-  screen stays where it is, under the card
+  move; the panel stays open, and leaving the card (*Back to the last photo*, or paging back) shows
+  it again. The side panel of a wider screen stays where it is, under the card

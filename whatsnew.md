@@ -11,8 +11,7 @@ since: 0.22.0
 
 ### en
 
-- **Finish a folder with the info panel open.** On a phone or tablet the card after the last photo is no longer covered by the panel. `Loupe`
-- **Save a failed change again.** When the card after the last photo says a change was not saved, tap Try again. `Loupe`
+- **Save a failed change again.** Tap Try again on the card after the last photo, which the info panel no longer covers on a phone or tablet. `Loupe`
 - **Narrow what a search finds.** The flag chips and the filter bar now work on the photos found, and the loupe pages only through those that pass. `Browse > Search`
 - **Duplicates you cannot delete are left alone.** Copies in a read-only folder, or that the trash bin would not keep, are no longer offered for removal and say why. `Duplicates`
 - **digiKam versions are kept.** A photo you edited in digiKam is no longer offered for removal, nor is one whose edit history cannot be read. `Duplicates`

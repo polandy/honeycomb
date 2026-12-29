@@ -23,6 +23,7 @@ const SERIES = [1, 2, 3, 4].map((id) => listingEntry(id, `/Photos/Alps/IMG_${id}
 /** Browse on /Photos/Alps, which lists `entries` as /Photos/Trip does, and the positions saved. */
 async function browseAlps(entries = ENTRIES) {
 	const saved: ResumePosition[] = []
+	const listed: string[] = []
 	let address = ''
 	let changed = () => {}
 	const mounted = mountApp({
@@ -37,7 +38,10 @@ async function browseAlps(entries = ENTRIES) {
 		},
 		library: { ...NO_LIBRARY, listLibraryFolders: async () => ({ folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 3 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: null }) },
 		loadSettings: async () => ({ libraryRoots: ['/Photos'] }),
-		listEntries: async () => ({ entries, truncated: false, folders: [] }),
+		listEntries: async (path: string) => {
+			listed.push(path)
+			return { entries, truncated: false, folders: [] }
+		},
 		positions: {
 			loadPositions: async () => [],
 			savePosition: async (position: ResumePosition) => {
@@ -54,7 +58,7 @@ async function browseAlps(entries = ENTRIES) {
 		changed()
 		await flushPromises()
 	}
-	return { ...mounted, saved, paste }
+	return { ...mounted, saved, listed, paste }
 }
 
 type App = Awaited<ReturnType<typeof browseAlps>>['wrapper']
@@ -125,7 +129,8 @@ describe('App: an address that switches Browse to Cull', () => {
 		['a cull address', locationHash(ALPS, null)],
 		['a Browse address in the Cull view', browseHash({ path: '/Photos/Alps', subfolders: false, view: 'cull', fileId: null })],
 	])('stores the position while paging after %s of the open folder', async (_, hash) => {
-		const { wrapper, saved, paste } = await browseAlps()
+		const { wrapper, saved, listed, paste } = await browseAlps()
+		const listings = listed.length
 
 		await paste(hash)
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
@@ -136,6 +141,19 @@ describe('App: an address that switches Browse to Cull', () => {
 		expect(wrapper.findComponent(GridToolbar).props('view').pageView).toBe('cull')
 		const shown = wrapper.findComponent(PhotoLoupe).props('pictures')[1]!
 		expect(saved.at(-1)).toEqual({ folderSet: ALPS, fileId: positionFileId(shown), decided: 0, total: 3 })
+		expect(listed).toHaveLength(listings)
+	})
+
+	// spec: DECISIONS-002.28
+	it('switches back to Browse for a Browse address of the open folder without the view', async () => {
+		const { wrapper, listed, paste } = await browseAlps()
+		await showCull(wrapper)
+		const listings = listed.length
+
+		await paste(browseHash({ path: '/Photos/Alps', subfolders: false, view: 'browse', fileId: null }))
+
+		expect(wrapper.findComponent(GridToolbar).props('view').pageView).toBe('browse')
+		expect(listed).toHaveLength(listings)
 	})
 })
 

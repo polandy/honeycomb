@@ -309,11 +309,12 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 ### DECISIONS-002.28 – An address that switches the view of the open folder
 
-- **Given** *Browse* on `Photos/2026/B`
-- **When** the address changes to a `#cull=` address of that folder set, or to its Browse address in
-  the *Cull* view
-- **Then** the page switches to *Cull* as its navigation entry does, without listing the folder
-  again, and paging in the loupe stores the position
+- **Given** the grid or the loupe of `Photos/2026/B`, nothing covering it
+- **When** the address changes to one of that folder set in the other view: from *Browse* to a
+  `#cull=` address or a Browse address in the *Cull* view, or from *Cull* to a Browse address
+  without it
+- **Then** the page switches the view as `V` does, without listing the folder again, and in *Cull*
+  paging in the loupe stores the position
 
 ## Out of scope
 
