@@ -21,6 +21,9 @@ trait FakeUserConfigValues {
 			$this->userValues[$userId][$key] = $value;
 			return true;
 		});
+		$config->method('deleteKey')->willReturnCallback(function (string $app, string $key): void {
+			$this->userValues = array_map(static fn (array $values): array => array_diff_key($values, [$key => '']), $this->userValues);
+		});
 		$config->method('getValues')->willReturnCallback(fn (string $userId, string $app, string $prefix = ''): array => array_filter($this->userValues[$userId] ?? [], static fn (string $key): bool => str_starts_with($key, $prefix), ARRAY_FILTER_USE_KEY));
 		return $config;
 	}

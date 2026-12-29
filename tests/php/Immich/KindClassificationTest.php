@@ -297,6 +297,31 @@ final class KindClassificationTest extends TestCase {
 		$this->assertSame([true, false], [$this->classification()->run($bobs), $this->classification()->run($bobs)]);
 	}
 
+	// spec: IMMICH-006.13
+	public function testAConnectionGivenBackClassifiesItsFirstUsersAssetsAgain(): void {
+		$this->fill(3);
+		$this->classification()->run($this->connection());
+		$this->now += self::HOUR;
+		$this->classification()->run($this->connection(user: 'bob'));
+		$this->assertSame([0, 3], [$this->store->count('alice', 'alice-phone'), $this->store->count('bob', 'alice-phone')]);
+
+		$this->now += self::HOUR;
+		$this->classification()->run($this->connection());
+
+		$this->assertSame(3, $this->store->count('alice', 'alice-phone'));
+	}
+
+	public function testAUserWhoseAssetsWereSweptStartsOverThoughAnotherUsersStay(): void {
+		$this->fill(3);
+		$this->classification()->run($this->connection());
+		$this->store->rows = array_map(static fn (array $row): array => ['user' => 'bob'] + $row, $this->store->rows);
+
+		$this->now += self::HOUR;
+		$this->classification()->run($this->connection());
+
+		$this->assertSame(3, $this->store->count('alice', 'alice-phone'));
+	}
+
 	public function testAnUnchangedLibraryIsNeverReadWholeAgain(): void {
 		$this->add('a', 'IMG_0001.jpg');
 		$this->classification()->run($this->connection());
