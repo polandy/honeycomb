@@ -131,10 +131,10 @@ final class DigikamHistoryTest extends TestCase {
 		$file = $this->file('a.png', $bytes);
 
 		$this->assertSame([$expected, $expected], [$this->history()->listed($file), $this->history()->listed($file)]);
-		$this->assertSame(1, $this->opened);
+		$opened = [$this->opened];
 		$this->history()->listed($this->file('a.png', $bytes, etag: 'e2'));
-		$this->assertSame(2, $this->opened);
+		$opened[] = $this->opened;
 		$this->assertSame($expected, $this->history()->fresh($file));
-		$this->assertSame(3, $this->opened);
+		$this->assertSame([1, 2, 3], [...$opened, $this->opened]);
 	}
 }
