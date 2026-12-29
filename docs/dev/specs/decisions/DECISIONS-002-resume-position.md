@@ -87,8 +87,10 @@ continues on another, and *Recent* can list the last folder sets with their prog
   nothing to *Recent*; it has its own Browse position (BROWSE-004). A position stored by an earlier
   cull stays as it is while looking; a decision in *Browse* saves its new count with the stored
   picture (DECISIONS-002.24). Switching that folder to *Cull* stores its resume position from then
-  on: at the picture the loupe shows, else with the first decision in the grid, also one that leaves
-  the decided count as it is (a rating), at the focused photo.
+  on: at the picture the loupe shows, else, for a folder set without a stored position, with the
+  first decision in the grid, also one that leaves the decided count as it is (a rating), at the
+  focused photo. With a stored position a grid decision keeps its picture, as in any cull
+  (DECISIONS-002.10).
   A large subtree opened by section (BROWSE-005) keeps its stored count until the loupe shows a
   photo in *Cull*, as its photos are still being listed.
 
@@ -249,7 +251,7 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 ### DECISIONS-002.22 – Switching to Cull stores the resume position
 
-- **Given** *Browse* on `Photos/2026/B`
+- **Given** *Browse* on `Photos/2026/B`, never culled
 - **When** the user switches to *Cull* and decides a photo
 - **Then** the position of the folder set `B` is stored, at the photo the loupe shows or else the
   grid's focused one, and *Recent* lists it
