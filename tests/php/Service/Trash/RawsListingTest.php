@@ -113,6 +113,15 @@ final class RawsListingTest extends TestCase {
 		$this->assertSame(['/Photos/Lena' => true, '/Photos/Zoo' => false], array_column($folders, 'shared', 'path'));
 	}
 
+	// spec: DELETE-006.5
+	public function testFailsWhenTheSharesCannotBeRead(): void {
+		$this->tripLibrary();
+		$this->shareFailure = new \RuntimeException('shares are down');
+
+		$this->expectExceptionObject($this->shareFailure);
+		$this->service()->list($this->user(), '/Photos', '', true);
+	}
+
 	// spec: DELETE-006.6
 	public function testRefusesAFolderOutsideTheRootAndStopsAtTheCap(): void {
 		$this->tripLibrary();
