@@ -17,6 +17,7 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
+use OCA\Honeycomb\Domain\Store\VersionHistories;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Support\UserJobLock;
@@ -42,6 +43,7 @@ final class DuplicateTrash {
 		private FolderKindStore $kinds,
 		private FolderLocks $locks,
 		private UserJobLock $lock,
+		private VersionHistories $histories,
 	) {
 	}
 
@@ -67,26 +69,30 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * Checks each group's keeper and trashes its copies; runs under the user's lock, so no other cleanup trashes a keeper between its check and the move.
+	 * Checks each group's keeper and trashes its copies but the digiKam versions; runs under the user's lock, so no other cleanup trashes a keeper between its check and the move.
 	 * @param list<DuplicateRemoval> $groups
 	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
 	 */
 	private function trashChecked(IUser $user, Folder $userFolder, array $groups): array {
 		$hashes = $this->hashes->find(array_merge(...array_map(self::fileIds(...), $groups)));
 		$pictures = [];
-		$kept = [];
+		$stays = [];
 		foreach ($groups as $index => $group) {
-			$kept[$index] = $this->keeperHolds($userFolder, $group, $hashes);
-			if ($kept[$index]) {
-				array_push($pictures, ...$group['copies']);
-			}
+			$reason = $this->keeperHolds($userFolder, $group, $hashes) ? null : TrashResult::KeeperChanged;
+			$reason ??= $this->isVersion($userFolder, $group['keeper']) ? TrashResult::Version : null;
+			$stays[$index] = array_map(fn (array $copy): ?TrashResult => $reason ?? ($this->isVersion($userFolder, $copy) ? TrashResult::Version : null), $group['copies']);
+			array_push($pictures, ...array_values(array_intersect_key($group['copies'], array_filter($stays[$index], is_null(...)))));
 		}
 		$results = $pictures === [] ? [] : $this->trash->trash($user, $pictures, duplicates: true);
 		$answer = [];
+		$next = 0;
 		foreach ($groups as $index => $group) {
-			$answer[] = $kept[$index]
-				? array_splice($results, 0, count($group['copies']))
-				: self::untouched($group, TrashResult::KeeperChanged);
+			$copies = [];
+			foreach ($group['copies'] as $position => $copy) {
+				$result = $stays[$index][$position];
+				$copies[] = $result === null ? $results[$next++] : self::untouchedCopy($copy, $result);
+			}
+			$answer[] = $copies;
 		}
 		return $answer;
 	}
@@ -97,7 +103,30 @@ final class DuplicateTrash {
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 */
 	private static function untouched(array $group, TrashResult $result): array {
-		return array_map(static fn (array $copy): array => array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => $result], $copy), $group['copies']);
+		return array_map(static fn (array $copy): array => self::untouchedCopy($copy, $result), $group['copies']);
+	}
+
+	/**
+	 * `$result` for every file of one copy.
+	 * @param list<DuplicateFile> $copy
+	 * @return list<array{fileId: int, result: TrashResult}>
+	 */
+	private static function untouchedCopy(array $copy, TrashResult $result): array {
+		return array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => $result], $copy);
+	}
+
+	/**
+	 * Whether one of the files is a digiKam version of another photo, or cannot be read for it, as the files are now (DUPLICATES-006.28).
+	 * @param list<DuplicateFile> $files
+	 */
+	private function isVersion(Folder $userFolder, array $files): bool {
+		foreach ($files as ['fileId' => $fileId]) {
+			$file = $this->photos->photo($userFolder, $fileId) ?? $this->photos->sidecar($userFolder, $fileId);
+			if ($file !== null && $this->histories->fresh($file) !== null) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

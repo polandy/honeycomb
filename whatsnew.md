@@ -13,6 +13,6 @@ since: 0.22.0
 
 - **Scan and tag without waiting.** Start a scan of your selection folders or tag their photos, close the window and find it done later. `Selection folders`
 - **Empty a selection folder completely.** Edited and DNG-only copies can now move to the trip folder too; a pair's thumbnails open both to compare. `Selection folders`
-- **Duplicates you cannot delete are left alone.** Copies in a read-only folder, or that the trash bin would not keep, are no longer offered for removal and say why. `Duplicates`
+- **Duplicates that must stay are left alone.** digiKam versions, and copies you cannot delete or the trash bin would not keep, are no longer offered and say why. `Duplicates`
 - **Export large photos at full size.** The size Original now works for photos above 33 megapixels too. `Loupe > Export`
 - **See what's new after an update.** A note shows it once on Folders; every release stays readable in Settings. `Settings > About`

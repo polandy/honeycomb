@@ -40,9 +40,19 @@ export function keepInstead(index: number): number[] {
 	return [index]
 }
 
-/** Keeping every copy: *Keep all* for this run. */
+/** The reasons of a copy that is a digiKam version, or whose edit history could not be read. */
+const VERSION_REASONS: readonly (KeptReason | null)[] = ['version', 'unreadable']
+
+/** Whether a copy is, or may be, a digiKam version: it stays without a choice and lets no other copy go (DUPLICATES-002.23). */
+export function isVersion(copy: DuplicateCopy): boolean {
+	return VERSION_REASONS.includes(copy.kept)
+}
+
+/** Keeping every copy: *Keep all* for this run; the versions stay by themselves, unless there is nothing else. */
 export function keepAll(group: DuplicateGroup): number[] {
-	return group.copies.map((_copy, index) => index)
+	const every = group.copies.map((_copy, index) => index)
+	const chosen = every.filter((index) => !isVersion(group.copies[index]!))
+	return chosen.length === 0 ? every : chosen
 }
 
 /** Keeps a removed copy too, or removes a kept one; the last kept copy stays (the last copy is never removed). */
