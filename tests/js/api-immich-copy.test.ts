@@ -72,9 +72,10 @@ describe('the copy api', () => {
 	// spec: IMMICH-008.28
 	it('reads the file that awaits its sidecar', async () => {
 		const request = { target: '/Photos', picture: { folder: '2026', name: 'n', files: [{ assetId: 'a', extension: 'jpg' }], sidecar: 'jpg.xmp' }, sidecar: null, conflict: 'suffix' as const }
-		answer({ status: 'verified', folder: 'Photos/2026', files: ['n.jpg', 'n.jpg.xmp'], suffix: null, awaitsSidecar: 41 })
+		answer({ status: 'verified', folder: 'Photos/2026', files: ['n.jpg', 'n.jpg.xmp'], suffix: null, awaitsSidecar: 41 }, { status: 'identical', folder: '', files: ['n.jpg'], awaitsSidecar: 41, replacesSidecar: { fileId: 44, etag: 'cut', size: 0 } })
 
 		await expect(immichCopy('family', request)).resolves.toEqual({ status: 'verified', folder: 'Photos/2026', files: ['n.jpg', 'n.jpg.xmp'], awaitsSidecar: 41 })
+		await expect(immichCopy('family', request)).resolves.toMatchObject({ awaitsSidecar: 41, replacesSidecar: { fileId: 44, etag: 'cut', size: 0 } })
 	})
 
 	// spec: IMMICH-009.7
@@ -103,6 +104,7 @@ describe('the copy api', () => {
 		['a check without pictures', () => immichCopyCheck('family', '/', [PICTURE]), { writable: true }],
 		['a copy of an unknown status', () => immichCopy('family', { target: '/', picture: { folder: '', name: 'n', files: [], sidecar: null }, sidecar: null, conflict: 'skip' }), { status: 'moved', folder: '', files: [] }],
 		['a copy that awaits a sidecar for no file', () => immichCopy('family', { target: '/', picture: { folder: '', name: 'n', files: [], sidecar: 'jpg.xmp' }, sidecar: null, conflict: 'skip' }), { status: 'verified', folder: '', files: ['n.jpg'], awaitsSidecar: 'x' }],
+		['a copy that replaces a sidecar without its ETag', () => immichCopy('family', { target: '/', picture: { folder: '', name: 'n', files: [], sidecar: 'jpg.xmp' }, sidecar: null, conflict: 'skip' }), { status: 'verified', folder: '', files: ['n.jpg'], awaitsSidecar: 1, replacesSidecar: { fileId: 44 } }],
 		['a copy whose files are no names', () => immichCopy('family', { target: '/', picture: { folder: '', name: 'n', files: [], sidecar: null }, sidecar: null, conflict: 'skip' }), { status: 'verified', folder: '', files: [3] }],
 	])('refuses %s', async (_name, call, data) => {
 		answer(data)

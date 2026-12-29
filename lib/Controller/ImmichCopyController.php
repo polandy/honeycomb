@@ -78,11 +78,11 @@ final class ImmichCopyController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy')]
-	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null, mixed $before = null): Response {
+	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null, mixed $before = null, mixed $sidecarWritten = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copy->copyPicture(
 			$user,
 			$this->connections->find($user->getUID(), $connectionId),
-			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict, 'before' => $before],
+			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict, 'before' => $before, 'sidecarWritten' => $sidecarWritten],
 		)));
 	}
 

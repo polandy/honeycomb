@@ -70,7 +70,7 @@ describe('the move to Nextcloud dialog', () => {
 	})
 
 	// spec: IMMICH-008.32, IMMICH-008.33
-	it('sends a picture copied before without its sidecar, one copied again as a new copy', async () => {
+	it('sends a picture copied before with its decision, should the earlier copy be gone by then, one copied again as a new copy', async () => {
 		const { copy, copies } = fakeCopy({ answers: (pictures) => pictures.map(() => ({ state: 'new', suffix: null, before: 'Old/x.jpg' })) })
 		await copy.flow.start('family', SELECTION, 'Summer trip')
 		await copy.flow.toNames()
@@ -80,7 +80,7 @@ describe('the move to Nextcloud dialog', () => {
 		copy.flow.copy()
 		await flushed()
 
-		expect(copies.map(({ before, picture }) => [before, picture.sidecar])).toEqual([[undefined, null], [true, null], [true, null]])
+		expect(copies.map(({ before, picture, sidecar }) => [before, picture.sidecar, sidecar !== null])).toEqual([[undefined, null, false], [true, 'RAF.xmp', true], [true, null, false]])
 		await copy.flow.start('family', SELECTION, 'Summer trip')
 		await copy.flow.toNames()
 		expect(copy.flow.counts.value.photos, 'a new dialog forgets Copy again').toBe(0)

@@ -4,7 +4,7 @@
 /** The loupe's snapshot narrowed to the pictures that still pass, keeping the shown one, with its index there. */
 export function narrowSnapshot<P>(pictures: readonly P[], index: number, passes: (picture: P) => boolean): { pictures: P[], index: number } {
 	const narrowed = pictures.filter((picture, at) => at === index || passes(picture))
-	return { pictures: narrowed, index: narrowed.indexOf(pictures[index]!) }
+	return { pictures: narrowed, index: Math.max(0, narrowed.indexOf(pictures[index]!)) }
 }
 
 /** Whether both lists hold the same pictures in the same order. */

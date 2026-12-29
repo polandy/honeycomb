@@ -85,8 +85,12 @@ test.describe('the loupe bar by keyboard', () => {
 	test('keeps the controls in place through X, Right Arrow and P, and shows the keys X and Space', async ({ page }) => {
 		const loupe = await openFive(page)
 		const bar = loupe.locator('.loupe-bar')
-		await expect(bar.getByRole('button', { name: 'Reject' })).toContainText('X')
-		await expect(bar.getByRole('button', { name: 'Next' })).toContainText('Space')
+		// The key caps are drawn by CSS, outside the buttons' text and names.
+		for (const [name, key] of [['Reject', 'X'], ['Next', 'Space']] as const) {
+			const cap = bar.getByRole('button', { name }).locator('kbd')
+			await expect(cap).toBeVisible()
+			await expect(cap).toHaveAttribute('data-key', key)
+		}
 		const before = await boxes(loupe)
 
 		for (const [key, next] of [['x', 'IMG_0002'], ['x', 'IMG_0003'], ['ArrowRight', 'IMG_0004'], ['x', 'IMG_0005']] as const) {

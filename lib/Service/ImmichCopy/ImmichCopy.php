@@ -32,12 +32,9 @@ use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\GenericFileException;
 use OCP\Files\NotEnoughSpaceException;
-use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
-use OCP\Lock\LockedException;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
@@ -58,12 +55,13 @@ final class ImmichCopy {
 		private NameLock $names,
 		private ISecureRandom $random,
 		private FolderContents $contents,
+		private FollowingSidecar $following,
 	) {
 	}
 
 	/**
-	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`) and `before`, true for one whose earlier copy counts while it holds (IMMICH-008.32).
-	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string, awaitsSidecar?: int}
+	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64, or null for one that follows the copy, `conflict` (`suffix` or `skip`), `before`, true for one whose earlier copy counts while it holds (IMMICH-008.32), and `sidecarWritten`, true once the browser wrote the sidecar that follows.
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string, awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 * @throws InvalidRequestException for a malformed request
 	 */
 	public function copyPicture(IUser $user, Connection $connection, array $request): array {
@@ -86,7 +84,7 @@ final class ImmichCopy {
 			$known = self::withFacts($picture, $ids, $facts);
 			$motionIds = array_values(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts), is_string(...)));
 			$earlier = ($request['before'] ?? false) === true ? $this->copiedBefore($user, $connection, $known, $ids, $motionIds) : null;
-			return $earlier ?? $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds);
+			return $earlier ?? $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds, $known->sidecar === null || $bytes !== null ? null : ($request['sidecarWritten'] ?? false) === true);
 		} catch (CopyFailedException $failed) {
 			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
@@ -121,10 +119,10 @@ final class ImmichCopy {
 	 * Places the picture: identical names are not copied, a conflict is skipped or suffixed, else every member streams into its part and all are renamed together.
 	 * @param non-empty-list<string> $ids
 	 * @param list<string> $motionIds the motion parts of the live photos among the members
-	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, awaitsSidecar?: int}
+	 * @param ?bool $written whether the browser wrote the sidecar that follows the copy, null when none follows
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 */
-	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids, array $motionIds): array {
-		$follows = $picture->sidecar !== null && $sidecar === null;
+	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids, array $motionIds, ?bool $written): array {
 		$userFolder = $this->folders->userFolder($user);
 		$existing = $folder === '' ? $userFolder : ($userFolder->nodeExists($folder) ? $userFolder->get($folder) : null);
 		$at = $existing instanceof Folder ? $existing : null;
@@ -134,7 +132,7 @@ final class ImmichCopy {
 		}
 		[$suffix, $state] = CopyNames::free($at, $picture) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
 		if ($state === CopyState::Identical && $at !== null) {
-			$awaits = $this->settle($connection, $picture, $at, $suffix, self::memberFiles($at, $picture, $suffix), $motionIds, $follows);
+			$awaits = $this->settle($connection, $picture, $at, $suffix, self::memberFiles($at, $picture, $suffix), $motionIds, $written, false);
 			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix, ...$awaits];
 		}
 		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger, $this->contents);
@@ -156,7 +154,7 @@ final class ImmichCopy {
 			if ($state === CopyState::Identical) {
 				$parts->discard();
 				$done = true;
-				$awaits = $this->settle($connection, $picture, $into, $suffix, self::memberFiles($into, $picture, $suffix), $motionIds, $follows);
+				$awaits = $this->settle($connection, $picture, $into, $suffix, self::memberFiles($into, $picture, $suffix), $motionIds, $written, false);
 				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix, ...$awaits];
 			}
 			$plain = $picture->fileNames(null);
@@ -173,8 +171,10 @@ final class ImmichCopy {
 			}
 		}
 		$members = array_slice($files, 0, count($picture->members));
-		$this->carryFlag($connection, $ids, $members);
-		$awaits = $this->settle($connection, $picture, $into, $suffix, $members, $motionIds, $follows);
+		if ($written === null) {
+			$this->carryFlag($connection, $ids, $members);
+		}
+		$awaits = $this->settle($connection, $picture, $into, $suffix, $members, $motionIds, $written, true);
 		return ['status' => 'verified', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix, ...$awaits];
 	}
 
@@ -219,38 +219,23 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Records the verified copy, or names the first member's file while the sidecar that follows is still missing, which keeps the picture in Immich (IMMICH-008.28, .29).
+	 * Records the verified copy, or names the first member's file while the sidecar that follows is still missing: then no record, an earlier one included, lets the picture leave Immich, and no flag row passes for a decision in Nextcloud (IMMICH-008.28, .29).
 	 * @param list<File> $files the members' files in member order
 	 * @param list<string> $motionIds
-	 * @return array{awaitsSidecar?: int}
+	 * @return array{awaitsSidecar?: int, replacesSidecar?: array{fileId: int, etag: string, size: int|float}}
 	 */
-	private function settle(Connection $connection, CopyPicture $picture, Folder $folder, ?int $suffix, array $files, array $motionIds, bool $follows): array {
-		if ($follows && !$this->hasSidecar($folder, $picture->fileName((string)$picture->sidecar, $suffix)) && !$this->isDecidedHere($connection, $picture, $files[0])) {
-			return ['awaitsSidecar' => $files[0]->getId()];
+	private function settle(Connection $connection, CopyPicture $picture, Folder $folder, ?int $suffix, array $files, array $motionIds, ?bool $written, bool $placedNow): array {
+		$ids = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
+		$awaited = $written === null ? null : $this->following->awaited($connection, $picture, $folder, $suffix, $files[0], $placedNow);
+		if ($awaited !== null) {
+			$this->records->forget($connection->user, $connection->id, $ids);
+			return $awaited;
+		}
+		if ($written === true && !$this->following->isDecidedHere($connection, $picture, $files[0])) {
+			$this->carryFlag($connection, $ids, $files);
 		}
 		$this->record($connection, $picture, $files, $motionIds);
 		return [];
-	}
-
-	/** Whether a whole sidecar is at the name; one a broken write cut short is none, one over the limit is another program's. */
-	private function hasSidecar(Folder $folder, string $name): bool {
-		try {
-			$node = $folder->get($name);
-			return $node instanceof File && ($node->getSize() > SidecarLimits::MAX_BYTES || SidecarContent::isPacket($node->getContent()));
-		} catch (NotFoundException) {
-			return false;
-		} catch (GenericFileException|NotPermittedException|LockedException $unread) {
-			$this->logger->warning('The sidecar of an Immich copy could not be read', ['exception' => $unread]);
-			return false;
-		}
-	}
-
-	/** Whether the file's flag row holds another flag than the asset's decision, so it was decided in Nextcloud (IMMICH-008.30). */
-	private function isDecidedHere(Connection $connection, CopyPicture $picture, File $file): bool {
-		$flag = ($this->flags->find([$file->getId()])[$file->getId()] ?? null)->flag ?? Flag::Unflagged;
-		$ids = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
-		$decided = array_map(static fn (AssetDecision $each): Flag => $each->flag, $this->decisions->find($connection->user, $connection->id, $ids));
-		return $flag !== Flag::Unflagged && !in_array($flag, $decided, true);
 	}
 
 	/**

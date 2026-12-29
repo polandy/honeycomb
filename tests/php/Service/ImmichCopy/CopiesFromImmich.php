@@ -13,6 +13,7 @@ use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Service\ImmichCopy\FollowingSidecar;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
@@ -117,7 +118,7 @@ trait CopiesFromImmich {
 		$client = $this->client();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->trashSpacing(), $this->fileAudit(), new FakeLogger(), $this->copyNames(), $this->tokens(), $this->folderContents());
+		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->trashSpacing(), $this->fileAudit(), new FakeLogger(), $this->copyNames(), $this->tokens(), $this->folderContents(), new FollowingSidecar($this->decisions, $this->flagRows, new FakeLogger()));
 	}
 
 	/** The lock on names all of the test's requests share. */

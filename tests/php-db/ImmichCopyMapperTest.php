@@ -63,6 +63,19 @@ final class ImmichCopyMapperTest extends DbTestCase {
 		$this->assertSame(200, $this->mapper->find('bob', 'phone', [self::RAW])[self::RAW]->removedAt);
 	}
 
+	// spec: IMMICH-008.29
+	public function testAForgottenRecordGoesAloneForItsUserAndConnection(): void {
+		$this->mapper->put('alice', 'phone', [$this->record(self::RAW, 11), $this->record(self::JPEG, 12)], 100);
+		$this->mapper->put('alice', 'camera', [$this->record(self::RAW, 13)], 100);
+		$this->mapper->put('bob', 'phone', [$this->record(self::RAW, 14)], 100);
+
+		$this->mapper->forget('alice', 'phone', [self::RAW]);
+
+		$this->assertSame([self::JPEG], array_keys($this->mapper->find('alice', 'phone', [self::RAW, self::JPEG])));
+		$this->assertCount(1, $this->mapper->find('alice', 'camera', [self::RAW]));
+		$this->assertCount(1, $this->mapper->find('bob', 'phone', [self::RAW]));
+	}
+
 	// spec: IMMICH-009.20
 	public function testTheRecordsGoWithTheUserAndWithAConnectionNotKept(): void {
 		$this->mapper->put('alice', 'phone', [$this->record(self::RAW, 11)], 100);

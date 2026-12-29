@@ -10,6 +10,7 @@
 	flex-direction: column;
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 	--loupe-bar-height: 72px;
+	--loupe-edge-width: 92px;
 	--honeycomb-photo-shade: rgb(0 0 0 / 70%);
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
@@ -125,6 +126,15 @@
 
 .photo-loupe--chrome-free .photo-loupe__bar {
 	display: none;
+}
+
+/* The end card leaves the edges clear, so Undo stays in reach on it: they share the scrim's layer and follow it (LOUPE-002.30). */
+.photo-loupe--ended :deep(.loupe-edges__stack) {
+	z-index: 4;
+}
+
+.photo-loupe--ended:has(.loupe-edges) :deep(.loupe-end-scrim) {
+	padding-inline: calc(var(--loupe-edge-width) + 4 * var(--default-grid-baseline)) calc(var(--photo-loupe-panel) + var(--loupe-edge-width) + 4 * var(--default-grid-baseline));
 }
 
 @media (max-width: 520px), (orientation: portrait) {

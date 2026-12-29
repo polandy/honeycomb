@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 final class CopiedBeforeTest extends TestCase {
 	use CopiesFromImmich;
 
+	private const string SIDECAR = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>';
 	private const string EARLIER = 'Photos/2026/07_Juli/Trip/20260731-101500_Trip_1234';
 
 	#[\Override]
@@ -72,6 +73,20 @@ final class CopiedBeforeTest extends TestCase {
 	}
 
 	// spec: IMMICH-008.32
+	public function testADecisionSentAlongIsWrittenOnlyWhenTheEarlierCopyIsGone(): void {
+		$this->copyPair();
+		$held = $this->copyBefore(sidecar: self::SIDECAR);
+		$paths = $this->filePaths();
+		unset($this->bytes[self::EARLIER . '.JPG'], $this->ids[self::EARLIER . '.JPG']);
+
+		$copied = $this->copyBefore(sidecar: self::SIDECAR);
+
+		$this->assertSame(['identical', 'verified'], [$held['status'], $copied['status']]);
+		$this->assertSame([self::EARLIER . '.JPG', self::EARLIER . '.RAF'], $paths);
+		$this->assertSame(self::SIDECAR, $this->bytes['Photos/Zoo/pair.RAF.xmp']);
+	}
+
+	// spec: IMMICH-008.32
 	public function testTheRunCountsTheEarlierCopyWithoutCopyingAndItCanLeaveImmich(): void {
 		$this->copyPair();
 		$this->renames = [];
@@ -118,11 +133,11 @@ final class CopiedBeforeTest extends TestCase {
 	}
 
 	/** @return array<string, mixed> the copy's answer for the pair sent as copied before, or to copy again */
-	private function copyBefore(bool $before = true): array {
+	private function copyBefore(bool $before = true, ?string $sidecar = null): array {
 		return $this->copier()->copyPicture($this->alice(), $this->connection(), [
 			'target' => '/Photos',
-			'picture' => ['folder' => 'Zoo', 'name' => 'pair', 'files' => [['assetId' => self::RAW, 'extension' => 'RAF'], ['assetId' => self::JPEG, 'extension' => 'JPG']], 'sidecar' => null],
-			'sidecar' => null,
+			'picture' => ['folder' => 'Zoo', 'name' => 'pair', 'files' => [['assetId' => self::RAW, 'extension' => 'RAF'], ['assetId' => self::JPEG, 'extension' => 'JPG']], 'sidecar' => $sidecar === null ? null : 'RAF.xmp'],
+			'sidecar' => $sidecar === null ? null : base64_encode($sidecar),
 			'conflict' => 'suffix',
 			'before' => $before,
 		]);

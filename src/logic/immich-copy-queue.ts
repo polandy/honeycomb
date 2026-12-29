@@ -54,6 +54,8 @@ export interface CopyAnswer {
 	readonly reason?: string
 	/** The placed file whose sidecar is still to be written; the copy is not recorded before it is there (IMMICH-008.28). */
 	readonly awaitsSidecar?: number
+	/** The sidecar a broken write cut short, which the awaited one replaces (IMMICH-008.29). */
+	readonly replacesSidecar?: { readonly fileId: number, readonly etag: string, readonly size: number }
 }
 
 /** The answer for a picture whose files are in Nextcloud already. */

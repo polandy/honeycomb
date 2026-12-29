@@ -167,7 +167,7 @@ export function useImmichCopyFlow(context: CopyFlowContext) {
 			name: planned.requestName,
 			members: planned.source.members.map(({ assetId }, index) => ({ assetId, extension: planned.extensions[index]! })),
 			// The sidecar of an identical JPEG alone may be missing after a broken run; the server says so (IMMICH-008.29).
-			sidecar: planned.sidecar === null || !(planned.copies || (planned.state === IDENTICAL && followsCopy(planned.sidecar))) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
+			sidecar: planned.sidecar === null || !(planned.copies || planned.before !== null || (planned.state === IDENTICAL && followsCopy(planned.sidecar))) ? null : { extension: planned.sidecar, bytes: base64(writeSidecar(null, planned.source.decision, planned.source.pair, time)) },
 			before: planned.before !== null,
 			conflict: planned.state === 'skipped' ? 'skip' as const : 'suffix' as const,
 			bytes: planned.source.bytes,
