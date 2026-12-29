@@ -109,7 +109,11 @@ onMounted(() => card.value!.focus())
 						</p>
 					</template>
 				</div>
-				<EndCardSummary :end="props.end" :count="props.count" @show="emit('show', $event)" />
+				<EndCardSummary
+					:end="props.end"
+					:count="props.count"
+					@show="emit('show', $event)"
+					@retried="card?.focus()" />
 				<EndCardActions
 					:end="props.end"
 					@previous="emit('previous')"

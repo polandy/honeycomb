@@ -51,6 +51,8 @@ export interface LoupeFolderEnd extends FolderEnd {
 export interface LoupeEndSummary {
 	readonly facts: EndFacts
 	readonly attention: readonly Attention[]
+	/** Saves once more what was not saved; null or absent with nothing to save again (BROWSE-003.32). */
+	readonly retry?: (() => void) | null
 }
 
 /** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */

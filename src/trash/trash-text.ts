@@ -27,6 +27,7 @@ const FAILURE_REASONS: Record<TrashFailure, () => string> = {
 	decisionChanged: () => t('honeycomb', 'No longer rejected; it stays in its folder'),
 	keeperChanged: () => t('honeycomb', 'The photo to keep changed; it stays in its folder'),
 	notOrphaned: () => t('honeycomb', 'Its photo is back, so the sidecar stays'),
+	version: () => t('honeycomb', 'It is a digiKam version, or its edit history could not be read; it stays in its folder'),
 	failed: () => t('honeycomb', 'Could not move the file to the trash bin'),
 }
 

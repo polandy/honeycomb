@@ -24,6 +24,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	/** Opens the loupe at the photo of this index, the first not shown yet (BROWSE-003.23). */
 	show: [index: number]
+	/** *Try again* was pressed, and its button goes (BROWSE-003.32). */
+	retried: []
 }>()
 
 const tab = ref<'summary' | 'details'>('summary')
@@ -39,6 +41,12 @@ const toneOf = (point: Attention) => (point.kind === 'notSaved' ? 'error' : 'war
 
 const TABS = ['summary', 'details'] as const
 const tabButtons = useTemplateRef<InstanceType<typeof NcButton>[]>('tabButtons')
+/** Saves once more what was not saved. */
+function retry(again: () => void) {
+	again()
+	emit('retried')
+}
+
 /** Moves to the other tab by an arrow key, as the tab pattern asks. */
 function step(direction: 1 | -1) {
 	const next = (TABS.indexOf(tab.value) + direction + TABS.length) % TABS.length
@@ -110,6 +118,13 @@ function decidedLine(label: string | null): string {
 						v-bind="tip(t('honeycomb', '{count} more in Details', { count: formatNumber(attention.length - 1) }))"
 						@click="tab = 'details'">
 						+{{ formatNumber(attention.length - 1) }}
+					</NcButton>
+					<NcButton
+						v-if="first?.kind === 'notSaved' && summary?.retry"
+						variant="tertiary"
+						v-bind="tip(t('honeycomb', 'Try again'))"
+						@click="retry(summary.retry)">
+						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
 					<NcButton
 						v-if="first?.kind === 'notShown'"

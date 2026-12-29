@@ -19,6 +19,11 @@ concurrency:
   group: screenshots-comment-${{ github.event.issue.number }}
   cancel-in-progress: false
 
+env:
+  # git gives up on a stalled transfer, so checkout's retry runs (docs/dev/ci.md).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   screenshots:
     name: screenshots comment recheck

@@ -305,6 +305,7 @@ describe('failureReason', () => {
 		decisionChanged: 'No longer rejected; it stays in its folder',
 		keeperChanged: 'The photo to keep changed; it stays in its folder',
 		notOrphaned: 'Its photo is back, so the sidecar stays',
+		version: 'It is a digiKam version, or its edit history could not be read; it stays in its folder',
 		noAnswer: noAnswerText(),
 		notSent: 'Not sent: an earlier request failed',
 		notAccepted: 'The server did not take the delete, so nothing moved',

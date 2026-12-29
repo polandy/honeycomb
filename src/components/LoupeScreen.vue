@@ -61,7 +61,7 @@ const facts = computed(() => endFacts(cull.pictures.value, (picture) => isReject
 /** The end card's summary; its attention line reads the save state and the photos not shown yet (BROWSE-003.22, .23). */
 const summary = computed<LoupeEndSummary | null>(() => {
 	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
-	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }) }
+	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }), retry: cull.retrySave.value }
 })
 /** The cull's progress and whether its decided count can be shown (DECISIONS-002.26). */
 const counted = computed(() => ({ ...cull.progress.value, count: cull.countState.value }))
