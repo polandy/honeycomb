@@ -44,6 +44,13 @@ off green tests. `TypeScript tests` keeps its 10-minute job limit, so only 5 min
 setup. The step limits come from measured times; `scripts/test-ci-typescript.sh` lists these jobs (a
 new one is added there) and checks both limits.
 
+**Stalled git transfers.** git has no limit for a transfer that stops, so `actions/checkout` would
+wait until the job's limit and never retry. Every workflow that checks out sets
+`GIT_HTTP_LOW_SPEED_LIMIT: 1` and `GIT_HTTP_LOW_SPEED_TIME: 30` in its `env` (`scripts/pins.sh`):
+under one byte a second for 30 s ends the fetch, and checkout tries up to three times. A server that
+is still preparing the pack sends a keepalive every 5 s, which stays above the limit. It does not
+cover a connection whose TLS handshake never completes.
+
 ### Which run starts what
 
 | Run | unset | `release` | `true` |
