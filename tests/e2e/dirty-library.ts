@@ -47,7 +47,7 @@ function setCaptureTime(user: string, folder: string, time: number): void {
  * Fills the files of `user` with a large and dirty library of empty photo files: 61,200 photos in three years, files with a zero and with
  * no capture date, orphaned sidecars and top-level folders without photos. Takes about 25 s; the user must exist and be new.
  */
-export function generateDirtyLibrary(user: string): void {
+export async function generateDirtyLibrary(user: string): Promise<void> {
 	const sidecars = ['IMG_0001.xmp', 'IMG_0002.CR2.xmp', 'IMG_0003.xmp', 'IMG_0004.ARW.xmp', 'IMG_0005.xmp'].map((name) => `: > '${SIDECAR_FOLDER}/${name}'`)
 	containerShell([
 		'set -e',
@@ -59,7 +59,7 @@ export function generateDirtyLibrary(user: string): void {
 		...sidecars,
 		...EMPTY_FOLDERS.map((folder) => `mkdir -p '${folder}' && echo notes > '${folder}/notes.txt'`),
 	].join('\n'))
-	occ(['files:scan', user])
+	await occ(['files:scan', user])
 	for (const folder of YEAR_FOLDERS) {
 		setCaptureTime(user, folder.name, Date.UTC(folder.year, JUNE_15.month, JUNE_15.day) / 1000)
 	}

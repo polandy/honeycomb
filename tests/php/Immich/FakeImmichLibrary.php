@@ -146,6 +146,7 @@ final class FakeImmichLibrary {
 		$exif = $asset['exifInfo'] ?? [];
 		return match ($field) {
 			'createdAt' => strtotime((string)$asset['createdAt']),
+			'updatedAt' => strtotime((string)$asset['updatedAt']),
 			'takenAt' => strtotime((string)$asset['fileCreatedAt']),
 			'model' => $exif['model'] ?? null,
 			'isMotion' => $asset['livePhotoVideoId'] !== null,

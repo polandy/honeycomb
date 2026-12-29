@@ -5,7 +5,7 @@ import type { Browser, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, trashLocations, upload } from './files.ts'
-import { deleteUser, logIn, occ, runBackgroundJob, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, runBackgroundJob, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const FOLDER = 'Shoot'
@@ -22,7 +22,7 @@ let accounts: Account[] = []
 /** A new user logged in on a page of their own that never opens honeycomb, so only cron moves their files. */
 async function newAccount(browser: Browser, name: string): Promise<Account> {
 	const account = { username: `${name}-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', account.username], { OC_PASS: account.password })
+	await addUser(account)
 	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
 	const page = await context.newPage()
 	await logIn(page, account)
@@ -69,7 +69,7 @@ test('one cron run puts the rejected photo of each of two users in that user\'s 
 		expect(started.status(), await started.text()).toBe(200)
 	}
 
-	runBackgroundJob('TrashRejectedPictures')
+	await runBackgroundJob('TrashRejectedPictures')
 
 	await expectInOwnTrash(path)
 	for (const { page } of accounts) {
@@ -91,7 +91,7 @@ test('one cron run puts the orphaned sidecar of each of two users in that user\'
 		expect(started.status(), await started.text()).toBe(200)
 	}
 
-	runBackgroundJob('TrashOrphanedSidecars')
+	await runBackgroundJob('TrashOrphanedSidecars')
 
 	await expectInOwnTrash(path)
 	for (const { page } of accounts) {

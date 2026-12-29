@@ -136,12 +136,23 @@ final class ImmichAdoptTest extends TestCase {
 		$this->assertSame($rows, $this->store->rows);
 	}
 
-	private function command(): ImmichAdopt {
+	// spec: IMMICH-003.33
+	public function testAMoveThatMeetsTheClassificationJobIsTriedAgain(): void {
+		$tester = new CommandTester($this->command(conflicts: 1));
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['user' => 'alice', 'old' => 'alice-old', 'new' => 'alice-new']));
+
+		$this->assertArrayHasKey('alice-new/' . self::ASSET, $this->store->rows);
+	}
+
+	private function command(int $conflicts = 0): ImmichAdopt {
+		$rows = new FakeImmichConnectionRows($this->store, $this->positions);
+		$rows->conflicts = $conflicts;
 		$config = $this->appConfigStub();
 		$config->setValueString('honeycomb', 'connections_file', $this->configured);
 		return new ImmichAdopt(
 			new Connections($config, $this->files, new ConnectionsFileShape(), new FakeLogger()),
-			new FakeImmichConnectionRows($this->store, $this->positions),
+			$rows,
 		);
 	}
 

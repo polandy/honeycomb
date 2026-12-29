@@ -69,13 +69,13 @@ async function uploadPairs(page: Page, folder: string, photos: Awaited<ReturnTyp
 }
 
 /** Runs the queued render jobs of the given files, as the server's cron would. */
-function runRenderJobs(fileIds: number[]): void {
+async function runRenderJobs(fileIds: number[]): Promise<void> {
 	// The list prints each job's argument as its JSON text.
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${RENDER_JOB}`, `--limit=${JOB_LIST_LIMIT}`, '--output=json'])) as { id: string, argument: string }[]
+	const jobs = JSON.parse(await occ(['background-job:list', `--class=${RENDER_JOB}`, `--limit=${JOB_LIST_LIMIT}`, '--output=json'])) as { id: string, argument: string }[]
 	const ours = jobs.filter(({ argument }) => fileIds.includes((JSON.parse(argument) as { fileId: number }).fileId))
 	expect(ours).toHaveLength(fileIds.length)
 	for (const { id } of ours) {
-		occ(['background-job:execute', id, '--force-execute'])
+		await occ(['background-job:execute', id, '--force-execute'])
 	}
 }
 
@@ -140,7 +140,7 @@ test('measures the first sharp image, the six loads in flight and the 4096 px ti
 
 	// The same photos written again; their render jobs run before the folder is opened.
 	const renderedIds = await uploadPairs(page, renderedFolder, shownPhotos)
-	runRenderJobs(renderedIds)
+	await runRenderJobs(renderedIds)
 	const stored = previewFiles(renderedIds)
 	expect(stored).toBeGreaterThanOrEqual(RENDERED_PREVIEWS * renderedIds.length)
 	const warmUps: Promise<unknown>[] = []

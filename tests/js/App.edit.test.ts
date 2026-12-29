@@ -30,12 +30,19 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 async function openEdit(props: Record<string, unknown> = {}) {
 	const saves: SidecarSaveItem[][] = []
 	const answers: (() => void)[] = []
+	/** Whether the server refuses the saves, and the sidecar it answers a lookup with. */
+	const server: { refuses: boolean, held: Uint8Array | null } = { refuses: false, held: null }
 	const api = sidecarApi(saves)
-	const { wrapper } = mountApp({ sidecars: { ...api, saveSidecars: async (items: readonly SidecarSaveItem[]) => {
+	const lookupSidecars: typeof api.lookupSidecars = async (ids) => {
+		const { held } = server
+		return held === null ? api.lookupSidecars(ids) : ids.map(() => ({ result: 'read', bytes: held, etag: 'e', size: held.length, mtime: 1 }))
+	}
+	const { wrapper } = mountApp({ sidecars: { ...api, lookupSidecars, saveSidecars: async (items: readonly SidecarSaveItem[]) => {
 		const gate = deferred<void>()
 		answers.push(() => gate.resolve())
 		await gate.promise
-		return api.saveSidecars(items)
+		const saved = await api.saveSidecars(items)
+		return server.refuses ? items.map(() => ({ result: 'notPermitted' })) : saved
 	} }, ...props }, [], { EditScreen: true })
 	await openCull(wrapper, SET, ENTRIES.map((entry) => ({ ...entry, width: 600, height: 400 })))
 	wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
@@ -46,7 +53,7 @@ async function openEdit(props: Record<string, unknown> = {}) {
 		answers.splice(0).forEach((run) => run())
 		await flushPromises()
 	}
-	return { wrapper, saves, screen, answer }
+	return { wrapper, saves, screen, answer, server }
 }
 
 describe('App: Edit', () => {
@@ -93,6 +100,32 @@ describe('App: Edit', () => {
 		expect(saves).toHaveLength(2)
 		await press('z', { ctrlKey: true, shiftKey: true })
 		expect(context.edits.editOf(picture)).toEqual(after)
+	})
+
+	// spec: EDIT-004.22
+	it('takes an edit back by the next Ctrl+Z whose undo the server refused', async () => {
+		const { screen, answer, saves, server } = await openEdit()
+		const { context, pictures } = screen().props()
+		const [picture, before, after] = [pictures[0]!, writeOf(null), writeOf(exposed(1))]
+		const writing = context.write([{ picture, edit: after }])
+		await flushPromises()
+		await answer()
+		const { traces } = await writing
+		screen().vm.$emit('savedEdit', editStep([{ picture, before, after, traces: traces.get(picture)! }]), false)
+		screen().vm.$emit('leave')
+		await flushPromises()
+		server.refuses = true
+		server.held = saves[0]![0]!.bytes
+		await press('z', { ctrlKey: true })
+		await answer()
+		expect(saves).toHaveLength(2)
+		server.refuses = false
+
+		await press('z', { ctrlKey: true })
+		await answer()
+
+		expect(saves).toHaveLength(3)
+		expect(context.edits.editOf(picture)).toBeNull()
 	})
 
 	// spec: EDIT-004.11

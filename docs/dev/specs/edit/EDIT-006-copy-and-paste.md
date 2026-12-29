@@ -189,7 +189,8 @@ first try as the one to undo to, unless the photo was edited in between. This ho
   in flight and says how many were done; a second paste is refused while it runs, *Try again* pastes
   onto the failed ones, and *Undo* takes back every photo not edited since, here, on another device
   or in another tab, on all its sidecars. A picture whose sidecars change again under the second
-  write, or cannot be read from the server, counts as failed and keeps what they hold.
+  write, stay locked through three more tries, or cannot be read from the server, counts as failed
+  and keeps what they hold.
   With no photo that can be edited *Paste settings* is dimmed with "None of the selected photos can
   be edited"
 
@@ -216,3 +217,4 @@ users.
 | 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job, which keeps an edit made after the paste (.12) |
 | 2026-12-25 | *Undo* of the job reads the sidecars from the server and leaves a photo edited elsewhere, also when it changes under the write (.12) |
 | 2026-12-26 | A paste reads the sidecars from the server, so it keeps settings saved elsewhere (.8, .12) |
+| 2026-12-29 | *Undo* of the job tries a locked sidecar again up to three times (.12) |

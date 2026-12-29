@@ -7,7 +7,7 @@ import { resetViewState } from './cull.ts'
 import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, partsIn, PHONE } from './immich-copy-steps.ts'
 import { ALICE } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const COPY = '**/api/v1/immich/family/copy'
 
@@ -20,7 +20,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		// A new Alice per test starts with no files and nothing copied.
 		test.beforeEach(async ({ page }) => {
 			await resetStub()
-			occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+			await addUser(ALICE)
 			await logIn(page, ALICE)
 			await page.goto('/index.php/apps/honeycomb/')
 			await resetViewState(page)

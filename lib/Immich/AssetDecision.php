@@ -57,7 +57,7 @@ final readonly class AssetDecision {
 			$keepRaw,
 			$takenAt,
 			$model,
-			AssetKind::tryFrom($kind) ?? throw self::malformed(),
+			AssetKind::fromRequest($kind) ?? throw self::malformed(),
 			$updatedAt,
 		);
 	}
