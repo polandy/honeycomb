@@ -311,6 +311,22 @@ final class KindClassificationTest extends TestCase {
 		$this->assertSame(3, $this->store->count('alice', 'alice-phone'));
 	}
 
+	// spec: IMMICH-006.13
+	public function testAConnectionGivenBackIsReadWholeThoughItsFirstUserKeptADecidedAsset(): void {
+		$this->fill(3);
+		$this->classification()->run($this->connection());
+		$decided = (string)array_key_first($this->store->rows);
+		$this->now += self::HOUR;
+		$this->classification()->run($this->connection(user: 'bob'));
+		$this->store->rows[$decided]['user'] = 'alice';
+		$this->assertSame([1, 2], [$this->store->count('alice', 'alice-phone'), $this->store->count('bob', 'alice-phone')]);
+
+		$this->now += self::HOUR;
+		$this->classification()->run($this->connection());
+
+		$this->assertSame(3, $this->store->count('alice', 'alice-phone'));
+	}
+
 	public function testAUserWhoseAssetsWereSweptStartsOverThoughAnotherUsersStay(): void {
 		$this->fill(3);
 		$this->classification()->run($this->connection());
