@@ -15,7 +15,6 @@ use OCA\Honeycomb\Domain\Store\CopyRecordStore;
  * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}, inNextcloud: bool}
  */
 final class AssetEntries {
-	private const string DATE = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/';
 	private const float MILLISECONDS = 1000.0;
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
@@ -80,25 +79,22 @@ final class AssetEntries {
 	 * @return Entry
 	 */
 	private function entry(array $asset, ?array $stack): array {
-		/** @var mixed $exif */
-		$exif = $asset['exifInfo'] ?? null;
-		/** @var mixed $model */
-		$model = is_array($exif) ? ($exif['model'] ?? null) : null;
+		$facets = AssetFacets::of($asset);
 		/** @var mixed $duration */
 		$duration = $asset['duration'] ?? null;
 		/** @var mixed $stackSize */
 		$stackSize = $stack === null ? null : ($stack['assetCount'] ?? null);
 		$entry = [
-			'assetId' => $asset['id'] ?? null,
-			'name' => $asset['originalFileName'] ?? null,
-			'takenAt' => $this->seconds($asset['fileCreatedAt'] ?? null),
-			'cameraModel' => $model,
-			'kind' => $this->kind($asset)->value,
+			'assetId' => $facets->assetId,
+			'name' => $facets->name,
+			'takenAt' => $facets->takenAt,
+			'cameraModel' => $facets->cameraModel,
+			'kind' => $facets->kind->value,
 			'width' => $asset['width'] ?? null,
 			'height' => $asset['height'] ?? null,
 			'duration' => is_int($duration) || is_float($duration) ? (float)$duration / self::MILLISECONDS : $duration,
 			'stackSize' => $stackSize,
-			'updatedAt' => $asset['updatedAt'] ?? null,
+			'updatedAt' => $facets->updatedAt,
 			'rating' => 0,
 			'colourLabel' => null,
 			'flag' => Flag::Unflagged->value,
@@ -106,28 +102,12 @@ final class AssetEntries {
 			'written' => null,
 			'inNextcloud' => false,
 		];
-		if (!is_string($entry['assetId']) || !is_string($entry['name']) || !is_string($entry['updatedAt'])
-			|| ($model !== null && !is_string($model)) || ($duration !== null && !is_float($entry['duration']))
+		if (($duration !== null && !is_float($entry['duration']))
 			|| !$this->isCount($entry['width']) || !$this->isCount($entry['height']) || !$this->isCount($stackSize)) {
 			throw new ImmichException(ImmichError::Version);
 		}
 		/** @var Entry $entry */
 		return $entry;
-	}
-
-	private function kind(array $asset): AssetKind {
-		return match ($asset['type'] ?? null) {
-			'VIDEO' => AssetKind::Video,
-			'IMAGE' => is_string($asset['livePhotoVideoId'] ?? null) ? AssetKind::Live : AssetKind::Photo,
-			default => throw new ImmichException(ImmichError::Version),
-		};
-	}
-
-	private function seconds(mixed $date): int {
-		if (!is_string($date) || preg_match(self::DATE, $date) !== 1) {
-			throw new ImmichException(ImmichError::Version);
-		}
-		return (new \DateTimeImmutable($date))->getTimestamp();
 	}
 
 	private function isCount(mixed $value): bool {

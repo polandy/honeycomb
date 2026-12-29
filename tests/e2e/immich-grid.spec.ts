@@ -4,15 +4,15 @@
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, openLoupe, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 withoutSampleFiles()
 
 test.describe('the grid and the loupe of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
-	test.beforeAll(() => {
-		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	test.beforeAll(async () => {
+		await addUser(ALICE)
 	})
 
 	test.afterAll(async () => {

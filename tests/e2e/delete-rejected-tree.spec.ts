@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
@@ -25,7 +25,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `tree-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user, '/index.php/apps/honeycomb/')
 	await resetViewState(page)
 })
@@ -42,7 +42,7 @@ const PATHS = TREE.flatMap(([folder, names]) => names.map((name) => `${folder}/$
 async function rejectedTree(page: Page) {
 	const writes = PATHS.map((path) => path.endsWith('.xmp') ? `printf '%s' '${SIDECAR}' > '${path}'` : `printf '%s' '${path}' > '${path}'`)
 	containerShell(['set -e', `mkdir -p /var/www/html/data/${user.username}/files && cd /var/www/html/data/${user.username}/files`, ...TREE.map(([folder]) => `mkdir -p '${folder}'`), ...writes].join('\n'))
-	occ(['files:scan', user.username])
+	await occ(['files:scan', user.username])
 	const headers = await apiHeaders(page)
 	const fileIds: number[] = []
 	for (const [folder] of TREE) {

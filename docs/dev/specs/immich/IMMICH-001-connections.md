@@ -15,10 +15,10 @@ never stores, shows or logs a key.
 ## Behaviour
 
 - **The file:** app config `connections_file` names a JSON file of `version` 1 with a list of
-  connections, each with `id`, `user`, `label`, `url`, `keyFile` and an optional
-  `picksAsFavorites` (ADR 0042 has the field rules). The file is valid as a whole or not at all.
-  It is read on every request that needs it and never written; a key file is read only for the
-  one Immich call that needs it.
+  connections, each with `id`, `user`, `label`, `url`, `keyFile` and optionally
+  `picksAsFavorites` and `classifyEveryHours` (ADR 0042 has the field rules). The file is valid
+  as a whole or not at all. It is read on every request that needs it and never written; a key
+  file is read only for the one Immich call that needs it.
 - **The routes:** `GET /apps/honeycomb/api/v1/immich/connections` lists the user's connections
   (`id`, `label`, `url`); `GET …/immich/{connectionId}/status` answers `state`, `account`,
   `version` and `total` (ADR 0044). A connection of another user, or one the file does not name,

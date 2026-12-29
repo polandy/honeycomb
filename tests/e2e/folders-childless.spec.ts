@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Flat'
 const VIEWPORTS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
@@ -15,7 +15,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `childless-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)

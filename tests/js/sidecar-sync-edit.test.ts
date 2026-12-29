@@ -82,7 +82,7 @@ describe('useSidecarSync: writeEdit', () => {
 
 		const { traces } = await sidecars.writeEdit([LONE], exposed(1))
 
-		expect(traces.get(LONE)).toEqual([{ path: '/P/B.JPG.xmp', before: RATED, after: saves[0]![0]!.bytes }])
+		expect(traces.get(LONE)).toEqual([{ path: '/P/B.JPG.xmp', before: RATED, after: saves[0]![0]!.bytes, isUnsure: true }])
 	})
 
 	// spec: EDIT-001.6, XMP-003.58

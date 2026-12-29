@@ -54,7 +54,7 @@ function libraryFolder(path: string, doneAt: number | null) {
 
 /** Resets the admin's statistics with occ, then counts active time through the position save of a new folder set of one photo. */
 async function countActiveTime(page: Page): Promise<string> {
-	occ(['honeycomb:stats:reset', ADMIN.username, '--force'])
+	await occ(['honeycomb:stats:reset', ADMIN.username, '--force'])
 	const folder = `Statistics ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	const fileId = await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
@@ -74,7 +74,7 @@ test('opens the statistics page from the navigation and says nothing is counted 
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await cullFolder(page, folder)
-	occ(['honeycomb:stats:reset', ADMIN.username, '--force'])
+	await occ(['honeycomb:stats:reset', ADMIN.username, '--force'])
 
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Statistics', exact: true }).click()
 

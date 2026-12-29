@@ -1,7 +1,7 @@
 # 0077 – Immich as a growing data source and its roadmap
 
 - Status: accepted
-- Date: 2026-12-05
+- Date: 2026-12-05, amended 2026-12-29 (how the classification job reads the library)
 - Extends: [0041](0041-immich-as-an-external-picture-source.md),
   [0044](0044-immich-source-api.md), [0071](0071-immich-stays-integrated.md)
 - Builds on: [0043](0043-immich-decisions-per-connection-and-asset.md),
@@ -147,6 +147,18 @@ here relies on it; if its text names a requirement, this ADR is amended.
 each (ADR 0015). The owner accepted both specs, the mockup and the amendment of ADR 0044 (the two
 kinds, a count that may be `null`) on 2026-12-07; shared albums are listed, partner shares are not
 now.
+
+### Amendment 2026-12-29: how the job reads the library
+
+- Immich's search cannot order by `updatedAt`, only filter by it. A pass is ordered by capture time,
+  over the uploads received before it started; a later pass filters by `updatedAt`. Immich's cursor
+  is an offset, which a deletion shifts, so each page asks from the capture time the last one
+  reached; the cursor serves only a second with more than a page of uploads.
+- A deletion is in no answer, so the job compares its count with Immich's and reads the whole library
+  again when they differ, at most once a day.
+- `honeycomb_immich_assets` gains `kind_rule` and `seen_at` and an index on
+  `(connection_id, kind, taken_at)` (ADR 0055); no new table. The place of the open pass is a value
+  of the user's app config, removed with the user.
 
 ## Options considered
 

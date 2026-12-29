@@ -45,6 +45,14 @@ final class ImmichDecisionsTest extends TestCase {
 		], $this->store->rows['alice-phone/' . self::ASSET]);
 	}
 
+	public function testASaveThatMeetsTheClassificationOfTheSameAssetIsTriedAgain(): void {
+		$this->store->failures = 1;
+
+		$this->assertSame(['saved' => [self::ASSET]], $this->decisions()->save($this->connection(), [self::DECISION]));
+
+		$this->assertArrayHasKey('alice-phone/' . self::ASSET, $this->store->rows);
+	}
+
 	// spec: IMMICH-003.3
 	public function testALaterSaveReplacesTheWholeStateWithTheClocksTime(): void {
 		$this->decisions()->save($this->connection(), [self::with(['rating' => 4])]);

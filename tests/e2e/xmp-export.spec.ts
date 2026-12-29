@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { occ, PORT, withoutSampleFiles } from './server.ts'
+import { addUser, PORT, withoutSampleFiles } from './server.ts'
 
 withoutSampleFiles()
 
@@ -49,7 +49,7 @@ test('writes the picks to XMP files with their count and then has nothing left t
 // spec: XMP-003.42
 test('holds the entry at none in a read-only folder, where no sidecar may be created', async ({ page }) => {
 	const sharer = { username: `sharer-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	await addUser(sharer)
 	const api = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: sharer, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 	const shared = `Locked ${randomUUID().slice(0, 8)}`
 	const dav = `/remote.php/dav/files/${sharer.username}/${shared}`

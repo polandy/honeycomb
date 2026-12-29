@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { writeEdits } from '../../../src/edit/edit-save.ts'
+import { lockPause, writeEdits } from '../../../src/edit/edit-save.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 import { exposed, failureOf, pairOf, SIZE, writeOf } from './edit-fakes.ts'
@@ -28,5 +28,23 @@ describe('writeEdits', () => {
 		const { failed } = await writeEdits(async () => Promise.reject(new Error('ECONNRESET')), [{ picture: pair, edit }, { picture: withoutSidecar, edit }])
 
 		expect(failed.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_1.JPG.xmp', 'failed'], ['/P/IMG_1.CR3.xmp', 'failed'], ['/P/IMG_5.JPG', 'failed']])
+	})
+})
+
+describe('lockPause', () => {
+	// spec: EDIT-004.22
+	it('ends after half a second', async () => {
+		vi.useFakeTimers()
+		try {
+			let isOver = false
+			const pause = lockPause().then(() => (isOver = true))
+			await vi.advanceTimersByTimeAsync(499)
+			expect(isOver).toBe(false)
+			await vi.advanceTimersByTimeAsync(1)
+			await pause
+			expect(isOver).toBe(true)
+		} finally {
+			vi.useRealTimers()
+		}
 	})
 })

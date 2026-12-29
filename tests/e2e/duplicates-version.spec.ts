@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, exists, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const VIEWPORTS = [
@@ -30,7 +30,7 @@ function versionOf(jpeg: Buffer): Buffer {
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `version-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)

@@ -52,6 +52,19 @@ describe('PhotoLoupe over the search results', () => {
 		expect(wrapper.emitted('nextFolder')).toBeUndefined()
 	})
 
+	// spec: LOUPE-001.48
+	it('marks the loupe while the card of the results shows, so the info sheet gives way', async () => {
+		const { wrapper, root } = await overResults(RESULT_COUNT - 1)
+		const marked = () => wrapper.find('.photo-loupe').classes('photo-loupe--ended')
+		expect(marked()).toBe(false)
+
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		expect(marked()).toBe(true)
+		await root.trigger('keydown', { key: 'ArrowLeft' })
+
+		expect(marked()).toBe(false)
+	})
+
 	// spec: SEARCH-003.6, SEARCH-003.16
 	it('counts the results found so far and says the run still adds matches on the end card while it runs', async () => {
 		const { wrapper, root } = await overResults(RESULT_COUNT - 1, { query: 'dolo', running: true })

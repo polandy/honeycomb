@@ -186,10 +186,10 @@ export async function trashLocations(page: Page, owner = ADMIN.username): Promis
 
 /** Runs `body` with the admin's trash bin size at the JPEG's size; the web process caches app config that occ changes behind its back. */
 export async function withSmallTrashBin(body: () => Promise<void>): Promise<void> {
-	occ(['user:setting', ADMIN.username, 'files_trashbin', 'trashbin_size', String(JPEG.length)])
+	await occ(['user:setting', ADMIN.username, 'files_trashbin', 'trashbin_size', String(JPEG.length)])
 	try {
 		await body()
 	} finally {
-		occ(['user:setting', '--delete', ADMIN.username, 'files_trashbin', 'trashbin_size'])
+		await occ(['user:setting', '--delete', ADMIN.username, 'files_trashbin', 'trashbin_size'])
 	}
 }

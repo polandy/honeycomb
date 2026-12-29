@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
+import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Library'
 const FILES = { '01_March': ['IMG_0001.jpg'], '01_March/05': ['IMG_0002.jpg', 'IMG_0003.jpg'], '02_April': ['IMG_0004.jpg'] }
@@ -27,7 +27,7 @@ withoutSampleFiles()
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `end-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await addUser(user)
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
