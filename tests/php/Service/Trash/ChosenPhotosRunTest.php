@@ -72,6 +72,17 @@ final class ChosenPhotosRunTest extends TestCase {
 		$this->assertSame([1 => ['trashed'], 2 => ['trashed']], $this->stepped());
 	}
 
+	// spec: DELETE-002.49, DELETE-005.28, DELETE-005.53
+	public function testARejectOfALaterPartRescuedWithItsRowCleanedUpStays(): void {
+		$this->rejectedFiles(1, 2);
+		$run = $this->job()->start($this->user(), [self::chosen(1, 'rejected')])['run'];
+		$this->job()->add($this->user(), $run['id'], [self::chosen(2, 'rejected')]);
+		$this->setRow(2, null);
+
+		$this->assertSame([1 => ['trashed'], 2 => ['decisionChanged']], $this->stepped());
+		$this->assertSame([1], $this->trashed);
+	}
+
 	// spec: DELETE-002.49
 	public function testAFlagShownFromASidecarThatGetsItsRowMeanwhileIsNoNewDecision(): void {
 		$this->rejectedFiles(1, 2);
