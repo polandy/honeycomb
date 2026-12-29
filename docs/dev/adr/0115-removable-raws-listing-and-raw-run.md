@@ -7,6 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 - Status: accepted
 - Date: 2026-12-17
+- Extended by: [0138](0138-chosen-photos-and-grid-raws-in-the-server-run.md) (subfolder names)
 - Amends: [0108](0108-delete-rejected-as-a-server-run.md) (a run picture may name files to keep),
   [0091](0091-restore-after-delete-rejected.md) (a restored RAW takes its JPEG's flag),
   [0093](0093-delete-runs-as-a-client-background-job.md) (the strip shows RAW runs too)

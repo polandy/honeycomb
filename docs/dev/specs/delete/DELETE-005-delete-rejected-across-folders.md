@@ -403,7 +403,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 
 - **Given** a running run and the page open
 - **When** the page asks `POST …/run/step` with its cursor
-- **Then** the server moves chunks for at most 10 s, saving after each, and answers the run with
+- **Then** the server moves chunks for at most 3 s, saving after each, and answers the run with
   the answers landed after the cursor; while another worker holds the run it moves nothing and the
   page asks again after 2 s
 - The cursor counts every answer landed, so a picture sent again counts again; each picture
@@ -599,3 +599,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   production: 680 files recorded as deleted by a "remote account", one notification each).
 - 2026-12-29: .5: the listing reads the user's shares once instead of once per folder (ADR 0135); .58
   added: shares that cannot be read fail it.
+- 2026-12-29: .45: a step takes at most 3 s instead of 10, so the counts and the grid follow; a run
+  picture may carry the flag of a chosen photo and the subfolder names of a RAW (ADR 0138).
