@@ -144,7 +144,7 @@ final readonly class ReadAhead {
 		$total = count($listed);
 		unset($listed);
 		$left = array_sum($open);
-		if ($left === 0 && $before?->complete === true) {
+		if ($left === 0 && $before?->complete === true && $before->hasCurrentPixels()) {
 			$this->put($userId, $total, $total, true);
 			return;
 		}

@@ -36,8 +36,17 @@ MB) and previews of RAW files up to 45 megapixels (about 250 MB).
 *Selection folders* compares the pixels of a photo only when the memory left is enough for it: about
 5 MB per megapixel of a JPEG, 10 MB of a PNG, WebP or any other type, and the size of the file.
 Otherwise the copy counts as edited and stays, with the reason "could not compare the pixels". Raise
-the limit and scan again. Above 60 megapixels, or 360 MB by that sum (a PNG from about 35 megapixels),
-a photo is never compared, whatever the limit.
+the limit and scan again. Above 60 megapixels, or 360 MB by that sum (a PNG from about 35
+megapixels), a photo is never compared, whatever the limit.
+
+It also needs **room in PHP's temporary directory** (`sys_temp_dir`, usually `/tmp`): up to about 240
+MB per photo being compared, 4 MB per megapixel, removed right after. With too little room the photo
+is not compared, its copy stays, and the log says `GD delivered … of … bytes; the temporary directory
+may be full`. Make room and scan again.
+
+After an update that changes how pixels are compared, the background job compares those photos again
+by itself, a part at each cron run. Until then, or until a new scan, a re-encoded copy found earlier
+is not moved to the trash bin.
 
 ### Raise the limit
 

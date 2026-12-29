@@ -603,7 +603,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** its size in pixels is read from its header first, and it is decoded only when the file
   and its pixels together take at most 360 MB and fit what the PHP memory limit leaves, less 32 MB
   kept free (5 bytes a pixel for a JPEG, 10 for any other type); its picture is held in memory once,
-  and its hash is that of the picture hashed in one piece, so the stored ones stay valid
+  and its hash is that of the picture hashed in one piece
 - **Given** a photo that does not fit, or a file that alone does not
 - **Then** it has no pixel hash, as one above 60 megapixels (002.6)
 - **Given** a photo whose decoding ends the process, in the background job or in a scan
@@ -617,6 +617,18 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a photo without a pixel hash after a scan, for lack of memory or any other reason
 - **Then** the next scan the user starts tries it once more, so a raised memory limit takes effect
   for a photo within the 60 megapixels and the 360 MB, which no setting raises
+
+### SELFOLDERS-002.47 – Only a picture that arrived whole has a pixel hash
+
+- **Given** a photo GD decodes; GD writes the pixels through a temporary file of 4 bytes a pixel, up
+  to about 240 MB per photo, and reports no error when the temporary directory has no room
+- **Then** the bytes that arrive are counted, and unless they are exactly the whole picture the photo
+  has no pixel hash, the log says how many bytes arrived, and the copy is never *Re-encoded* by it
+- **Given** pixel hashes stored before this check, which start with `2:` or are bare hex
+- **Then** they count as missing: no scan calls a copy *Re-encoded* by them, and the check before the
+  trash keeps a copy whose own hash is one, also when an earlier scan called it *Re-encoded*
+- **Then** the background job takes them again by itself, also when it had read everything, in its
+  usual steps (002.31), without reading the rest of the files again
 
 ## Out of scope
 
@@ -642,3 +654,4 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-27 | A hidden original never makes a pair ambiguous, stated as the owner accepted it (002.13) |
 | 2026-12-29 | The reading ahead lists the library in blocks and ends in order on one too large, as it ran out of memory with 300,000 photos (002.45); within a level it goes folder by folder |
 | 2026-12-29 | A photo of 45 megapixels ended the background job at a limit of 512 MB, at every run: the pixel hash holds the picture once, keeps to a memory budget, and a photo that ends the process is not tried again (002.46) |
+| 2026-12-29 | With a full temporary directory different photos had the same pixel hash: only a picture that arrived whole is hashed, and every hash taken before is taken again (002.47) |

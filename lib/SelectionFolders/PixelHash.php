@@ -20,19 +20,24 @@ final readonly class PixelHash {
 	private const int BYTES_PER_PIXEL = 5;
 	/** GD decodes a PNG into a second buffer of the whole picture. */
 	private const int BYTES_PER_PIXEL_BUFFERED = 10;
+	/** GD's output: a header of 11 bytes, then 4 bytes a pixel. */
+	private const int OUTPUT_HEADER = 11;
+	private const int OUTPUT_PER_PIXEL = 4;
 	/** The bytes of GD's output hashed at a time. */
 	private const int OUTPUT_CHUNK = 65_536;
 
-	/** What a hash of the current format starts with; the first one, bare hex, left the orientation out. */
-	private const string FORMAT = '2:';
+	/** What a hash of the current format starts with; bare hex left the orientation out, `2:` did not check that the whole picture arrived. */
+	public const string FORMAT = '3:';
 	/** Stored in place of a hash before the photo is decoded; one still there means the process ended meanwhile. */
 	public const string TRIED = self::FORMAT . 'tried';
 
+	/** @param ?\Closure(string): string $arriving what arrives of a piece of GD's output, null for all of it */
 	public function __construct(
 		private int $maxPixels = self::MAX_PIXELS,
 		private ExifReader $exif = new ExifReader(),
 		private MemoryRoom $room = new MemoryRoom(),
 		private int $maxBytes = self::MAX_BYTES,
+		private ?\Closure $arriving = null,
 	) {
 	}
 
@@ -46,7 +51,10 @@ final readonly class PixelHash {
 		return $file->getSize() > $this->budget() ? null : $this->of($file->getContent());
 	}
 
-	/** The pixel hash; null when the photo is larger than the limit, takes more memory than there is, or GD cannot decode it. */
+	/**
+	 * The pixel hash; null when the photo is larger than the limit, takes more memory than there is, or GD cannot decode it.
+	 * @throws \RuntimeException when not exactly the whole picture arrived from GD
+	 */
 	public function of(string $bytes): ?string {
 		$size = $bytes === '' ? false : @getimagesizefromstring($bytes);
 		if ($size === false || $this->maxPixels < $size[0] * $size[1]) {
@@ -65,8 +73,11 @@ final readonly class PixelHash {
 		$context = hash_init('sha256');
 		hash_update($context, $this->exif->read($bytes)->orientation . "\n");
 		// Hashed as GD writes it: collected first, the output would take the picture's memory twice more.
-		ob_start(static function (string $output) use ($context): string {
+		$delivered = 0;
+		ob_start(function (string $output) use ($context, &$delivered): string {
+			$output = $this->arriving === null ? $output : ($this->arriving)($output);
 			hash_update($context, $output);
+			$delivered += strlen($output);
 			return '';
 		}, self::OUTPUT_CHUNK);
 		try {
@@ -74,7 +85,12 @@ final readonly class PixelHash {
 		} finally {
 			ob_end_flush();
 		}
-		return $written ? self::FORMAT . base64_encode(hash_final($context, true)) : null;
+		// GD writes through a temporary file and answers true even when that had no room; without this, different photos hash alike.
+		$whole = self::OUTPUT_HEADER + self::OUTPUT_PER_PIXEL * imagesx($image) * imagesy($image);
+		if (!$written || $delivered !== $whole) {
+			throw new \RuntimeException("GD delivered $delivered of $whole bytes; the temporary directory may be full");
+		}
+		return self::FORMAT . base64_encode(hash_final($context, true));
 	}
 
 	private function budget(): int {
