@@ -3,7 +3,7 @@
 import type { UndoHistory } from '../logic/undo.ts'
 
 import { readonly, shallowRef } from 'vue'
-import { NO_HISTORY, pushUndo, recordStep, redoStep, undoStep } from '../logic/undo.ts'
+import { NO_HISTORY, recordStep, redoStep, UNDO_LIMIT, undoStep } from '../logic/undo.ts'
 
 /** Hears whether an undo was written, after each try of it. */
 export type Settled = (isDone: boolean) => void
@@ -20,16 +20,24 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 		undoable.value = next.done.length > 0
 	}
 
+	/** When each step was recorded, by a counter, so a failed undo comes back to its place. */
+	const recordedAt = new Map<E, number>()
+	/** Adds the step as the newest one. */
+	const add = (entry: E) => {
+		recordedAt.set(entry, recordedAt.size)
+		keep(recordStep(history, entry))
+	}
 	/** Whose answer counts for each step: its latest undo, none once it was put again. */
 	const latest = new Map<E, Settled>()
 
 	/** Forgets every step. */
 	function reset() {
 		latest.clear()
+		recordedAt.clear()
 		keep(NO_HISTORY)
 	}
 
-	/** Puts the undone step back on the undo side when its undo failed, and takes it from there once another try wrote it, for redo while no newer step is recorded (EDIT-004.22). */
+	/** Puts the undone step back to its place on the undo side when its undo failed, and takes it from there once another try wrote it, for redo while no newer step is recorded (EDIT-004.22). */
 	function settling(entry: E): Settled {
 		let hasFailed = false
 		const others = (steps: readonly E[]) => steps.filter((step) => step !== entry)
@@ -38,7 +46,9 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 				return
 			}
 			if (!isDone && !hasFailed) {
-				keep({ done: pushUndo(history.done, entry), undone: others(history.undone) })
+				const newer = history.done.filter((step) => recordedAt.get(step)! > recordedAt.get(entry)!)
+				const older = history.done.slice(0, history.done.length - newer.length)
+				keep({ done: [...older, entry, ...newer].slice(-UNDO_LIMIT), undone: others(history.undone) })
 			} else if (isDone && hasFailed) {
 				keep({ done: others(history.done), undone: history.done.at(-1) === entry ? [...history.undone, entry] : history.undone })
 			}
@@ -51,7 +61,7 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 	/** Records the step and puts it into effect; returns it, or null for none. */
 	function record<S extends E>(entry: S | null): S | null {
 		if (entry !== null) {
-			keep(recordStep(history, entry))
+			add(entry)
 			apply(entry, false)
 			recorded.value++
 		}
@@ -60,7 +70,7 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean, settled?: Set
 
 	/** Keeps a step that has already taken effect, without applying it (EDIT-004.13). */
 	function note(entry: E) {
-		keep(recordStep(history, entry))
+		add(entry)
 	}
 
 	/** Takes back the latest step and returns it, or null when there is none. */

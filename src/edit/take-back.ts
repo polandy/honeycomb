@@ -112,6 +112,7 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 	let undone = change.undone ?? []
 	/** The change for another try, with what this one did already. */
 	const left = () => (undone.length === 0 ? change : { ...change, undone })
+	let takesBack = change.traces
 	let [changes, locks] = [0, 0]
 	while (true) {
 		const current = await readSaved(context, picture, fresh)
@@ -127,7 +128,7 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 			fireAndLog(context.edits.reload(picture), 'read the edit of a photo an undo left')
 			return { ...answer, skipped: [...answer.skipped, { picture, reason: CHANGED }] }
 		}
-		const { failed, traces } = await saveEdit(context, { picture, edit: former, takesBack: change.traces }, turns, true)
+		const { failed, traces } = await saveEdit(context, { picture, edit: former, takesBack }, turns, true)
 		undone = [...undone, ...traces]
 		if (failed.length === 0) {
 			return { ...answer, taken: [...answer.taken, { picture, before: turns ? change.after : inOrientation(change.after, current.orientation), after: former, traces: undone }] }
@@ -141,6 +142,9 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 		if (isLocked) {
 			await context.pause()
 		}
-		fresh = { paths: new Set(failed.map(({ path }) => path)) }
+		const paths = new Set(failed.map(({ path }) => path))
+		fresh = { paths }
+		// Without the sidecars already written, which a save may have changed meanwhile.
+		takesBack = takesBack?.filter(({ path }) => paths.has(path))
 	}
 }

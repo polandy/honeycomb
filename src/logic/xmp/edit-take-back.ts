@@ -18,6 +18,8 @@ export interface SidecarTrace {
 	readonly path: string
 	readonly before: Uint8Array | null
 	readonly after: Uint8Array
+	/** Whether the server failed on the save, so it may not have written it. */
+	readonly isUnsure?: boolean
 }
 
 /** A save to take back: `to` is the picture's edit before it, for a sidecar it created; `turns` where it turned the photo. */
@@ -52,6 +54,11 @@ export function takenBack(sidecar: ReadSidecar, { trace, to, turns }: Reversal, 
 	const declared = trace.before === null ? new Set<string>() : declaredNamespaces(trace.before)
 	const bytes = checkedSidecar({ ...sidecar.packet, properties }, isPair, time, sidecar, declared)
 	return { bytes, packet: readXmp(bytes) }
+}
+
+/** The sidecar a save may have created, as its undo leaves it: a save to its path writes it, or answers with the file that is there (EDIT-004.22). */
+export function createdTakenBack({ trace, to, turns }: Reversal, isPair: boolean, time: XmpTime): Uint8Array {
+	return checkedSidecar(withoutEdit(readXmp(trace.after), to, turns), isPair, time)
 }
 
 /** A sidecar the save created, with the edit from before it. */

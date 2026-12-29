@@ -25,7 +25,7 @@ import { holdsForeignData } from './stats-counts.ts'
 import { withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
-import { takenBack } from './xmp/edit-take-back.ts'
+import { createdTakenBack, takenBack } from './xmp/edit-take-back.ts'
 import { startFromEmbedded } from './xmp/embedded-start.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
 import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
@@ -173,10 +173,15 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			failed.push({ path, picture, reason: (answer?.result ?? 'unreachable') as SidecarFailureReason })
 			continue
 		}
-		if (fileId === null && (!mayCreate || (!creates && path !== replacesEmbedded))) {
+		const unsure = fileId === null ? edit.takesBack?.find(({ trace }) => trace.path === path && trace.isUnsure === true) : undefined
+		if (fileId === null && unsure === undefined && (!mayCreate || (!creates && path !== replacesEmbedded))) {
 			continue
 		}
 		try {
+			if (unsure !== undefined) {
+				saves.push({ picture, path, before: null, item: { path, bytes: createdTakenBack(unsure, isPair(picture), time) } })
+				continue
+			}
 			const packet = source === null ? startOf(path) : readXmp(source.bytes)
 			const states = sidecarDecision(packet, isPair(picture))
 			if (source !== null && fileId !== null) {
@@ -277,8 +282,9 @@ export function sidecarTraces(saves: readonly PlannedSave[], answers: readonly S
 	const traces = new Map<Picture<ListingEntry>, readonly SidecarTrace[]>()
 	saves.forEach(({ picture, path, before, item }, index) => {
 		const result = answers?.[index]?.result
-		if (answers === null || result === SAVED || result === SAVE_FAILED) {
-			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes }])
+		const isUnsure = answers === null || result === SAVE_FAILED
+		if (isUnsure || result === SAVED) {
+			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes, ...(isUnsure ? { isUnsure } : {}) }])
 		}
 	})
 	return traces

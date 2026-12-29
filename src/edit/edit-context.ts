@@ -49,6 +49,7 @@ import { useExportJob } from './export-job.ts'
 import { usePasteJob } from './paste-job.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
+import { stepRuns } from './step-runs.ts'
 import { stepTraces } from './step-traces.ts'
 import { editText } from './take-back.ts'
 import { createThumbService } from './thumb-service.ts'
@@ -182,6 +183,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 	let isNotShownSaid = false
 	const running = new Set<Promise<unknown>>()
 	const traces = stepTraces()
+	const runs = stepRuns()
 
 	const read: EditContext['read'] = async (picture, fresh) => {
 		const [size, orientation] = [await photos.sizeOf(picture), photos.orientationOf(picture)]
@@ -238,10 +240,16 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
-	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back; takes a failed one back and says why, with another try for those alone. */
+	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back, unless an undo of a newer edit failed among them; takes a failed one back and says why, with another try for those alone. */
 	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: (left: EditStep) => void): Promise<boolean> {
+		const run = runs.begin(step, back)
 		step.changes.forEach(({ picture, before, after }) => edits.put(picture, back ? before : after))
 		await Promise.allSettled(earlier)
+		if (run.isHeldBack()) {
+			step.changes.forEach(({ picture, before }) => edits.takeBack(picture, before))
+			run.end(false)
+			return false
+		}
 		const changes = step.changes.map((change) => changeOf(change, back, traces.toTakeBack(change, back)))
 		const { failed, traces: done } = await writeTakingBack(send, changes, pause)
 		const failedPictures = new Set(failed.map(({ picture }) => picture))
@@ -257,9 +265,10 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 				fireAndLog(edits.reload(picture), 'read the edit an undo left')
 			}
 		}
-		if (failed.length > 0) {
+		run.end(failed.length === 0)
+		if (failed.length > 0 && run.isLatest()) {
 			const { message, details } = back ? notTakenBack(failed) : { message: notSavedText(failed), details: [] }
-			toast.showError(message, { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) }, details)
+			run.said(toast.showError(message, { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) }, details))
 		}
 		return failed.length === 0
 	}
