@@ -8,6 +8,7 @@ import type { CopyVerdict, MemberFacts } from '../copy-class.ts'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SmallPicture from '../../components/SmallPicture.vue'
 import { useCachedThumbs } from '../../edit/thumb-edits.ts'
@@ -58,28 +59,31 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 		:class="{ 'pair-card--excluded': props.verdict.facts.excluded }"
 		:data-copy="props.verdict.facts.fileId"
 		:data-class="props.verdict.copyClass">
-		<button
-			type="button"
-			class="pair-card__photos pair-card__open"
+		<NcButton
+			variant="tertiary"
+			wide
+			class="pair-card__open"
 			:aria-label="openLabel"
 			v-bind="tip(openLabel)"
 			:aria-busy="props.opening ? 'true' : undefined"
 			@click="press">
-			<NcLoadingIcon v-if="props.opening" class="pair-card__busy" />
-			<SmallPicture
-				class="pair-card__thumb"
-				loading="lazy"
-				:src="thumbnailUrl(copy)"
-				:thumb="thumbOf(copy.fileId)" />
-			<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
-			<SmallPicture
-				v-if="original !== null && !matched"
-				class="pair-card__thumb"
-				loading="lazy"
-				:src="thumbnailUrl(original)"
-				:thumb="thumbOf(original.fileId)" />
-			<span v-else class="pair-card__none">{{ noneText() }}</span>
-		</button>
+			<span class="pair-card__photos">
+				<NcLoadingIcon v-if="props.opening" class="pair-card__busy" />
+				<SmallPicture
+					class="pair-card__thumb"
+					loading="lazy"
+					:src="thumbnailUrl(copy)"
+					:thumb="thumbOf(copy.fileId)" />
+				<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
+				<SmallPicture
+					v-if="original !== null && !matched"
+					class="pair-card__thumb"
+					loading="lazy"
+					:src="thumbnailUrl(original)"
+					:thumb="thumbOf(original.fileId)" />
+				<span v-else class="pair-card__none">{{ noneText() }}</span>
+			</span>
+		</NcButton>
 		<div class="pair-card__facts">
 			<span :class="`pair-card__chip pair-card__chip--${props.verdict.copyClass}`">{{ className(props.verdict.copyClass) }}</span>
 			<NcActions
@@ -134,15 +138,25 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 	gap: 4px;
 }
 
-.pair-card__open {
-	position: relative;
+/* The thumbnails fill the button, so nothing of its text layout applies. */
+.pair-card__open :deep(.button-vue__wrapper),
+.pair-card__open :deep(.button-vue__text) {
+	display: block;
 	width: 100%;
-	min-height: var(--default-clickable-area);
 	margin: 0;
 	padding: 0;
-	border: 0;
-	background: none;
-	cursor: pointer;
+}
+
+.pair-card__open.button-vue {
+	padding: 2px;
+}
+
+.pair-card__photos {
+	position: relative;
+}
+
+.pair-card__open[aria-busy='true'] .pair-card__arrow {
+	visibility: hidden;
 }
 
 /* Over the thumbnails, so the card keeps its height. */
@@ -150,11 +164,6 @@ const openLabel = computed(() => (original.value === null || matched.value ? ope
 	position: absolute;
 	inset: 0;
 	margin: auto;
-}
-
-.pair-card__open:focus-visible {
-	outline: 2px solid var(--color-primary-element);
-	outline-offset: 2px;
 }
 
 .pair-card__thumb,
