@@ -40,10 +40,10 @@ name with digits by value; the home folder's children are the top level. A check
 folder by click, Enter or Space; an arrow before a folder that has subfolders expands or
 collapses it in place without ticking it, and its child folders are loaded the first time it is
 expanded (a note says while they load, when it has none, and when they failed; expanding again
-retries). The tree is one tab stop: Up and Down move between the shown folders, Home and End go
-to the first and last, Right expands a folder or moves to its first child, Left collapses it or
-moves to its parent (WAI-ARIA tree pattern). An arrow and a row are 44 px high on a touch
-screen. A hidden folder
+retries). Without any folder to show there is no tree, only the note (.32). The tree is one tab
+stop: Up and Down move between the shown folders, Home and End go to the first and last, Right
+expands a folder or moves to its first child, Left collapses it or moves to its parent (WAI-ARIA
+tree pattern). An arrow and a row are 44 px high on a touch screen. A hidden folder
 is shown disabled with the reason. *Include subfolders* (any depth; hidden folders, the trash bin
 and preview folders skipped) is a switch above the folder list, so a long list cannot push it out
 of sight. It starts with the choice the library page's switch of the same name remembers
@@ -376,6 +376,14 @@ that folder set and *Cancel* returns to it.
   the close button closes it and ticks no folder; *Recent* appears below the list only then, and
   stays while a folder expands
 
+### LISTING-003.32 – A user without any folder
+
+- **Given** a user whose home folder holds no folder
+- **When** a folder tree shows
+- **Then** the note *This folder has no subfolders.* (or *Could not load this folder.* if the list
+  failed) is a plain list item, not a tree, so a screen reader reads it and the accessibility scan
+  passes; once a folder appears it is a tree again, with its one tab stop and keys (.16)
+
 ## Out of scope
 
 - The grid and its folder headers: GRID-001. The resume position: DECISIONS-002.
@@ -410,3 +418,4 @@ that folder set and *Cancel* returns to it.
 | 2026-12-18 | Each child folder carries its `fileId`, so *Delete folder…* finds the id of a level without photos (ADR 0118) |
 | 2026-12-26 | .31 the dialog keeps its place when the folder list arrives, *Recent* shows after it (#1082) |
 | 2026-12-26 | Hidden folders and files are not counted below a folder named with `_` or `%` on SQLite either (.20) |
+| 2026-12-29 | .32 a user without any folder gets the note outside a tree |
