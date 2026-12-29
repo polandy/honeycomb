@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.23.0](https://github.com/polandy/honeycomb/compare/v0.22.0...v0.23.0) (2026-12-29)
+
+
+### Features
+
+* **browse:** the series not done on the end card ([#1181](https://github.com/polandy/honeycomb/issues/1181)) ([7705978](https://github.com/polandy/honeycomb/commit/7705978934df37eb71a3f7927b1011fe73658929))
+* **browse:** Try again on the end card's last change not saved ([#1178](https://github.com/polandy/honeycomb/issues/1178)) ([61242c0](https://github.com/polandy/honeycomb/commit/61242c05c825495e5ca7afdb56b1570b9741c36f))
+* **delete:** say Series in Review rejects for a photo rejected with its series ([#1190](https://github.com/polandy/honeycomb/issues/1190)) ([6b8f5f6](https://github.com/polandy/honeycomb/commit/6b8f5f6088b0acae379d489ff72ad2cb37ded389))
+* **duplicates:** keep digiKam versions, never offer them for removal ([#1176](https://github.com/polandy/honeycomb/issues/1176)) ([3d383e8](https://github.com/polandy/honeycomb/commit/3d383e88c0a10c34aee7ef17c98d3f836cdf9fd2))
+* **duplicates:** leave a copy that cannot go to the trash bin out of every batch ([#1171](https://github.com/polandy/honeycomb/issues/1171)) ([0ed6946](https://github.com/polandy/honeycomb/commit/0ed6946a6951b77b4ea6deafcbae4730dcc401fb))
+* **immich:** mark albums done and reopen them in the Immich source list ([fb244e5](https://github.com/polandy/honeycomb/commit/fb244e5499f634007708cab671e017918a4400eb))
+* **immich:** tell screenshots and messenger images apart in a background job ([#1179](https://github.com/polandy/honeycomb/issues/1179)) ([0bc6354](https://github.com/polandy/honeycomb/commit/0bc6354b22284aa233f255fd541fcd2ce7701d38))
+* **search:** a search has its own address and its steps in the browser history ([#1169](https://github.com/polandy/honeycomb/issues/1169)) ([53af02c](https://github.com/polandy/honeycomb/commit/53af02c4cd8d04c8230ae380db7010e8ed2cab95))
+* **search:** the flag chips and the filter bar narrow the photo results ([#1163](https://github.com/polandy/honeycomb/issues/1163)) ([23ccaad](https://github.com/polandy/honeycomb/commit/23ccaad75072bdd94ba6fefc0d8d7d6a4738728f))
+
+
+### Bug Fixes
+
+* **ci:** close the gaps left in the quiet-pipe checks ([872cf3c](https://github.com/polandy/honeycomb/commit/872cf3cfc44cccc14e283853d8ac2382aaf04174))
+* **ci:** the screenshots check reads the first src and is red on a failed read ([#1185](https://github.com/polandy/honeycomb/issues/1185)) ([e19e81d](https://github.com/polandy/honeycomb/commit/e19e81de1bd2e208a0e7a82427a0daa5250574e7))
+* **edit:** undo tries a locked sidecar again and names one that keeps the edit ([#1182](https://github.com/polandy/honeycomb/issues/1182)) ([c3e7f87](https://github.com/polandy/honeycomb/commit/c3e7f87110bbfeac0013da22396002644770c8a4))
+* **immich:** keep the grid in its place when an album's counts arrive ([#1193](https://github.com/polandy/honeycomb/issues/1193)) ([7bd64dc](https://github.com/polandy/honeycomb/commit/7bd64dc27120ad28be340338af1c06386db354b4))
+* **loupe:** end card with the info sheet open, position after a Cull address ([#1187](https://github.com/polandy/honeycomb/issues/1187)) ([9c05e15](https://github.com/polandy/honeycomb/commit/9c05e1514d2fb1e2b22b998c3182474eea0eb194))
+* **sidecars:** the library root settles again: sidecar lookups that fit their time-out ([#1184](https://github.com/polandy/honeycomb/issues/1184)) ([5036de5](https://github.com/polandy/honeycomb/commit/5036de51a53ed88ce008d7895e7fae47e5a450dd))
+
+
+### Performance Improvements
+
+* **trash:** re-check orphaned sidecars with one file cache query ([195c9b8](https://github.com/polandy/honeycomb/commit/195c9b8401f77c3eb5778d7dee40db389fd917e0))
+* **trash:** the rejects listing reads the user's shares once ([1967fe0](https://github.com/polandy/honeycomb/commit/1967fe007917092960bbcb7423c3834ea907ec20))
+
 ## [0.22.0](https://github.com/polandy/honeycomb/compare/v0.21.0...v0.22.0) (2026-12-29)
 
 
