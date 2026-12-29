@@ -28,7 +28,7 @@ function setup(server = fakeRejectsRun()) {
 	const refresh = vi.fn(() => Promise.resolve())
 	const jobs = useJobs()
 	const deleteJob = useAppDeleteJob({ api: { run: server.api, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, schedule: fakeScheduler().schedule }, jobs)
-	deleteJob.connect({ takeOut, ended, restored, refresh })
+	deleteJob.connect({ flush: async () => {}, takeOut, ended, restored, refresh })
 	return { server, takeOut, ended, restored, refresh, jobs, deleteJob }
 }
 

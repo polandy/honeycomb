@@ -245,6 +245,36 @@ describe('a delete whose start did not go through', () => {
 		expect(new Set(server.state.log).size).toBe(400)
 	})
 
+	// spec: DELETE-002.10
+	it('a library delete saves the waiting decisions before each try, so the server checks what is said now', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
+		const { job, hooks } = setup(server)
+		await job.start(pictures('Rome', 1, 1), NAMES)
+		expect(hooks.flush).toHaveBeenCalledTimes(1)
+		vi.mocked(hooks.flush).mockRejectedValueOnce(new FlagsStillSavingError())
+		await job.retry()
+
+		expect(server.state.log).toEqual([])
+		expect(job.lines.value[1]).toContain('Your flags are still saving')
+	})
+
+	// spec: DELETE-002.10
+	it('Try again starts a run of its own when another device replaced the one it belonged to', async () => {
+		const server = fakeRejectsRun(1000)
+		const { job } = setup(server)
+		const many = pictures('Rome', 400, 1)
+		vi.mocked(server.api.add).mockRejectedValueOnce(answeredError(500))
+		await job.startPlanned(many, planOf(many))
+		const before = vi.mocked(server.api.start).mock.calls.length
+		server.state.id = 'run-elsewhere'
+		await job.retry()
+
+		expect(job.phase.value).toBe('done')
+		expect(vi.mocked(server.api.start).mock.calls.length).toBe(before + 1)
+		expect(new Set(server.state.log).size).toBe(400)
+	})
+
 	// spec: DELETE-002.29
 	it('takes up the run when the server started it but both answers were lost', async () => {
 		const server = fakeRejectsRun(1)
@@ -307,7 +337,46 @@ describe('Stop while a delete is checked', () => {
 		await Promise.all([started, second])
 
 		expect(server.state.log).toEqual([3])
-		expect([job.phase.value, job.lines.value[0]]).toEqual(['done', 'Moved 1 photo to trash'])
+		expect([job.phase.value, job.lines.value]).toEqual(['done', ['Moved 1 photo to trash', expect.stringMatching(/2 photos skipped$/)]])
+		expect(job.panel.value.problems).toEqual(['IMG_1.JPG: Stopped before it was sent', 'IMG_2.JPG: Stopped before it was sent'])
+		expect(job.panel.value.stayed).toBe('')
+	})
+
+	// spec: DELETE-002.44
+	it('counts every delete confirmed before Stop as stopped, with nothing sent', async () => {
+		const { job, server } = setup()
+		const first = heldPlan(pictures('Rome', 2, 1))
+		const both = [job.startPlanned(pictures('Rome', 2, 1), first.plan), job.startPlanned(pictures('Milan', 1, 3), planOf(pictures('Milan', 1, 3)))]
+		await job.stop()
+		first.release()
+		await Promise.all(both)
+
+		expect(server.api.start).not.toHaveBeenCalled()
+		expect([job.phase.value, job.lines.value]).toEqual(['stopped', ['Stopped: moved 0 of 3', '3 rejected photos not moved']])
+	})
+
+	// spec: DELETE-002.44, DELETE-005.27
+	it('neither marks a held-back photo nor calls a later run stopped for it', async () => {
+		const server = fakeRejectsRun(1)
+		const { job } = setup(server)
+		const held = heldPlan(pictures('Milan', 1, 5))
+		const step = vi.mocked(server.api.step).getMockImplementation()!
+		const joined: Promise<void>[] = []
+		vi.mocked(server.api.step).mockImplementationOnce(async (after) => {
+			joined.push(job.startPlanned(pictures('Milan', 1, 5), held.plan))
+			await job.stop()
+			joined.push(job.startPlanned(pictures('Oslo', 1, 9), planOf(pictures('Oslo', 1, 9))))
+			held.release()
+			await flushPromises()
+			server.state.stop = false
+			expect([job.markOf([5]), job.markOf([9])]).toEqual([null, 'queued'])
+			return step(after)
+		})
+		await job.startPlanned(pictures('Rome', 2, 1), planOf(pictures('Rome', 2, 1)))
+		await Promise.all(joined)
+
+		expect(server.state.log).toEqual([1, 2, 9])
+		expect([job.phase.value, job.progress.value.skipped]).toEqual(['done', 1])
 	})
 
 	// spec: DELETE-002.44

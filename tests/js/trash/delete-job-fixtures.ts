@@ -43,6 +43,7 @@ export function setup(server = fakeRejectsRun(), overrides: Partial<DeleteJobHoo
 			return server.api.step(after)
 		}) },
 		restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => filesOf(picture).map((fileId) => ({ fileId, result: 'restored' })))),
+		flush: vi.fn(async () => {}),
 		wait: vi.fn(async () => {}),
 		now: () => clock,
 		permanentDelete: () => true,
