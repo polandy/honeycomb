@@ -539,7 +539,7 @@ final class RejectsTrashJobTest extends TestCase {
 	public function testAChosenPhotoDecidedAnewWhileItIsQueuedStays(?Flag $atStart, ?Flag $atMove, bool $goes): void {
 		$this->rejectedFiles(1, 2);
 		$this->setRow(1, $atStart);
-		$this->job()->start($this->user(), [self::chosen(1, $atStart?->value ?? 'rejected'), ...self::pictures(2)]);
+		$this->job()->start($this->user(), [self::chosen(1, $atStart === null ? 'rejected' : $atStart->value), ...self::pictures(2)]);
 		$this->setRow(1, $atMove);
 
 		$run = self::runOf($this->job()->step($this->user(), 10));
