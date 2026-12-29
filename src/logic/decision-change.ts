@@ -20,6 +20,9 @@ export type DecisionIntent =
 	| { readonly kind: 'keepRaw' }
 
 /** The flag an intent sets, null for an intent of another field. */
+/** The intent that toggles Keep RAW. */
+export const KEEP_RAW_INTENT = { kind: 'keepRaw' } as const satisfies DecisionIntent
+
 export const intentFlag = (intent: DecisionIntent | { readonly kind: string }): Flag | null => ('flag' in intent ? intent.flag : null)
 
 /** One field of a decision set to a value. */

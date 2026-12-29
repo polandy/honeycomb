@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionField, Flag, StoredDecision } from '../logic/decision.ts'
+import type { FailedField, FailedWrites, RetryPlan } from '../logic/failed-writes.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { GroupFlagAnswer, GroupFlagItem } from '../logic/lookalike-flags.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -12,9 +13,10 @@ import type { WriteOutcome } from '../logic/unanswered-fields.ts'
 import type { ShownDecisions } from './cull-core.ts'
 import type { useCullFlags } from './cull-flags.ts'
 
-import { readonly, shallowRef } from 'vue'
+import { computed, readonly, shallowRef } from 'vue'
 import { changedFields, decisionsAt, takenBack } from '../logic/decision-change.ts'
-import { FLAG_FIELDS, pictureDecision } from '../logic/decision.ts'
+import { FLAG_FIELDS, pictureDecision, UNDECIDED } from '../logic/decision.ts'
+import { failedFields, retryPlan, withFailed } from '../logic/failed-writes.ts'
 import { withHeldFlags } from '../logic/flag-settle.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { countsByRow, fieldCounts, flagCounts } from '../logic/stats-counts.ts'
@@ -33,6 +35,8 @@ export interface CullWriteState {
 	readonly writeFlags: () => boolean
 	/** Hears which photos got their flag back, and the flag each had been given. */
 	readonly onFlagsNotSaved: (taken: readonly FlagTakenBack[]) => void
+	/** Decides the field's value again on the pictures, as an ordinary decision. */
+	readonly redo: (field: DecisionField, to: Decision[DecisionField], pictures: readonly Picture<ListingEntry>[]) => void
 }
 
 /** A photo whose flag save failed: the flag it is back to and the one it was given. */
@@ -62,13 +66,16 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	const failures = shallowRef(0)
 	const unanswered = unansweredFields()
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
+	/** What failed since the last write that succeeded, for *Try again* (BROWSE-003.32). */
+	const failed = shallowRef<FailedWrites>(new Map())
+	const planned = () => retryPlan(failed.value, (fileId) => (state.pictureOf(fileId) === undefined ? null : state.decisions.decided.value.get(fileId) ?? UNDECIDED))
+	const retrySave = computed(() => (planned() === null ? null : retry))
 
 	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back: a flag to the server's state where it holds another, a field to what the sidecars last held (XMP-003.37, .38, .44, .61, XMP-008.15, .17, .28, STATS-001). */
 	function write(rows: readonly StoredDecision[], before: ReadonlyMap<PictureId, Decision>, sign: CountSign) {
 		let roundFailed = false
-		const answered = (failed: boolean) => {
-			failures.value += failed ? 1 : 0
-			notSaved.value = roundFailed ||= failed
+		const answered = (bad: boolean) => {
+			settled(bad, roundFailed ||= bad)
 		}
 		const fields = changedFields(rows, before)
 		const written = [...new Set(rows.flatMap(({ fileId }) => state.pictureOf(fileId) ?? []))].filter((picture) => state.writesThrough(picture))
@@ -84,6 +91,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 				if (back.length > 0) {
 					const restored = withHeldFlags(before, notSavedIds)
 					takeBack(rowsOf(writtenRows, back), restored, flagFields)
+					note(failedFields(rowsOf(writtenRows, back), flagFields, state.decisions.decided.value).filter(({ from, to }) => from !== to))
 					state.onFlagsNotSaved(back.map((picture) => ({ picture, from: pictureDecision(picture, restored).flag, to: pictureDecision(picture, after).flag })))
 				}
 			}), 'Could not save the flags')
@@ -94,9 +102,11 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 			sidecars.write(written, decisionOf, writtenFields, undefined, (picture) => fieldCounts(pictureDecision(picture, before), pictureDecision(picture, after), sign), sign < 0 ? (picture) => pictureDecision(picture, before) : undefined).then(({ failed }) => {
 				answered(failed.length > 0)
 				settle(outcomesOf(failed))
+				noteUnsaved(writtenRows, writtenFields, outcomesOf(failed))
 			}, (error: unknown) => {
 				answered(true)
 				settle(() => WRITE_UNKNOWN)
+				noteUnsaved(writtenRows, writtenFields, () => WRITE_UNKNOWN)
 				logger.error('Could not write the sidecars; the photos show them as changed', { error })
 			})
 		}
@@ -105,9 +115,62 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	/** Saves flags given outside the cull's steps, by the loupe's group, in the same queue; answers the files a failed save left and those the server skipped (XMP-008.27). */
 	async function saveFlags(items: readonly GroupFlagItem[]): Promise<GroupFlagAnswer> {
 		const notSavedIds = [...(await flags.save(items, new Map(items.flatMap(({ fileId, counts }) => (counts === undefined ? [] : [[fileId, counts] as const]))))).keys()]
-		notSaved.value = notSavedIds.length > 0
-		failures.value += notSaved.value ? 1 : 0
+		settled(notSavedIds.length > 0, notSavedIds.length > 0)
 		return { failed: notSavedIds.filter((fileId) => !flags.wasSkipped(fileId)), skipped: notSavedIds.filter(flags.wasSkipped) }
+	}
+
+	/** Records a write's answer; a success forgets what failed before it. */
+	function settled(bad: boolean, stillNotSaved: boolean) {
+		failures.value += bad ? 1 : 0
+		notSaved.value = stillNotSaved
+		if (!stillNotSaved) {
+			failed.value = new Map()
+		}
+	}
+
+	/** Keeps the failed fields for a retry. */
+	function note(fields: readonly FailedField[]) {
+		failed.value = withFailed(failed.value, fields)
+	}
+
+	/** Keeps the fields of the files whose sidecar write was not saved. */
+	function noteUnsaved(rows: readonly StoredDecision[], fields: readonly DecisionField[], outcomeOf: (fileId: PictureId) => WriteOutcome) {
+		note(failedFields(rows.filter(({ fileId }) => typeof outcomeOf(fileId) === 'string'), fields, state.decisions.decided.value))
+	}
+
+	/** Saves once more what is still not saved; a second call finds nothing left. */
+	function retry() {
+		const plan = planned()
+		if (plan === null) {
+			return
+		}
+		failed.value = new Map()
+		for (const { field, to, fileIds } of plan.redo) {
+			state.redo(field, to, picturesOf(fileIds))
+		}
+		rewrite(plan.rewrite)
+	}
+
+	/** Writes the sidecars that only lag behind what is shown. */
+	function rewrite({ fields, fileIds }: RetryPlan['rewrite']) {
+		const pictures = picturesOf(fileIds).filter((picture) => state.writesThrough(picture))
+		if (pictures.length === 0) {
+			return
+		}
+		const rows = pictures.flatMap((picture) => memberIds(picture).map((fileId) => ({ fileId, ...decisionOf(picture) })))
+		const ended = (bad: boolean, outcomeOf: (fileId: PictureId) => WriteOutcome) => {
+			settled(bad, bad)
+			noteUnsaved(rows, fields, outcomeOf)
+		}
+		sidecars.write(pictures, decisionOf, fields).then(({ failed: unsaved }) => ended(unsaved.length > 0, outcomesOf(unsaved)), (error: unknown) => {
+			ended(true, () => WRITE_UNKNOWN)
+			logger.error('Could not write the sidecars again', { error })
+		})
+	}
+
+	/** The listed pictures of the file ids, each once. */
+	function picturesOf(fileIds: readonly PictureId[]): Picture<ListingEntry>[] {
+		return [...new Set(fileIds.flatMap((fileId) => state.pictureOf(fileId) ?? []))]
 	}
 
 	/** The rows of the pictures' members. */
@@ -128,5 +191,5 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		}
 	}
 
-	return { write, saveFlags, notSaved: readonly(notSaved), failures: readonly(failures) }
+	return { write, saveFlags, retrySave, notSaved: readonly(notSaved), failures: readonly(failures) }
 }

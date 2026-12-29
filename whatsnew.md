@@ -7,6 +7,12 @@
 languages: en
 since: 0.22.0
 
+## 0.23.0
+
+### en
+
+- **Save a failed change again.** When the card after the last photo says a change was not saved, tap Try again. `Loupe`
+
 ## 0.22.0
 
 ### en
