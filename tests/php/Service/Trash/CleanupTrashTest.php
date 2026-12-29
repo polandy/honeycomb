@@ -25,6 +25,7 @@ use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeTransactions;
+use OCA\Honeycomb\Tests\Service\FakeVersionHistories;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\FileInfo;
@@ -80,7 +81,7 @@ final class CleanupTrashTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$photos = new UserPhotos(new UserFolderResolver($root));
-		$trash = new DuplicateTrash($this->service($nodes), $photos, $this->hashes, $this->originalsGuard(), new FakeFolderKindStore(), new FolderLocks(new FakeReleasedFolders()), new UserJobLock(new FakeLocks(), new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)));
+		$trash = new DuplicateTrash($this->service($nodes), $photos, $this->hashes, $this->originalsGuard(), new FakeFolderKindStore(), new FolderLocks(new FakeReleasedFolders()), new UserJobLock(new FakeLocks(), new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), new FakeVersionHistories());
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturn(self::KEY);
 		$time = $this->createStub(ITimeFactory::class);

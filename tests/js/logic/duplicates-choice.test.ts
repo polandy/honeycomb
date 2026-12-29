@@ -40,7 +40,7 @@ describe('a copy the server says stays', () => {
 	const stays = group('s', { keeper: 0, copies: [copy(1, file('a.jpg')), keptCopy(2, 'notPermitted', file('b.jpg')), copy(3, file('c.jpg'))] })
 
 	// spec: DUPLICATES-006.27
-	it.each(['notPermitted', 'noTrashBin', 'tooLarge'] as const)('is named %s, never remove or undecided, and keep when it is kept', (reason) => {
+	it.each(['version', 'unreadable', 'notPermitted', 'noTrashBin', 'tooLarge'] as const)('is named %s, never remove or undecided, and keep when it is kept', (reason) => {
 		expect(verdictOf([0], 1, false, reason)).toBe(reason)
 		expect(verdictOf([], 1, false, reason)).toBe(reason)
 		expect(verdictOf([1], 1, false, reason)).toBe('keep')
@@ -72,6 +72,14 @@ describe('keepInstead and keepAll', () => {
 	// spec: DUPLICATES-005.5
 	it('keeps every copy', () => {
 		expect(keepAll(THREE)).toEqual([0, 1, 2])
+	})
+
+	// spec: DUPLICATES-002.23
+	it('leaves the versions out, which stay anyway, so the last copy kept is never one', () => {
+		const versions = [keptCopy(1, 'version', file('a.jpg')), keptCopy(2, 'unreadable', file('b.jpg'))]
+
+		expect(keepAll(group('v', { copies: [...versions, copy(3, file('c.jpg')), keptCopy(4, 'tooLarge', file('d.jpg'))] }))).toEqual([2, 3])
+		expect(keepAll(group('v', { copies: versions }))).toEqual([0, 1])
 	})
 })
 

@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Trash\CopyRemovalCheck;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Tests\Service\FakeVersionHistories;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\App\IAppManager;
 use OCP\Config\IUserConfig;
@@ -29,8 +30,14 @@ final class CopyRemovalCheckTest extends TestCase {
 
 	/** @var list<list<int>> */
 	private array $searched = [];
+	private FakeVersionHistories $histories;
 	/** How often the server's trash bin size was read. */
 	private int $sizeReads = 0;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->histories = new FakeVersionHistories();
+	}
 
 	/** @param array<int, File> $nodes */
 	private function check(array $nodes, bool $trashBin = true): CopyRemovalCheck {
@@ -47,7 +54,7 @@ final class CopyRemovalCheckTest extends TestCase {
 			$this->sizeReads++;
 			return '1000';
 		});
-		return new CopyRemovalCheck(new UserPhotos(new UserFolderResolver($root)), $apps, new TrashBinGuard($userConfig, $appConfig), $this->createStub(LoggerInterface::class));
+		return new CopyRemovalCheck(new UserPhotos(new UserFolderResolver($root)), $apps, new TrashBinGuard($userConfig, $appConfig), $this->histories, $this->createStub(LoggerInterface::class));
 	}
 
 	private static function copy(int $lead, int ...$besides): DuplicateCopy {
@@ -99,6 +106,22 @@ final class CopyRemovalCheckTest extends TestCase {
 		$broken = $this->file(1, 'a.jpg', onCheck: static fn () => throw new StorageNotAvailableException('gone'));
 
 		$this->assertSame([1 => KeptReason::NoTrashBin], $this->check([1 => $broken])->of($this->user(), [self::copy(1)]));
+	}
+
+	// spec: DUPLICATES-002.21, DUPLICATES-002.22
+	public function testAVersionStaysAsOneWhateverElseWouldKeepIt(): void {
+		$nodes = [1 => $this->file(1, 'a.jpg', deletable: false), 2 => $this->file(2, 'a.jpg.xmp', 'application/octet-stream'), 3 => $this->file(3, 'b.jpg'), 4 => $this->file(4, 'c.jpg')];
+		$this->histories->reasons = [2 => KeptReason::Version, 3 => KeptReason::Unreadable];
+
+		$this->assertSame([1 => KeptReason::Version, 3 => KeptReason::Unreadable], $this->check($nodes)->of($this->user(), [self::copy(1, 2), self::copy(3), self::copy(4)]));
+		$this->assertSame([], $this->histories->fresh);
+	}
+
+	// spec: DUPLICATES-002.22
+	public function testAVersionIsNamedBeforeAFileThatCannotBeRead(): void {
+		$this->histories->reasons = [1 => KeptReason::Unreadable, 2 => KeptReason::Version];
+
+		$this->assertSame([1 => KeptReason::Version], $this->check([1 => $this->file(1, 'a.jpg'), 2 => $this->file(2, 'a.jpg.xmp')])->of($this->user(), [self::copy(1, 2)]));
 	}
 
 	// spec: DUPLICATES-006.27

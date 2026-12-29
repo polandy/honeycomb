@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\FolderKind;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\KeptReason;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -24,6 +25,7 @@ use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeTransactions;
+use OCA\Honeycomb\Tests\Service\FakeVersionHistories;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -42,6 +44,7 @@ final class DuplicateTrashTest extends TestCase {
 	private FakeFolderKindStore $kinds;
 	private FakeReleasedFolders $released;
 	private FakeLocks $cleanupLocks;
+	private FakeVersionHistories $histories;
 	private bool $trashBinOff = false;
 
 	/** @var array<int, Node> */
@@ -53,6 +56,7 @@ final class DuplicateTrashTest extends TestCase {
 		$this->kinds = new FakeFolderKindStore();
 		$this->released = new FakeReleasedFolders();
 		$this->cleanupLocks = new FakeLocks();
+		$this->histories = new FakeVersionHistories();
 		// Group A: keeper 1 (a RAW 2 with it), copy 3 with its sidecar 4. Group B: keeper 5, copy 6.
 		$this->nodes = [
 			1 => $this->file(1, 'IMG_1.jpg'), 2 => $this->file(2, 'IMG_1.cr3', 'image/x-canon-cr3'),
@@ -71,7 +75,7 @@ final class DuplicateTrashTest extends TestCase {
 		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)));
+		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)), $this->histories);
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -237,6 +241,39 @@ final class DuplicateTrashTest extends TestCase {
 		} catch (OriginalsProtectedException) {
 			$this->assertSame([], $this->trashed);
 		}
+	}
+
+	/** @return array<string, array{int, KeptReason}> */
+	public static function versions(): array {
+		return ['the photo is a version' => [3, KeptReason::Version], 'its sidecar says so' => [4, KeptReason::Version], 'the history cannot be read' => [3, KeptReason::Unreadable]];
+	}
+
+	// spec: DUPLICATES-006.28
+	#[DataProvider('versions')]
+	public function testAVersionStaysWholeAndTheOtherCopiesGo(int $fileId, KeptReason $reason): void {
+		$this->nodes[7] = $this->file(7, 'IMG_1 copy 2.jpg');
+		$this->hashes->rows[7] = new ContentHash(7, 'etag-7', 1, self::SHA);
+		$this->histories->reasons = [$fileId => $reason];
+		$group = array_replace(self::groupA(), ['copies' => [self::picture(3, 4), self::picture(7)]]);
+
+		$answer = $this->trash()->trash($this->user(), [$group, self::groupB()]);
+
+		$this->assertSame([7, 6], $this->trashed);
+		$this->assertSame([
+			[[['fileId' => 3, 'result' => 'version'], ['fileId' => 4, 'result' => 'version']], [['fileId' => 7, 'result' => 'trashed']]],
+			[[['fileId' => 6, 'result' => 'trashed']]],
+		], self::groupResults($answer));
+		$this->assertSame([], $this->histories->listed);
+	}
+
+	// spec: DUPLICATES-006.28
+	public function testNoCopyGoesWhileTheKeptOneIsAVersion(): void {
+		$this->histories->reasons = [1 => KeptReason::Version];
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([['fileId' => 3, 'result' => 'version'], ['fileId' => 4, 'result' => 'version']], self::groupResults($answer)[0][0]);
 	}
 
 	/** @return array<string, array{array{deletable?: bool, trashBin?: bool, size?: int}, string}> how the sidecar 4 of copy 3 is refused, and the result it gets */
