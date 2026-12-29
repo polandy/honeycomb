@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { BAR_SETTINGS, closeByEscape, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, occ, PORT } from './server.ts'
+import { deleteUser, occ, PORT, withoutSampleFiles } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -30,6 +30,7 @@ const ONE_STOP_BRIGHTER = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:
 const RATED = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="3"/></rdf:RDF></x:xmpmeta>')
 
 test.use({ launchOptions: SOFTWARE_WEBGL })
+withoutSampleFiles()
 
 /** Culls a new folder of two equal photos, the first with `sidecar` if given, and opens the loupe on the first. */
 async function openTwo(page: Page, sidecar?: Buffer): Promise<{ loupe: Locator, folder: string }> {

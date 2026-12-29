@@ -4,12 +4,13 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Flat'
 const VIEWPORTS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

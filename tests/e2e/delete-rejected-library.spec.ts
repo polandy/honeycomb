@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, exists } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { containerShell, deleteUser, logIn, occ } from './server.ts'
+import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Library'
@@ -20,6 +20,7 @@ const FILES = PICTURES * FILES_PER_PICTURE
 const RUN = '**/api/v1/library/rejects/run'
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

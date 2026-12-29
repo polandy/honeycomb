@@ -86,7 +86,10 @@ Each folder row has its own bar; unticking a folder leaves it out. Press a row t
 the trip, its kind, the tag the originals will get (`Selektion/<trip>`, or `Diashow/<trip>` for a
 slideshow folder, with **Edit tag**), the folders that
 hold the originals, and the pairs, which the class chips filter. Each pair shows the copy, the
-original, the class and why; a thumbnail opens the file in Files. Under **More**, **Exclude** leaves
+original, the class and why. Press a pair's thumbnails to compare the copy with its original side by
+side, or, without an original, to see the copy large. Both only look: nothing can be picked, rejected
+or changed there, and closing returns to the same place. If a file is gone since the scan or you
+cannot read it, the page says so; **Scan again** updates the list. Under **More**, **Exclude** leaves
 a pair out of every later step and **Not a copy** treats it as having no original; both can be taken
 back and are kept with the scan.
 

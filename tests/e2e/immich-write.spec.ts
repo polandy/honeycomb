@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** Presses the key on the focused tile and waits for the decision save it sends. */
 async function decide(page: Page, key: string): Promise<void> {
@@ -26,6 +26,8 @@ async function inside(inner: Locator, outer: Locator): Promise<boolean> {
 	const [a, b] = [await inner.boundingBox(), await outer.boundingBox()]
 	return a !== null && b !== null && a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
 }
+
+withoutSampleFiles()
 
 test.describe('Write to Immich', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

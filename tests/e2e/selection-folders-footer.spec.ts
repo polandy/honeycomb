@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const SELECTION = 'Library/selektion-trip-a-2010'
 const TAG = 'Selektion/trip-a-2010'
@@ -37,6 +37,7 @@ function tiff(): Buffer {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

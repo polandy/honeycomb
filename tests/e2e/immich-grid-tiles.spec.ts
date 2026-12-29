@@ -5,13 +5,15 @@ import type { Locator } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, PAGE_SIZE, tile } from './immich-grid.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** The pill's box lies in the top left quarter of its tile's box. */
 async function inTopLeft(pill: Locator, tileBox: Locator): Promise<boolean> {
 	const [inner, outer] = [(await pill.boundingBox())!, (await tileBox.boundingBox())!]
 	return inner.width > 0 && inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width / 2 && inner.y + inner.height <= outer.y + outer.height / 2
 }
+
+withoutSampleFiles()
 
 test.describe('the tiles and the failed page of an Immich grid', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

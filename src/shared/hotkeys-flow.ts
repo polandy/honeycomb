@@ -11,7 +11,7 @@ export type HotkeyHandlers = {
 } & { readonly [C in HotkeyCommand]?: () => boolean | void }
 
 /** The event every key listener here hears on the document, ahead of Nextcloud's own on the window, which prevent its default (KEYS-001.22). */
-const KEYDOWN = 'keydown'
+export const KEYDOWN = 'keydown'
 
 /** Whether a key goes to a text field rather than to the screen. */
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))

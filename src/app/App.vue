@@ -257,7 +257,7 @@ function switchFolderSet(set: FolderSet) {
 }
 const whatsNew = useAppWhatsNew({ release: props.whatsNew, viewState: viewStateApi, dialogs, home, folderSet: () => folderSet.value, strips: [deleteJob, copy.job, ...edit.strips], cleanup, covered: () => !immichOnly.started.value || immichShown.value || pageShown.value || pickerOpen.value || leavePrompt.asking.value || toast.detailed.value !== null || moveRecord.notice.value !== null || moveRecord.report.value !== null })
 useHotkeys(() => {
-	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null) {
+	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null || selectionFolders.viewer.shown.value !== null) {
 		return null
 	}
 	if (immichShown.value && !shortcutsOpen.value) {

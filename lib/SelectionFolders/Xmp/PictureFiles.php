@@ -70,10 +70,10 @@ final readonly class PictureFiles {
 		return $this->embeddedPath() === null ? null : $this->members[count($this->members) - 1];
 	}
 
-	/** The path of the sidecar that replaces the embedded XMP, null while that does not count. */
+	/** The path of the sidecar still to create that replaces the embedded XMP, the rendered member's own or the shared one; null while that does not count. */
 	public function embeddedPath(): ?string {
-		$path = "$this->rendered." . self::SIDECAR;
-		return $this->rendered !== null && in_array($path, $this->created, true) ? $path : null;
+		$replacing = $this->rendered === null ? [] : array_diff($this->created, ["$this->raw." . self::SIDECAR]);
+		return array_values($replacing)[0] ?? null;
 	}
 
 	/**

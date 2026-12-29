@@ -45,7 +45,7 @@ trait FakeSidecarFolder {
 	private array $disk = ['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
 	/** @var list<string> */
 	private array $events = [];
-	/** @var array<string, \Throwable> failures by step: `newFile`, `putContent`, `get` of a file's path */
+	/** @var array<string, \Throwable> failures by step: `newFile`, `putContent`, `fopen`, `get` of a file's path */
 	private array $failures = [];
 	private bool $creatable = true;
 	/** @var array<string, int> file ids by name; any other name has `NEW_ID` */
@@ -120,7 +120,10 @@ trait FakeSidecarFolder {
 			$meanwhile?->__invoke();
 			return $bytes;
 		});
-		$file->method('fopen')->willReturnCallback(fn () => MemoryStream::of($this->disk[$name]));
+		$file->method('fopen')->willReturnCallback(function () use ($name) {
+			$this->failOn('fopen');
+			return MemoryStream::of($this->disk[$name]);
+		});
 		$updateable = $listed || !in_array($name, $this->readOnly, true);
 		$file->method('isUpdateable')->willReturn($updateable);
 		$file->method('getPermissions')->willReturn($updateable ? Constants::PERMISSION_ALL : Constants::PERMISSION_READ);

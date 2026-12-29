@@ -8,11 +8,13 @@ import { ADMIN } from './admin.ts'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, RAW } from './files.ts'
 import { chooseTarget } from './move-steps.ts'
-import { occ, PORT } from './server.ts'
+import { occ, PORT, withoutSampleFiles } from './server.ts'
 
 const SCREENSHOT_VIEWPORTS = { 'ipad-mini-landscape': { width: 1133, height: 744 }, 'pixel-portrait': { width: 427, height: 952 } }
 /** OCS share type and permissions for a user share with full rights. */
 const USER_SHARE = { shareType: 0, permissions: 31 }
+
+withoutSampleFiles()
 
 /** Creates a user who shares `folder`, holding one JPG+NEF pair, with the admin. */
 async function shareWithAdmin(folder: string): Promise<APIRequestContext> {

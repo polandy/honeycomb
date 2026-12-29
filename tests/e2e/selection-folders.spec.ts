@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
-import { containerShell, deleteUser, logIn, occ } from './server.ts'
+import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
@@ -46,6 +46,7 @@ async function tickScope(page: Page): Promise<void> {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -233,6 +234,82 @@ test('scans the ticked folders with Pause and Resume and shows the preview besid
 	await expect(page.locator('.folder-detail .pair-card[data-class="identical"]').filter({ hasText: 'Excluded' })).toHaveCount(1)
 
 	expect(await etagOf(page, ORIGINAL)).toBe(etag)
+})
+
+/** The screens a pair is looked at on: a phone, a small tablet and a desktop. */
+const PHOTOS = '**/selection-folders/photos'
+const VIEWING = [{ width: 390, height: 844 }, { width: 744, height: 1133 }, { width: 1280, height: 800 }] as const
+
+// spec: SELFOLDERS-003.6, SELFOLDERS-003.14, SELFOLDERS-003.15
+test('a pair opens in the compare and a copy without original in the loupe, both leaving the page as it was', async ({ page }, testInfo) => {
+	const etag = await etagOf(page, ORIGINAL)
+	const selectionEtag = await etagOf(page, SELECTION)
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await tickScope(page)
+	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await page.locator('.folder-list__open').filter({ hasText: 'selektion-trip-a-2010' }).click()
+	const detail = page.locator('.folder-detail')
+	const pair = detail.getByRole('button', { name: 'Compare 017-IMG_3107.jpg with IMG_3107.jpg' })
+	const alone = detail.getByRole('button', { name: 'Open 020-landscape.jpg' })
+	const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
+	const loupe = page.getByRole('dialog', { name: 'Loupe' })
+
+	for (const viewport of VIEWING) {
+		await page.setViewportSize(viewport)
+		// A trial click scrolls the button clear of the footer, as the real one would.
+		await pair.click({ trial: true })
+		const before = await pair.boundingBox()
+		await screenshots(page, testInfo, `pairs-${viewport.width}`)
+		// The answer is held back, so the pair is seen while it opens.
+		let release = () => {}
+		const answered = new Promise<void>((resolve) => (release = resolve))
+		await page.route(PHOTOS, async (route) => {
+			await answered
+			await route.continue()
+		})
+		await pair.click({ trial: true })
+		await pair.click()
+		await expect(pair).toHaveAttribute('aria-busy', 'true')
+		expect(await pair.boundingBox()).toEqual(before)
+		await screenshots(page, testInfo, `opening-${viewport.width}`)
+		release()
+		await expect(compare.getByText('A · 017-IMG_3107')).toBeVisible()
+		await expect(compare.getByText('B · IMG_3107')).toBeVisible()
+		await expect(compare.getByRole('button', { name: /^(Pick|Reject|Unflag|Undo)/ })).toHaveCount(0)
+		await page.keyboard.press('x')
+		await expectNoOverflow(page, '.compare-two')
+		await screenshots(page, testInfo, `compare-${viewport.width}`)
+		await compare.getByRole('button', { name: 'Close' }).click()
+		await expect(compare).toHaveCount(0)
+		await page.unroute(PHOTOS)
+		await expect(pair).toBeFocused()
+		expect(await pair.boundingBox()).toEqual(before)
+
+		await alone.click({ trial: true })
+		const place = await alone.boundingBox()
+		await alone.click()
+		await expect(loupe).toBeVisible()
+		await page.keyboard.press('p')
+		await expectNoOverflow(page, '.photo-loupe')
+		await screenshots(page, testInfo, `loupe-${viewport.width}`)
+		await page.keyboard.press('Escape')
+		await expect(loupe).toHaveCount(0)
+		await expect(alone).toBeFocused()
+		expect(await alone.boundingBox()).toEqual(place)
+		await expectNoOverflow(page, '.selection-folders')
+	}
+	// Nothing was decided: no file or sidecar of the selection folder changed, and no photo carries a flag.
+	expect([await etagOf(page, ORIGINAL), await etagOf(page, SELECTION)]).toEqual([etag, selectionEtag])
+	const listing = await page.request.get('/index.php/apps/honeycomb/api/v1/entries', { params: { path: SELECTION }, headers: await apiHeaders(page, {}) })
+	const { entries } = await listing.json() as { entries: { flag: string | null }[] }
+	expect(entries.map((entry) => entry.flag)).toEqual([null, null, null, null, null])
+
+	await page.request.fetch(`/remote.php/dav/files/${user.username}/${ORIGINAL}`, { method: 'DELETE', headers: await apiHeaders(page, {}) })
+	await pair.click()
+	await expect(page.getByText('IMG_3107.jpg is gone, or you cannot read it. Scan again to update the list.')).toBeVisible()
+	await expect(compare).toHaveCount(0)
+	await expect(detail).toBeVisible()
 })
 
 /** Starts a scan of the two selection folders whose page chunks never reach the server; answers the scan and counts the chunks. */

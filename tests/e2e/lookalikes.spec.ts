@@ -5,11 +5,12 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { runHashing } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -26,7 +27,7 @@ test.afterEach(async ({ page }) => {
 
 // spec: DUPLICATES-009.13
 test('answers the copy and the similar photo of one photo from a real Nextcloud', async ({ page }) => {
-	for (const folder of ['Photos/Trip', 'Photos/Backup', 'Photos/Hike']) {
+	for (const folder of ['Photos', 'Photos/Trip', 'Photos/Backup', 'Photos/Hike']) {
 		await createFolder(page, folder, user.username)
 	}
 	// The same pixels: the backup has the same bytes, the hike photo another capture second, so it is similar, not a copy.

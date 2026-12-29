@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
 import { orphanedJobEnded, rejectsRunEnded } from './run-ends.ts'
-import { containerShell, deleteUser, logIn, occ } from './server.ts'
+import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Photos'
@@ -33,6 +33,7 @@ test.use({
 	hasTouch: async ({ browserName }, use) => use(browserName === 'chromium'),
 	isMobile: async ({ browserName }, use) => use(browserName === 'chromium'),
 })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

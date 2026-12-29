@@ -28,6 +28,7 @@ final class WriteRateLimitTest extends TestCase {
 		'ImmichController::counts',
 		'ImmichController::writeCheck',
 		'MoveController::targets',
+		'SelectionFolderPhotosController::open',
 		'SeriesController::lookup',
 		'SidecarController::lookup',
 		'XmpCacheController::lookup',

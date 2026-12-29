@@ -520,8 +520,19 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   for each member; the backend saves either path beside the image it names
 - **And** the ambiguous single creates `<member file>.xmp`, and its own sidecar does not count
   towards the folder's naming
-- **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
-  sidecar of the JPEG is (`TODO.md`)
+- **And** until the shared sidecar exists the picture shows the rating, flag, colour label and tags
+  its JPEG embeds, as it does before `<JPEG file>.xmp` exists
+- **And** the new shared sidecar starts from the JPEG's embedded XMP, as a new `<JPEG file>.xmp`
+  does: a rating, flag, colour label or tag write from its decision, a tag change also from its
+  tags, an edit as EDIT-001.7 says; a rotation writes its orientation alone; a JPEG without XMP or
+  with a refused one gives nothing, and while the JPEG cannot be read no sidecar is created and
+  the failure is reported
+- **And** removing the last embedded tag creates the sidecar without tags, shared or
+  `<JPEG file>.xmp`; clearing a flag or *Keep RAW* creates neither, as it would hide the embedded
+  tags
+- **And** in a pair the JPEG seeds it, never the RAW, whose embedded XMP honeycomb does not read;
+  an existing shared sidecar, also one that appears between the check and the write, keeps all it
+  holds and takes only the change, as digiKam then reads that sidecar alone
 
 ### XMP-003.53 – A save survives the page hiding
 
@@ -707,3 +718,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-26 | Data-safety review: replaced bytes are forgotten, only stated values are taken over, a failed take-over records no ETag (.60, .62, .63, .46 to .49 text) |
 | 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.64; .48 unchanged) |
 | 2026-12-28 | A new sidecar whose path is taken is read, merged and saved once more too (.8) |
+| 2026-12-29 | The JPEG's embedded XMP counts in a folder with shared sidecars too: it is shown, and a new shared sidecar starts from it; clearing a flag creates no sidecar over embedded tags (.52) |

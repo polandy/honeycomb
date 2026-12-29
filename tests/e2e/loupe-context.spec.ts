@@ -9,7 +9,7 @@ import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { ALICE, STUB_TODAY, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
 import { answerLookalikes } from './loupe-open.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { IPAD_MINI } from './touch-targets.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -61,6 +61,8 @@ async function closeNavigation(page: Page): Promise<void> {
 		await toggle.click()
 	}
 }
+
+withoutSampleFiles()
 
 test.describe('the loupe\'s source in the title row', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })

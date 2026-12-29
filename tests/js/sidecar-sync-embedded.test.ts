@@ -14,6 +14,7 @@ import { CANONICAL_TIME, itemsOf, packetOf, seq, textOf } from './logic/xmp/xmp-
 
 const PAIR = pictureOf(listingEntry(1, '/P/IMG_0001.NEF', { mime: 'image/x-nikon-nef' }), listingEntry(2, '/P/IMG_0001.JPG', { mtime: 50 }), listingEntry(11, '/P/IMG_0001.NEF.xmp'))
 const ALONE = pictureOf(listingEntry(3, '/P/B.JPG'))
+const SHARED = { ...pictureOf(listingEntry(4, '/P/C.NEF', { mime: 'image/x-nikon-nef' }), listingEntry(3, '/P/C.JPG')), sharedSidecars: true }
 const WEDDING = { added: ['Events/Wedding'], removed: [] }
 
 /** The bytes of a packet with the tags and a rating. */
@@ -21,8 +22,8 @@ function tagged(tags: readonly string[], rating = '0'): Uint8Array {
 	return serializeXmp(packetOf({ 'digiKam:TagsList': seq(tags), 'xmp:Rating': rating }), CANONICAL_TIME)
 }
 
-/** A sync whose RAW sidecar holds `Places/Lisbon` rated 3, whose JPEGs embed what `embedded` answers, and whose saves succeed. */
-function sync(embedded: (fileId: number) => EmbeddedXmpAnswer | null) {
+/** A sync whose RAW sidecar holds `Places/Lisbon` rated 3, whose JPEGs embed what `embedded` answers, and whose saves succeed unless `takenBy` names the file that holds a new sidecar's path. */
+function sync(embedded: (fileId: number) => EmbeddedXmpAnswer | null, takenBy: number | null = null) {
 	const lookups: number[][] = []
 	const embeddedLookups: number[][] = []
 	const saves: SidecarSaveItem[][] = []
@@ -44,7 +45,7 @@ function sync(embedded: (fileId: number) => EmbeddedXmpAnswer | null) {
 		},
 		saveSidecars: async (items) => {
 			saves.push([...items])
-			return items.map((item, index) => ({ result: 'saved', fileId: 'fileId' in item ? item.fileId : 30 + index, etag: 's', size: 1, mtime: 1 }))
+			return items.map((item, index) => (takenBy !== null && 'path' in item ? { result: 'changed', fileId: takenBy } : { result: 'saved', fileId: 'fileId' in item ? item.fileId : 30 + index, etag: 's', size: 1, mtime: 1 }))
 		},
 	}, () => CANONICAL_TIME, (failed) => failures.push([...failed]))
 	return { sidecars, lookups, embeddedLookups, saves, failures }
@@ -73,6 +74,33 @@ describe('useSidecarSync: the embedded XMP in a decision write', () => {
 		expect(saves).toEqual([])
 		expect(failures).toEqual([[{ path: '/P/B.JPG.xmp', picture: ALONE, reason: 'unreachable', fields: ['rating'] }]])
 		error.mockRestore()
+	})
+})
+
+describe('useSidecarSync: the embedded XMP in a new shared sidecar', () => {
+	// spec: XMP-003.52
+	it('starts the shared sidecar from the embedded XMP, then no longer looks it up', async () => {
+		const { sidecars, embeddedLookups, saves } = sync(() => ({ result: 'read', bytes: tagged(['People/Anna'], '4') }))
+
+		await sidecars.writeTags([SHARED], WEDDING)
+		await sidecars.writeTags([SHARED], { added: [], removed: ['People/Anna'] })
+
+		expect(embeddedLookups).toEqual([[3]])
+		expect(saves.map((items) => items.map((item) => [textOf(readXmp(item.bytes), 'xmp:Rating'), tagsOf(item)]))).toEqual([
+			[['4', ['Events/Wedding', 'People/Anna']]],
+			[['4', ['Events/Wedding']]],
+		])
+	})
+
+	// spec: XMP-003.52
+	it('keeps what a shared sidecar holds that appeared before the save, without the embedded XMP', async () => {
+		const { sidecars, lookups, saves, failures } = sync(() => ({ result: 'read', bytes: tagged(['People/Anna'], '4') }), 30)
+
+		await sidecars.writeTags([SHARED], WEDDING)
+
+		expect(failures).toEqual([])
+		expect(lookups).toEqual([[30]])
+		expect(saves[1]!.map((item) => ['fileId' in item && item.fileId, textOf(readXmp(item.bytes), 'xmp:Rating'), tagsOf(item)])).toEqual([[30, '3', ['Events/Wedding', 'Places/Lisbon']]])
 	})
 })
 

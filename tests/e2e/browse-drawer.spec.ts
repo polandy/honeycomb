@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** A library root without photos of its own: a trip of two days, and a folder beside it. */
 const PHOTOS: Record<string, number> = { 'Iceland/Day 1': 2, 'Iceland/Day 2': 1, Jura: 1 }
@@ -20,6 +20,7 @@ const ROW_TOLERANCE_PX = 12
 const TOUCH_PX = 44
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, isMobile: true })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

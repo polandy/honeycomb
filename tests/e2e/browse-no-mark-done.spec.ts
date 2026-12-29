@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const ROOT = 'Library'
 const PHOTOS: Record<string, number> = { Alps: 2, Trip: 1 }
@@ -18,6 +18,7 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {

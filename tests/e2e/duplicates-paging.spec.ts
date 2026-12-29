@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const LIST = /\/apps\/honeycomb\/api\/v1\/duplicates\?/
@@ -15,6 +15,7 @@ const LIST = /\/apps\/honeycomb\/api\/v1\/duplicates\?/
 const SMALL_PAGE = '2'
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -23,6 +24,7 @@ test.beforeEach(async ({ page }) => {
 	await logIn(page, user)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
+	await createFolder(page, 'Photos', user.username)
 })
 
 test.afterEach(async ({ page }) => {

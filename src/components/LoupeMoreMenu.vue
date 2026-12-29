@@ -36,8 +36,8 @@ const props = withDefaults(defineProps<{
 	/** Whether a download is being prepared, which disables its entries (DOWNLOAD-001.15). */
 	downloadBusy?: boolean
 	filmstripOpen: boolean
-	/** Whether the large flag buttons show. */
-	flagButtonsShown: boolean
+	/** Whether the large flag buttons show; null offers no switch for them. */
+	flagButtonsShown: boolean | null
 	/** Whether fullscreen is on, or null where the header keeps its own button for it. */
 	fullscreen?: boolean | null
 	/** Whether Nextcloud's navigation shows, or null where the header keeps its own button for it. */
@@ -188,7 +188,11 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionCheckbox :modelValue="props.filmstripOpen" v-bind="tip(t('honeycomb', 'Filmstrip'))" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>
-		<NcActionCheckbox :modelValue="props.flagButtonsShown" v-bind="tip(t('honeycomb', 'Show flag buttons'), keyCap('flag-buttons'))" @update:modelValue="emit('update:flagButtonsShown', $event)">
+		<NcActionCheckbox
+			v-if="props.flagButtonsShown !== null"
+			:modelValue="props.flagButtonsShown"
+			v-bind="tip(t('honeycomb', 'Show flag buttons'), keyCap('flag-buttons'))"
+			@update:modelValue="emit('update:flagButtonsShown', $event)">
 			{{ t('honeycomb', 'Show flag buttons') }}
 		</NcActionCheckbox>
 		<NcActionCheckbox

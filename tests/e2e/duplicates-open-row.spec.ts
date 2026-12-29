@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 
@@ -15,6 +15,7 @@ test.use({
 	hasTouch: true,
 	colorScheme: 'dark',
 })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
@@ -31,6 +32,7 @@ test.afterEach(async ({ page }) => {
 
 // spec: DUPLICATES-005.9
 test('keeps the thumbnail and the keeper line of an opened duplicate row visible', async ({ page }, testInfo) => {
+	await createFolder(page, 'Photos', user.username)
 	await createFolder(page, 'Photos/A', user.username)
 	await createFolder(page, 'Photos/B', user.username)
 	await upload(page, 'Photos/A/IMG_0001.jpg', JPEG, user.username)

@@ -29,8 +29,9 @@ background) → **background run** (the dialog closes at once; the server moves 
 panel (*Close*, *Restore N*, *Try again*, the skipped and failed photos). The rejects come from `GET
 /api/v1/library/rejects` (ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0091).
 With `protect_originals` on, a lock line replaces the entries and both endpoints answer 403
-`protected`. Rejects that exist only in an XMP sidecar are not part of it, and the scope step says
-so. Immich is not part of it.
+`protected`
+([ADR 0079](../../adr/0079-protect-originals-switch.md)). Rejects that exist only in an XMP
+sidecar are not part of it, and the scope step says so. Immich is not part of it.
 
 **Background run** (ADR 0093, ADR 0108).
 

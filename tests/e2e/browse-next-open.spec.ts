@@ -7,13 +7,14 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, folderIdOf, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 /** Alps, then Birch (done), then Trip in tree order. */
 const PHOTOS: Record<string, number> = { Alps: 2, Birch: 1, Trip: 1 }
 const ROOT = 'Library'
 
 test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 900 } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
