@@ -133,7 +133,8 @@ onMounted(() => card.value!.focus())
 .loupe-end-scrim {
 	position: absolute;
 	inset: 0 0 calc(var(--photo-loupe-bar, 0px) + var(--photo-loupe-strip, 0px));
-	z-index: 2;
+	/* Above the filmstrip's series tabs. */
+	z-index: 4;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	place-items: end center;
