@@ -199,6 +199,18 @@ describe('useDeleteFlow: what an answer moved', () => {
 		expect(deletes.map(([files, kind]) => [kind, files.map(({ file, permanent }) => [file.entry.fileId, permanent])])).toEqual([['chosenPhotos', [[4, true]]], ['rejects', [[5, false]]]])
 	})
 
+	// spec: DELETE-002.43
+	it('lists the open folder again after a restore of a run it took up, which it did not confirm itself', () => {
+		const { deleting, reloads } = flow({ shows: (folder) => folder === '/Trip' })
+
+		deleting.restored(new Set([99]), new Set(['/Elsewhere']))
+		expect(reloads).toEqual([])
+		deleting.restored(new Set([99]), new Set(['/Elsewhere', '/Trip']))
+		expect(reloads).toEqual([1])
+		deleting.restored(new Set(), new Set(['/Trip']))
+		expect(reloads).toEqual([1])
+	})
+
 	// spec: DELETE-002.46
 	it('lists the folder again after a restore of files this cull lost, and not for others', async () => {
 		const { deleting, reloads } = flow()
@@ -206,9 +218,9 @@ describe('useDeleteFlow: what an answer moved', () => {
 		await deleting.confirm()
 		deleting.takeOut([{ fileId: 4, result: 'trashed' }])
 
-		deleting.restored(new Set([99]))
+		deleting.restored(new Set([99]), new Set(['/Elsewhere']))
 		expect(reloads).toEqual([])
-		deleting.restored(new Set([4]))
+		deleting.restored(new Set([4]), new Set(['/Trip']))
 		expect(reloads).toEqual([1])
 	})
 })

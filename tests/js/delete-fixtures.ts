@@ -47,7 +47,8 @@ export function flow(extra: Partial<DeleteFlowContext> = {}) {
 		flush: async () => {},
 		current: (picture) => picture,
 		check: allPass,
-		folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
+		pairing: () => DEFAULT_PAIRING_SETTINGS,
+		shows: () => false,
 		start: async (each, plan) => {
 			shown.push(each)
 			plans.push(await plan())

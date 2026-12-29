@@ -48,6 +48,14 @@ export function fakeRejectsRun(perStep = 10, results: Record<number, string> = {
 			if (state.id === '' || state.end !== null) {
 				Object.assign(state, { id: `run-${++state.runs}`, pictures: [...pictures], queued: pictures.map(({ id }) => id), answers: new Map(), log: [], stop: false, end: null, reason: null })
 			} else {
+				if (state.stop) {
+					// As the server's join does: what Stop left stays, only the new photos go.
+					state.queued.splice(0).forEach((id) => {
+						state.answers.set(id, state.pictures.find((each) => each.id === id)!.files.map(({ fileId }) => ({ fileId, result: 'skipped' })))
+						state.log.push(id)
+					})
+					state.stop = false
+				}
 				const fresh = pictures.filter(({ id }) => !state.pictures.some((each) => each.id === id))
 				state.pictures.push(...fresh)
 				state.queued.push(...fresh.map(({ id }) => id))
@@ -82,7 +90,7 @@ export function fakeRejectsRun(perStep = 10, results: Record<number, string> = {
 			return view(after, false)
 		}),
 		retry: vi.fn(async (after: number) => {
-			const failed = [...state.answers].filter(([, files]) => files.some(({ result }) => !GONE.has(result))).map(([id]) => id)
+			const failed = [...state.answers].filter(([, files]) => files.some(({ result }) => !GONE.has(result) && result !== 'skipped')).map(([id]) => id)
 			failed.forEach((id) => state.pictures.find((each) => each.id === id)!.files.forEach(({ fileId }) => delete results[fileId]))
 			state.queued.push(...failed)
 			state.end = null

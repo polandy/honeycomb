@@ -109,7 +109,7 @@ describe('useDeleteFlow, deleting by decision', () => {
 			listingEntry(6, '/Trip/RAW/IMG_2.CR3', { mime: 'image/x-dcraw' }),
 			listingEntry(7, '/Trip/JPEG/IMG_2.JPG'),
 		], SUBFOLDERS)
-		const apart = flow({ folderMode: () => SUBFOLDERS.folderMode })
+		const apart = flow({ pairing: () => SUBFOLDERS })
 		apart.pictures.value = pairs
 		apart.deleting.removeRaws()
 		await apart.deleting.confirm()

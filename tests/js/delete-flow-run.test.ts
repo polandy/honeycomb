@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { ListingEntry } from '../../src/logic/listing.ts'
-import type { Picture } from '../../src/logic/pairing.ts'
+import type { PairingSettings, Picture } from '../../src/logic/pairing.ts'
 import type { DeleteFlowContext } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { DEFAULT_PAIRING_SETTINGS, SEPARATE_SUBFOLDERS } from '../../src/logic/pairing.ts'
 import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
-import { flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
+import { allPass, flow, idsOf, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 import { listingEntry, picturesOf } from './logic/listing-entries.ts'
 import { answeredError, setup } from './trash/delete-job-fixtures.ts'
 import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
@@ -20,7 +21,7 @@ function gridRun(server = fakeRejectsRun(1), extra: Partial<DeleteFlowContext> =
 	const { job } = setup(server, {
 		answered: (files) => wired.deleting!.takeOut(files),
 		ended: () => wired.deleting!.ended(),
-		restored: (fileIds) => wired.deleting!.restored(fileIds),
+		restored: (fileIds, folders) => wired.deleting!.restored(fileIds, folders),
 	})
 	const made = flow({ start: job.startPlanned, queueMarkOf: job.markOf, ...extra })
 	wired.deleting = made.deleting
@@ -29,6 +30,72 @@ function gridRun(server = fakeRejectsRun(1), extra: Partial<DeleteFlowContext> =
 
 /** The file ids the server's run got, in the order sent. */
 const sentTo = (server: ReturnType<typeof fakeRejectsRun>) => vi.mocked(server.api.start).mock.calls.flatMap(([pictures]) => idsOf(pictures))
+
+/** Opens another folder set in the cull, which forgets the decisions of the one before. */
+function openOther({ pictures, flags }: ReturnType<typeof gridRun>) {
+	pictures.value = picturesOf([listingEntry(70, '/Other/IMG_7.JPG', {})])
+	flags.clear()
+}
+
+describe('a delete whose folder set is no longer open', () => {
+	// spec: DELETE-002.10, DELETE-005.29
+	it('Try again still sends the confirmed rejects, which the server checks', async () => {
+		const run = gridRun()
+		vi.mocked(run.server.api.start).mockRejectedValueOnce(answeredError(500))
+		run.deleting.review()
+		run.deleting.continueToSummary()
+		await run.deleting.confirm()
+		expect(run.job.phase.value).toBe('failed')
+		openOther(run)
+
+		await run.job.retry()
+
+		expect(vi.mocked(run.server.api.start).mock.calls.map(([pictures]) => pictures.map(({ files, flag }) => [files.map(({ fileId }) => fileId), flag]))).toEqual([[[[2, 1], undefined], [[5], undefined]], [[[2, 1], undefined], [[5], undefined]]])
+		expect([run.job.phase.value, run.pictures.value.length]).toEqual(['done', 1])
+	})
+
+	// spec: DELETE-002.49
+	it('sends a chosen photo with the flag it showed at the confirm, so the server can tell a later decision', async () => {
+		let saved = (): void => {}
+		const run = gridRun(undefined, { flush: () => new Promise((resolve) => (saved = resolve)) })
+		run.flags.set(SINGLE, 'picked')
+		run.deleting.summarise([SINGLE!])
+		const confirmed = run.deleting.confirm()
+		await flushPromises()
+		openOther(run)
+		saved()
+		await confirmed
+
+		expect(vi.mocked(run.server.api.start).mock.calls[0]![0].map(({ id, flag }) => [id, flag])).toEqual([[4, 'picked']])
+	})
+
+	// spec: DELETE-003.6
+	it('checks and sends RAWs by the pairing they were confirmed under', async () => {
+		const apart = { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: SEPARATE_SUBFOLDERS, rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' } } as const
+		let pairing: PairingSettings = apart
+		const checkedBy: PairingSettings[] = []
+		let saved = (): void => {}
+		const run = gridRun(undefined, {
+			pairing: () => pairing,
+			flush: () => new Promise((resolve) => (saved = resolve)),
+			check: (pictures, _flow, by) => {
+				checkedBy.push(by)
+				return allPass(pictures)
+			},
+		})
+		run.flags.clear()
+		run.deleting.removeRaws()
+		const confirmed = run.deleting.confirm()
+		await flushPromises()
+		openOther(run)
+		pairing = DEFAULT_PAIRING_SETTINGS
+		saved()
+		await confirmed
+
+		expect(checkedBy).toEqual([apart])
+		expect(vi.mocked(run.server.api.start).mock.calls[0]![0]).toEqual([expect.objectContaining({ id: 1, keep: [2], subfolders: ['RAW', 'JPEG'] })])
+	})
+})
 
 describe('a delete from the grid on the server run', () => {
 	// spec: DELETE-002.8, DELETE-002.46, DELETE-002.49
