@@ -65,6 +65,15 @@ async function mountView(api: SelectionFoldersApi) {
 const rowsOf = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) => wrapper.findAll('.scope-screen__row').map((row) => [row.attributes('data-folder'), row.findComponent(NcCheckboxRadioSwitch).props('modelValue'), row.find('.scope-screen__facts').text()])
 const button = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper'], label: string) => wrapper.findAll('button').find((found) => found.text() === label)!
 
+/** What makes a pair asked for moot before its files are answered. */
+const MOVES_ON: [string, (page: Awaited<ReturnType<typeof mountView>>) => unknown][] = [
+	['the user went back to the list', ({ wrapper }) => wrapper.find('.folder-detail__back').trigger('click')],
+	['the scope screen is shown', ({ wrapper }) => button(wrapper, 'Choose folders').trigger('click')],
+	['the tag confirm is open', ({ wrapper }) => wrapper.find('[data-step-tag]').trigger('click')],
+	['a pair was changed', ({ wrapper }) => wrapper.findComponent(PairCard).vm.$emit('flags', { excluded: true })],
+	['the page was closed', ({ module }) => module.close()],
+]
+
 describe('the scope screen', () => {
 	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-001.11
 	it('lists the candidates by path, all unticked, and disables Scan with the reason until one is ticked', async () => {
@@ -390,13 +399,7 @@ describe('the preview', () => {
 	})
 
 	// spec: SELFOLDERS-003.16
-	it.each<[string, (page: Awaited<ReturnType<typeof mountView>>) => unknown]>([
-		['the user went back to the list', ({ wrapper }) => wrapper.find('.folder-detail__back').trigger('click')],
-		['the scope screen is shown', ({ wrapper }) => button(wrapper, 'Choose folders').trigger('click')],
-		['the tag confirm is open', ({ wrapper }) => wrapper.find('[data-step-tag]').trigger('click')],
-		['a pair was changed', ({ wrapper }) => wrapper.findComponent(PairCard).vm.$emit('flags', { excluded: true })],
-		['the page was closed', ({ module }) => module.close()],
-	])('opens nothing once %s while the files were asked', async (_when, moveOn) => {
+	it.each(MOVES_ON)('opens nothing once %s while the files were asked', async (_when, moveOn) => {
 		let answer!: (entries: never[]) => void
 		const { api } = fakeApi({ latest: async () => latest(), photos: () => new Promise((resolve) => (answer = resolve)) })
 		const page = await mountView(api)
