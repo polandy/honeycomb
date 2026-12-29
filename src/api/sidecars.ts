@@ -6,12 +6,14 @@ import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '..
 import type { OnPageHide } from '../shared/page-hide.ts'
 
 import { generateUrl } from '@nextcloud/router'
+import { askInPieces } from '../logic/lookup-pieces.ts'
 import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
 import { MAX_RETRY_AFTER_SECONDS, retryAfterSeconds } from '../logic/retry-after.ts'
 import { RequestTimeoutError, SIDECAR_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { logger } from '../shared/logger.ts'
 import { onBrowserPageHide } from '../shared/page-hide.ts'
-import { API, ApiResponseError, ApiStatusError, inPacks, inParallel, isRecord, requestJson } from './core.ts'
+import { API, ApiResponseError, ApiStatusError, inParallel, isRecord, requestJson } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
 const CHARACTER_CHUNK = 0x8000
@@ -21,6 +23,8 @@ const HTTP_TOO_MANY_REQUESTS = 429
 const MILLISECONDS_PER_SECOND = 1000
 /** The `reason` of a save refused because a sidecar's content is no XMP packet. */
 const NOT_XMP = 'not-xmp'
+/** The answer for a file whose request failed. */
+const FAILED = { result: 'failed' } as const
 /** The save packs in flight at once, so a large save stays within the server's write limit (XMP-003.56). */
 export const SIDECAR_PARALLEL = 2
 /** How often a limited pack is sent again before its sidecars fail. */
@@ -36,30 +40,40 @@ export interface SidecarSaveOptions {
 
 const encoder = new TextEncoder()
 
-/** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes`; ids the server deferred are asked again in the next round (ADR 0017, ADR 0032, XMP-002.20). */
+/** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes`; ids the server deferred are asked again in the next round (ADR 0017, ADR 0032, XMP-002.20). Rejects when no request answered. */
 export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map(), schedule: Schedule = browserSchedule): Promise<SidecarLookupAnswer[]> {
 	const results = new Map<number, SidecarLookupAnswer>()
 	const deferredBefore = new Set<number>()
 	let pending = [...fileIds]
 	while (pending.length > 0) {
+		const packs = packRequests(pending, (fileId) => sizes.get(fileId) ?? 0)
+		const alone = new Set(packs.filter((pack) => pack.length === 1).flat())
+		const answers = await answersOfPacks('sidecars/lookup', 'sidecars', packs, schedule, results.size > 0)
 		const deferred: number[] = []
-		for (const batch of packRequests(pending, (fileId) => sizes.get(fileId) ?? 0)) {
-			const answers = answersOf(await post('sidecars/lookup', batch, schedule), 'sidecars', batch.length)
-			answers.forEach((answer, index) => {
-				const fileId = batch[index]!
-				if (answer.result !== 'deferred') {
-					results.set(fileId, lookupAnswerOf(answer))
-				} else if (batch.length === 1 && deferredBefore.has(fileId)) {
-					results.set(fileId, { result: 'failed' })
-				} else {
-					deferredBefore.add(fileId)
-					deferred.push(fileId)
-				}
-			})
-		}
+		pending.forEach((fileId, index) => {
+			const answer = answers[index]!
+			if (answer.result !== 'deferred') {
+				results.set(fileId, lookupAnswerOf(answer))
+			} else if (alone.has(fileId) && deferredBefore.has(fileId)) {
+				results.set(fileId, FAILED)
+			} else {
+				deferredBefore.add(fileId)
+				deferred.push(fileId)
+			}
+		})
 		pending = deferred
 	}
 	return fileIds.map((fileId) => results.get(fileId) as SidecarLookupAnswer)
+}
+
+/** The wire answer of each id of the packs, `failed` and logged for those whose request failed; rejects with the first error when none answered and nothing was `answeredBefore` (XMP-003.66). */
+async function answersOfPacks(path: string, key: string, packs: readonly (readonly number[])[], schedule: Schedule, answeredBefore = false): Promise<Record<string, unknown>[]> {
+	const { answers, errors } = await askInPieces(packs, async (pack) => answersOf(await post(path, pack, schedule), key, pack.length))
+	if (errors.length > 0 && !answeredBefore && answers.every((answer) => answer === undefined)) {
+		throw errors[0]!.error
+	}
+	errors.forEach(({ files, error }) => logger.warn('Could not look up some files; they answer failed', { files, error }))
+	return answers.map((answer) => answer ?? FAILED)
 }
 
 /** One lookup request of the ids, aborted after `SIDECAR_TIMEOUT_MS`. */
@@ -74,7 +88,7 @@ function lookupAnswerOf(answer: Record<string, unknown>): SidecarLookupAnswer {
 
 /** The XMP packet each JPEG embeds, or why there is none, in the order asked (ADR 0023). */
 export async function lookupEmbeddedXmp(fileIds: readonly number[], schedule: Schedule = browserSchedule): Promise<EmbeddedXmpAnswer[]> {
-	const answers = await inPacks(packRequests(fileIds, () => 0), async (batch) => answersOf(await post('embedded-xmp/lookup', batch, schedule), 'packets', batch.length))
+	const answers = await answersOfPacks('embedded-xmp/lookup', 'packets', packRequests(fileIds, () => 0), schedule)
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
