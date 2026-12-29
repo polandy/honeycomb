@@ -30,6 +30,7 @@ final class SidecarLookupFilesTest extends DbTestCase {
 	private const string PASSWORD = 'honeycomb-lookup-Passw0rd-long!';
 	private const int FEW = 5;
 	private const int MANY = 60;
+	private const int MANY_ALONE = 15;
 
 	private static int $tests = 0;
 
@@ -90,6 +91,36 @@ final class SidecarLookupFilesTest extends DbTestCase {
 	// spec: XMP-002.25
 	public function testALookupOfManySidecarsRunsNoMoreQueriesOfItsOwnThanOneOfFew(): void {
 		$files = $this->sidecars(self::MANY);
+		$this->ownQueries($files);
+
+		$few = $this->ownQueries(array_slice($files, 0, self::FEW));
+
+		$this->assertGreaterThan(0, $few);
+		$this->assertSame($few, $this->ownQueries($files));
+	}
+
+	// spec: XMP-002.25
+	public function testALookupOfManySidecarsInASharedFolderRunsNoMoreQueriesOfItsOwnThanOneOfFew(): void {
+		$names = array_map(static fn (int $n): string => sprintf('%d/IMG_%03d.NEF.xmp', intdiv($n, 10), $n), range(0, self::MANY - 1));
+		$other = $this->files($this->otherUid, array_map(static fn (string $name): string => "Shared/$name", $names));
+		$this->share($other->get('Shared'), Constants::PERMISSION_READ, '/Theirs');
+		$files = array_map(fn (string $name): File => $this->fileOf("Theirs/$name"), $names);
+		$this->ownQueries($files);
+
+		$few = $this->ownQueries(array_slice($files, 0, self::FEW));
+
+		$this->assertGreaterThan(0, $few);
+		$this->assertSame($few, $this->ownQueries($files));
+	}
+
+	// spec: XMP-002.25
+	public function testALookupOfManySidecarsSharedAloneRunsNoMoreQueriesOfItsOwnThanOneOfFew(): void {
+		$names = array_map(static fn (int $n): string => sprintf('IMG_%03d.NEF.xmp', $n), range(0, self::MANY_ALONE - 1));
+		$other = $this->files($this->otherUid, array_map(static fn (string $name): string => "Private/$name", $names));
+		foreach ($names as $name) {
+			$this->share($other->get("Private/$name"), Constants::PERMISSION_READ, "/Alone_$name");
+		}
+		$files = array_map(fn (string $name): File => $this->fileOf("Alone_$name"), $names);
 		$this->ownQueries($files);
 
 		$few = $this->ownQueries(array_slice($files, 0, self::FEW));

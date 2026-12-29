@@ -183,7 +183,7 @@ describe('a lookup the server is too slow for', () => {
 	})
 
 	// spec: XMP-003.66
-	it('cuts a pack a little over 32 files into pieces of 32, not smaller', async () => {
+	it('cuts a pack a little over 32 files into a piece of 32 and one of the rest', async () => {
 		const { schedule, timeOut } = slowServer('sidecars', (ids) => ids.length > 32)
 
 		await timeOut(lookupSidecars(range(1, 40), new Map(), schedule))

@@ -9,15 +9,17 @@ namespace OCA\Honeycomb\Tests\Service;
 
 use OCA\Honeycomb\Domain\Store\StorageTimes;
 
-/** A file cache that holds one storage mtime for every file. */
+/** A file cache that holds one storage mtime for every file but the `$unknown` ones. */
 final readonly class FakeStorageTimes implements StorageTimes {
 	public function __construct(
 		private int $mtime,
+		/** @var list<int> */
+		private array $unknown = [],
 	) {
 	}
 
 	#[\Override]
 	public function of(array $fileIds): array {
-		return array_fill_keys($fileIds, $this->mtime);
+		return array_fill_keys(array_values(array_diff($fileIds, $this->unknown)), $this->mtime);
 	}
 }

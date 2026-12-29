@@ -50,6 +50,8 @@ final class SidecarReaderTest extends TestCase {
 	private array $searched = [];
 	/** @var list<int> the file ids read under Nextcloud's lock */
 	private array $locked = [];
+	/** @var list<int> the file ids the file cache holds no storage time of */
+	private array $withoutTime = [];
 	/** @var list<int> the file ids Nextcloud was told are read */
 	private array $announced = [];
 
@@ -131,7 +133,7 @@ final class SidecarReaderTest extends TestCase {
 			$this->announced[] = $event->getNode()->getId();
 		});
 		$freshness = new StorageFreshness();
-		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, $freshness, new UnlockedRead($freshness, $events), new FakeStorageTimes(self::STORAGE_MTIME));
+		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, $freshness, new UnlockedRead($freshness, $events), new FakeStorageTimes(self::STORAGE_MTIME, $this->withoutTime));
 	}
 
 	// spec: XMP-002.1
@@ -249,6 +251,16 @@ final class SidecarReaderTest extends TestCase {
 
 		$this->assertSame([4], $this->announced);
 		$this->assertSame([6], $this->locked, 'the read under the lock tells Nextcloud itself');
+	}
+
+	// spec: XMP-002.26
+	public function testASidecarWithoutAStorageTimeIsReadUnderTheLock(): void {
+		$this->withoutTime = [2];
+
+		$answers = $this->reader([1 => $this->sidecar(1), 2 => $this->sidecar(2, 'IMG_0002.NEF.xmp', '<two/>')])->lookup($this->user(), [1, 2]);
+
+		$this->assertSame([base64_encode('<x:xmpmeta/>'), base64_encode('<two/>')], array_column($answers, 'content'));
+		$this->assertSame([2], $this->locked);
 	}
 
 	// spec: XMP-002.26
