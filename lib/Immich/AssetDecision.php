@@ -35,7 +35,7 @@ final readonly class AssetDecision {
 	) {
 	}
 
-	/** One decision of a save's body; anything malformed is a bad request (IMMICH-003.5). */
+	/** One decision of a save's body; anything malformed is a bad request (IMMICH-003.5). A classified kind is a photo here, as only a pass classifies (IMMICH-006.10). */
 	public static function fromRequest(mixed $raw): self {
 		if (!is_array($raw) || array_diff(array_keys($raw), self::KEYS) !== [] || count($raw) !== count(self::KEYS)) {
 			throw self::malformed();
@@ -49,6 +49,7 @@ final readonly class AssetDecision {
 			|| !is_string($updatedAt) || $updatedAt === '' || strlen($updatedAt) > self::TIME_LENGTH) {
 			throw self::malformed();
 		}
+		$known = AssetKind::tryFrom($kind) ?? throw self::malformed();
 		return new self(
 			$assetId,
 			$rating,
@@ -57,7 +58,7 @@ final readonly class AssetDecision {
 			$keepRaw,
 			$takenAt,
 			$model,
-			AssetKind::tryFrom($kind) ?? throw self::malformed(),
+			in_array($known, AssetKind::CLASSIFIED, true) ? AssetKind::Photo : $known,
 			$updatedAt,
 		);
 	}

@@ -25,7 +25,7 @@ interface ClassificationStore extends UserRowStore {
 	public function count(string $userId, string $connectionId): int;
 
 	/**
-	 * What is stored of those of the assets that are visible.
+	 * What the passes stored of those of the assets that are visible; a decision alone classifies nothing.
 	 * @param list<string> $assetIds
 	 * @return array<string, ClassifiedAsset> by asset id
 	 */

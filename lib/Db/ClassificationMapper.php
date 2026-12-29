@@ -110,6 +110,7 @@ final class ClassificationMapper implements ClassificationStore {
 		foreach (array_chunk($assetIds, self::CHUNK) as $chunk) {
 			$query = $this->visible($userId, $connectionId);
 			$query->select('a.asset_id', 'a.taken_at', 'a.camera_model', 'a.kind', 'a.kind_rule', 'a.asset_updated_at')
+				->andWhere($query->expr()->isNotNull('a.seen_at'))
 				->andWhere($query->expr()->in('a.asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
 			$result = $query->executeQuery();
 			/** @var array<string, int|string|null> $row */
