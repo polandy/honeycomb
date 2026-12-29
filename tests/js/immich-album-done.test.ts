@@ -146,7 +146,7 @@ describe('useImmichAlbumDone', () => {
 		expect(api.done).not.toHaveBeenCalled()
 	})
 
-	// spec: IMMICH-005.39, IMMICH-005.50
+	// spec: IMMICH-005.50
 	it('says so when the album could not be counted', async () => {
 		const { flow } = await flowOn(SUMMARY, () => undefined, true)
 
