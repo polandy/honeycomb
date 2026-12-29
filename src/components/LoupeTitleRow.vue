@@ -120,6 +120,9 @@ const countText = computed(() => {
 			? t('honeycomb', '{position} / {count} found so far', place, undefined, PLAIN_TEXT)
 			: t('honeycomb', '{position} / {count} results', place, undefined, PLAIN_TEXT)
 	}
+	if (props.counter === null && props.count === 0) {
+		return n('honeycomb', '{count} photo', '{count} photos', 0, { count: formatNumber(0) }, PLAIN_TEXT)
+	}
 	if (props.counter === null) {
 		return t('honeycomb', '{position} of {count}', { position: formatNumber(props.index + 1), count: formatNumber(props.count) }, undefined, PLAIN_TEXT)
 	}
@@ -203,7 +206,7 @@ const NAME_SEPARATOR = '·'
 			:view="props.mode.view"
 			:progress="props.mode.progress" />
 		<div class="loupe-title-row__source">
-			<h2 class="loupe-title-row__name" :aria-label="props.name">
+			<h2 v-if="props.name !== ''" class="loupe-title-row__name" :aria-label="props.name">
 				<button
 					v-if="nameOpensSheet"
 					type="button"

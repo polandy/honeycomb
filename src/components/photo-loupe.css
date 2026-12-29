@@ -35,6 +35,16 @@
 	min-width: 0;
 }
 
+.photo-loupe__empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: calc(4 * var(--default-grid-baseline));
+	text-align: center;
+	color: var(--color-text-maxcontrast);
+}
+
 /* The status floats over the stage, not over the info panel. */
 .photo-loupe .photo-loupe__status {
 	inset-inline-end: var(--photo-loupe-panel);
@@ -125,6 +135,15 @@
 
 .photo-loupe--chrome-free .photo-loupe__bar {
 	display: none;
+}
+
+/* The end card leaves the edges clear, so Undo stays in reach on it (LOUPE-002.30). */
+.photo-loupe--ended :deep(.loupe-edges__stack) {
+	z-index: 5;
+}
+
+.photo-loupe--ended:has(.loupe-edges) :deep(.loupe-end-scrim) {
+	padding-inline: calc(92px + 4 * var(--default-grid-baseline)) calc(var(--photo-loupe-panel) + 92px + 4 * var(--default-grid-baseline));
 }
 
 @media (max-width: 520px), (orientation: portrait) {
