@@ -63,7 +63,8 @@ every result opens and comes back to the same place.
   (with the scope *This folder*: "… file names inside “⟨folder⟩”. …") with *Search the whole
   library* (scope *This folder* only) and *Clear search*. When the flag chips or the filter bar
   hide every photo found it shows "No found photo passes the filter." with *Show all found
-  photos*, which clears them, also while the run is active.
+  photos*, which clears them, also while the run is active; after the run no tail row stands
+  below it.
 - **Loupe end.** Past the last result the loupe shows an end card: "Last match so far. The search
   is still running; new matches are added here." while the run is active, else "End of the
   results. ⟨n⟩ photos for “⟨query⟩”.", both with *Back to the results*. The loupe's close button
@@ -174,7 +175,8 @@ every result opens and comes back to the same place.
 - **Given** photo results none of which is rejected
 - **When** the user presses the chip *Rejected* alone
 - **Then** the results read "No found photo passes the filter." and *Show all found photos*
-  shows every photo result again and releases the chip
+  shows every photo result again and releases the chip; until then no tail row follows a
+  finished run
 
 ### SEARCH-003.16 – The loupe ends with an end card
 
