@@ -135,7 +135,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   the row is short, **…** opens the whole path and the state; on a phone, tap the photo's name.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
-  the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness
+  the RAW, not a full development of it, and the title row says so (in a very small window by an eye
+  icon with that name). That is enough to judge sharpness
   and focus, which is what honeycomb is for; a picture with a JPEG shows the JPEG.
 - **No preview:** Nextcloud renders no preview of a very large image (such as 10,000 × 14,000 px).
   Its tile then shows its name, file type and *No preview*; a first tap tries the preview again,

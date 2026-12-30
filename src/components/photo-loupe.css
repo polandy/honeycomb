@@ -87,7 +87,7 @@
 	}
 
 	.photo-loupe[data-row-over-panel] .photo-loupe__top:not(.photo-loupe__top--pinned) ~ .photo-loupe__main .photo-loupe__panel {
-		margin-top: 44px;
+		margin-top: var(--photo-loupe-row-over);
 	}
 
 	/* One line keeps the row the height the filmstrip sits above. */

@@ -27,13 +27,13 @@ import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
 import { FIT_ICONS, FIT_SHORT_PLACE, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
-import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
+import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_EMBEDDED, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
@@ -186,6 +186,8 @@ const given = useRowFit(row, folded)
 const inMenu = computed(() => folded.value || given.value.includes(STEP_BUTTONS))
 const editInMenu = computed(() => folded.value || given.value.includes(STEP_EDIT_BUTTONS))
 const folderInMenu = computed(() => folded.value || given.value.includes(STEP_SHOW_IN_FOLDER))
+/** As an icon the note names itself on hover, tap and focus (LOUPE-001.28). */
+const embeddedTip = computed(() => (given.value.includes(STEP_EMBEDDED) ? { tabindex: 0, ...tapTip(t('honeycomb', 'Embedded preview')) } : {}))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
 /** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
@@ -257,7 +259,12 @@ const NAME_SEPARATOR = '·'
 				class="loupe-title-row__unsaved"
 				role="img"
 				:aria-label="t('honeycomb', 'Not saved yet')" />
-			<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
+			<span
+				v-if="props.embeddedPreview && props.zoom !== null"
+				class="loupe-title-row__embedded"
+				role="img"
+				:aria-label="t('honeycomb', 'Embedded preview')"
+				v-bind="embeddedTip"><AppIcon class="loupe-title-row__embedded-mark" name="blink" /><span class="loupe-title-row__embedded-word">{{ t('honeycomb', 'Embedded preview') }}</span></span>
 			<span class="loupe-title-row__place">
 				<span class="loupe-title-row__count"><span class="loupe-title-row__count-words">{{ countText }}</span><span class="loupe-title-row__count-short" aria-hidden="true" :data-short="shortPlace" /></span>
 				<span

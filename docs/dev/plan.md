@@ -600,7 +600,8 @@ most. The rule for the loupe and the series viewer, measured on the
    They hide 2.5 s after the last touch, as the series viewer's controls already did; a tap on
    the middle of the photo shows or hides them ([Tap zones](#tap-zones)), a mouse move shows
    them, and a control with keyboard focus keeps them shown. The info panel opens beside the
-   photo, inside the *Reject* edge.
+   photo, inside the *Reject* edge. Where the title row has no room beside the open panel, as in a
+   small landscape window, it runs over the panel, which then starts below it (LOUPE-001.51).
 4. **Portrait keeps the bottom bar:** title row, photo, filmstrip, then the large flag row and
    the rating row below, as before. The layout switches with the orientation, on rotation too.
 5. **Unchanged:** every keyboard shortcut, the swipe gestures, the tooltips, double-tap or `Tab`

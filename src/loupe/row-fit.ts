@@ -13,20 +13,24 @@ export const STEP_SHOW_IN_FOLDER = 'show-in-folder'
 export const STEP_BUTTONS = 'buttons'
 export const STEP_EDIT_BUTTONS = 'edit-buttons'
 const STEP_EDIT_CHIPS = 'edit-chips'
+/** The step that turns the *Embedded preview* note into an icon. */
+export const STEP_EMBEDDED = 'embedded-word'
 
 /**
  * What gives way when the title row would take a second line, in this order (LOUPE-001.51): the
  * flags turn into icons, the save state, the edit chips, the copies chip and the series chip drop
  * their words, *Show in folder* and then the icon buttons move into More, the place keeps only its
  * number, the copies chip leaves for its entry in More, the file kind and the edit chips leave for
- * the info panel, and last the name is cut below 6em.
+ * the info panel, the *Embedded preview* note turns into an icon, and last the name is cut below 6em.
  */
-const ROW_STEPS = [FIT_ICONS, 'save-word', 'edit-words', 'copies', 'series', STEP_SHOW_IN_FOLDER, STEP_BUTTONS, STEP_EDIT_BUTTONS, 'place', 'copies-chip', 'file-kind', STEP_EDIT_CHIPS, 'name'] as const
+const ROW_STEPS = [FIT_ICONS, 'save-word', 'edit-words', 'copies', 'series', STEP_SHOW_IN_FOLDER, STEP_BUTTONS, STEP_EDIT_BUTTONS, 'place', 'copies-chip', 'file-kind', STEP_EDIT_CHIPS, STEP_EMBEDDED, 'name'] as const
 /** A phone's row has its own layout; only the edit chips can still run out of it. */
 const PHONE_STEPS = [STEP_EDIT_CHIPS] as const
 const LOUPE = '.photo-loupe'
 /** Marks a loupe whose row has no room beside the info panel, so it runs over it (LOUPE-001.51). */
 const OVER_PANEL = 'data-row-over-panel'
+/** The height of a row over the panel, which starts below it, also where the row still takes a second line. */
+const ROW_HEIGHT = '--photo-loupe-row-over'
 /** Rounding of a fractional box, in pixels. */
 const ROUNDING = 0.5
 export type RowStep = typeof ROW_STEPS[number]
@@ -59,6 +63,7 @@ function keepFocus(row: HTMLElement): void {
  */
 export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded: Ref<boolean>): Readonly<Ref<readonly RowStep[]>> {
 	const given = shallowRef<readonly RowStep[]>([])
+	const changed = new MutationObserver(() => fit())
 	/** Tries the whole row first; every try lays the row out anew. */
 	function fit() {
 		const element = row.value
@@ -68,9 +73,7 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		const order: readonly RowStep[] = folded.value ? PHONE_STEPS : ROW_STEPS
 		const overfull = () => (!folded.value && wraps(element)) || chipsRunOut(element)
 		let steps = 0
-		/**
-		 *
-		 */
+		/** Takes one step after the other, from the whole row on, until the row fits. */
 		function giveWay() {
 			element!.removeAttribute('data-fit')
 			for (steps = 0; steps < order.length && overfull();) {
@@ -78,12 +81,15 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 				element!.setAttribute('data-fit', order.slice(0, steps).join(' '))
 			}
 		}
-		const loupe = element.closest(LOUPE)
+		const loupe = element.closest<HTMLElement>(LOUPE)
 		loupe?.removeAttribute(OVER_PANEL)
 		giveWay()
 		if (!folded.value && loupe !== null && overfull()) {
 			loupe.setAttribute(OVER_PANEL, '')
 			giveWay()
+			loupe.style.setProperty(ROW_HEIGHT, `${element.offsetHeight}px`)
+			// Its own write is no change to fit again for.
+			changed.takeRecords()
 		}
 		// Lays the last try out now: else the stage's observer can still measure the wrapped row.
 		element.getBoundingClientRect()
@@ -92,14 +98,14 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 			given.value = order.slice(0, steps)
 		}
 	}
-	const changed = new MutationObserver(fit)
 	/** A panel beside the loupe narrows the row without a window resize; a test window has no ResizeObserver. */
-	let width: number | null = null
+	let size = ''
 	const resized = typeof ResizeObserver === 'undefined'
 		? null
 		: new ResizeObserver(([entry]) => {
-				if (entry !== undefined && entry.contentRect.width !== width) {
-					width = entry.contentRect.width
+				const now = entry === undefined ? size : `${entry.contentRect.width} ${entry.contentRect.height}`
+				if (now !== size) {
+					size = now
 					fit()
 				}
 			})

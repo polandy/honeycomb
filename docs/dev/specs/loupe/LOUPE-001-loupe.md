@@ -366,7 +366,8 @@ IMAGES-001.
 - **When** the photo is zoomed to 100 % (LOUPE-001.7)
 - **Then** the title row shows the short note *Embedded preview* after the name, because honeycomb
   culls with the preview the camera stored in the RAW, not a full development of it; fitted, or at a
-  picture with a rendered member, no note shows
+  picture with a rendered member, no note shows; in a title row without room for the words the note
+  is an icon of that name, whose tooltip opens on hover, tap and keyboard focus (LOUPE-001.51)
 
 ### LOUPE-001.29 – The picture's name keeps room on a phone
 
@@ -676,11 +677,15 @@ IMAGES-001.
       where a tap asks again (LOUPE-001.44)
   11. the file kind, which the files in the info panel show
   12. the edit chips, whose notes the info panel has
-  13. the name beyond 2.5em
+  13. the words of the *Embedded preview* note, then an icon (LOUPE-001.28)
+  14. the name beyond 2.5em
 - **And** up to 520 px only the edit chips leave the row, where they do not fit beside the name
 - **And** a button that leaves the row while it has the keyboard focus hands it to *More*
 - **And** the path is fitted too when a phone that opened the loupe turns to landscape
-- **And** where the row beside the open info panel would still wrap after all 13 steps, it runs over
-  the panel, which starts below it, and gives way anew from step 1 at that width; beside a panel it
-  fits, it stays: measured with the panel open on touch at 907 × 800, 901 × 700, 844 × 390,
-  812 × 375, 740 × 360 and 667 × 375, and with a mouse at the last four, in *Browse* and *Cull*
+- **And** where the row beside the open info panel would still wrap after all 14 steps, it runs over
+  the panel, which starts below the row's measured height, and gives way anew from step 1 at that
+  width; beside a panel it fits, it stays: measured with the panel open on touch at 907 × 800,
+  901 × 700, 844 × 390, 812 × 375, 740 × 360, 667 × 375 and 640 × 360, and with a mouse at the last
+  five, in *Browse* and *Cull*
+- **And** in a landscape window narrower than 640 px (measured at 600, 568, 560 and 521 px) the row
+  may still take a second line; the panel starts below that too, so the row never covers it
