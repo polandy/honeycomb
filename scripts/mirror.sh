@@ -118,6 +118,9 @@ never|e2e|
 never|package-install|
 never|mutation-safety-php|
 never|mutation-safety-ts|
+never|raw-samples/rebuild|
+never|raw-samples/samples|
+never|pull-request-message/screenshots|
 STEPS
 }
 
