@@ -7,28 +7,54 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState, writesSettled } from './cull.ts'
 import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 import { answerLookalikes } from './loupe-open.ts'
-import { NARROW_FOR_WORDS } from './search.ts'
+import { SEARCH_ENDPOINT } from './search.ts'
 import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
 import { switchView } from './view-switch.ts'
 
+/** A sidecar with an edit honeycomb shows and one it does not, so the photo carries both edit chips. */
+const SIDECAR = `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+   <crs:HasSettings>True</crs:HasSettings>
+   <crs:Exposure2012>+0.50</crs:Exposure2012>
+   <crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>128, 140</rdf:li><rdf:li>255, 255</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>`
+
 const ROOT = 'Photos'
 const FOLDER = '2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'
-const PHOTO = 'IMG_0001'
+/** The last of the folder's photos, a RAW+JPEG pair of a series of three. */
+const PHOTO = 'IMG_0003'
+/** The photos listed before the uploaded ones, a minute apart, so the place and the flag counts have four digits. */
+const LISTED = 1497
+const REJECTED = 300
+const PICKED = '1,197'
+const FIRST_ID = 9_000_000
+const ENTRIES = '**/apps/honeycomb/api/v1/entries**'
+const IMAGES = '**/api/v1/image?*'
 /** The header's words in German, longer than most of the English ones; the repository ships no catalogue (ADR 0007). */
 const GERMAN = {
 	Open: 'Offen',
 	'Show in folder': 'Im Ordner anzeigen',
 	Series: 'Serie',
+	'All saved': 'Alles gespeichert',
+	Edited: 'Bearbeitet',
+	'Edited elsewhere': 'Anderswo bearbeitet',
 	'{position} of {count}': '{position} von {count}',
+	'{position} / {count} results': '{position} / {count} Ergebnisse',
 	'{rejected} rejected · {picked} picked': '{rejected} abgelehnt · {picked} ausgewählt',
 }
-/** The place in a long search, which three photos cannot reach. */
-const LONG_PLACE = { English: '1,234 / 5,678 results', German: '1.234 / 5.678 Ergebnisse' }
+/** The place of the last photo; *Cull* leaves out the rejected ones. */
+const PLACE = {
+	English: { Browse: /^1,\d{3} of 1,\d{3}$/, Cull: /^1,\d{3} of 1,\d{3}$/, Results: /^1,500 \/ 1,500 results$/ },
+	German: { Browse: /^1,\d{3} von 1,\d{3}$/, Cull: /^1,\d{3} von 1,\d{3}$/, Results: /^1,500 \/ 1,500 Ergebnisse$/ },
+}
 /** Rounding of a fractional box, in pixels. */
 const ROUNDING = 0.5
 const DEVICES = [
-	{ name: 'with a mouse', touch: false, sizes: [[1440, 900], [1280, 800]] },
-	{ name: 'on touch', touch: true, sizes: [[820, 1180], [744, 1133], [412, 915], [1180, 820]] },
+	{ name: 'with a mouse', touch: false, sizes: [[1440, 900], [1280, 800], [521, 800]] },
+	{ name: 'on touch', touch: true, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -54,28 +80,51 @@ test.afterEach(async ({ page }) => {
 	await deleteUser(user.username, page)
 })
 
-/** The buttons every width shows, and those a row of `NARROW_ROW` px or less folds into More. */
-const BUTTONS = ['Toggle fit and 100 percent', 'Toggle info panel', 'More']
-const NARROW_ROW = 800
-/** What the loupe over search results has otherwise: no chips, and its own words to close. */
-const FOLDER_BUTTONS = ['Close loupe', 'Copies and similar: 51 similar photos', 'Series 1/3: compare']
-const WIDE_BUTTONS = ['Enter fullscreen', 'Toggle Nextcloud navigation']
-const SHOW_IN_FOLDER = { English: 'Show in folder', German: GERMAN['Show in folder'] }
+/** Lists `LISTED` more photos before the uploaded ones, in the folder and in a search. */
+async function listMany(page: Page): Promise<void> {
+	await page.route(IMAGES, (route) => route.fulfill({ body: JPEG, contentType: 'image/jpeg' }))
+	await page.route(ENTRIES, async (route) => {
+		const body = await (await route.fetch()).json() as { entries: { path: string, captureTime: number }[] }
+		const first = body.entries.find((entry) => entry.path.endsWith('/IMG_0001.jpg'))
+		if (first === undefined) {
+			throw new Error('The listing lacks the uploaded photos')
+		}
+		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, fileId: FIRST_ID + at, path: first.path.replace('IMG_0001', `IMG_0000_${at}`), captureTime: first.captureTime - (LISTED - at + 1) * 60, visualHash: null, flag: at < REJECTED ? 'rejected' : 'picked', keepRaw: false, flagUpdated: first.captureTime }))
+		await route.fulfill({ json: { ...body, entries: [...more, ...body.entries] } })
+	})
+	await page.route(`**${SEARCH_ENDPOINT}?**`, async (route) => {
+		const body = await (await route.fetch()).json() as { matches: { name: string, files: { fileId: number, name: string }[] }[] }
+		const first = body.matches[0]!
+		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, name: `IMG_0000_${at}`, files: [{ ...first.files.find((file) => file.name.endsWith('.jpg'))!, fileId: FIRST_ID + at, name: `IMG_0000_${at}.jpg` }] }))
+		await route.fulfill({ json: { ...body, matches: [...more, ...body.matches] } })
+	})
+}
 
-/** Every button of the row shows, over search results its *Show in folder*, named `results`, too, and the path does too: its last level, or the opener of the sheet that holds it. */
-async function expectAllThere(loupe: Locator, results: string | null): Promise<void> {
+/** The buttons every width shows, and what the loupe over search results has otherwise: no chips, and its own words to close. */
+const BUTTONS = ['Toggle fit and 100 percent', 'Toggle info panel', 'More']
+const FOLDER_BUTTONS = ['Close loupe', 'Series 3/3: compare']
+const COPIES = 'Copies and similar: 51 similar photos'
+/** The buttons that leave the row for More, by what `data-fit` says gave way. */
+const LEAVING = { buttons: ['Enter fullscreen', 'Toggle Nextcloud navigation'], folder: ['Show in folder', GERMAN['Show in folder']] }
+/** The order the row gives way in (LOUPE-001.51). */
+const ORDER = 'icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips name'
+const PHONE_MAX = 520
+
+/** Every button of the row shows, or left it for More in the row's order, and the path does too: its last level, or the opener of the sheet that holds it. */
+async function expectAllThere(loupe: Locator, results: boolean, phone: boolean): Promise<void> {
 	const row = loupe.locator('header.loupe-title-row')
-	const { width } = (await row.boundingBox())!
-	for (const name of results === null ? [...BUTTONS, ...FOLDER_BUTTONS] : [...BUTTONS, 'Back to the results']) {
+	const given = await row.getAttribute('data-fit') ?? ''
+	expect((phone ? 'edit-chips' : ORDER).startsWith(given), given).toBe(true)
+	for (const name of results ? [...BUTTONS, 'Back to the results'] : [...BUTTONS, ...FOLDER_BUTTONS]) {
 		await expect(row.getByRole('button', { name, exact: true })).toBeVisible()
 	}
-	for (const name of WIDE_BUTTONS) {
-		await expect(row.getByRole('button', { name, exact: true })).toHaveCount(width > NARROW_ROW ? 1 : 0)
+	for (const name of LEAVING.buttons) {
+		await expect(row.getByRole('button', { name, exact: true })).toHaveCount(phone || given.split(' ').includes('buttons') ? 0 : 1)
 	}
-	if (results !== null) {
-		await expect(row.getByRole('button', { name: results, exact: true })).toHaveCount(width > NARROW_FOR_WORDS ? 1 : 0)
-	}
-	await expect(row.locator('.loupe-title-row__kind')).toBeVisible()
+	await expect(row.getByRole('button', { name: 'Photo info overlay', exact: true })).toHaveCount(phone || given.includes('edit-buttons') ? 0 : 1)
+	await expect(row.getByRole('button', { name: new RegExp(`^(${LEAVING.folder.join('|')})$`) })).toHaveCount(!results || phone || given.includes('show-in-folder') ? 0 : 1)
+	await expect(row.getByRole('button', { name: COPIES, exact: true })).toHaveCount(results || given.includes('copies-chip') ? 0 : 1)
+	await expect(row.locator('.loupe-title-row__kind')).toBeVisible({ visible: !given.includes('file-kind') })
 	await expect(row.locator('.loupe-context__segment--last, .loupe-context__more, .loupe-title-row__name button').first()).toBeVisible()
 }
 
@@ -88,7 +137,7 @@ function faults(loupe: Locator): Promise<string[]> {
 		const nameOf = (element: Element) => element.getAttribute('aria-label') ?? (element.textContent.trim() || element.className.toString())
 		const shown = (element: Element) => element.getBoundingClientRect().width > 0
 		const inside = (box: DOMRect, outer: DOMRect) => box.left >= outer.left - rounding && box.right <= outer.right + rounding && box.top >= outer.top - rounding && box.bottom <= outer.bottom + rounding
-		const parts = [...row.querySelectorAll('button, .loupe-context__state, .loupe-context__tail, .loupe-title-row__place')].filter(shown)
+		const parts = [...row.querySelectorAll('button, .loupe-context__state, .loupe-context__tail, .edit-chip, .loupe-title-row__name, .loupe-title-row__kind, .loupe-title-row__place')].filter(shown)
 		for (const part of parts) {
 			const box = part.getBoundingClientRect()
 			for (let outer = part.parentElement; outer !== null && row.contains(outer); outer = outer.parentElement) {
@@ -125,14 +174,14 @@ async function searchPhotos(page: Page): Promise<void> {
 	}
 	await field.fill('img')
 	await field.press('Enter')
-	await expect(page.locator('.search-strip')).toHaveAttribute('data-state', 'done')
+	await expect(page.getByRole('heading', { name: 'Photos (1,500)' })).toBeVisible()
 }
 
-/** Opens or closes the info panel. */
+/** Opens or closes the info panel by key: the loupe fades its idle controls, which then take no click (LOUPE-001.11). */
 async function setInfo(loupe: Locator, open: boolean): Promise<void> {
 	const info = loupe.getByRole('button', { name: 'Toggle info panel' })
 	if (await info.getAttribute('aria-pressed') !== String(open)) {
-		await info.click()
+		await info.press('Enter')
 	}
 	await expect(info).toHaveAttribute('aria-pressed', String(open))
 }
@@ -142,15 +191,29 @@ for (const device of DEVICES) {
 		test.describe(`${device.name} in ${language}`, () => {
 			test.use({ viewport: { width: device.sizes[0][0], height: device.sizes[0][1] }, hasTouch: device.touch })
 
-			// spec: LOUPE-001.51
-			test('keeps every button of the title row whole on a photo of a series, with the info panel open and closed', async ({ page }) => {
-				await page.addInitScript((translations) => {
-					Object.assign(window, { _oc_l10n_registry_translations: { honeycomb: translations }, _oc_l10n_registry_plural_functions: { honeycomb: (count: number) => (count === 1 ? 0 : 1) } })
-				}, { ...(language === 'German' && GERMAN), '{position} / {count} results': LONG_PLACE[language] })
-				await page.goto('/index.php/apps/honeycomb/')
-				await appSettled(page)
-				for (const view of ['Browse', 'Cull', 'Results'] as const) {
-					await switchView(page, view === 'Results' ? 'Browse' : view)
+			for (const view of ['Browse', 'Cull', 'Results'] as const) {
+				// spec: LOUPE-001.51
+				test(`keeps every button of the title row whole in ${view}, with the info panel open and closed`, async ({ page }) => {
+					await page.addInitScript((translations) => {
+						Object.assign(window, { _oc_l10n_registry_translations: { honeycomb: translations }, _oc_l10n_registry_plural_functions: { honeycomb: (count: number) => (count === 1 ? 0 : 1) } })
+					}, language === 'German' ? GERMAN : {})
+					if (view === 'Cull') {
+						for (const sidecar of ['IMG_0003.jpg.xmp', 'IMG_0003.xmp']) {
+							await upload(page, `${ROOT}/${FOLDER}/${sidecar}`, Buffer.from(SIDECAR), user.username)
+						}
+					}
+					await listMany(page)
+					await page.goto('/index.php/apps/honeycomb/')
+					await appSettled(page)
+					// Browse opens the folder the cull then takes over.
+					await switchView(page, 'Browse')
+					await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
+					await expect(page.getByRole('gridcell').first()).toBeVisible()
+					if (view === 'Cull') {
+						await switchView(page, view)
+						await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Cull')
+						await expect(page.getByRole('gridcell').first()).toBeVisible()
+					}
 					const toggle = page.locator('.app-navigation-toggle')
 					if (device.touch && await toggle.getAttribute('aria-expanded') === 'true') {
 						await toggle.click()
@@ -158,11 +221,18 @@ for (const device of DEVICES) {
 					if (view === 'Results') {
 						await searchPhotos(page)
 					}
+					await page.getByRole('gridcell').first().focus()
+					await page.keyboard.press('End')
 					await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
 					const loupe = page.getByRole('dialog', { name: 'Loupe' })
 					await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(view === 'Results' ? 0 : 1)
 					await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(view === 'Results' ? 0 : 1)
-					await expect(loupe.locator('.loupe-title-row__count')).toHaveText(view === 'Results' ? LONG_PLACE[language] : language === 'German' ? '1 von 3' : '1 of 3')
+					await expect(loupe.locator('.loupe-title-row__count')).toHaveText(PLACE[language][view])
+					await expect(loupe.locator('.loupe-title-row__flags')).toHaveCount(view === 'Cull' ? 1 : 0)
+					if (view === 'Cull') {
+						await expect(loupe.locator('.loupe-title-row__flags')).toContainText(PICKED)
+						await expect(loupe.locator('.edit-chip')).toHaveCount(2)
+					}
 					if (view === 'Browse' && !device.touch) {
 						// Room for the whole path in any font.
 						await page.setViewportSize({ width: 1920, height: 1080 })
@@ -173,17 +243,41 @@ for (const device of DEVICES) {
 						await page.setViewportSize({ width, height })
 						for (const open of [false, true]) {
 							await setInfo(loupe, open)
-							await expectAllThere(loupe, view === 'Results' ? SHOW_IN_FOLDER[language] : null)
+							await expectAllThere(loupe, view === 'Results', width <= PHONE_MAX)
 							expect(await faults(loupe), `${view}, ${width} x ${height}, info panel ${open ? 'open' : 'closed'}`).toEqual([])
 						}
 						// Closed, as a resize that turns the sheet into the side panel brings back the remembered state a frame later (LOUPE-001.50).
 						await setInfo(loupe, false)
 					}
-					await page.keyboard.press('Escape')
-					await expect(loupe).toBeHidden()
-				}
-				await writesSettled(page)
-			})
+					await writesSettled(page)
+				})
+			}
 		})
 	}
 }
+
+test.describe('with the keyboard', () => {
+	test.use({ viewport: { width: 1180, height: 820 } })
+
+	// spec: LOUPE-001.51
+	test('hands the focus of a button that leaves the row to More', async ({ page }) => {
+		await listMany(page)
+		await page.goto('/index.php/apps/honeycomb/')
+		await appSettled(page)
+		await switchView(page, 'Browse')
+		await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
+		await page.getByRole('gridcell').first().focus()
+		await page.keyboard.press('End')
+		await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
+		const row = page.getByRole('dialog', { name: 'Loupe' }).locator('header.loupe-title-row')
+		const leaving = row.getByRole('button', { name: 'Toggle Nextcloud navigation' })
+		await leaving.focus()
+		await expect(leaving).toBeFocused()
+
+		await page.keyboard.press('i')
+
+		await expect(leaving).toBeHidden()
+		await expect(row.getByRole('button', { name: 'More', exact: true })).toBeFocused()
+		await writesSettled(page)
+	})
+})

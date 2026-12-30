@@ -14,17 +14,15 @@ const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 const DEVICES = [
 	{ name: 'desktop', width: 1440, height: 900 },
 	{ name: 'ipad', width: 1194, height: 834 },
-	{ name: 'ipad-portrait', width: 834, height: 1194 },
-	{ name: 'icon-limit', width: 900, height: 900 },
-	{ name: 'slot-limit', width: 901, height: 900 },
+	{ name: 'narrow-window', width: 640, height: 900 },
 	{ name: 'phone-390', width: 390, height: 844 },
 	{ name: 'phone-360', width: 360, height: 800 },
 ]
-/** Up to this width the chip is an icon; above it the words show (LOUPE-001.44). */
-const ICON_MAX = 900
+/** At these widths the row has room for the chip's words; below it has not (LOUPE-001.44). */
+const WORDS_MIN = 1194
 /** The phone header's breakpoint: the chip then sits in line 2, 28 px high. */
 const PHONE_MAX = 520
-/** The chip's reserved width above the icon breakpoint, in CSS pixels. */
+/** The chip's reserved width for its words, in CSS pixels. */
 const SLOT_PX = 148
 /** The chip's height in the phone's status line. */
 const LINE_CHIP_PX = 28
@@ -89,7 +87,7 @@ for (const device of DEVICES) {
 			expect(found.chip).toEqual(checking.chip)
 			expect(found.row).toEqual(checking.row)
 			expect(found.after).toEqual(checking.after)
-			if (device.width > ICON_MAX) {
+			if (device.width >= WORDS_MIN) {
 				expect(found.chip.width).toBe(SLOT_PX)
 				await expect(chip).toHaveText('3 copies · 6 similar')
 			} else {
@@ -119,7 +117,7 @@ for (const device of DEVICES) {
 			const chip = loupe.locator('.loupe-title-row__lookalikes')
 
 			await expect(chip).toHaveAccessibleName('Copies and similar: check failed, try again')
-			if (device.width > ICON_MAX) {
+			if (device.width >= WORDS_MIN) {
 				await expect(chip).toHaveText('Check failed')
 			}
 			await chip.click()

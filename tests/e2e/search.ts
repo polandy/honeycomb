@@ -18,9 +18,6 @@ export const TABLETS = [{ name: 'ipad-mini-portrait', width: 744, height: 1133 }
 export const PHONES = [{ name: 'pixel-9-pro', width: 427, height: 952 }, { name: 'phone-390', width: 390, height: 844 }]
 export const SEARCH_ENDPOINT = '/apps/honeycomb/api/v1/search'
 
-/** A loupe title row of this width or less has *Show in folder* in More (LOUPE-001.51). */
-export const NARROW_FOR_WORDS = 960
-
 /** Gives each test a fresh user with the library of PHOTOS under ROOT, and deletes the user after. */
 export function useSearchLibrary(): void {
 	test.use({ storageState: { cookies: [], origins: [] } })
@@ -68,8 +65,10 @@ export async function openBrowse(page: Page): Promise<void> {
 /** Presses *Show in folder*: a button of the loupe's title row, in More where the row has no room for it (LOUPE-001.51). */
 export async function showInFolder(page: Page): Promise<void> {
 	const row = page.getByRole('dialog', { name: 'Loupe' }).locator('header.loupe-title-row')
-	if ((await row.boundingBox())!.width > NARROW_FOR_WORDS) {
-		await row.getByRole('button', { name: 'Show in folder' }).click()
+	const button = row.getByRole('button', { name: 'Show in folder' })
+	await expect(row).toBeVisible()
+	if (await button.isVisible()) {
+		await button.click()
 		return
 	}
 	await row.getByRole('button', { name: 'More', exact: true }).click()

@@ -78,17 +78,70 @@ describe('LoupeTitleRow: the mode label', () => {
 describe('LoupeTitleRow: the flags above 520 px', () => {
 	afterEach(() => vi.restoreAllMocks())
 
-	/** Every control at the top, except the row's last one when the row takes a second line. */
-	function stubLines(second: boolean) {
+	/** Every control at the top, except the row's last one until `steps` parts of the row gave way. */
+	function stubLines(steps: number) {
 		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(34)
 		vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
-			return second && this.nextElementSibling === null ? 40 : 0
+			const given = this.parentElement?.getAttribute('data-fit')?.split(' ').length ?? 0
+			return given < steps && this.nextElementSibling === null ? 40 : 0
 		})
 	}
 
+	// spec: LOUPE-001.51
+	it('lets one part after the other give way, in a fixed order, until the row is one line', () => {
+		const order = ['icons', 'save-word', 'edit-words', 'copies', 'series', 'show-in-folder', 'buttons', 'edit-buttons', 'place', 'copies-chip', 'file-kind', 'edit-chips', 'name']
+		for (const steps of [0, 1, 3, 13, 14]) {
+			stubLines(steps)
+
+			expect(mountRow(false).find('header').attributes('data-fit'), `${steps} steps`).toBe(order.slice(0, steps).join(' ') || undefined)
+		}
+	})
+
+	// spec: LOUPE-001.51
+	it('takes everything back once the row has room again', () => {
+		stubLines(13)
+		const wrapper = mountRow(false)
+
+		stubLines(0)
+		window.dispatchEvent(new Event('resize'))
+
+		expect(wrapper.find('header').attributes('data-fit')).toBeUndefined()
+	})
+
+	// spec: LOUPE-001.51
+	it('offers a button in More only once it left the row', async () => {
+		const results = { query: 'dolo', running: false }
+		const inMenu = async (steps: number) => {
+			stubLines(steps)
+			const wrapper = mountRow(false, { results })
+			await flushPromises()
+			const { showInFolder, navigationShown, exportCopy, infoOverlay } = wrapper.findComponent(LoupeMoreMenu).props()
+			return [showInFolder, navigationShown, exportCopy, infoOverlay]
+		}
+
+		expect(await inMenu(5)).toEqual([false, null, false, false])
+		expect(await inMenu(6)).toEqual([true, null, false, false])
+		expect(await inMenu(7)).toEqual([true, false, false, false])
+		expect(await inMenu(8)).toEqual([true, false, true, true])
+	})
+
+	// spec: LOUPE-001.51
+	it.each([
+		['37 of 1,500', {}, '37'],
+		['37 / 1,500 results', { results: { running: false } }, '37'],
+		['2,000 photos', { counter: { position: null, total: 2000 } }, '2,000'],
+		['1,234 / 2,000', { counter: { position: 1234, total: 2000 } }, '1,234'],
+	])('shortens the place "%s" to its first number and keeps its words for a screen reader', (words, props, short) => {
+		const count = mountRow(false, { count: 1500, ...props }).find('.loupe-title-row__count')
+
+		expect(count.text()).toBe(words)
+		const drawn = count.find('.loupe-title-row__count-short')
+		expect([drawn.attributes('data-short'), drawn.attributes('aria-hidden')]).toEqual([short, 'true'])
+	})
+
 	// spec: LOUPE-001.40
 	it('turns them into icons once the row would take a second line, keeping their words for a screen reader', () => {
-		stubLines(true)
+		stubLines(1)
 		const wrapper = mountRow(false)
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
@@ -98,11 +151,11 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.40
 	it('keeps the words while the row is one line, and fits again when the window resizes', () => {
-		stubLines(false)
+		stubLines(0)
 		const wrapper = mountRow(false)
 		expect(wrapper.find('header').attributes('data-fit')).toBeUndefined()
 
-		stubLines(true)
+		stubLines(1)
 		window.dispatchEvent(new Event('resize'))
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
@@ -110,10 +163,10 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.40
 	it('fits again when its content changes', async () => {
-		stubLines(false)
+		stubLines(0)
 		const wrapper = mountRow(false)
 
-		stubLines(true)
+		stubLines(1)
 		await wrapper.setProps({ flags: { rejected: 1234, picked: 98 } })
 		await flushPromises()
 
@@ -132,11 +185,11 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 			unobserve() {}
 			disconnect() {}
 		})
-		stubLines(false)
+		stubLines(0)
 		const wrapper = mountRow(false)
 		const header = wrapper.find('header').element
 
-		stubLines(true)
+		stubLines(1)
 		observed.get(header)!([{ contentRect: { width: 600 } } as ResizeObserverEntry], {} as ResizeObserver)
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
@@ -144,7 +197,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.40
 	it('leaves a phone to its status line', () => {
-		stubLines(true)
+		stubLines(1)
 
 		expect(mountRow(true).find('header').attributes('data-fit')).toBeUndefined()
 	})
