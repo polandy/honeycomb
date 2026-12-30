@@ -90,7 +90,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.51
 	it('lets one part after the other give way, in a fixed order, until the row is one line', () => {
-		const order = ['icons', 'save-word', 'edit-words', 'copies', 'series', 'show-in-folder', 'buttons', 'edit-buttons', 'place', 'copies-chip', 'file-kind', 'edit-chips', 'embedded-word', 'name']
+		const order = ['embedded-word', 'icons', 'save-word', 'edit-words', 'copies', 'series', 'show-in-folder', 'buttons', 'edit-buttons', 'place', 'copies-chip', 'file-kind', 'edit-chips', 'name']
 		for (const steps of [0, 1, 3, 14, 15]) {
 			stubLines(steps)
 
@@ -99,7 +99,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 	})
 
 	// spec: LOUPE-001.28, LOUPE-001.51
-	it('shortens the embedded preview note to an icon with its name and a tooltip, late', async () => {
+	it('shortens the embedded preview note to an icon with its name and a tooltip, before anything else', async () => {
 		const note = async (steps: number) => {
 			stubLines(steps)
 			const wrapper = mountRow(false, { embeddedPreview: true, zoom: 100 })
@@ -108,8 +108,8 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 			return { role, name, tabindex, tooltip }
 		}
 
-		expect(await note(12)).toEqual({ role: 'img', name: 'Embedded preview' })
-		expect(await note(13)).toEqual({ role: 'img', name: 'Embedded preview', tabindex: '0', tooltip: 'Embedded preview' })
+		expect(await note(0)).toEqual({ role: 'img', name: 'Embedded preview' })
+		expect(await note(1)).toEqual({ role: 'img', name: 'Embedded preview', tabindex: '0', tooltip: 'Embedded preview' })
 	})
 
 	// spec: LOUPE-001.51
@@ -133,6 +133,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		await flushPromises()
 
 		expect(state()).toEqual([false, 14])
+		expect(loupe.style.getPropertyValue('--photo-loupe-row-over')).toBe('')
 		wrapper.unmount()
 		loupe.remove()
 	})
@@ -159,10 +160,10 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 			return [showInFolder, navigationShown, exportCopy, infoOverlay]
 		}
 
-		expect(await inMenu(5)).toEqual([false, null, false, false])
-		expect(await inMenu(6)).toEqual([true, null, false, false])
-		expect(await inMenu(7)).toEqual([true, false, false, false])
-		expect(await inMenu(8)).toEqual([true, false, true, true])
+		expect(await inMenu(6)).toEqual([false, null, false, false])
+		expect(await inMenu(7)).toEqual([true, null, false, false])
+		expect(await inMenu(8)).toEqual([true, false, false, false])
+		expect(await inMenu(9)).toEqual([true, false, true, true])
 	})
 
 	// spec: LOUPE-001.51
@@ -181,10 +182,10 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.40
 	it('turns them into icons once the row would take a second line, keeping their words for a screen reader', () => {
-		stubLines(1)
+		stubLines(2)
 		const wrapper = mountRow(false)
 
-		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')
 		expect(wrapper.find('.loupe-title-row__words').text()).toBe('22 rejected · 98 picked')
 		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => [flag.attributes('data-count'), flag.attributes('aria-hidden')])).toEqual([['22', 'true'], ['98', 'true']])
 	})
@@ -195,10 +196,10 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		const wrapper = mountRow(false)
 		expect(wrapper.find('header').attributes('data-fit')).toBeUndefined()
 
-		stubLines(1)
+		stubLines(2)
 		window.dispatchEvent(new Event('resize'))
 
-		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')
 	})
 
 	// spec: LOUPE-001.40
@@ -206,11 +207,11 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		stubLines(0)
 		const wrapper = mountRow(false)
 
-		stubLines(1)
+		stubLines(2)
 		await wrapper.setProps({ flags: { rejected: 1234, picked: 98 } })
 		await flushPromises()
 
-		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')
 	})
 
 	// spec: LOUPE-001.40
@@ -229,10 +230,10 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		const wrapper = mountRow(false)
 		const header = wrapper.find('header').element
 
-		stubLines(1)
+		stubLines(2)
 		observed.get(header)!([{ contentRect: { width: 600 } } as ResizeObserverEntry], {} as ResizeObserver)
 
-		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')
 	})
 
 	// spec: LOUPE-001.40

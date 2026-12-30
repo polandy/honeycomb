@@ -124,7 +124,7 @@ const COPIES = 'Copies and similar: 51 similar photos'
 /** The buttons that leave the row for More, by what `data-fit` says gave way. */
 const LEAVING = { buttons: ['Enter fullscreen', 'Toggle Nextcloud navigation'], folder: ['Show in folder', GERMAN['Show in folder']] }
 /** The order the row gives way in (LOUPE-001.51). */
-const ORDER = 'icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips embedded-word name'
+const ORDER = 'embedded-word icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips name'
 const PHONE_MAX = 520
 const SECOND_LINE = 'the last button is on a second line'
 
@@ -207,6 +207,15 @@ async function setInfo(loupe: Locator, open: boolean): Promise<void> {
 		await info.press('Enter')
 	}
 	await expect(info).toHaveAttribute('aria-pressed', String(open))
+}
+
+/** The place of each button after the name and the path. */
+function buttonPlaces(row: Locator): Promise<string[]> {
+	return row.locator(':scope > :not(.loupe-title-row__source)').evaluateAll((parts) => parts
+		.flatMap((part) => [...(part.matches('button') ? [part] : part.querySelectorAll('button'))])
+		.map((button) => ({ button, box: button.getBoundingClientRect() }))
+		.filter(({ box }) => box.width > 0)
+		.map(({ button, box }) => `${button.getAttribute('aria-label') ?? button.textContent.trim()} ${[box.x, box.y, box.width, box.height].map(Math.round).join(' ')}`))
 }
 
 /** Draws every text in a wide font, as some systems do. */
@@ -345,8 +354,8 @@ for (const [width, height] of [[521, 800], [1024, 768]] as const) {
 	})
 }
 
-/** Landscape windows down to where even the last form of the row takes a second line; from `ONE_LINE_MIN` on it takes one. */
-const VERY_SMALL = [[[640, 360], [667, 375], [1440, 900]], [[568, 320], [521, 330]], [[560, 340], [600, 350]]] as const
+/** Landscape windows, a wider one in each group, down to where even the last form of the row takes a second line; from `ONE_LINE_MIN` on it takes one. */
+const VERY_SMALL = [[[640, 360], [667, 375], [1440, 900]], [[568, 320], [521, 330], [1280, 800]], [[560, 340], [600, 350], [1366, 1024]]] as const
 const ONE_LINE_MIN = 640
 
 for (const touch of [false, true]) {
@@ -368,11 +377,12 @@ for (const touch of [false, true]) {
 			test('starts the info panel below the title row of a pair', async ({ page }) => {
 				const loupe = await openLast(page, 'Cull', touch)
 				await expect(loupe.locator('.edit-chip')).toHaveCount(2)
+				await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
 				await expectPanelClear(page, loupe)
 			})
 
 			// spec: LOUPE-001.28, LOUPE-001.51
-			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither', async ({ page }) => {
+			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither, nor a button', async ({ page }) => {
 				await useWideFont(page)
 				const deleted = await page.request.delete(`/remote.php/dav/files/${user.username}/${ROOT}/${FOLDER}/${PHOTO}.jpg`, { headers: await apiHeaders(page) })
 				expect(deleted.status()).toBe(204)
@@ -381,15 +391,17 @@ for (const touch of [false, true]) {
 				const row = loupe.locator('header.loupe-title-row')
 				const note = row.getByRole('img', { name: 'Embedded preview' })
 				const zoom = loupe.getByRole('button', { name: 'Toggle fit and 100 percent' })
+				// Its answer changes the row.
+				await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
 				await setInfo(loupe, true)
 				for (const [width, height] of sizes) {
 					await page.setViewportSize({ width, height })
 					expect(await faults(loupe)).not.toContain('the row covers the info panel')
-					const fitted = [await panel.boundingBox(), await row.boundingBox()]
+					const fitted = [await panel.boundingBox(), await row.boundingBox(), await zoom.boundingBox(), await buttonPlaces(row)]
 					await zoom.press('Enter')
 					await expect(note).toBeVisible()
 					expect(await faults(loupe)).not.toContain('the row covers the info panel')
-					expect([await panel.boundingBox(), await row.boundingBox()], `${width} x ${height}`).toEqual(fitted)
+					expect([await panel.boundingBox(), await row.boundingBox(), await zoom.boundingBox(), await buttonPlaces(row)], `${width} x ${height}`).toEqual(fitted)
 					await zoom.press('Enter')
 					await expect(note).toBeHidden()
 				}
@@ -408,9 +420,39 @@ for (const touch of [false, true]) {
 				await expect(page.locator('#honeycomb-tip')).toContainText('Embedded preview')
 
 				await page.setViewportSize({ width: 1440, height: 900 })
+				await setInfo(loupe, false)
 				await expect(note.getByText('Embedded preview')).toBeVisible()
 				await expect(note.locator('svg')).toBeHidden()
 			})
 		})
 	}
 }
+
+test.describe('with the info panel scrolled to its end', () => {
+	test.use({ viewport: { width: 844, height: 390 }, hasTouch: true })
+
+	// spec: LOUPE-001.51
+	test('leaves the panel where it is when a decision changes the row over it', async ({ page }) => {
+		const loupe = await openLast(page, 'Cull', true)
+		const panel = loupe.getByRole('complementary', { name: 'Photo info' })
+		const flags = loupe.locator('header .loupe-title-row__flags')
+		await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
+		for (const [width, height] of [[844, 390], [667, 375]] as const) {
+			await page.setViewportSize({ width, height })
+			await setInfo(loupe, true)
+			await faults(loupe)
+			await expect(page.locator('.photo-loupe[data-row-over-panel]')).toHaveCount(1)
+			await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+			const end = await panel.evaluate((element) => element.scrollTop)
+			expect(end).toBeGreaterThan(await loupe.locator('header.loupe-title-row').evaluate((row) => row.clientHeight))
+			for (const key of ['p', 'u']) {
+				const before = await flags.textContent()
+				await page.keyboard.press(key)
+				await expect(flags).not.toHaveText(before ?? '')
+				await faults(loupe)
+				expect(await panel.evaluate((element) => element.scrollTop), `${key} at ${width} x ${height}`).toBe(end)
+			}
+		}
+		await writesSettled(page)
+	})
+})
