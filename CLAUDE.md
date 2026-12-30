@@ -17,7 +17,8 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
   Without PHP it uses Docker.
   `scripts/mirror.sh` is the same non-Docker steps in CI order for a headless worker: one
   `PASS|FAIL <step> <s>s` line per step, the last 40 lines of the first failure, exit 0 only when
-  all passed; `--fast` (convention scripts, eslint and Vitest on changed files, vue-tsc) and
+  all passed; `--fast` (convention scripts, eslint and Vitest on changed files, vue-tsc; the PHP
+  steps and unused-exports when the change needs them; its last line names what it did NOT check) and
   `--from <step>` to resume. It reads the commit messages itself, so no environment is needed.
   Run `scripts/pre-push-check.sh` (title, test-first order, markdownlint, docs) green before the
   first push, post a `## Screenshots` comment on the PR of a UI PR, and start
