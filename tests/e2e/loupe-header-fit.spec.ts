@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState, writesSettled } from './cull.ts'
-import { createFolder, deleteFile, JPEG, RAW, upload, withCaptureTime } from './files.ts'
+import { apiHeaders, createFolder, davUrl, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 import { answerLookalikes } from './loupe-open.ts'
 import { SEARCH_ENDPOINT } from './search.ts'
 import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
@@ -246,7 +246,10 @@ async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch =
 	}
 	await page.getByRole('gridcell').first().focus()
 	await page.keyboard.press('End')
-	await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
+	// By key: the focus opens a tooltip, which can lie over the photo and close under a click.
+	const photo = page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) })
+	await expect(photo).toBeFocused()
+	await photo.press('Enter')
 	return page.getByRole('dialog', { name: 'Loupe' })
 }
 
@@ -371,7 +374,8 @@ for (const touch of [false, true]) {
 			// spec: LOUPE-001.28, LOUPE-001.51
 			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither', async ({ page }) => {
 				await useWideFont(page)
-				await deleteFile(page, `${ROOT}/${FOLDER}/${PHOTO}.jpg`, user.username)
+				const deleted = await page.request.delete(davUrl(`${ROOT}/${FOLDER}/${PHOTO}.jpg`, user.username), { headers: await apiHeaders(page) })
+				expect(deleted.status()).toBe(204)
 				const loupe = await openLast(page, 'Browse', touch)
 				const panel = loupe.getByRole('complementary', { name: 'Photo info' })
 				const row = loupe.locator('header.loupe-title-row')
