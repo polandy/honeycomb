@@ -132,9 +132,9 @@ export async function cullFolder(page: Page, folder: string, subfolders?: boolea
 }
 
 /** Closes the info panel, brings the gesture guide back and sets the first-series hint as seen unless `seriesHintSeen` says otherwise; the view state is the admin's, shared by every test (LOUPE-003). */
-export async function resetViewState(page: Page, seriesHintSeen = true): Promise<void> {
+export async function resetViewState(page: Page, seriesHintSeen = true, patch: Record<string, unknown> = {}): Promise<void> {
 	const reset = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', {
-		data: { viewState: { info_panel_open: false, gesture_guide_seen: false, series_hint_seen: seriesHintSeen, reject_hint_seen: true, xmp_setup_seen: true, immich_filters: { family: {} } } },
+		data: { viewState: { info_panel_open: false, gesture_guide_seen: false, series_hint_seen: seriesHintSeen, reject_hint_seen: true, xmp_setup_seen: true, immich_filters: { family: {} }, ...patch } },
 		headers: await apiHeaders(page),
 	})
 	expect(reset.status(), await reset.text()).toBe(200)
@@ -150,10 +150,13 @@ export function positionSaved(page: Page) {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/positions') && response.request().method() === 'PUT' && response.ok())
 }
 
-/** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide unless `keepGuide`. */
-export async function openLoupe(page: Page, keepGuide = false): Promise<Locator> {
+/** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide unless `keepGuide`; `viewState` is stored before the app reads it. */
+export async function openLoupe(page: Page, keepGuide = false, viewState: Record<string, unknown> = {}): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
-	await resetViewState(page)
+	await resetViewState(page, true, viewState)
+	if (Object.keys(viewState).length > 0) {
+		await page.reload()
+	}
 	const folder = `Loupe ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
@@ -164,7 +167,7 @@ export async function openLoupe(page: Page, keepGuide = false): Promise<Locator>
 
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
-	await expect(loupe.getByText('1 of 2')).toBeVisible()
+	await expect(loupe.getByText('1 of 2', { exact: true })).toBeVisible()
 	await expect(loupe.getByRole('img', { name: 'IMG_0001' })).toHaveJSProperty('complete', true)
 
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })

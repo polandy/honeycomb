@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { openLoupe } from './cull.ts'
+import { openLoupe, viewStateSaved } from './cull.ts'
 import { apiHeaders } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -51,10 +51,15 @@ test('tags the loupe\'s photo from the tag entry and closes it with Esc', async 
 	await expect(info.getByRole('listitem').filter({ hasText: tag })).toBeVisible()
 	await expect(info.getByText('Written to')).toBeVisible()
 	await page.setViewportSize({ width: 1210, height: 834 })
+	// The sheet's state does not carry over to the side panel, which opens and is remembered on its own (LOUPE-001.50).
+	const saved = viewStateSaved(page)
+	await page.keyboard.press('i')
+	await saved
 	await info.screenshot({ path: testInfo.outputPath('info-tags-ipad-landscape.png') })
 	await page.emulateMedia({ colorScheme: 'dark' })
 	await info.screenshot({ path: testInfo.outputPath('info-tags-ipad-landscape-dark.png') })
 	await page.setViewportSize({ width: 427, height: 952 })
+	await page.keyboard.press('i')
 	await info.getByText('Written to').scrollIntoViewIfNeeded()
 	await info.screenshot({ path: testInfo.outputPath('info-tags-phone-dark.png') })
 	await page.emulateMedia({ colorScheme: 'light' })

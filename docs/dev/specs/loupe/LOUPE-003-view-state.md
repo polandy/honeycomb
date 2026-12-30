@@ -78,7 +78,8 @@ over once.
 ### LOUPE-003.6 – A change applies at once and writes one key
 
 - **Given** the loupe
-- **When** the user opens or closes the info panel, presses *Got it* in the gesture guide, or
+- **When** the user opens or closes the info side panel (the bottom sheet writes nothing,
+  LOUPE-001.50), presses *Got it* in the gesture guide, or
   presses *Show the gesture guide* in the settings (SETTINGS-001.22), or dismisses the
   first-series hint (LOUPE-001.26)
 - **Then** the change applies at once and only that key is written
@@ -95,7 +96,7 @@ over once.
 ### LOUPE-003.8 – Reading or writing fails
 
 - **Given** the view state could not be read, or a write fails
-- **When** the loupe opens, or the user changes the info panel or dismisses the guide
+- **When** the loupe opens, or the user changes the info side panel or dismisses the guide
 - **Then** a failed read takes the values left in browser storage, or the defaults, and neither
   writes nor removes them; a failed write keeps the change for this visit and the local values;
   both are logged without a message to the user

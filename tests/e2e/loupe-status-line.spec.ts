@@ -238,6 +238,11 @@ for (const [kind, viewports] of Object.entries(TOAST_WINDOWS)) {
 				}
 				for (const viewport of viewports) {
 					await page.setViewportSize(viewport)
+					// A turn from the side panel to the sheet closes it (LOUPE-001.50).
+					if (filmstripPinned && kind === 'with a mouse' && viewport.height > viewport.width) {
+						await page.keyboard.press('i')
+						await expect(loupe.locator('.loupe-info')).toBeVisible()
+					}
 					await expectToastClear(page, loupe, toast)
 					await page.screenshot({ path: testInfo.outputPath(`toast-${viewport.width}.png`) })
 				}

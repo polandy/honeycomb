@@ -13,6 +13,9 @@ export interface PanelLimits {
 /** The loupe's info panel, as in the mockup. */
 export const INFO_PANEL: PanelLimits = { min: 220, max: 480, initial: 300, step: 16 }
 
+/** Where the info panel is a bottom sheet over the action bar (LOUPE-001.21); `photo-loupe.css` uses the same query. */
+export const INFO_SHEET_QUERY = '(max-width: 520px), (orientation: portrait)'
+
 /** The divider's width in the loupe's layout, its 12 px less the negative margins. */
 export const DIVIDER_WIDTH = 4
 
