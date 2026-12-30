@@ -41,7 +41,7 @@ run() { # steps file, args...; sets out, code, ran
   local steps=$1
   shift
   : >"$work/ran"
-  out=$(MIRROR_STEPS=$steps scripts/mirror.sh "$@" 2>&1)
+  out=$(MIRROR_BASE=HEAD MIRROR_STEPS=$steps scripts/mirror.sh "$@" 2>&1)
   code=$?
   ran=$(tr '\n' ' ' <"$work/ran")
 }
@@ -115,6 +115,9 @@ fast() { # args...; sets out, code, ran, names (steps that passed or failed), la
 reset_repo() { in_repo reset -q --hard base && in_repo clean -qfd; }
 has() { [[ $3 == *"$2"* ]] || { echo "FAIL $1: [$2] missing in [$3]"; failed=1; }; }
 lacks() { [[ $3 != *"$2"* ]] || { echo "FAIL $1: unwanted [$2] in [$3]"; failed=1; }; }
+# Every call of the last run on one line, without the machine's thread count and the pinned versions.
+calls() { sed -E 's/ +$//; s/--threads=[0-9]+/--threads=N/; s/(@|==)[0-9.]+/\1V/' "$work/ran" | paste -sd';'; }
+conventions='source-sizes.sh;thumbnails.sh;pins.sh;check-playwright-image.sh;docker-user.sh;image-mirrors.sh;e2e-shards.sh check;e2e-waits.sh;e2e-user-delete.sh;words.sh;specs.sh;unique-lines.sh;adr-numbers.sh;assertion-baseline.sh;nextcloud-versions.sh;release-version.sh;release-fixture.sh;whatsnew-check.sh --base BASE;release-fixture-pr.sh;audit.sh;check-pr-message.sh;pre-push-check.sh'
 php_steps=' php-ready php-cs-fixer psalm phpunit '
 
 php_runs() { # name; the working tree holds the change
@@ -172,6 +175,7 @@ expect commit-message-red 1 "$code"
 has commit-message-fails 'FAIL pull-request-message' "$out"
 lacks commit-not-named 'no commit yet' "$last"
 fast
+expect commit-calls "${conventions//BASE/base};unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint src/a.ts;npx vue-tsc;npx vitest run --changed base --passWithNoTests --exclude tests/js/conventions/eslint.test.ts" "$(calls)"
 has commit-message-runs ' pull-request-message pre-push-check ' "$names"
 reset_repo
 
@@ -180,7 +184,13 @@ reset_repo
 out=$("$repo/scripts/mirror.sh" 2>&1)
 expect full-real-exit 0 "$?"
 expect full-real-steps 'gate-tests source-sizes thumbnails pins playwright-image docker-user image-mirrors e2e-shards e2e-waits e2e-user-delete words specs union-lists adr-numbers assertion-baseline nextcloud-versions release-version release-fixture whatsnew release-fixture-pr audit pull-request-message pre-push-check markdownlint workflow-lint reuse composer-install php-cs-fixer psalm phpunit npm-ci unused-exports eslint vue-tsc vitest xmp-interop eslint-conventions build no-root-files' "$(sed -nE 's/^PASS ([a-z0-9-]+) [0-9]+s$/\1/p' <<<"$out" | paste -sd' ')"
+expect full-real-calls "gate-tests.sh;${conventions//BASE/origin/main};npx --yes markdownlint-cli2@V;workflow-lint.sh;uvx --from reuse==V reuse lint;php.sh composer install --no-interaction --no-progress;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npm ci;unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint;npx vue-tsc;npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts;xmp-interop.sh;npx vitest run tests/js/conventions/eslint.test.ts;npx vite build;no-root-files.sh" "$(calls)"
 lacks full-real-last 'NOT CHECKED' "$out"
+
+# Every PHP command --fast runs.
+echo x >"$repo/lib/Kept.php"; fast --from php-ready
+expect php-calls 'php.sh php -v;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npx vue-tsc;npx vitest run --changed base --passWithNoTests --exclude tests/js/conventions/eslint.test.ts' "$(calls)"
+reset_repo
 
 # Failure paths: no vendor/, no PHP, no base.
 echo x >"$repo/lib/Kept.php"
