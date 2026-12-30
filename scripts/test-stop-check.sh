@@ -117,6 +117,12 @@ fresh; foreign "$FUTURE"; echo b >"$p/src/b.ts"; git -C "$p" checkout -q theirs;
 git -C "$p" add -A; git -C "$p" commit -qm mine; stop; has commit-on-theirs-ran mirror "$(marks)"
 fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; echo b >"$p/docs/a.md"
 hook PostToolUse "$(jq -nc --arg f "$p/docs/a.md" '{tool_input: {file_path: $f}}')"; echo b >"$p/src/b.ts"; stop; not_run document-edited-on-theirs
+for mode in --mixed --soft; do
+  fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; git -C "$p" reset -q "$mode" origin/main; stop; not_run "reset$mode-to-the-base"
+  git -C "$p" add -A; git -C "$p" commit -qm taken; stop; has "reset$mode-committed-ran" mirror "$(marks)"
+done
+fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; git -C "$p" reset -q --hard origin/main; stop; silent reset-hard-to-the-base
+fresh; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" reset -q HEAD~1; stop; silent own-commit-reset; expect own-commit-reset-runs 1 "$(runs)"
 # The session's own work by commit, amend, cherry-pick, revert and rebase.
 own() { blocks "own-$1"; expect "own-$1-runs" "${2:-1}" "$(runs)"; }
 fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; stop; own commit
@@ -127,12 +133,18 @@ for way in 'cherry-pick theirs' 'rebase -q --force-rebase HEAD~1'; do
   # shellcheck disable=SC2086
   git -C "$p" $way >/dev/null; stop; own "${way%% *}"
 done
+fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; git -C "$p" commit -qm mine; foreign "$OLD_DATE"
+git -C "$work/clone" reset -q --hard origin/main
+echo up >"$work/clone/src/up.ts"; git -C "$work/clone" add -A; git -C "$work/clone" commit -qm up; git -C "$work/clone" branch -f up
+git -C "$p" fetch -q "$work/clone" up:refs/remotes/origin/main; git -C "$p" pull -q --rebase "$work/clone" up; stop; own pull-rebase
+fresh; red p; foreign "$OLD_DATE"; git -C "$p" format-patch -q -1 theirs --stdout >"$work/patch"; git -C "$p" am -q "$work/patch"; stop; own am
 # Git cannot tell whose the commits are: said, and no script runs.
 unknown() { stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'git cannot tell' "$(reason)"; expect "$1-runs" 0 "$(runs)"; }
 mine() { fresh; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; }
 mine; rm "$p/.git/logs/HEAD"; unknown no-reflog
 fresh; echo b >"$p/src/a.ts"; git -C "$p" -c core.logAllRefUpdates=false commit -qam mine; rm "$p/.git/logs/HEAD"; unknown reflog-off
 mine; sed -i '$d' "$p/.git/logs/HEAD"; unknown reflog-behind-head
+fresh; echo b >"$p/src/a.ts"; rm "$p/.git/logs/HEAD"; unknown no-reflog-uncommitted
 mine; echo broken >"$p/.git/index"; unknown git-error
 
 # Changed code: uncommitted, untracked, deleted, committed.
