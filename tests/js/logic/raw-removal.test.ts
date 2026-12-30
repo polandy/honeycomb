@@ -6,7 +6,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { rawBatch, rawFilesOf, rawRemoval } from '../../../src/logic/raw-removal.ts'
+import { rawFilesOf, rawRemoval } from '../../../src/logic/raw-removal.ts'
 import { listingEntry, pictureOf, picturesOf } from './listing-entries.ts'
 
 const xmp = (fileId: number, path: string) => listingEntry(fileId, path, { mime: 'application/octet-stream', size: 1 })
@@ -57,12 +57,5 @@ describe('rawRemoval', () => {
 	// spec: DELETE-003.2
 	it('takes nothing from an empty view', () => {
 		expect(rawRemoval([], decisionOf)).toEqual({ removed: [], kept: [], rejected: 0, singles: 0 })
-	})
-})
-
-describe('rawBatch', () => {
-	// spec: DELETE-003.6, DELETE-003.7
-	it('sends each RAW with its own sidecars as one unit, so a failed RAW keeps its sidecar', () => {
-		expect(rawBatch([PAIR, MARKED]).map((files) => files.map((file) => file.entry.fileId))).toEqual([[1, 3, 6], [11]])
 	})
 })

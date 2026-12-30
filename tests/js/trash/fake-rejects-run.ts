@@ -43,11 +43,22 @@ export function fakeRejectsRun(perStep = 10, results: Record<number, string> = {
 		state.answers.set(id, files)
 		state.log.push(id)
 	}
+	/** Goes on after a Stop as the server does: what Stop held back stays, only what is confirmed now goes. */
+	const resume = () => {
+		if (state.stop) {
+			state.queued.splice(0).forEach((id) => {
+				state.answers.set(id, state.pictures.find((each) => each.id === id)!.files.map(({ fileId }) => ({ fileId, result: 'skipped' })))
+				state.log.push(id)
+			})
+		}
+		Object.assign(state, { stop: false, end: null })
+	}
 	const api: RejectsRunApi = {
 		start: vi.fn(async (pictures: readonly QueuedPicture[]) => {
 			if (state.id === '' || state.end !== null) {
 				Object.assign(state, { id: `run-${++state.runs}`, pictures: [...pictures], queued: pictures.map(({ id }) => id), answers: new Map(), log: [], stop: false, end: null, reason: null })
 			} else {
+				resume()
 				const fresh = pictures.filter(({ id }) => !state.pictures.some((each) => each.id === id))
 				state.pictures.push(...fresh)
 				state.queued.push(...fresh.map(({ id }) => id))
@@ -82,17 +93,19 @@ export function fakeRejectsRun(perStep = 10, results: Record<number, string> = {
 			return view(after, false)
 		}),
 		retry: vi.fn(async (after: number) => {
-			const failed = [...state.answers].filter(([, files]) => files.some(({ result }) => !GONE.has(result))).map(([id]) => id)
+			const failed = [...state.answers].filter(([, files]) => files.some(({ result }) => !GONE.has(result) && result !== 'skipped')).map(([id]) => id)
 			failed.forEach((id) => state.pictures.find((each) => each.id === id)!.files.forEach(({ fileId }) => delete results[fileId]))
-			state.queued.push(...failed)
-			state.end = null
+			if (failed.length > 0) {
+				resume()
+				state.queued.push(...failed)
+			}
 			return view(after, false)
 		}),
 		permanent: vi.fn(async (fileIds: readonly number[], after: number) => {
 			fileIds.forEach((fileId) => state.permanent.add(fileId))
 			const ids = state.pictures.filter(({ files }) => files.some(({ fileId }) => fileIds.includes(fileId))).map(({ id }) => id)
+			resume()
 			state.queued.push(...ids)
-			state.end = null
 			return view(after, false)
 		}),
 		dismiss: vi.fn(async () => {

@@ -2,16 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
+import { FlagsStillSavingError, RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 import { sendAgainIfUnanswered, startFailure } from '../../../src/trash/start-failure.ts'
 
 const unanswered = () => Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
 const answered = (status: number) => Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status } })
+const refused = (status: number, error: string) => Object.assign(new Error(error), { isAxiosError: true, response: { status, data: { error } } })
 
 describe('startFailure', () => {
-	// spec: DELETE-005.50, DELETE-005.52
+	// spec: DELETE-005.50, DELETE-005.52, DELETE-002.11
 	it.each([
 		['an axios error without an answer', unanswered(), 'unreachable'],
+		['flags still on their way', new FlagsStillSavingError(), 'flagsSaving'],
+		['the trash bin turned off', refused(409, 'trash-bin-disabled'), 'trashBinOff'],
+		['protected originals', refused(403, 'protected'), 'protected'],
 		['a request that ran out of time', new RequestTimeoutError(1000), 'unreachable'],
 		['an axios error the server answered', answered(500), 'notAccepted'],
 		['an answer of a shape the app does not know', new ApiResponseError('no run'), 'notAccepted'],

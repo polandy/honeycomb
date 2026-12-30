@@ -48,30 +48,20 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 
 <template>
 	<DeleteDialogs
-		:dialog="deleting.shownDialog.value"
+		:dialog="deleting.dialog.value"
 		:rejected="deleting.rejected.value"
 		:seriesRejects="props.seriesRejects"
 		:rawRemoval="deleting.rawRemoval.value"
 		:ratingOnlyRejects="ratingOnlyRejects"
 		:folderSet="props.folderSet"
 		:folders="props.folders"
-		:busy="deleting.busy.value"
-		:progress="deleting.progress.value"
-		:run="deleting.run.value"
-		:runVisible="deleting.visible.value"
-		:stalled="deleting.stalled.value"
-		:permanentDelete="props.permanentDelete"
 		:container="props.container"
 		@rescue="deleting.rescue"
 		@toggleKeepRaw="deleting.toggleKeepRaw"
 		@continue="deleting.continueToSummary"
 		@back="deleting.backToReview"
 		@close="deleting.close"
-		@confirm="deleting.confirm"
-		@retry="deleting.retry"
-		@reload="deleting.reload"
-		@stop="deleting.stop"
-		@background="deleting.keepWorking" />
+		@confirm="deleting.confirm" />
 	<SidecarDialogs
 		:flow="props.sidecars"
 		:folderSet="props.folderSet"

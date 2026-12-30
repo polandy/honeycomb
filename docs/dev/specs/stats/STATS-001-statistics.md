@@ -55,9 +55,8 @@ count nothing.
 
 **Cull finished** is a card over the grid: a bottom sheet on a phone, a dialog from the iPad width
 on. It opens once when a decision of the user leaves no undecided picture in the folder set, and
-when a delete from the reject review ends with none undecided (after the delete report, if one
-opens); it waits while the loupe, the series compare or a delete dialog is open. It shows this
-session only, computed in
+when a delete from the reject review ends with none undecided; it waits while the
+loupe, the series compare or a delete dialog is open. It shows this session only, computed in
 the browser and never sent: the pictures the user decided (a picture changed by a decision, undo
 or redo and decided now, or deleted since) as one bar of *Rejected*, *Unflagged* and *Picked*,
 each part with its count and word, the line "n of m photos stay" with the reject rate, and *Review n
@@ -303,10 +302,10 @@ while the period holds a removed copy; it is no part of the bar and no row of th
 - **Then** *Cull finished* opens with the session's numbers; it does not open again until a picture
   becomes undecided and is decided again
 
-### STATS-001.20 – Cull finished after the delete report
+### STATS-001.20 – Cull finished after the delete
 
 - **Given** a delete from the reject review
-- **When** the user closes the delete report
+- **When** its run ends in the job strip
 - **Then** *Cull finished* opens with the session's numbers, the delete included
 
 ### STATS-001.32 – Cull finished counts the session net
@@ -903,7 +902,7 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 ### STATS-001.90 – Cull finished opens only when nothing is undecided
 
 - **Given** a delete from the reject review that leaves a photo undecided in the folder set
-- **When** the user closes the delete report
+- **When** its run ends in the job strip
 - **Then** *Cull finished* does not open; with every photo decided it opens, and counts the whole
   session: a deleted photo decided before the session counts as decided and rejected, so the card
   never says *0 photos decided* after a delete of rejected photos

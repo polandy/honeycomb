@@ -7,12 +7,13 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SavedSidecar } from '../logic/sidecar-sync.ts'
-import type { TrashExpectation, TrashReport } from '../logic/trash-report.ts'
+import type { DeletedFile, DeleteKind } from '../trash/delete-flow.ts'
 
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withKnown, withLook, withSaved, withStep } from '../logic/cull-session.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { ACTIVE_INPUTS } from '../statistics/active-time-run.ts'
+import { DELETE_KIND } from '../trash/delete-flow.ts'
 
 /** What *Cull finished* reads from the cull. */
 export interface CullFinishedContext {
@@ -67,15 +68,14 @@ export function useCullFinished(context: CullFinishedContext) {
 	}
 
 	/** Counts a delete's pictures, *Remove RAWs* left out; a delete from the reject review opens the card. */
-	function deleted(report: TrashReport, expect: TrashExpectation | null) {
+	function deleted(files: readonly DeletedFile[], kind: DeleteKind) {
 		const started = current()
-		if (started === null || expect === 'rawRemovable') {
+		if (started === null || kind === DELETE_KIND.raws) {
 			return
 		}
-		const files = [...report.trashed.map((file) => ({ file, permanent: false })), ...report.deleted.map((file) => ({ file, permanent: true }))]
 		const known = new Map(files.map(({ file }) => [positionFileId(file.picture), sessionState(context.decisionOf(file.picture).flag, context.decidedOf(file.picture))]))
 		session = withDeleted(withKnown(started, known), files.map(({ file, permanent }) => ({ picture: positionFileId(file.picture), bytes: file.entry.size, permanent })))
-		pending ||= expect === 'rejected'
+		pending ||= kind === DELETE_KIND.rejects
 		show()
 	}
 

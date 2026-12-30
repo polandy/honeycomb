@@ -94,6 +94,15 @@ describe('delete queue of a server run', () => {
 })
 
 describe('delete queue stop and ends', () => {
+	// spec: DELETE-005.46, DELETE-005.27
+	it.each([[1], [0]])('still ends stopped when a stopped run is read in full with %i moved', (moved) => {
+		const all = pictures(3)
+		const queue = queueOfRun(run(all, { state: 'stopped', answered: moved, answers: answers(all.slice(0, moved)), queued: all.slice(moved).map(({ id }) => id) }))
+
+		expect(queueEnd(queue)).toBe('stopped')
+		expect(queueProgress(queue).moved).toBe(moved)
+	})
+
 	it('ends stopped with queued pictures left, failed when nothing moved', () => {
 		const stopped = stopQueue(applyAnswers(queueOfRun(run(pictures(3))), answers([picture(1)]), 0))
 		const failed = applyAnswers(queueOfRun(run(pictures(1))), answers(pictures(1), { 1: 'locked' }), 0)
@@ -101,6 +110,8 @@ describe('delete queue stop and ends', () => {
 		expect(queueEnd(stopped)).toBe('stopped')
 		expect(queueEnd(stopQueue(applyAnswers(queueOfRun(run(pictures(1))), answers(pictures(1)), 0)))).toBe('done')
 		expect(queueEnd(failed)).toBe('failed')
+		expect(queueEnd(applyAnswers(queueOfRun(run(pictures(1))), answers(pictures(1), { 1: 'decisionChanged' }), 0))).toBe('failed')
+		expect(queueEnd(applyAnswers(queueOfRun(run([picture(1, 'A', 2)])), answers([picture(1, 'A', 2)], { 2: 'locked' }), 0))).toBe('partial')
 		expect(queueEnd(queueOfRun(run([])))).toBe('done')
 	})
 })

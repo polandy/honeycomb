@@ -87,8 +87,9 @@ before each move.
 - **Given** the summary of pairs
 - **When** the user confirms
 - **Then** each RAW and its own sidecars are sent as one unit, RAW first; the JPEG, its sidecar and
-  a shared sidecar stay; each picture shows as a *JPEG only* single with its decisions, and a toast
-  says *Removed the RAWs of N photos · M files · X freed to the Nextcloud trash bin*
+  a shared sidecar stay; each picture shows as a *JPEG only* single with its decisions, and the
+  run ends in the job strip like every delete (DELETE-002.46), with no toast; *Restore* brings the
+  RAWs back
 
 ### DELETE-003.7 – A failed RAW keeps its sidecar
 
@@ -206,3 +207,4 @@ to XMP: M5.
 | 2026-12-05 | Protected originals hide *Remove RAWs* (.15, ADR 0079, arch review H02b) |
 | 2026-12-09 | *Remove RAWs…* for the selection in the selection bar (.16–.18, owner #318) |
 | 2026-12-29 | The JPEG's new sidecar also keeps what only the JPEG embeds (.19, XMP-003.65) |
+| 2026-12-29 | *Remove RAWs…* of the grid runs in the job strip; its end replaces the toast (.6, ADR 0138) |

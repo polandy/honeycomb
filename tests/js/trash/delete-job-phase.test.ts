@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { folderState, jobStatus, phaseActions, phaseTone } from '../../../src/trash/delete-job-phase.ts'
 import { endAnnouncement, panelTitle, stayedNote, stripLines } from '../../../src/trash/delete-job-text.ts'
 
-const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, skipped: 0, heldBack: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
-const FACTS: StripFacts = { folder: '/Photos/Alps', timeLeft: 'counting…', protectedEnd: false, restoreDone: 1, restored: 2 }
+const PROGRESS: QueueProgress = { total: 6, done: 4, moved: 3, restorable: 3, heldBack: 0, deletedFiles: 0, skipped: 0, unkept: 0, failed: 1, files: 6, bytes: 0, folders: [] }
+const FACTS: StripFacts = { folder: '/Photos/Alps', timeLeft: 'counting…', protectedEnd: false, restoreDone: 1, restored: 2, mixed: false, stalled: false, cause: null }
 
 describe('the delete job phases', () => {
 	// spec: DELETE-005.23
@@ -32,12 +32,18 @@ describe('the delete job phases', () => {
 		['done', 2, ['restore', 'close']],
 		['stopped', 0, ['close']],
 		['partial', 1, ['restore', 'retry', 'close']],
-		['failed', 0, ['close']],
+		['failed', 0, ['retry', 'close']],
+		['partial', 0, ['retry', 'close']],
 		['restored', 0, ['close']],
 		['stopping', 0, []],
 		[null, 0, []],
 	] satisfies [DeletePhase | null, number, string[]][])('offers in %s with %i moved the actions %j', (phase, moved, actions) => {
-		expect(phaseActions(phase, moved)).toEqual(actions)
+		expect(phaseActions(phase, moved, 1)).toEqual(actions)
+	})
+
+	// spec: DELETE-002.16
+	it('offers no Try again at a failed end in which no photo failed', () => {
+		expect(phaseActions('failed', 0, 0)).toEqual(['close'])
 	})
 
 	// spec: DELETE-005.29
@@ -92,7 +98,7 @@ describe('the delete job texts', () => {
 		['restored', 'Restored'],
 		['running', 'Moving to trash'],
 	] satisfies [DeletePhase, string][])('titles the panel in %s %s', (phase, title) => {
-		expect(panelTitle(phase)).toBe(title)
+		expect(panelTitle(phase, PROGRESS)).toBe(title)
 	})
 
 	// spec: DELETE-005.13

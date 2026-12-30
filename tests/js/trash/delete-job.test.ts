@@ -1,57 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { QueuedPicture, RestoreRequest } from '../../../src/logic/delete-queue.ts'
-import type { DeleteJobHooks } from '../../../src/trash/delete-job.ts'
+import type { RestoreRequest } from '../../../src/logic/delete-queue.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { useJobs } from '../../../src/shared/jobs.ts'
-import { useDeleteJob } from '../../../src/trash/delete-job.ts'
 import { failureReason } from '../../../src/trash/trash-text.ts'
+import { answeredError, filesOf, NAMES, pictures, setup, unansweredError } from './delete-job-fixtures.ts'
 import { fakeRejectsRun } from './fake-rejects-run.ts'
-
-const MB = 1024 * 1024
-
-/** `count` single-JPEG pictures of `folder` with ids from `first`. */
-function pictures(folder: string, count: number, first: number): QueuedPicture[] {
-	return Array.from({ length: count }, (_, index) => ({ id: first + index, folder, files: [{ fileId: first + index, etag: `e${first + index}` }], bytes: MB }))
-}
-
-/** An axios error the browser raised without an answer, as for a request that never reached the server. */
-function unansweredError() {
-	return Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
-}
-
-/** An axios error of a request the server answered with `status`. */
-function answeredError(status: number) {
-	return Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data: {} } })
-}
-
-const NAMES = new Map(Array.from({ length: 600 }, (_, index) => [index, `IMG_${index}.JPG`]))
-
-function setup(server = fakeRejectsRun(), overrides: Partial<DeleteJobHooks> = {}) {
-	let clock = 0
-	const hooks: DeleteJobHooks = {
-		run: { ...server.api, step: vi.fn(async (after: number) => {
-			clock += 1000
-			return server.api.step(after)
-		}) },
-		restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => ('files' in picture ? picture.files : picture).map((fileId) => ({ fileId, result: 'restored' })))),
-		wait: vi.fn(async () => {}),
-		now: () => clock,
-		permanentDelete: () => true,
-		protectedError: (error) => error instanceof Error && error.message === 'protected',
-		announce: vi.fn(),
-		answered: vi.fn(),
-		ended: vi.fn(),
-		...overrides,
-	}
-	const jobs = useJobs()
-	const job = useDeleteJob(hooks)
-	jobs.register(job.job)
-	return { job, jobs, hooks, server }
-}
 
 describe('useDeleteJob', () => {
 	// spec: DELETE-005.44, DELETE-005.45
@@ -104,8 +60,8 @@ describe('useDeleteJob', () => {
 		})
 		await job.start(pictures('Rome', 2, 1), NAMES)
 
-		expect(marks).toEqual(['queued', 'queued'])
-		expect(vi.mocked(hooks.answered).mock.calls.map(([ids]) => [...ids])).toEqual([[1], [2]])
+		expect(marks).toEqual(['queued', 'moving'])
+		expect(vi.mocked(hooks.answered).mock.calls.map(([files]) => files.map(({ fileId }) => fileId))).toEqual([[1], [2]])
 		expect(job.markOf([2])).toBe(null)
 	})
 
@@ -182,7 +138,7 @@ describe('useDeleteJob', () => {
 	})
 
 	// spec: DELETE-005.14
-	it('leaves the unkept file in place when the warning is cancelled, and never asks with delete for good off', async () => {
+	it('leaves the unkept file in place when the warning is cancelled, and with delete for good off a confirm sends nothing', async () => {
 		const cancelled = setup(fakeRejectsRun(10, { 2: 'tooLarge' }))
 		await cancelled.job.start(pictures('Rome', 2, 1), NAMES)
 		cancelled.job.answerPermanent(false)
@@ -192,7 +148,11 @@ describe('useDeleteJob', () => {
 
 		const off = setup(fakeRejectsRun(10, { 2: 'tooLarge' }), { permanentDelete: () => false })
 		await off.job.start(pictures('Rome', 2, 1), NAMES)
+		expect([off.job.phase.value, off.job.permanentDelete()]).toEqual(['asking', false])
+		off.job.answerPermanent(true)
+		await flushPromises()
 		expect([off.job.phase.value, off.job.asking.value]).toEqual(['done', null])
+		expect(off.server.api.permanent).not.toHaveBeenCalled()
 	})
 
 	// spec: DELETE-005.33
@@ -409,7 +369,7 @@ describe('useDeleteJob', () => {
 
 	// spec: DELETE-005.19
 	it('restores what moved from the panel and ends Restored, naming what could not come back', async () => {
-		const { job, hooks } = setup(fakeRejectsRun(10), { restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => ('files' in picture ? picture.files : picture).map((fileId) => ({ fileId, result: fileId === 2 ? 'conflict' : 'restored' })))) })
+		const { job, hooks } = setup(fakeRejectsRun(10), { restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => filesOf(picture).map((fileId) => ({ fileId, result: fileId === 2 ? 'conflict' : 'restored' })))) })
 		await job.start(pictures('Rome', 2, 1), NAMES)
 		await job.restore()
 

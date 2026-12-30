@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder } from './cull.ts'
+import { deleteStrip, forgetDeleteRun, openDeletePanel } from './delete-strip.ts'
 import { apiHeaders, createFolder, JPEG, RAW, upload } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -13,6 +14,10 @@ const SIDECAR = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:
 const RATED = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:digiKam="http://www.digikam.org/ns/1.0/" xmp:Rating="3" xmp:Label="Red" digiKam:PickLabel="3"><digiKam:TagsList><rdf:Seq><rdf:li>Places/Lisbon</rdf:li></rdf:Seq></digiKam:TagsList></rdf:Description></rdf:RDF></x:xmpmeta>')
 const CHANGED = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:digiKam="http://www.digikam.org/ns/1.0/" xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/" xmp:Rating="4" xmp:Label="Red" digiKam:PickLabel="3"><digiKam:TagsList><rdf:Seq><rdf:li>Places/Lisbon</rdf:li></rdf:Seq></digiKam:TagsList><mwg-rs:Regions rdf:parseType="Resource"><mwg-rs:RegionList><rdf:Bag><rdf:li rdf:parseType="Resource"><mwg-rs:Name>Ana</mwg-rs:Name></rdf:li></rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions></rdf:Description></rdf:RDF></x:xmpmeta>')
 const KEEP_RAW = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:honeycomb="https://github.com/polandy/honeycomb/xmp/1.0/" honeycomb:KeepRaw="True"/></rdf:RDF></x:xmpmeta>')
+
+test.afterEach(async ({ page }) => {
+	await forgetDeleteRun(page)
+})
 
 /** Culls a new folder of NEF+JPEG pairs, each JPEG with a sidecar when told, once the flags are taken over and returns its name and the members' file ids. */
 async function cullPairs(page: Page, names: readonly string[], sidecar: Buffer = SIDECAR, jpegSidecars = false): Promise<{ folder: string, jpegs: number[], raws: number[] }> {
@@ -81,7 +86,7 @@ test('removes only the RAW and its own sidecar of each pair not kept, after one 
 	await summary.getByRole('button', { name: 'Move 2 files to trash' }).click()
 
 	await expect(summary).toBeHidden()
-	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo · 2 files' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash')).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG only' })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: /^IMG_0002/ })).toBeVisible()
 
@@ -115,8 +120,8 @@ test('keeps the RAW another user marked Keep RAW after the summary opened, and r
 
 	await removeRaws(page)
 
-	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
-	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('Now rejected, kept with Keep RAW or without its JPEG')
+	const panel = await openDeletePanel(page, 'Moved 2 photos to trash', 'Moved to trash')
+	await expect(panel).toContainText('IMG_0002.NEF: Now rejected, kept with Keep RAW or without its JPEG')
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0001.NEF', 'IMG_0003.NEF']) {
 		expect(locations).toContain(`${folder}/${file}<`)
@@ -132,7 +137,7 @@ test('seeds the JPEG sidecar from the RAW sidecar read again, other programs\' f
 
 	await removeRaws(page)
 
-	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash')).toBeVisible()
 	const headers = await apiHeaders(page)
 	const written = await (await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg.xmp`, { headers })).text()
 	expect(written).toMatch(/xmp:Rating(="|>)4/)
@@ -176,7 +181,7 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 	await summary.getByRole('button', { name: /^Move \d+ files? to trash$/ }).click()
 
 	await expect(summary).toBeHidden()
-	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash')).toBeVisible()
 	const locations = await trashLocations(page)
 	expect(locations).toContain(`${folder}/IMG_0001.NEF<`)
 	for (const file of ['IMG_0001.jpg', 'IMG_0002.NEF', 'IMG_0003.jpg', 'IMG_0004.NEF']) {
@@ -188,21 +193,18 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 test('keeps the RAW of a pair whose JPEG is deleted after the folder was read again', async ({ page }) => {
 	const { folder, jpegs, raws } = await cullPairs(page, ['IMG_0001', 'IMG_0002'])
 	const gone = `/remote.php/dav/files/${ADMIN.username}/${encodeURIComponent(folder)}/IMG_0002.jpg`
-	await page.route('**/api/v1/trash', async (route) => {
-		const { pictures, keep } = route.request().postDataJSON() as { pictures: { fileId: number }[][], keep: number[][] }
-		const sent = pictures.map((files) => files[0]!.fileId)
-		expect(keep).toEqual(sent.map((fileId) => [jpegs[raws.indexOf(fileId)]]))
-		if (sent.includes(raws[1]!)) {
-			const deleted = await page.request.fetch(gone, { method: 'DELETE', headers: await apiHeaders(page, {}) })
-			expect(deleted.ok()).toBe(true)
-		}
+	await page.route('**/api/v1/library/rejects/run', async (route) => {
+		const { pictures } = route.request().postDataJSON() as { pictures: { files: { fileId: number }[], keep: number[] }[] }
+		expect(pictures.map(({ files, keep }) => [files[0]!.fileId, keep])).toEqual(raws.map((fileId, index) => [fileId, [jpegs[index]]]))
+		const deleted = await page.request.fetch(gone, { method: 'DELETE', headers: await apiHeaders(page, {}) })
+		expect(deleted.ok()).toBe(true)
 		await route.continue()
-	})
+	}, { times: 1 })
 
 	await removeRaws(page)
 
-	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
-	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('Now rejected, kept with Keep RAW or without its JPEG')
+	const panel = await openDeletePanel(page, 'Moved 1 photo to trash', 'Moved to trash')
+	await expect(panel).toContainText('IMG_0002.NEF: Now rejected, kept with Keep RAW or without its JPEG')
 	const locations = await trashLocations(page)
 	expect(locations).toContain(`${folder}/IMG_0001.NEF<`)
 	expect(locations).not.toContain(`${folder}/IMG_0002.NEF<`)

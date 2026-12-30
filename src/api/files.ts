@@ -3,31 +3,20 @@
 import type { Schedule } from '../logic/long-press.ts'
 import type { MoveRequestFile, Probe } from '../logic/move-plan.ts'
 import type { MoveResponseFile } from '../logic/move-report.ts'
-import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
+import type { TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { CHUNK_TIMEOUT_MS, LISTING_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { API, ApiResponseError, errorCodeOf, isRecord } from './core.ts'
-
-/** The error code of an answer that says the trash bin is off. */
-export const TRASH_BIN_DISABLED = 'trash-bin-disabled'
+import { API, ApiResponseError, errorCodeOf, isRecord, TRASH_BIN_DISABLED } from './core.ts'
 
 /** Thrown when the trash bin app is off for the user; nothing was deleted (ADR 0013). */
 export class TrashBinOffError extends Error {}
 
-/** The JPEG each RAW leaves behind, in the order of the pictures, and the subfolder names it may lie in (DELETE-001.27). */
-export interface LeftBehind {
-	readonly keep: readonly (readonly number[])[]
-	readonly rawSubfolder?: string
-	readonly renderedSubfolder?: string
-}
-
-/** Moves each picture's files to the trash bin while their rows say `expect`, and returns the result of every file (ADR 0013, ADR 0040). */
-export async function trashPictures(pictures: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation | null = null, left: LeftBehind | null = null, schedule: Schedule = browserSchedule): Promise<TrashResponseFile[][]> {
-	const body = expect === null ? { pictures } : { pictures, expect, ...left }
-	const data = await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/trash`), body, { signal }), CHUNK_TIMEOUT_MS, schedule).then((response) => response.data, (error: unknown) => {
+/** Moves each picture's files to the trash bin and returns the result of every file (ADR 0013). */
+export async function trashPictures(pictures: readonly (readonly TrashRequestFile[])[], schedule: Schedule = browserSchedule): Promise<TrashResponseFile[][]> {
+	const data = await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/trash`), { pictures }, { signal }), CHUNK_TIMEOUT_MS, schedule).then((response) => response.data, (error: unknown) => {
 		throw errorCodeOf(error) === TRASH_BIN_DISABLED ? new TrashBinOffError('The trash bin is off; nothing was deleted.') : error
 	})
 	if (!isRecord(data) || !Array.isArray(data.pictures)) {

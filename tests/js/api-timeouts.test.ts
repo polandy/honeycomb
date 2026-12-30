@@ -60,7 +60,7 @@ describe('request timeouts', () => {
 		const { timers, schedule, fire } = fakeScheduler()
 		vi.mocked(axios.post).mockImplementation(hanging)
 
-		const trash = trashPictures([[{ fileId: 7, etag: 'e7' }]], 'rejected', null, schedule)
+		const trash = trashPictures([[{ fileId: 7, etag: 'e7' }]], schedule)
 		expect(timers.map(({ ms }) => ms)).toEqual([90_000])
 		fire()
 

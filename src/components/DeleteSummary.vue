@@ -6,7 +6,6 @@
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
-import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -16,7 +15,7 @@ import TrashFileList from './TrashFileList.vue'
 import { folderLabel } from '../logic/cull.ts'
 import { deleteSummary, filesOf } from '../logic/delete-summary.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { runningText, trashBinNote } from '../trash/trash-text.ts'
+import { trashBinNote } from '../trash/trash-text.ts'
 
 const props = defineProps<{
 	/** The pictures to delete, each with all of its files. */
@@ -26,10 +25,6 @@ const props = defineProps<{
 	ratingOnlyRejects?: readonly Picture<ListingEntry>[] | undefined
 	/** Whether the summary was opened from the reject review, which *Back to review* returns to. */
 	fromReview: boolean
-	/** Whether a delete runs. */
-	busy: boolean
-	/** How many photos the running delete has sent. */
-	progress?: SendProgress | null | undefined
 }>()
 
 const emit = defineEmits<{
@@ -65,9 +60,7 @@ const scope = computed(() => {
 <template>
 	<ConfirmDialog
 		:title="n('honeycomb', 'Delete {count} photo', 'Delete {count} photos', summary.pictures, { count: formatNumber(summary.pictures) }, PLAIN_TEXT)"
-		:confirmLabel="props.busy ? runningText(props.progress) : n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', summary.files, { count: formatNumber(summary.files) }, PLAIN_TEXT)"
-		:progress="props.progress"
-		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : null"
+		:confirmLabel="n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', summary.files, { count: formatNumber(summary.files) }, PLAIN_TEXT)"
 		:back="props.fromReview"
 		:backLabel="t('honeycomb', 'Back to review')"
 		cancel

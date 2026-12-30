@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SidecarFailureReason } from '../logic/sidecar-sync.ts'
 
-import { CHANGED_ELSEWHERE } from '../logic/sidecar-sync.ts'
+import { CHANGED_ELSEWHERE, IN_TRASH_RUN } from '../logic/sidecar-sync.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Why a sidecar was not written, in the user's words. */
@@ -36,6 +36,8 @@ export function sidecarFailureReason(reason: SidecarFailureReason): string {
 			return t('honeycomb', 'The server failed on the sidecar; the Nextcloud log names the cause')
 		case 'selfCheck':
 			return t('honeycomb', 'The written sidecar would not read back as written; honeycomb leaves it as it is')
+		case IN_TRASH_RUN:
+			return t('honeycomb', 'The photo is waiting to be moved to the trash; try again if it stays')
 		case CHANGED_ELSEWHERE:
 			return t('honeycomb', 'Another program changed the photo since; undo keeps its value')
 	}

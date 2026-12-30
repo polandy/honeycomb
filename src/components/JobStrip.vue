@@ -16,7 +16,7 @@ import { t } from '../shared/l10n.ts'
 import { useStripRoom } from '../shared/strip-room-flow.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { countText } from '../trash/delete-job-text.ts'
-import { permanentTitleText } from '../trash/rejects-text.ts'
+import { cannotDeleteTitleText, permanentTitleText } from '../trash/rejects-text.ts'
 
 // A null default, as Vue casts a left-out boolean prop to false.
 const props = withDefaults(defineProps<{
@@ -24,7 +24,9 @@ const props = withDefaults(defineProps<{
 	job: DeleteJob | StripJob
 	/** A full-width bar and a bottom sheet; the screen width decides when null. */
 	phone?: boolean | null
-}>(), { phone: null })
+	/** Where the warning opens, e.g. inside the loupe; the page body by default. */
+	container?: string | undefined
+}>(), { phone: null, container: undefined })
 
 const mobile = useIsMobile()
 const phone = computed(() => props.phone ?? mobile.value)
@@ -37,7 +39,9 @@ const lines = computed(() => props.job.lines.value)
 const progress = computed(() => props.job.progress.value)
 const percent = computed(() => (progress.value.total === 0 ? 0 : RING_LENGTH * progress.value.done / progress.value.total))
 const asking = computed(() => props.job.asking.value)
-const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0))
+/** Whether the files may go for good; off, the warning only names them (DELETE-002.39). */
+const allowed = computed(() => props.job.permanentDelete?.() ?? true)
+const askingTitle = computed(() => (allowed.value ? permanentTitleText(asking.value?.length ?? 0) : cannotDeleteTitleText(asking.value?.length ?? 0)))
 
 const strip = ref<HTMLElement | null>(null)
 useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidden.value)
@@ -78,7 +82,7 @@ useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidd
 				:stroke-dasharray="`${percent} ${RING_LENGTH}`" />
 		</svg>
 		<span class="job-strip__text">
-			<span class="job-strip__title">{{ lines[0] }}</span>
+			<span class="job-strip__title">{{ `${lines[0]} ` }}</span>
 			<ProgressBar
 				v-if="!ended"
 				size="full"
@@ -94,13 +98,19 @@ useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidd
 	<ConfirmDialog
 		v-if="asking !== null"
 		:title="askingTitle"
-		:confirmLabel="t('honeycomb', 'Delete permanently')"
-		danger
-		focusCancel
-		cancel
+		:confirmLabel="allowed ? t('honeycomb', 'Delete permanently') : t('honeycomb', 'Close')"
+		:danger="allowed"
+		:focusCancel="allowed"
+		:cancel="allowed"
+		:container="props.container"
 		@cancel="props.job.answerPermanent(false)"
-		@confirm="props.job.answerPermanent(true)">
-		<p>{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Deleted, they cannot be restored.') }}</p>
+		@confirm="props.job.answerPermanent(allowed)">
+		<p v-if="allowed">
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Deleted, they cannot be restored.') }}
+		</p>
+		<p v-else>
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files.') }} {{ t('honeycomb', 'Permanent deletion is turned off by the administrator.') }}
+		</p>
 		<ul class="job-strip__files" :aria-label="t('honeycomb', 'Files to delete permanently')">
 			<li v-for="file in asking" :key="file.name">
 				{{ file.name }} · {{ file.reason }}

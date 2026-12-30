@@ -5,7 +5,7 @@ import type { StoredDecision } from '../../src/logic/decision.ts'
 import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import CullFinished from '../../src/components/CullFinished.vue'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
@@ -13,10 +13,11 @@ import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import RejectReview from '../../src/components/RejectReview.vue'
-import { mountApp, openCull, shownNames, sidecarApi, stored } from './app-cull.ts'
+import { mountApp, NO_REJECTS_RUN, openCull, shownNames, sidecarApi, stored } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 import { xmp } from './logic/sidecar-answers.ts'
+import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
 /** IMG_2 of 1 kB, IMG_10 of 2 + 3 kB and IMG_9 of 4 kB. */
 const SIZED = [
@@ -26,7 +27,7 @@ const SIZED = [
 	listingEntry(4, '/Trip/A/IMG_9.JPG', { size: 4096 }),
 ]
 
-/** The app on a cull of SIZED with the decisions, which the JPEGs' XMP agrees with, its clock at `clock.now` and a trash endpoint that trashes every file unless `trashFails`. */
+/** The app on a cull of SIZED with the decisions, which the JPEGs' XMP agrees with, its clock at `clock.now` and a delete run that trashes every file unless `trashFails`. */
 async function openApp(decisions: StoredDecision[], trashFails = false) {
 	const clock = { now: 0 }
 	const flags = new Map(decisions.map(({ fileId, flag }) => [fileId, flag]))
@@ -34,14 +35,12 @@ async function openApp(decisions: StoredDecision[], trashFails = false) {
 		...sidecarApi(),
 		lookupEmbeddedXmp: async (ids: readonly number[]) => ids.map((id) => (flags.get(id) === 'rejected' ? { result: 'read', bytes: xmp({ 'digiKam:PickLabel': '1' }) } : { result: 'none' })),
 	}
-	const trashPictures = async (request: { fileId: number }[][]) => {
-		if (trashFails) {
-			throw new Error('trash request failed')
-		}
-		return request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))
+	const server = fakeRejectsRun()
+	if (trashFails) {
+		vi.mocked(server.api.start).mockRejectedValue(new Error('trash request failed'))
 	}
 	const listEntries = async () => ({ entries: SIZED })
-	const mounted = mountApp({ clock: () => clock.now, sidecars, trashPictures, listEntries }, decisions, { NcDialog: DialogStub })
+	const mounted = mountApp({ clock: () => clock.now, sidecars, rejects: { ...NO_REJECTS_RUN, run: server.api }, listEntries }, decisions, { NcDialog: DialogStub })
 	await openCull(mounted.wrapper, undefined, SIZED)
 	return { ...mounted, clock }
 }

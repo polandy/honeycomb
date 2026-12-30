@@ -5,13 +5,14 @@ import type { QueuedPicture } from '../../src/logic/delete-queue.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
-import type { Job } from '../../src/shared/jobs.ts'
+import type { TrashResponseFile } from '../../src/logic/trash-report.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useAppDeleteJob } from '../../src/app/app-delete-job.ts'
 import { FLAG_FIELDS, UNDECIDED } from '../../src/logic/decision.ts'
 import { useJobs } from '../../src/shared/jobs.ts'
+import { fakeScheduler } from './fake-scheduler.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
@@ -21,38 +22,34 @@ const NAMES = new Map([[0, 'IMG_0.JPG'], [1, 'IMG_1.JPG']])
 
 /** The app's delete job over a fake server run that moves every file. */
 function setup(server = fakeRejectsRun()) {
-	const removeFiles = vi.fn<(fileIds: ReadonlySet<number>) => void>()
+	const takeOut = vi.fn<(files: readonly TrashResponseFile[]) => void>()
+	const ended = vi.fn()
+	const restored = vi.fn()
 	const refresh = vi.fn(() => Promise.resolve())
-	const showRun = vi.fn()
 	const jobs = useJobs()
-	const deleteJob = useAppDeleteJob({ api: { run: server.api, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
-	deleteJob.connect({ removeFiles, refresh, showRun })
-	return { server, removeFiles, refresh, showRun, jobs, deleteJob }
-}
-
-/** A grid run's job with a row. */
-function gridJob(): Job {
-	return { kind: 'trash', row: () => ({ title: 'Grid run', status: 'running', done: 1, total: 2, detail: '' }), stop: vi.fn(), dismiss: vi.fn() }
+	const deleteJob = useAppDeleteJob({ api: { run: server.api, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, schedule: fakeScheduler().schedule }, jobs)
+	deleteJob.connect({ flush: async () => {}, takeOut, ended, restored, refresh })
+	return { server, takeOut, ended, restored, refresh, jobs, deleteJob }
 }
 
 describe('useAppDeleteJob', () => {
 	it('takes up the user\'s run on the server once the app connects its parts', async () => { // spec: DELETE-005.46
 		const server = fakeRejectsRun()
 		await server.api.start(PICTURES)
-		const { deleteJob, removeFiles } = setup(server)
+		const { deleteJob, takeOut } = setup(server)
 		await flushPromises()
 
 		expect(server.api.status).toHaveBeenCalledWith(0, true)
 		expect(deleteJob.phase.value).toBe('done')
-		expect(removeFiles.mock.calls.flatMap(([ids]) => [...ids])).toEqual([0, 1])
+		expect(takeOut.mock.calls.flatMap(([files]) => files.map(({ fileId }) => fileId))).toEqual([0, 1])
 	})
 
 	it('starts the run on the server, takes the moved files out of the cull and refreshes the folders', async () => { // spec: DELETE-005.26
-		const { server, removeFiles, refresh, deleteJob } = setup()
+		const { server, takeOut, refresh, deleteJob } = setup()
 		void deleteJob.start(PICTURES, NAMES)
 		await flushPromises()
 		expect(server.api.start).toHaveBeenCalledWith(PICTURES)
-		expect(removeFiles.mock.calls.flatMap(([ids]) => [...ids])).toEqual([0, 1])
+		expect(takeOut.mock.calls.flatMap(([files]) => files.map(({ fileId }) => fileId))).toEqual([0, 1])
 		expect(refresh).toHaveBeenCalled()
 	})
 
@@ -64,30 +61,21 @@ describe('useAppDeleteJob', () => {
 		expect(refresh).toHaveBeenCalledTimes(1)
 	})
 
-	it('shows one trash row under Background jobs: the queue while it runs, else the grid run', async () => { // spec: DELETE-005.25
-		const { jobs, deleteJob, showRun } = setup()
-		const grid = gridJob()
-		deleteJob.gridJobs.register(grid)
-		expect(jobs.rows.value.map((row) => row.title)).toEqual(['Grid run'])
-		jobs.open('trash')
-		expect(showRun).toHaveBeenCalledOnce()
-		jobs.stop('trash')
-		expect(grid.stop).toHaveBeenCalledOnce()
-
+	it('shows one trash row under Background jobs and opens the strip from it', async () => { // spec: DELETE-005.25, DELETE-002.43
+		const { jobs, deleteJob } = setup()
 		void deleteJob.start(PICTURES, NAMES)
 		deleteJob.hide()
 		await flushPromises()
+
 		expect(jobs.rows.value.map((row) => row.title)).toEqual(['Moved 2 photos to trash'])
 		jobs.open('trash')
 		expect(deleteJob.hidden.value).toBe(false)
-		expect(showRun).toHaveBeenCalledOnce()
 	})
 
-	it('fails loud when used before the app connects its parts', () => {
+	it('fails loud when used before the app connects its parts', async () => {
 		const jobs = useJobs()
-		const deleteJob = useAppDeleteJob({ api: { run: fakeRejectsRun().api, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
-		deleteJob.gridJobs.register(gridJob())
-		expect(() => jobs.open('trash')).toThrow('The background delete is not connected')
+		const deleteJob = useAppDeleteJob({ api: { run: fakeRejectsRun().api, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, schedule: fakeScheduler().schedule }, jobs)
+		await expect(() => deleteJob.start(PICTURES, NAMES)).rejects.toThrow('The background delete is not connected')
 	})
 
 	it('leaves the photos it holds out of sidecar writes, so a move under way reports no sidecar gone', async () => { // spec: DELETE-005.26
@@ -96,7 +84,7 @@ describe('useAppDeleteJob', () => {
 		const { deleteJob } = setup(server)
 		const written = (pictures: readonly Picture<ListingEntry>[], ..._rest: unknown[]) => Promise.resolve({ written: pictures.length, failed: [] })
 		const base = { read: vi.fn(), write: vi.fn(written), writeNow: vi.fn(written), writeTags: vi.fn(written) }
-		const sidecars = deleteJob.sparing(base)
+		const sidecars = deleteJob.sparing(base, () => {})
 		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
 		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
 		void deleteJob.start(PICTURES, NAMES)
@@ -111,15 +99,42 @@ describe('useAppDeleteJob', () => {
 		expect(sidecars.read).toBe(base.read)
 	})
 
+	it('answers a rating or tag of a photo it holds as not written, so the cull takes it back, and a flag as saved', async () => { // spec: DELETE-005.26
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.step).mockImplementation(() => new Promise(() => {}))
+		const { deleteJob } = setup(server)
+		const written = vi.fn((pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: pictures.length, failed: [] }))
+		const refused = vi.fn()
+		const sidecars = deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, refused)
+		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
+		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
+		const failure = { picture: held, path: '/Alps/IMG_0.JPG', reason: 'inTrashRun' }
+		void deleteJob.start(PICTURES, NAMES)
+		await flushPromises()
+
+		expect(await sidecars.write([held, free], () => UNDECIDED, FLAG_FIELDS)).toEqual({ written: 1, failed: [] })
+		expect(refused).not.toHaveBeenCalled()
+		expect(await sidecars.write([held, free], () => UNDECIDED, ['rating'])).toEqual({ written: 1, failed: [failure] })
+		expect(await sidecars.writeTags([held], { added: [], removed: [] })).toEqual({ written: 0, failed: [failure] })
+		expect(refused.mock.calls).toEqual([[[failure]], [[failure]]])
+		expect(written.mock.calls.flatMap(([pictures]) => pictures)).not.toContain(held)
+	})
+
 	it('adds no immediate write where the sidecar writes have none', () => { // spec: DELETE-005.26
 		const { deleteJob } = setup()
 		const written = () => Promise.resolve({ written: 0, failed: [] })
-		expect(deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }).writeNow).toBeUndefined()
+		expect(deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, () => {}).writeNow).toBeUndefined()
 	})
 
-	it('refuses a second grid run job, as there is one trash row', () => {
-		const { deleteJob } = setup()
-		deleteJob.gridJobs.register(gridJob())
-		expect(() => deleteJob.gridJobs.register(gridJob())).toThrow('A job of the kind trash is already registered')
+	it('writes the sidecars of a photo that failed again, as it stays in its folder', async () => { // spec: DELETE-002.42
+		const { deleteJob } = setup(fakeRejectsRun(10, { 0: 'locked' }))
+		await deleteJob.start(PICTURES, NAMES)
+		const written = vi.fn((_pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: 1, failed: [] }))
+		const stayed = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
+
+		await deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, () => {}).write([stayed], () => UNDECIDED, FLAG_FIELDS)
+
+		expect(deleteJob.markOf([0])).toBe('failed')
+		expect(written.mock.calls[0]![0]).toEqual([stayed])
 	})
 })

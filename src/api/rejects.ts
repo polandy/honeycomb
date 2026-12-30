@@ -11,8 +11,8 @@ import { generateUrl } from '@nextcloud/router'
 import { FLAGS } from '../logic/decision.ts'
 import { CHUNK_TIMEOUT_MS, LISTING_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { API, ApiResponseError, errorCodeOf, isRecord } from './core.ts'
-import { TRASH_BIN_DISABLED, TrashBinOffError } from './files.ts'
+import { API, ApiResponseError, errorCodeOf, isRecord, TRASH_BIN_DISABLED } from './core.ts'
+import { TrashBinOffError } from './files.ts'
 
 /** The rejects of a scope, and whether the cap left some out (ADR 0090). */
 export interface RejectsListing {

@@ -49,7 +49,7 @@ desktop, a bottom sheet on a phone): *X of N photos*, a bar, files and space mov
 one row per folder with its own count and bar, a note that culling can go on and that the server
 goes on without the page, and *Stop* and *Hide*. *Hide* hides the strip; the run then shows only
 under *Background jobs* (APP-001.32, .33), from where it opens again. The grid delete of DELETE-002
-keeps its own run in the same strip (DELETE-002.49).
+and *Remove RAWs…* of DELETE-003 join the same run (DELETE-002.49).
 
 | State | Strip, first line | Panel actions | Leaves by |
 |---|---|---|---|
@@ -290,6 +290,8 @@ every device. Restore and the strip's states after the end live in the tab only.
   folder's photos not answered yet show dimmed with a *queued* badge and leave the grid as their
   answer lands, and flags still save; no sidecar is written for a photo the run holds, so a move
   under way never reports its sidecar as gone
+- **Then** a flag given to such a photo is in its sidecar from the next visit on; a rating, label
+  or tag is taken back, and the message says that the photo waits for the trash
 
 ### DELETE-005.27 – A second delete joins the running run
 
@@ -320,7 +322,8 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Then** the strip turns amber with `Moved X of N · 3 failed` and comes back if it was hidden,
   the folder's row names the cause (`3 photos: File is locked (another process is writing to it).
   Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again* has
-  the server send only those 3 photos again, with the files and ETags of the start
+  the server send only those 3 photos again, with the files and ETags of the start; a run in which
+  every photo failed offers it too
 
 ### DELETE-005.30 – One request in flight, the first with one picture (removed)
 
@@ -510,7 +513,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   started ends its photos and those of the parts after it failed with the reason of DELETE-005.50
   (`Could not reach the server, so the delete did not start`, or the server's refusal), while the
   run moves what reached it; the panel shows them per folder, they stay rejected in their
-  folders, and a new *Delete rejected…* picks them up
+  folders, and *Try again* checks and sends them again (DELETE-002.10)
 - Why: the owner's prod run of 640 pictures never reached Nextcloud while one of 57 did; a
   limit on the request body in front of Apache dropped the large start without a trace in
   Nextcloud's logs (2026-12-17). 16 KiB is above the 57-picture start that went through; the
@@ -611,3 +614,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   picture may carry the flag of a chosen photo and the subfolder names of a RAW (ADR 0138); .27: a
   delete confirmed while the run stops, *Try again* and the permanent delete no longer send the
   photos *Stop* held back.
+- 2026-12-29: .27 covers the grid: *Review rejects*, *Delete…* and *Remove RAWs…* join the run (ADR
+  0138); .29 and .53: *Try again* also after a run that moved nothing, and for the photos of a part
+  that did not start.
+- 2026-12-30: .26: a rating, label or tag of a waiting photo is refused instead of lost.

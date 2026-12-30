@@ -67,9 +67,11 @@ export const UNREACHABLE = 'unreachable'
 
 /** The reason of a sidecar an undo leaves, as another program changed the field since. */
 export const CHANGED_ELSEWHERE = 'changedElsewhere'
+/** The background delete holds the photo, so no sidecar is written beside it (DELETE-005.26). */
+export const IN_TRASH_RUN = 'inTrashRun'
 
 /** Why a sidecar was not read or written; `unreachable` when its request failed, `selfCheck` when the written bytes did not read back as merged; `changedElsewhere` when an undo met another program's value. */
-export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | typeof UNREACHABLE | 'selfCheck' | typeof CHANGED_ELSEWHERE
+export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | typeof UNREACHABLE | 'selfCheck' | typeof CHANGED_ELSEWHERE | typeof IN_TRASH_RUN
 
 /** A sidecar that could not be written, with its picture for a retry. */
 export interface SidecarFailure {

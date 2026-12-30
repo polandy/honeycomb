@@ -8,7 +8,6 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { RawRemoval } from '../logic/raw-removal.ts'
-import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -19,17 +18,13 @@ import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { rawFilesOf } from '../logic/raw-removal.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
-import { runningText, trashBinNote } from '../trash/trash-text.ts'
+import { trashBinNote } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{
 	removal: RawRemoval
 	folderSet: FolderSet
-	/** Whether the removal runs. */
-	busy: boolean
-	/** How many photos the running delete has sent. */
-	progress?: SendProgress | null | undefined
 	imageUrl?: ImageUrlFor
-}>(), { imageUrl: apiImageUrl, progress: undefined })
+}>(), { imageUrl: apiImageUrl })
 
 const emit = defineEmits<{
 	toggle: [picture: Picture<ListingEntry>]
@@ -72,9 +67,8 @@ const groups = computed(() => [
 <template>
 	<ConfirmDialog
 		:title="n('honeycomb', 'Remove the RAW of {count} photo', 'Remove the RAWs of {count} photos', props.removal.removed.length, { count: formatNumber(props.removal.removed.length) }, PLAIN_TEXT)"
-		:confirmLabel="props.busy ? runningText(props.progress) : n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', files.length, { count: formatNumber(files.length) }, PLAIN_TEXT)"
-		:progress="props.progress"
-		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : files.length === 0 ? t('honeycomb', 'No RAW to remove') : null"
+		:confirmLabel="n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', files.length, { count: formatNumber(files.length) }, PLAIN_TEXT)"
+		:confirmBlocked="files.length === 0 ? t('honeycomb', 'No RAW to remove') : null"
 		cancel
 		wide
 		danger

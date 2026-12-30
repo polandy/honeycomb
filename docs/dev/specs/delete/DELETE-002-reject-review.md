@@ -2,7 +2,7 @@
 
 - Status: implemented
 - Area: delete
-- Origin: `docs/dev/plan.md` M4.2, Q11, Q12; ADR 0032, ADR 0040
+- Origin: `docs/dev/plan.md` M4.2, Q11, Q12; ADR 0032, ADR 0040, ADR 0138
 - Depends on: DELETE-001, DECISIONS-001
 
 ## Purpose
@@ -22,34 +22,34 @@ selection and the `Delete` key on the focused tile or the loupe's photo go strai
 The summary counts photos, files, bytes, pairs and singles, lists the folders and every file, and
 says the files go to the Nextcloud trash bin, that the trash bin empties itself after its retention
 time or sooner when space runs short, and to keep a backup. Confirming sends every member and
-sidecar of each picture to the trash endpoint. The pictures that went leave the listing and the
-loupe; the strip's end says what was freed (DELETE-002.46). Failed files end in the panel's end
+sidecar of each picture to the server run of ADR 0108. The pictures that went leave the listing and
+the loupe; the strip's end says what was freed (DELETE-002.46). Failed files end in the panel's end
 view, with a reason per file, *Close* and *Try again*. Deleting is not undone by `Ctrl+Z`; the trash
-bin restores. A delete, a *Remove RAWs* and a retry send at most 10 pictures and 500 files per
-request, starting with 1 and doubling, one request at a time (ADR 0029, ADR 0093). A confirmed
-delete closes the dialog and runs in the job strip of DELETE-005 *Background run*, in the same queue
-as a delete from the *Library* screen (DELETE-002.49). No end of a delete shows a toast; the *delete
-report* named below is the panel's end view (DELETE-002.9).
+bin restores. A confirmed delete or *Remove RAWs* closes the dialog and runs in the job strip of
+DELETE-005 *Background run*, in the same server run as a delete from the *Library* screen
+(DELETE-002.49). No end of a delete shows a toast; the *delete report* named below is the panel's
+end view (DELETE-002.9).
 
 **Files the trash bin would not keep** (ADR 0036). When the answer refuses files as `noTrashBin` or
-`tooLarge`, a warning opens and the run waits in the *asking* state of DELETE-005: *N files will be
-deleted permanently*, every such file with its reason (no trash bin on this storage, larger than the
-trash bin allows), *Cancel* with the focus and a separate destructive *Delete permanently*. No key
-confirms it: the key map is off while it is open, and Enter or Space act on the focused *Cancel*.
-Confirming sends those files' pictures again, those files marked `permanent`; the strip's end and
-the panel then count both requests, and the files deleted for good apart. *Cancel* goes on as
-before: the files stay and the report lists them with the warning's words for their reason.
+`tooLarge`, the run goes on with the others, the strip says a decision waits and a warning opens
+(DELETE-005.14): *N files will be deleted permanently*, every such file with its reason (no trash
+bin on this storage, larger than the trash bin allows), *Cancel* with the focus and a separate
+destructive *Delete permanently*. No key confirms it: the key map is off while it is open, and Enter
+or Space act on the focused *Cancel*. Confirming sends those files' pictures again, those files
+marked `permanent`; the strip's end and the panel then count the files deleted for good apart, and
+*Restore* leaves them out. *Cancel* leaves the files, and the report lists them with the warning's
+words for their reason.
 
-**Deleting by decision** (ADR 0040). Confirming the summary that came from the review writes
-the waiting sidecars, waits for the flag saves in flight and lists the pictures' folders again; it
-reads no sidecar and no embedded XMP. Each picture still rejected in the cull is sent with the
-files of the fresh listing, so a sidecar made since the folder was listed goes too, in requests
+**Deleting by decision** (ADR 0040). Confirming the summary that came from the review writes the
+waiting sidecars, waits for the flag saves in flight and lists the pictures' folders again; it reads
+no sidecar and no embedded XMP. Each picture still rejected in the cull is sent with the files of
+the fresh listing, so a sidecar made since the folder was listed goes too, and the run checks it
 with `"expect": "rejected"` (DELETE-001.16). A picture is skipped, and stays, when its members
-changed; one the server answers `decisionChanged` stays. The delete report lists the skipped
-photos with the reason, e.g. *No longer rejected*. When a folder's fresh listing fails, nothing of
-it is deleted: its pictures are skipped and the failure is logged; when the request fails, nothing
-is deleted and the strip's *failed* end says so. *Delete…* and the `Delete` key delete what the
-user chose, without this check.
+changed; one the server answers `decisionChanged` stays. The delete report lists the skipped photos
+with the reason, e.g. *No longer rejected*. When a folder's fresh listing fails, nothing of it is
+deleted: its pictures are skipped and the failure is logged; when the start is refused, nothing is
+deleted and the strip's *failed* end says so. *Delete…* and the `Delete` key delete what the user
+chose, whatever its flag, unless it is decided anew while it waits (DELETE-002.49).
 
 **honeycomb's own writes** (ADR 0032). *Delete…* and the `Delete` key also write the waiting
 sidecars first. Each sidecar honeycomb saved since the folder was listed is sent with the ETag of
@@ -99,13 +99,14 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   file (rendered member, RAW member, every sidecar form) and the trash-bin note, which names the
   retention and space risk and advises a backup
 
-### DELETE-002.7 – Back, and one request at a time
+### DELETE-002.7 – Back, and one confirm at a time
 
 - **Given** the summary
-- **When** it came from the review, or a delete is running
-- **Then** *Back* returns to the review, and the confirm button is held so nothing is sent twice
+- **When** it came from the review, or the user presses the confirm button twice
+- **Then** *Back* returns to the review, and the first press closes the dialog, so nothing is sent
+  twice
 
-### DELETE-002.8 – Moving whole pictures (gap)
+### DELETE-002.8 – Moving whole pictures
 
 - **Given** the summary of pictures whose files all pass
 - **When** the user confirms
@@ -114,27 +115,34 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   *Cull*, LOUPE-002.31, and closes elsewhere) as each answer confirms them (DELETE-002.42), and
   the run ends *done* in the job strip (DELETE-002.46), with no toast
 
-### DELETE-002.9 – The delete report (gap)
+### DELETE-002.9 – The delete report
 
 - **Given** a delete in which some files failed
 - **When** the answer arrives
 - **Then** the report lists each failed file with its reason, a picture that lost a member stays
   as what is left of it (a pair becomes a single with its sidecars, a picture left with only
   sidecars goes), and the run ends *partial* in the strip with how many moved and how many failed
-  (DELETE-002.46); the report is the panel's end view, with no toast
+  (DELETE-002.46), or *failed* when no photo moved; the report is the panel's end view, with no
+  toast
 
 ### DELETE-002.10 – Try again
 
-- **Given** the delete report
-- **When** the user taps *Try again*
-- **Then** only the failed and skipped files are sent again, grouped by their picture
+- **Given** a run that ended with failed photos
+- **When** the user taps *Try again* in the panel
+- **Then** only the failed photos go again, each whole; skipped photos are not sent again
+- Photos the server holds go with the files and flags of the start; photos whose start failed are
+  checked again first, so one rescued or decided anew since the confirm stays; a delete from the
+  *Library* screen saves the waiting decisions before each try, and the server checks them
+- With another folder set open the cull no longer knows their decisions: they go with the flag and
+  the pairing of the confirm, and the server's own check decides (DELETE-005.28)
 
-### DELETE-002.11 – A failed request changes nothing (gap)
+### DELETE-002.11 – A refused start changes nothing
 
-- **Given** the trash bin is off, or the request fails
+- **Given** the trash bin is off, or the start of the run fails or gets no answer
 - **When** the user confirms
 - **Then** the grid is unchanged, the dialog closes and the run ends *failed* in the strip with
-  the reason (DELETE-002.46), with no toast
+  the reason (DELETE-002.46), with no toast; *Try again* sends the same photos, except when the
+  administrator turned deleting off
 
 ### DELETE-002.12 – Not undone by Ctrl+Z
 
@@ -142,37 +150,37 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **When** the user presses `Ctrl+Z`
 - **Then** the pictures do not come back; the undo history holds only decisions
 
-### DELETE-002.13 – Requests in chunks (gap)
+### DELETE-002.13 – The strip shows the run from the press
 
-- **Given** a delete of more pictures than one request carries
+- **Given** the summary of a delete
 - **When** the user confirms
-- **Then** the first request carries 1 whole picture and each next one twice as many, up to 10
-  pictures and 500 files, a picture never spans two requests, and one request is in flight at a
-  time, the next sent when it is answered (ADR 0093); in the same frame as the press (before any
-  `await`) the dialog closes and the job strip shows the run (`Checking the photos…`, then
-  `Moving to trash · 0 of N`), also while the waiting sidecars are written and the photos checked;
-  the count rises with each answer until the last arrives (DELETE-002.45)
+- **Then** in the same frame (before any `await`) the dialog closes and the job strip shows the
+  run (`Checking the photos…`, then `Moving to trash · 0 of N`), also while the waiting sidecars
+  are written and the photos checked; the count rises with each answer until the last arrives
+  (DELETE-002.45). How the server splits the run into chunks is DELETE-005.45
+- A delete confirmed beside a run counts in the strip from the press; its photos are dimmed once
+  the server holds them. The strip shows no end while one is checked, so *Stop* still reaches it; a
+  run that finished meanwhile goes on with it, its failures and *Restore* kept, and shows its end
+  when none of them starts
+- A delete confirmed while *Restore* runs takes over the strip, with *Stop*; the restore goes on,
+  and the panel still lists what could not come back
 
-### DELETE-002.14 – A later request fails (gap)
+### DELETE-002.14 – A later request fails (removed)
 
-- **Given** a delete whose first requests were answered
-- **When** a later request fails
-- **Then** what was trashed has left the grid, the error is logged, the failed request's photos
-  count as failed and the next request is sent (DELETE-005.32); after 3 failed requests in a row
-  the photos not sent stay whole and count as *Not sent*; the run ends *partial* (DELETE-002.46)
+Withdrawn by ADR 0138: the server moves the photos, so no request of the page can fail between them;
+a step without an answer is DELETE-005.46.
 
 ### DELETE-002.15 – Only what every sidecar rejects (removed)
 
 Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 
-### DELETE-002.16 – The skipped photos are reported (gap)
+### DELETE-002.16 – The skipped photos are reported
 
 - **Given** a delete by decision that skipped pictures
 - **When** it ends
-- **Then** the panel's end view lists each skipped photo with its reason, *Try again* is held
+- **Then** the panel's end view lists each skipped photo with its reason, there is no *Try again*
   while no file failed, and the strip's end adds how many photos were skipped; when every picture
-  was skipped, nothing is sent. The delete report's note under the list names no cause of its own
-  and points to the reason listed with each photo
+  was skipped, nothing is sent and the strip reads *Not moved*
 
 ### DELETE-002.17 – honeycomb's own writes are no change
 
@@ -207,14 +215,14 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 - **Then** a warning *N files will be deleted permanently* lists each such file with its reason,
   the focus is on *Cancel*, and the confirm button *Delete permanently* is destructive
 
-### DELETE-002.21 – Confirmed, the files go for good (gap)
+### DELETE-002.21 – Confirmed, the files go for good
 
 - **Given** that warning
 - **When** the user taps *Delete permanently*
 - **Then** the refused files' pictures are sent again with `permanent` on exactly those files, the
   files that went leave the grid, the run goes on, and the strip's end and the panel count the
-  files moved to the trash bin and those deleted permanently across both requests; a file
-  refused again is reported without a second warning
+  files deleted permanently apart; *Restore* counts and asks for none of them, and a run that sent
+  nothing to the trash bin ends `Deleted N photos permanently` without *Restore*
 
 ### DELETE-002.22 – Cancelled, nothing more goes
 
@@ -262,15 +270,16 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the save answers before the folders are listed again and the request is sent, so the
   server sees the rows it wrote
 
-### DELETE-002.29 – A request that does not answer (gap)
+### DELETE-002.29 – A listing or start that does not answer
 
 - **Given** a delete of pictures
-- **When** the fresh listing of a folder does not answer within 30 s, or a trash request within
-  90 s (ADR 0029)
-- **Then** the request is aborted and fails like any failed request (DELETE-002.27 for the
-  listing, DELETE-002.14 for a trash request); its photos say *No answer in time: it may have run
-  on the server* in the panel, and *Try again* sends them again safely, since the server answers
-  a file already in the trash bin as not found
+- **When** the fresh listing of a folder does not answer within 30 s, or the start of the run gets
+  no answer
+- **Then** the listing is aborted and its photos are skipped (DELETE-002.27); the start is sent
+  once more (DELETE-005.52), and then the server is asked for the run: when it took the start, the
+  strip goes on with it, else the run ends *failed* (DELETE-002.11), with *No answer in time: it may
+  have run on the server* when it cannot be asked either; *Try again* is safe, since a picture
+  already in the run is not added twice
 
 ### DELETE-002.30 – The frame of a reject stands out
 
@@ -284,32 +293,32 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Given** a flag save of the cull that does not answer
 - **When** the user confirms a delete or a move
 - **Then** a flag save is aborted after 30 s and its flags are taken back; the wait for the saves
-  ends after 30 s, nothing is sent, and a message says *Your flags are still saving, so nothing was
-  deleted. Try again in a moment.* (*moved* for a move)
+  ends after 30 s, nothing is sent, and the strip's *failed* end says *Your flags are still saving,
+  so nothing was deleted. Try again in a moment* (for a move a message, with *moved*)
 
 ### DELETE-002.32 – Rejects derived from rating −1
 
-- **Given** a *Review rejects* summary with photos whose reject comes only from `xmp:Rating` −1 (XMP-001.8)
+- **Given** a *Review rejects* summary with photos whose reject comes only from `xmp:Rating` −1
+  (XMP-001.8)
 - **When** the summary shows
 - **Then** it lists them apart under *Derived from rating −1*, since digiKam shows no label for
   them; without such photos, or for a summary not opened from the review, there is no list
 
-### DELETE-002.33 – A partial failure tells done, failed and not sent (gap)
+### DELETE-002.33 – A partial failure tells done, failed and not sent
 
-- **Given** a delete in which requests failed or did not answer within 90 s
+- **Given** a delete in which some photos failed, or a part of its start did not reach the server
 - **When** the run ends *partial*
 - **Then** the strip says `Moved X of N · F failed`, and the panel names, per folder, the photos
-  that failed with their reason, those never sent as *Not sent: earlier requests failed*, and
-  after a timeout *No answer in time: it may have run on the server*, counting moved, failed and
-  not sent apart
+  that failed with their reason, those of a part that did not start with that part's reason
+  (DELETE-005.53)
 
-### DELETE-002.34 – Closing the window mid-run asks first (gap)
+### DELETE-002.34 – Closing the window asks only until the server has the run
 
-- **Given** a delete with a trash request in flight
+- **Given** a confirmed delete
 - **When** the user closes or reloads the window
-- **Then** the browser asks before it leaves; with no request in flight (waiting, paused, an end)
-  it does not ask; the *Library* delete runs on the server and needs no guard (DELETE-005.44); a
-  move keeps its own guard (MOVE-004.29)
+- **Then** the browser asks before it leaves while the photos are checked and the start is sent;
+  once the server has the run it does not ask, and the run goes on (DELETE-005.44); a move keeps
+  its own guard (MOVE-004.29)
 
 ### DELETE-002.35 – A tile says why and names its files once
 
@@ -339,42 +348,36 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 ### DELETE-002.38 – A protected answer names the switch
 
 - **Given** a page loaded before the admin turned `protect_originals` on
-- **When** a delete request answers `403` `{"error": "protected"}`
-- **Then** nothing is deleted and the error toast says *Deleting and moving is turned off by the
-  administrator.* with *Reload folder*, never the status code
+- **When** the start of a delete answers `403` `{"error": "protected"}`
+- **Then** nothing is deleted and the strip reads *Not moved* with *Deleting and moving is turned
+  off by the administrator.*, never the status code, without *Try again*
 
 ### DELETE-002.39 – Permanent deletion turned off offers no delete for good
 
 - **Given** the page data says `permanentDelete` is `false` because an admin set
   `allow_permanent_delete` to `no` (DELETE-001.24)
 - **When** a delete finds files the trash bin would not keep
-- **Then** the dialog lists them with their reasons and says *Permanent deletion is turned off by the
-  administrator.*; there is no *Delete permanently* button, only *Close*
+- **Then** the dialog lists them with their reasons and says *Permanent deletion is turned off by
+  the administrator.*; there is no *Delete permanently* button, only *Close*
 
-### DELETE-002.40 – One request in flight (gap)
+### DELETE-002.40 – One request in flight (removed)
 
-- **Given** a delete of more pictures than three requests carry
-- **When** the user confirms
-- **Then** no more than 1 trash request is ever in flight, every picture is sent exactly once, and
-  the count of answered photos rises as each request answers (ADR 0093)
+Withdrawn by ADR 0138: the server's lease keeps one worker at a time (DELETE-005.47).
 
-### DELETE-002.41 – A failed request in the background run (gap)
+### DELETE-002.41 – A failed request in the background run (removed)
 
-- **Given** a running delete from the grid
-- **When** a request fails, does not answer or answers `429`
-- **Then** it goes as DELETE-005.31 and DELETE-005.32: a `429` waits and sends the chunk again, a
-  failed chunk counts as failed and the run goes on, 3 failed requests in a row leave the rest
-  *Not sent*; what was trashed has left the grid, and no picture is lost from the panel
+Withdrawn by ADR 0138: a step the page cannot send is asked again and the run goes on
+(DELETE-005.46).
 
-### DELETE-002.42 – Photos leave the grid as they are answered (gap)
+### DELETE-002.42 – Photos leave the grid as they are answered
 
 - **Given** a delete that is running
-- **When** a request is answered
-- **Then** the photos it moved leave the grid and the loupe at once, the photos not yet answered
-  are dimmed with a *queued* badge (*moving* while in flight), and a photo whose files failed
-  stays with a *Not moved* badge until the strip is closed
+- **When** a step is answered
+- **Then** the photos it moved leave the grid and the loupe at once, the photos not yet answered are
+  dimmed with a *queued* badge (*moving* on the next one), and a photo whose files failed stays with
+  a *Not moved* badge until the strip is closed
 
-### DELETE-002.43 – Run in background (gap)
+### DELETE-002.43 – Run in background
 
 - **Given** a delete that is running
 - **When** the user looks for the run
@@ -382,17 +385,22 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   to trash* in the job strip and under *Background jobs* (APP-001.34), its panel is the run view
   of DELETE-002.44 to .47, and its ends are the strip's ends of DELETE-005.15, .29 and .12, with
   *Restore* for every photo the job moved (ADR 0093) and no toast with *Open trash bin*;
-  the warning about files the trash bin would not keep pauses the run as DELETE-005.14
+  the warning about files the trash bin would not keep opens as DELETE-005.14
 
-### DELETE-002.44 – Stop after the photo in progress (gap)
+### DELETE-002.44 – Stop after the photo in progress
 
 - **Given** a delete that is running
 - **When** the user presses *Stop* in the panel
-- **Then** the strip reads `Stopping…` at once, no further request is sent, the request in flight
-  finishes, and the run ends *stopped* as DELETE-005.12: `Stopped: moved X of N`, *Restore X* and
-  *Close*; the photos not sent stay rejected in the grid, and what moved stays moved
+- **Then** the strip reads `Stopping…` at once, the server finishes the chunk in flight and starts
+  no other, and the run ends *stopped* as DELETE-005.12: `Stopped: moved X of N`, *Restore X* and
+  *Close*; the photos not moved stay in the grid as they were, and what moved stays moved
+- A delete still being checked at that press is not sent: its photos count as skipped, with *Stopped
+  before it was sent*, and are no longer dimmed; one confirmed after the press goes, without the
+  photos stopped before it (DELETE-005.27)
+- *Stop* while a large start is sent in parts sends no further part; when it is unknown whether the
+  start arrived, the server is asked to stop as well
 
-### DELETE-002.45 – The run view counts (gap)
+### DELETE-002.45 – The run view counts
 
 - **Given** a delete that is running
 - **When** the strip and its panel show
@@ -400,16 +408,18 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   moved, *counting…* until 30 photos are answered and the time left after, and a row per folder;
   a run that ends before the first frame settles still shows the strip once before its end
 
-### DELETE-002.46 – The four ends (gap)
+### DELETE-002.46 – The four ends
 
 - **Given** a delete that ended
 - **Then** the strip shows its end until *Close*: *done* (every photo moved: green, *Restore N*,
-  DELETE-005.15), *partial* (some photos failed or were not sent: amber, DELETE-002.33, *Try
+  DELETE-005.15), *partial* (some photos failed: amber, DELETE-002.33, *Try
   again*, *Restore X*), *stopped* (DELETE-002.44) or *failed* (nothing was moved: the reason, as
   DELETE-002.11 words it); a partial or failed end brings a hidden strip back; no end offers an
   Undo (DELETE-002.12) and no end shows a toast
+- *Restore* lists the open folder set again when a photo that came back lies in it, also after a
+  reload or in a second tab; behind the folders list or a page that waits until the grid shows
 
-### DELETE-002.47 – A stalled run says so (gap)
+### DELETE-002.47 – A stalled run says so
 
 - **Given** a delete that is running
 - **When** 10 s pass without an answer
@@ -423,14 +433,14 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** it says nothing about the trash bin: the picker ends with *Decisions save as you go
   and can be undone.*, and *Orphaned sidecars* only says what it finds
 
-### DELETE-002.49 – The grid delete joins the background queue (gap)
+### DELETE-002.49 – The grid delete joins the background queue
 
 - **Given** a delete from the grid, from *Review rejects*, *Delete…* or the `Delete` key, and
   perhaps a run of DELETE-005 in the strip
 - **When** the user confirms the summary
-- **Then** its pictures join the server run of DELETE-005.27 with their listing ETags, go on with
-  every page closed (DELETE-005.44), stay in place when rescued (DELETE-005.28), and the grid dims
-  them with a *queued* badge until each answer removes them (DELETE-002.42)
+- **Then** its pictures, and no other, join the server run of DELETE-005.27 with their listing
+  ETags, go on with every page closed (DELETE-005.44), stay in place when rescued (DELETE-005.28),
+  and the grid dims them with a *queued* badge until each answer removes them (DELETE-002.42)
 - A photo of *Delete…* or the `Delete` key goes whatever its flag, but one decided anew after the
   start stays with `decisionChanged`, unless it is now rejected or confirmed again; *Restore* gives
   it back the flag it had (ADR 0138)
@@ -501,3 +511,5 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-28 | A sidecar merged where one would have been created goes with its picture (.17) |
 | 2026-12-29 | A tile says *Series* for a picture rejected with its series, by the one-pick rule (.52) |
 | 2026-12-29 | The server run holds a chosen photo decided anew, and *Restore* gives it back its flag (.49, ADR 0138) |
+| 2026-12-29 | The grid delete joins the server run and the job strip; the run dialog and *Run in background* are gone (.8, .9, .11, .13, .16, .21, .29, .33, .34, .42 to .47, .49 built, .7, .10, .31, .38 reworded, .14, .40, .41 withdrawn, ADR 0138) |
+| 2026-12-29 | Overlapping deletes: a second one counts from the press, *Stop* reaches a start in parts, a restore beside a new run, *Try again* with another folder set open (.10, .13, .44, .46) |

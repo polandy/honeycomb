@@ -27,9 +27,7 @@ export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, act
 	const open = computed(() => report.value !== null)
 	const setup = ref(false)
 	let savedListener = (_saved: SavedSidecar[]) => {}
-	const sync = useSidecarSync(api, api.now, (failed) => {
-		toastFailed(notWrittenText(failed.map(({ reason }) => reason)), failed)
-	}, (saved) => savedListener(saved))
+	const sync = useSidecarSync(api, api.now, notWritten, (saved) => savedListener(saved))
 
 	/** Hears each save's written sidecars, from then on. */
 	function onSaved(listener: (saved: SavedSidecar[]) => void) {
@@ -49,6 +47,11 @@ export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, act
 		setup.value = false
 	}
 
+	/** Says that sidecars were not written, and why. */
+	function notWritten(failed: SidecarFailure[]) {
+		toastFailed(notWrittenText(failed.map(({ reason }) => reason)), failed)
+	}
+
 	/** Shows the error with *Details*, which reports the failures. */
 	function toastFailed(message: string, failed: SidecarFailure[]) {
 		error(message, {
@@ -64,7 +67,7 @@ export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, act
 		report.value = null
 	}
 
-	return { sync, report, open, close, setup, noteSaved, closeSetup, toast, toastFailed, onSaved }
+	return { sync, report, open, close, setup, noteSaved, closeSetup, toast, toastFailed, notWritten, onSaved }
 }
 
 /** The sidecar flow of the app. */

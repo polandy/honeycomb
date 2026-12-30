@@ -5,7 +5,8 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
+import { closeByEscape, cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
+import { deleteStrip, forgetDeleteRun, holdSteps, openDeletePanel } from './delete-strip.ts'
 import { apiHeaders, createFolder, etagOf, JPEG, pickLabel, RAW, trashEntry, upload } from './files.ts'
 import { rateSelection } from './selection-bar.ts'
 import { IPAD_PORTRAIT, WEBKIT } from './webkit.ts'
@@ -17,6 +18,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
+	await forgetDeleteRun(page)
 	await putSettings(page, E2E_SETTINGS)
 })
 
@@ -62,20 +64,13 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 
 	const summary = page.getByRole('dialog', { name: 'Delete 2 photos' })
 	await expect(summary.getByRole('list', { name: 'Files that will be deleted' }).getByRole('listitem')).toHaveCount(3)
-	let release = () => {}
-	const held = new Promise<void>((resolve) => (release = resolve))
-	await page.route('**/apps/honeycomb/api/v1/trash', async (route) => {
-		await held
-		await route.continue()
-	})
+	const run = await holdSteps(page)
 	await summary.getByRole('button', { name: 'Move 3 files to trash' }).click()
-	const run = page.getByRole('dialog', { name: 'Moving 2 photos to trash' })
-	await expect(run.getByRole('button', { name: 'Moving to trash…' })).toBeDisabled()
-	await expect(run).toContainText('Moving 0 of 2 photos to trash…')
-	release()
-
 	await expect(summary).toBeHidden()
-	await expect(page.getByRole('status').filter({ hasText: 'Moved 2 photos · 3 files' })).toBeVisible()
+	await expect(deleteStrip(page, 'Checking the photos…')).toBeVisible()
+	run.release()
+
+	await expect(deleteStrip(page, 'Moved 2 photos to trash')).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0003, JPG only' })).toBeVisible()
 
@@ -114,7 +109,7 @@ test('deletes the rejects from the More menu while the flag filter hides them', 
 	await review.getByRole('button', { name: 'Continue: delete 1' }).click()
 	await page.getByRole('dialog', { name: 'Delete 1 photo' }).getByRole('button', { name: 'Move 2 files to trash' }).click()
 
-	await expect(page.getByRole('status').filter({ hasText: 'Moved 1 photo · 2 files' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash')).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
 	expect(await trashLocations(page)).toContain(`${folder}/IMG_0001.jpg.xmp<`)
 })
@@ -141,10 +136,11 @@ test('skips a reject another user picked meanwhile and reports it, but deletes o
 	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 2' }).click()
 	await page.getByRole('dialog', { name: 'Delete 2 photos' }).getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
 
-	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
-	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('IMG_0002.jpgNo longer rejected')
-	await expect(report.getByRole('button', { name: 'Try again' })).toBeDisabled()
-	await expect(page.getByRole('status').filter({ hasText: 'Moved 1 photo · 2 files' }).filter({ hasText: '1 photo skipped' })).toBeVisible()
+	await expect(deleteStrip(page, 'Moved 1 photo to trash.*1 photo skipped')).toBeVisible()
+	await closeByEscape(page, page.getByRole('dialog', { name: 'Cull finished' }))
+	const panel = await openDeletePanel(page, 'Moved 1 photo to trash', 'Moved to trash')
+	await expect(panel).toContainText('IMG_0002.jpg: No longer rejected')
+	await expect(panel.getByRole('button', { name: 'Try again' })).toHaveCount(0)
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0001.jpg', 'IMG_0001.jpg.xmp']) {
 		expect(locations).toContain(`${folder}/${file}<`)
@@ -168,26 +164,26 @@ test('deletes nothing of a folder it could not list again, asks nothing and repo
 	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 2' }).click()
 	await page.getByRole('dialog', { name: 'Delete 2 photos' }).getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
 
-	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
-	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('IMG_0001.jpgIts folder could not be listed again')
-	await expect(page.getByRole('status').filter({ hasText: '2 photos skipped' })).toBeVisible()
+	await expect(deleteStrip(page, 'Not moved.*2 photos skipped')).toBeVisible()
+	const panel = await openDeletePanel(page, 'Not moved', 'Not moved')
+	await expect(panel).toContainText('IMG_0001.jpg: Its folder could not be listed again')
 	expect(await trashLocations(page)).not.toContain(`${folder}/`)
 })
 
 // spec: DELETE-002.11
-test('deletes nothing when the trash request fails, and the toast says so', async ({ page }) => {
+test('deletes nothing when the start of the run fails, and the strip says so', async ({ page }) => {
 	const folder = `Failed ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await upload(page, `${folder}/IMG_0001.jpg.xmp`, pickLabel(1))
 	await cullFolder(page, folder)
-	await page.route('**/apps/honeycomb/api/v1/trash', (route) => route.fulfill({ status: 500 }))
+	await page.route('**/apps/honeycomb/api/v1/library/rejects/run', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.continue()))
 
 	await page.getByRole('button', { name: 'Review rejects: 1' }).click()
 	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 1' }).click()
 	await page.getByRole('dialog', { name: 'Delete 1 photo' }).getByRole('button', { name: 'Move 2 files to trash' }).click()
 
-	await expect(page.getByRole('alert').filter({ hasText: 'Could not delete the photos; reload the folder to see what changed.' })).toBeVisible()
+	await expect(deleteStrip(page, 'Not moved.*The server did not take the delete, so nothing moved')).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Review rejects: 1' })).toBeVisible()
 	expect(await trashLocations(page)).not.toContain(`${folder}/`)
 })
@@ -272,8 +268,7 @@ test('deletes chosen photos right after deciding them, with the sidecars honeyco
 	const { folder } = await rateBoth(page)
 	await deleteSelection(page)
 
-	await expect(page.getByRole('status').filter({ hasText: 'Moved 2 photos · 4 files' })).toBeVisible()
-	await expect(page.getByRole('dialog', { name: 'Deletion finished with errors' })).toBeHidden()
+	await expect(deleteStrip(page, 'Moved 2 photos to trash')).toBeVisible()
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0001.jpg', 'IMG_0001.jpg.xmp', 'IMG_0002.jpg', 'IMG_0002.jpg.xmp']) {
 		expect(locations).toContain(`${folder}/${file}<`)
@@ -287,8 +282,8 @@ test('keeps a chosen photo whose sidecar another program changed after honeycomb
 	await upload(page, `${folder}/IMG_0001.jpg.xmp`, pickLabel(1))
 	await deleteSelection(page)
 
-	const report = page.getByRole('dialog', { name: 'Deletion finished with errors' })
-	await expect(report.getByRole('list', { name: 'Files that failed' })).toContainText('IMG_0001.jpg.xmpFile changed since the folder was listed')
+	const panel = await openDeletePanel(page, 'Moved 1 photo to trash', 'Moved to trash')
+	await expect(panel).toContainText('IMG_0001.jpg.xmp: File changed since the folder was listed')
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0002.jpg', 'IMG_0002.jpg.xmp']) {
 		expect(locations).toContain(`${folder}/${file}<`)

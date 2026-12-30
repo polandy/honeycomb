@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		class="photo-tile"
-		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--trashing': props.trashMark === 'pending' || props.trashMark === 'current', 'photo-tile--rejected': props.decision.flag === 'rejected', 'photo-tile--in-flight': props.inFlight, 'photo-tile--queued': inQueue, 'photo-tile--moving': props.trashMark === 'moving', 'skeleton-tile': waiting }"
+		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--rejected': props.decision.flag === 'rejected', 'photo-tile--in-flight': props.inFlight, 'photo-tile--queued': inQueue, 'photo-tile--moving': props.trashMark === 'moving', 'skeleton-tile': waiting }"
 		:aria-label="label"
 		:aria-busy="props.inFlight ? true : undefined"
 		data-tip-hover-only
@@ -313,7 +313,6 @@ onBeforeUnmount(() => {
 				class="photo-tile__mark"
 				:title="props.badges.mark"
 				aria-hidden="true">{{ MARK }}</span>
-			<span v-if="props.trashMark === 'current'" class="photo-tile__trash-spinner" aria-hidden="true" />
 			<span v-if="props.trashMark === 'failed'" class="photo-tile__trash">{{ t('honeycomb', 'Not moved') }}</span>
 			<span v-if="inQueue" class="photo-tile__queue" aria-hidden="true"><AppIcon name="clock" />{{ props.trashMark === 'moving' ? t('honeycomb', 'moving') : t('honeycomb', 'queued') }}</span>
 			<span v-if="props.readOnly" class="photo-tile__lock" aria-hidden="true"><AppIcon name="lock" /></span>

@@ -23,6 +23,11 @@ export function errorCodeOf(error: unknown): string | null {
 	return typeof code === 'string' ? code : null
 }
 
+/** The error code of an answer that says the trash bin is off. */
+export const TRASH_BIN_DISABLED = 'trash-bin-disabled'
+/** The error code for a server job that is gone, dismissed or replaced by another. */
+export const JOB_NOT_FOUND = 'job-not-found'
+
 /** The error code of a trash or move the server refused while `protect_originals` is on (ADR 0079). */
 const PROTECTED_CODE = 'protected'
 

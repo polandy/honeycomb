@@ -3,7 +3,6 @@
 // @vitest-environment happy-dom
 import type { StoredDecision } from '../../src/logic/decision.ts'
 import type { MoveRequestFile, Probe } from '../../src/logic/move-plan.ts'
-import type { TrashRequestFile } from '../../src/logic/trash-report.ts'
 import type { MoveFlow } from '../../src/move/move-flow.ts'
 import type { AppWrapper } from './app-cull.ts'
 
@@ -11,6 +10,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
+import JobStrip from '../../src/components/JobStrip.vue'
 import MoveDialogs from '../../src/components/MoveDialogs.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
@@ -19,31 +19,31 @@ import SettingsDialog from '../../src/components/SettingsDialog.vue'
 import ShortcutSheet from '../../src/components/ShortcutSheet.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { logger } from '../../src/shared/logger.ts'
-import { decidedRows, ENTRIES, mountApp, openCull, stored, toolbarProps } from './app-cull.ts'
+import { decidedRows, ENTRIES, mountApp, NO_REJECTS_RUN, openCull, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 import { allMoved } from './move-fixtures.ts'
+import { fakeRejectsRun } from './trash/fake-rejects-run.ts'
 
 const REJECTED = [stored(1, 'rejected'), stored(2, 'rejected'), stored(3, 'rejected')]
 const PROTECTED = 'Deleting and moving is turned off by the administrator.'
 const PROTECTED_ANSWER = Object.assign(new Error('Forbidden'), { response: { status: 403, data: { error: 'protected' } } })
 
-/** The app on the cull with the switch as given; the trash and move endpoints record each request and answer `answer`. */
+/** The app on the cull with the switch as given; the delete run and the move endpoint record each request and answer `answer`. */
 async function openApp(originalsProtected: boolean, decisions: StoredDecision[] = [], answer: ((request: unknown[][]) => Promise<unknown>) | null = null) {
-	const trashed: TrashRequestFile[][][] = []
-	const moved: MoveRequestFile[][][] = []
-	const trashPictures = async (request: TrashRequestFile[][]) => {
-		trashed.push(request)
-		return answer === null ? request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' }))) : answer(request)
+	const server = fakeRejectsRun()
+	if (answer !== null) {
+		vi.mocked(server.api.start).mockImplementation(async () => (await answer([])) as null)
 	}
+	const moved: MoveRequestFile[][][] = []
 	const movePictures = async (request: MoveRequestFile[][]) => {
 		moved.push(request)
 		return answer === null ? allMoved()(request) : answer(request)
 	}
 	const probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) })
-	const mounted = mountApp({ originalsProtected: () => originalsProtected, trashPictures, move: { probeTargets, movePictures }, listEntries: async () => ({ entries: ENTRIES }), schedule: fakeScheduler().schedule, loadSettings: async () => ({ moveJobCodes: ['Trip'] }) }, decisions, { NcDialog: DialogStub, ShortcutSheet: true })
+	const mounted = mountApp({ originalsProtected: () => originalsProtected, rejects: { ...NO_REJECTS_RUN, run: server.api }, move: { probeTargets, movePictures }, listEntries: async () => ({ entries: ENTRIES }), schedule: fakeScheduler().schedule, loadSettings: async () => ({ moveJobCodes: ['Trip'] }) }, decisions, { NcDialog: DialogStub, ShortcutSheet: true })
 	await openCull(mounted.wrapper)
-	return { ...mounted, trashed, moved }
+	return { ...mounted, server, moved }
 }
 
 async function press(key: string, fields: KeyboardEventInit = {}) {
@@ -68,24 +68,24 @@ enableAutoUnmount(afterEach)
 describe('App: protected originals', () => {
 	// spec: DELETE-002.37
 	it('does nothing by Delete, shows no toast and sends no trash request', async () => {
-		const { wrapper, trashed } = await openApp(true)
+		const { wrapper, server } = await openApp(true)
 
 		await press('Delete')
 
 		expect(wrapper.findComponent(DeleteSummary).exists()).toBe(false)
 		expect(toastOf(wrapper).props('toast')).toBeNull()
-		expect(trashed).toEqual([])
+		expect(server.api.start).not.toHaveBeenCalled()
 	})
 
 	// spec: DELETE-002.37
 	it('sends the trash request by Delete while the switch is off', async () => {
-		const { wrapper, trashed } = await openApp(false)
+		const { wrapper, server } = await openApp(false)
 
 		await press('Delete')
 		wrapper.findComponent(DeleteSummary).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(trashed).toHaveLength(1)
+		expect(server.api.start).toHaveBeenCalledTimes(1)
 	})
 
 	// spec: DELETE-002.37
@@ -168,7 +168,7 @@ describe('App: protected originals', () => {
 	})
 
 	// spec: DELETE-002.38
-	it('names the switch with Reload folder when the server refuses a delete', async () => {
+	it('names the switch in the strip when the server refuses a delete, with no toast', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		const { wrapper } = await openApp(false, [], () => Promise.reject(PROTECTED_ANSWER))
 
@@ -176,8 +176,8 @@ describe('App: protected originals', () => {
 		wrapper.findComponent(DeleteSummary).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(toastOf(wrapper).props('toast')!.message).toBe(PROTECTED)
-		expect(toastButtons(wrapper)).toContain('Reload folder')
+		expect(wrapper.findComponent(JobStrip).text()).toContain(PROTECTED)
+		expect(toastOf(wrapper).props('toast')).toBeNull()
 	})
 
 	// spec: MOVE-004.32

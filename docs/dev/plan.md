@@ -99,7 +99,7 @@ Brand assets (proposal B) are made alongside, because M1 needs the app icon.
    then the summary with pictures, files and bytes freed and the trash-bin note; also reachable
    from the selection (Q11). The review opens from the toolbar's *Review rejects*,
    `Ctrl+Backspace`, the empty grid and the *All photos decided* toast; *Delete…* and `Delete`
-   go straight to the summary. Failed files end in the delete report with *Try again*.
+   go straight to the summary. Failed files are listed in the job strip's panel with *Try again*.
 3. **Remove RAWs:** the bulk action and its summary ([Keep RAW and Remove
    RAWs](#keep-raw-and-remove-raws)), built on the delete service of M4.1 and its ADR on pair
    atomicity, with tests for every failure path. The client sends each RAW with its own
@@ -946,7 +946,7 @@ takes its sizes from the pointer type ([Control sizes](#control-sizes)), not fro
 | `LoupeContextLine` (loupe-context mockup, `.ctx`) | the path inside the loupe's title row after the name: tappable segments, the filter last, the folder state after them; on a phone a sheet the name opens (LOUPE-001.41) | loupe | `context-line` |
 | `PickRestButton` (`pickRestBtn`) | *Pick this, reject the rest* | series compare bottom bar, series viewer, loupe on a series photo | `series` |
 | `UndoToast` (`toast`) | the change in words, *Undo*, an optional offer before it (*Reject the other N* after a plain *Pick* on a series photo); focus or a press holds it, letting go restarts its time (WCAG 2.2.1) | every undoable change | `undo`: entries and their text |
-| `ConfirmDialog` (`confirmDialog`) | title, body, footer with an optional further action · *Back* · *Cancel* · confirm, the focus on *Cancel* on request; a bottom sheet on a phone | delete summary, reject review, move dialog, folder picker, delete report, permanent delete warning, Cull finished | — |
+| `ConfirmDialog` (`confirmDialog`) | title, body, footer with an optional further action · *Back* · *Cancel* · confirm, the focus on *Cancel* on request; a bottom sheet on a phone | delete summary, reject review, move dialog, folder picker, permanent delete warning, Cull finished | — |
 | `ModalPanel` | a modal panel on `NcDialog`: title, body, actions; closes by its close button, `Esc` and the backdrop unless locked; focus trap and return, `aria-modal`, page scroll lock; a bottom sheet on a phone except at `full` | `ConfirmDialog`, keyboard shortcuts, series compare, toast details, Immich connection, Write to Immich, sidecar report | `shared/scroll-lock` |
 | `PageTitleRow` | the page's title and an optional line of totals, as tall as the toolbar row and clear of the navigation toggle (APP-001.22) | library setup, folder list | — |
 | `AppLayout` | the one layout of every page: Nextcloud's content, the honeycomb navigation with its toggle and the page's content (APP-001.25) | the cull page, `PageLayout` | — |

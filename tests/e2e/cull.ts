@@ -145,11 +145,6 @@ export function viewStateSaved(page: Page) {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('whats_new_seen') !== true && response.ok())
 }
 
-/** Resolves once the server has answered a delete, however long it took to move the files. */
-export function trashAnswered(page: Page) {
-	return page.waitForResponse((response) => response.url().endsWith('/api/v1/trash') && response.request().method() === 'POST' && response.ok())
-}
-
 /** Resolves once the app has stored a resume position, which the next visit of the folder offers. */
 export function positionSaved(page: Page) {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/positions') && response.request().method() === 'PUT' && response.ok())
