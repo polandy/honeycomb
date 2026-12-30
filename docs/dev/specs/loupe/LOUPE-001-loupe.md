@@ -368,7 +368,8 @@ IMAGES-001.
   culls with the preview the camera stored in the RAW, not a full development of it; fitted, or at a
   picture with a rendered member, no note shows; in a title row without room for the words the note
   is an icon of that name, whose tooltip opens on hover, tap and keyboard focus (LOUPE-001.51), and
-  zooming moves neither the row nor the info panel
+  zooming moves neither the row, nor the info panel, nor above 520 px a button after the name and
+  the path
 
 ### LOUPE-001.29 – The picture's name keeps room on a phone
 
@@ -662,23 +663,24 @@ IMAGES-001.
 - **And** above 520 px a row that would still take a second line, or whose edit chips would run under
   the next part, gives up, one after the other and only as far as it needs, measured anew at every
   change of its width or content:
-  1. the words of the flags (LOUPE-001.40)
-  2. the word of the save state
-  3. the words of the edit chips
-  4. the words of the copies chip (LOUPE-001.44)
-  5. the word of the series chip
-  6. the button *Show in folder*, then an entry of the More menu
-  7. the buttons *Fullscreen* and *Nextcloud navigation*, then entries of the More menu as on a phone
+  1. the words of the *Embedded preview* note, then an icon, whose room a RAW-only photo keeps while
+     it is not zoomed, so zooming takes no other step (LOUPE-001.28)
+  2. the words of the flags (LOUPE-001.40)
+  3. the word of the save state
+  4. the words of the edit chips
+  5. the words of the copies chip (LOUPE-001.44)
+  6. the word of the series chip
+  7. the button *Show in folder*, then an entry of the More menu
+  8. the buttons *Fullscreen* and *Nextcloud navigation*, then entries of the More menu as on a phone
      (LOUPE-001.35)
-  8. the buttons *Photo info overlay* and *Export*, then entries of the More menu as on a phone
+  9. the buttons *Photo info overlay* and *Export*, then entries of the More menu as on a phone
      (EDIT-008.1, EDIT-009.2)
-  9. the total of the place, so "1,234 of 1,500" reads "1,234", and the flags; a screen reader still
+  10. the total of the place, so "1,234 of 1,500" reads "1,234", and the flags; a screen reader still
      gets both whole
-  10. the copies chip, whose entry the More menu has; a failed look-up stays as its warning icon,
+  11. the copies chip, whose entry the More menu has; a failed look-up stays as its warning icon,
       where a tap asks again (LOUPE-001.44)
-  11. the file kind, which the files in the info panel show
-  12. the edit chips, whose notes the info panel has
-  13. the words of the *Embedded preview* note, then an icon (LOUPE-001.28)
+  12. the file kind, which the files in the info panel show
+  13. the edit chips, whose notes the info panel has
   14. the name beyond 2.5em
 - **And** up to 520 px only the edit chips leave the row, where they do not fit beside the name
 - **And** a button that leaves the row while it has the keyboard focus hands it to *More*
@@ -690,3 +692,4 @@ IMAGES-001.
   five, in *Browse* and *Cull*
 - **And** in a landscape window narrower than 640 px (measured at 600, 568, 560 and 521 px) the row
   may still take a second line; the panel starts below that too, so the row never covers it
+- **And** a change of the row over the panel, such as another flag, leaves the panel's scroll position
