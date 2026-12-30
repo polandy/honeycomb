@@ -53,7 +53,7 @@ expect all-pass-lines $'PASS alpha Ns\nPASS slow Ns\nPASS beta Ns\nPASS gamma Ns
 
 run "$work/steps" --fast
 expect fast-exit 0 "$code"
-expect fast-lines $'PASS alpha Ns\nPASS beta Ns\nPASS quick Ns\nPASS gamma Ns' "$(shape)"
+expect fast-lines $'PASS alpha Ns\nPASS beta Ns\nPASS quick Ns\nPASS gamma Ns\nNOT CHECKED here, may still fail in CI: not in --fast: slow' "$(shape)"
 
 run "$work/steps-bad"
 expect fail-exit 1 "$code"
@@ -80,5 +80,159 @@ expect bad-flag-exit 2 "$code"
 
 # The real list names the contract steps, in CI order.
 expect default-order 'gate-tests source-sizes' "$(MIRROR_STEPS= bash -c 'source <(sed -n "/^default_steps()/,/^}/p" scripts/mirror.sh); default_steps' | cut -d'|' -f2 | head -2 | tr '\n' ' ' | sed 's/ $//')"
+
+# --fast on a real change: the script in its own repository, every step command a fake that logs its call.
+repo="$work/repo"
+mkdir -p "$repo/scripts" "$repo/lib" "$repo/src" "$repo/docs" "$repo/tests/fixtures" "$repo/vendor/bin"
+default_list=$(BASE=origin/main PSALM_THREADS=1 MARKDOWNLINT_CLI2_VERSION=0 REUSE_VERSION=0 bash -c 'source <(sed -n "/^default_steps()/,/^}/p" scripts/mirror.sh); default_steps')
+cat >"$work/fake" <<'FAKE'
+#!/usr/bin/env bash
+call="${0##*/} $*"
+echo "$call" >>"$MIRROR_TEST_RAN"
+[ -z "${FAKE_RED-}" ] || [[ $call != *"$FAKE_RED"* ]] || { cat "$FAKE_OUTPUT"; exit 1; }
+FAKE
+chmod +x "$work/fake"
+grep -oE 'scripts/[a-z0-9-]+\.sh' <<<"$default_list" | sort -u | while read -r script; do cp "$work/fake" "$repo/$script"; done
+for tool in npx npm uvx; do cp "$work/fake" "$work/bin/$tool"; done
+cp "$work/fake" "$repo/scripts/php.sh"
+cp scripts/mirror.sh scripts/verify-tiers.sh "$repo/scripts/"
+touch "$repo/vendor/bin/phpunit" "$repo/lib/Old.php" "$repo/lib/Kept.php" "$repo/src/a.ts" "$repo/docs/a.md" "$repo/tests/fixtures/v.json"
+chmod +x "$repo/vendor/bin/phpunit"
+echo /vendor/ >"$repo/.gitignore"
+in_repo() { git -C "$repo" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@"; }
+in_repo init -q -b main && in_repo add -A && in_repo commit -qm base && in_repo branch base
+fast() { # args...; sets out, code, ran, names (steps that passed or failed), last
+  : >"$work/ran"
+  out=$(MIRROR_BASE=${base-base} "$repo/scripts/mirror.sh" --fast "$@" 2>&1)
+  code=$?
+  ran=$(cat "$work/ran")
+  names=" $(sed -nE 's/^(PASS|FAIL) ([a-z0-9-]+) [0-9]+s$/\2/p' <<<"$out" | tr '\n' ' ')"
+  last=$(tail -n 1 <<<"$out")
+}
+reset_repo() { in_repo reset -q --hard base && in_repo clean -qfd; }
+has() { [[ $3 == *"$2"* ]] || { echo "FAIL $1: [$2] missing in [$3]"; failed=1; }; }
+lacks() { [[ $3 != *"$2"* ]] || { echo "FAIL $1: unwanted [$2] in [$3]"; failed=1; }; }
+php_steps=' php-ready php-cs-fixer psalm phpunit '
+
+php_runs() { # name; the working tree holds the change
+  fast
+  expect "$1-exit" 0 "$code"
+  has "$1-steps" "$php_steps" "$names"
+  reset_repo
+}
+echo x >"$repo/lib/Kept.php"; php_runs php-edited
+has php-edited-fixer 'php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php' "$ran"
+echo x >"$repo/lib/New.php"; php_runs php-untracked
+has php-untracked-fixer '-- lib/New.php' "$ran"
+rm "$repo/lib/Old.php"; php_runs php-deleted
+lacks php-deleted-fixer 'php-cs-fixer' "$ran"
+in_repo mv lib/Old.php docs/old.txt; php_runs php-renamed-away
+echo x >"$repo/tests/fixtures/v.json"; php_runs php-fixture
+for input in psalm.xml phpunit.xml composer.json composer.lock package.json appinfo/info.xml templates/a.txt lib/a.json tests/psalm-stubs/a.phpstub src/logic/series.ts src/logic/folder-score.ts scripts/php.sh; do
+  mkdir -p "$(dirname "$repo/$input")"
+  echo '# x' >>"$repo/$input"; php_runs "php-input-$input"
+done
+echo x >"$repo/lib/Ärger.php"; php_runs php-non-ascii
+has php-non-ascii-fixer 'php-cs-fixer.dist.php' "$ran"
+echo x >"$repo/.php-cs-fixer.dist.php"; php_runs php-fixer-config
+expect php-fixer-config-all 'php.sh vendor/bin/php-cs-fixer fix --dry-run --diff' "$(grep php-cs-fixer <<<"$ran")"
+
+echo x >"$repo/docs/a.md"; fast
+expect docs-only-exit 0 "$code"
+lacks docs-only-ran 'php.sh' "$ran"
+lacks docs-only-exports 'unused-exports' "$names"
+has docs-only-named 'no matching change: php-cs-fixer psalm phpunit unused-exports' "$last"
+reset_repo
+mkdir "$repo/tests/js"; echo x >"$repo/tests/js/a.test.ts"; fast
+has importer-exports ' unused-exports ' "$names"
+reset_repo
+echo x >"$repo/src/a.ts"; fast
+has src-exports ' unused-exports ' "$names"
+has src-named 'no matching change: php-cs-fixer psalm phpunit' "$last"
+has partial-named 'only changed files: eslint vitest' "$last"
+lacks src-php 'php.sh' "$ran"
+for step in markdownlint reuse build no-root-files gate-tests e2e php-db vitest-coverage-floors php-other-versions; do has "last-line-$step" " $step" "$last"; done
+has last-line-words 'NOT CHECKED here, may still fail in CI:' "$last"
+
+# Without a commit ahead of the base there is no title to judge; the code steps still run.
+lacks no-commit-ran 'check-pr-message.sh' "$ran"
+lacks no-commit-pre-push-ran 'pre-push-check.sh' "$ran"
+has no-commit-named 'no commit yet: pull-request-message pre-push-check' "$last"
+has no-commit-goes-on ' vue-tsc ' "$names"
+in_repo commit -qam 'feat: a'; FAKE_RED='check-pr-message.sh' FAKE_OUTPUT=/dev/null fast
+expect commit-message-red 1 "$code"
+has commit-message-fails 'FAIL pull-request-message' "$out"
+lacks commit-not-named 'no commit yet' "$last"
+fast
+has commit-message-runs ' pull-request-message pre-push-check ' "$names"
+reset_repo
+
+# The full run keeps every step, in order, whatever changed and without a commit; no --fast word in its output.
+: >"$work/ran"
+out=$("$repo/scripts/mirror.sh" 2>&1)
+expect full-real-exit 0 "$?"
+expect full-real-steps 'gate-tests source-sizes thumbnails pins playwright-image docker-user image-mirrors e2e-shards e2e-waits e2e-user-delete words specs union-lists adr-numbers assertion-baseline nextcloud-versions release-version release-fixture whatsnew release-fixture-pr audit pull-request-message pre-push-check markdownlint workflow-lint reuse composer-install php-cs-fixer psalm phpunit npm-ci unused-exports eslint vue-tsc vitest xmp-interop eslint-conventions build no-root-files' "$(sed -nE 's/^PASS ([a-z0-9-]+) [0-9]+s$/\1/p' <<<"$out" | paste -sd' ')"
+lacks full-real-last 'NOT CHECKED' "$out"
+
+# Failure paths: no vendor/, no PHP, no base.
+echo x >"$repo/lib/Kept.php"
+mv "$repo/vendor" "$work/vendor"; fast
+expect no-vendor-exit 1 "$code"
+has no-vendor-hint 'vendor/ is missing: run scripts/php.sh composer install' "$out"
+lacks no-vendor-alone 'run alone:' "$out"
+lacks no-vendor-stops 'phpunit' "$ran"
+mv "$work/vendor" "$repo/vendor"
+echo 'failed to connect to the docker API' >"$work/output"
+export FAKE_OUTPUT="$work/output"
+FAKE_RED='php.sh php -v' fast
+expect no-container-exit 1 "$code"
+has no-container-reason 'failed to connect to the docker API' "$out"
+has no-container-hint 'PHP cannot start: is Docker running?' "$out"
+base=gone fast
+expect no-base-exit 1 "$code"
+has no-base-hint 'git fetch origin' "$out"
+expect no-base-ran '' "$ran"
+
+# A red step: the place even above the tail, the command to run it alone, what was not reached.
+{
+  printf 'ERROR: X - \e]8;;file:///app/lib/Kept.php#L31\e\\lib/\e[1;31mKept.php:31:12\e[0m\e]8;;\e\\ - no\n'
+  echo '/app/vendor/a/B.php:7'
+  for i in $(seq 60); do echo "noise $i"; done
+} >"$work/output"
+FAKE_RED='vendor/bin/psalm' fast
+expect red-exit 1 "$code"
+expect red-places 'where: lib/Kept.php:31' "$(grep '^where: ' <<<"$out")"
+has red-alone 'run alone: scripts/php.sh vendor/bin/psalm --no-cache' "$out"
+expect red-last-lines 'run alone: / NOT CHECKED' "$(tail -n 2 <<<"$out" | sed -E 's/^(run alone: |NOT CHECKED).*/\1/' | paste -sd/ | sed 's#/#/ #')"
+expect red-tail 'noise 21' "$(grep -m1 noise <<<"$out")"
+lacks red-stops 'vendor/bin/phpunit' "$ran"
+has red-not-reached 'after the failure: phpunit eslint vue-tsc vitest' "$last"
+printf '%s\n' '   1) lib/Kept.php' '--- /app/lib/Kept.php' '+++ /app/lib/Kept.php' '@@ -29,7 +29,7 @@' ' a' ' b' '-c' '+d' >"$work/output"
+FAKE_RED='vendor/bin/php-cs-fixer' fast
+expect red-diff-place 'where: lib/Kept.php:31' "$(grep '^where: ' <<<"$out")"
+expect red-diff-alone 'run alone: scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php' "$(grep '^run alone' <<<"$out")"
+reset_repo
+echo x >"$repo/src/a.ts"
+printf '%s\n' "$repo/src/a.ts" '  12:3  error  no  rule' >"$work/output"
+FAKE_RED='npx eslint' fast
+expect red-eslint-place 'where: src/a.ts:12' "$(grep '^where: ' <<<"$out")"
+has red-eslint-alone 'run alone: npx eslint --cache' "$out"
+printf '%s\n' 'src/app/main.ts(4,2): error TS1: no' 'at /app/src/app/b.ts:5' >"$work/output"
+FAKE_RED='npx vue-tsc' fast
+expect red-app-folder $'where: src/app/main.ts:4\nwhere: src/app/b.ts:5' "$(grep '^where: ' <<<"$out")"
+fast --from vue-tsc
+has from-named 'before --from: ' "$last"
+has from-named-eslint ' eslint' "${last#*before --from:}"
+
+# The last line follows the list, and the CI jobs mirror.sh never runs are all in it.
+printf '%s\n' 'both|one|step-ok one' 'full|two|step-ok two' 'never|three|' >"$work/steps-named"
+run "$work/steps-named" --fast
+expect named-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: two three' "$(tail -n 1 <<<"$out")"
+run "$work/steps-named"
+expect full-run-unchanged $'PASS one Ns\nPASS two Ns' "$(shape)"
+judged='changes markdown workflows reuse conventions php typescript-static typescript-tests typescript xmp-interop gate full-set nightly-issue'
+ci_only=$(sed -n '/^jobs:/,$p' .github/workflows/ci.yml | sed -nE 's/^  ([a-z0-9-]+):$/\1/p' | grep -vxF "$(tr ' ' '\n' <<<"$judged")" | sort)
+inside_a_job='vitest-coverage-floors|php-other-versions'
+expect ci-jobs-named "$ci_only" "$(sed -n 's/^never|\([^|]*\)|.*/\1/p' <<<"$default_list" | grep -vxE "$inside_a_job" | sort)"
 
 exit $failed
