@@ -27,7 +27,7 @@ import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
 import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
-import { useRowFit } from '../loupe/row-fit.ts'
+import { NARROW_FOR_ICONS, NARROW_FOR_WORDS, useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -176,7 +176,11 @@ onBeforeUnmount(() => {
 watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
 const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
 const row = useTemplateRef<HTMLElement>('row')
-useRowFit(row, folded)
+const room = useRowFit(row, folded)
+/** Whether fullscreen and the Nextcloud navigation are in the More menu: on a phone and in a narrow row (LOUPE-001.51). */
+const inMenu = computed(() => folded.value || room.value <= NARROW_FOR_ICONS)
+/** The same for *Show in folder*, whose words need more room. */
+const folderInMenu = computed(() => folded.value || room.value <= NARROW_FOR_WORDS)
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
 /** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
@@ -277,7 +281,7 @@ const NAME_SEPARATOR = '·'
 				@retry="emit('retryLookalikes')" />
 		</div>
 		<NcButton
-			v-if="props.results !== null"
+			v-if="props.results !== null && !folderInMenu"
 			variant="secondary"
 			v-bind="tip(t('honeycomb', 'Show in folder'))"
 			@click="emit('showInFolder')">
@@ -325,7 +329,7 @@ const NAME_SEPARATOR = '·'
 		<InfoOverlayButton v-if="!folded" />
 		<ExportButton v-if="!folded" />
 		<NcButton
-			v-if="fullscreen.available && !folded"
+			v-if="fullscreen.available && !inMenu"
 			variant="tertiary"
 			:aria-label="fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen')"
 			v-bind="tip(fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen'), keyCap('fullscreen'))"
@@ -336,7 +340,7 @@ const NAME_SEPARATOR = '·'
 			</template>
 		</NcButton>
 		<NcButton
-			v-if="!folded"
+			v-if="!inMenu"
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle Nextcloud navigation')"
 			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
@@ -353,15 +357,17 @@ const NAME_SEPARATOR = '·'
 			:downloadBusy="props.downloadBusy"
 			:filmstripOpen="props.filmstripOpen"
 			:flagButtonsShown="props.flagButtonsShown"
-			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
-			:navigationShown="folded ? props.navigationShown : null"
+			:fullscreen="inMenu && fullscreen.available ? fullscreen.active.value : null"
+			:navigationShown="inMenu ? props.navigationShown : null"
 			:copySettings="!folded"
 			:exportCopy="folded"
 			:infoOverlay="folded"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
+			:showInFolder="folderInMenu && props.results !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"
 			@switchView="emit('switchView')"
+			@showInFolder="emit('showInFolder')"
 			@lookalikes="emit('openLookalikes')"
 			@compareWith="emit('compareWith', $event)"
 			@toggleFullscreen="emit('toggleFullscreen')"

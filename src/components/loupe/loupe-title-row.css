@@ -58,6 +58,13 @@
 	}
 }
 
+/* A row of 740 px or less, 8 px of them padding, as beside the info panel, keeps its buttons on one line that way too (LOUPE-001.51). */
+@container (max-width: 732px) {
+	.loupe-title-row__series-word {
+		display: none;
+	}
+}
+
 .loupe-title-row {
 	position: relative;
 	display: flex;

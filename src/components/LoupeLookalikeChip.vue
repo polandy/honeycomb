@@ -111,8 +111,8 @@ const text = computed(() => lookalikeChipText(props.chip))
 	}
 }
 
-/* Below 900 px the chip is its icon, the word is in the name (LOUPE-001.44). */
-@media (max-width: 900px) {
+/* In a title row of 900 px or less the chip is its icon, the word is in the name; the query leaves out the row's 8 px of padding (LOUPE-001.44). */
+@container (max-width: 892px) {
 	.loupe-title-row .loupe-title-row__lookalikes {
 		width: var(--default-clickable-area, 44px);
 		padding: 0;

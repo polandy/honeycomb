@@ -52,12 +52,16 @@ const props = withDefaults(defineProps<{
 	exportCopy?: boolean
 	/** Whether the title row has no room for the info overlay's button, so it is here (EDIT-009.2). */
 	infoOverlay?: boolean
+	/** Whether the title row has no room for *Show in folder*, so it is here (LOUPE-001.51). */
+	showInFolder?: boolean
 	/** The shown view, to offer the other one; null where the page has no views (BROWSE-002). */
 	switchFrom?: PageView | null
-}>(), { switchFrom: null, copySettings: false, exportCopy: false, infoOverlay: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+}>(), { switchFrom: null, copySettings: false, exportCopy: false, infoOverlay: false, showInFolder: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	switchView: []
+	/** *Show in folder* over the search results (SEARCH-003.8). */
+	showInFolder: []
 	/** *Compare with* the series' other photo at `index` of `compareWith`. */
 	compareWith: [index: number]
 	/** Opens the group of copies and similar photos. */
@@ -122,6 +126,16 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 				<span class="loupe-more-menu__glyph"><EditGlyph name="photoInfo" /></span>
 			</template>
 			{{ infoOverlayText() }}
+		</NcActionButton>
+		<NcActionButton
+			v-if="props.showInFolder"
+			closeAfterClick
+			v-bind="tip(t('honeycomb', 'Show in folder'))"
+			@click="emit('showInFolder')">
+			<template #icon>
+				<AppIcon name="folder" />
+			</template>
+			{{ t('honeycomb', 'Show in folder') }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="props.switchFrom !== null"

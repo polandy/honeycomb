@@ -6,7 +6,7 @@
 import type { ContextSegment, ContextTarget } from '../logic/context-line.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { cutMiddle, sameSegments } from '../logic/context-line.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -50,17 +50,29 @@ const stateText = computed(() => (props.state === 'done' ? t('honeycomb', '✓ D
 /** What a failed fit is logged as. */
 const FIT_TASK = 'fit the path into the title row'
 let fitting = 0
+/** Whether a part of the line is cut: past the line's end, or a level narrower than its own words, which then run under the next part. */
+const cut = (line: HTMLElement) => line.scrollWidth > line.clientWidth || [...line.children].some((part) => part.scrollWidth > part.clientWidth)
+/** Lets the earliest levels leave while the line overflows. */
+async function dropLevels(overflows: () => boolean) {
+	while (overflows() && dropped.value < props.segments.length) {
+		dropped.value++
+		await nextTick()
+	}
+}
 /** Starts from the whole path and lets the earliest levels leave until the rest fits the row; a newer call ends an older one. */
 async function fit() {
 	const run = ++fitting
-	const overflows = () => run === fitting && nav.value !== null && nav.value.scrollWidth > nav.value.clientWidth
+	const overflows = () => run === fitting && nav.value !== null && cut(nav.value)
 	dropped.value = 0
 	crowded.value = false
 	fitted.value = false
 	await nextTick()
-	while (overflows() && dropped.value < props.segments.length) {
-		dropped.value++
+	await dropLevels(overflows)
+	if (run === fitting && !overflows()) {
+		// The row's "·" joins it with the path and takes room from it.
+		emit('crowded', false)
 		await nextTick()
+		await dropLevels(overflows)
 	}
 	if (run === fitting) {
 		crowded.value = overflows()
@@ -82,7 +94,16 @@ const beside = new MutationObserver(() => {
 })
 let stopObserving: (() => void) | null = null
 let observedWidth: number | null = null
-onMounted(() => {
+/** Ends the watch on the row. */
+function stop() {
+	stopObserving?.()
+	stopObserving = null
+	beside.disconnect()
+}
+/** Watches the room of the line, where the row shows one. */
+function observe() {
+	stop()
+	observedWidth = null
 	const box = nav.value?.parentElement
 	if (box) {
 		fittedBeside = besideText()
@@ -94,11 +115,10 @@ onMounted(() => {
 			}
 		})
 	}
-})
-onBeforeUnmount(() => {
-	stopObserving?.()
-	beside.disconnect()
-})
+}
+// Also when a phone turned to landscape brings the line into a row that had none.
+watch(nav, observe)
+onBeforeUnmount(stop)
 
 // The loupe hands a new list on unrelated updates; only a different path closes the sheet and refits.
 watch(() => props.segments, (now, before) => {

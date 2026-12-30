@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Ref, ShallowRef } from 'vue'
 
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { FIT_ICONS } from '../logic/loupe-status-fit.ts'
 
 /** The window's resize event, which fires before the resize observers measure. */
 export const WINDOW_RESIZE = 'resize'
+
+/** Up to these widths inside its padding a row, 8 px wider, has no room for every icon button, or for the words *Show in folder* (LOUPE-001.51). */
+export const NARROW_FOR_ICONS = 792
+export const NARROW_FOR_WORDS = 952
 
 /** Whether the row's last control has left the line of its first. */
 function wraps(row: HTMLElement): boolean {
@@ -16,9 +20,11 @@ function wraps(row: HTMLElement): boolean {
 
 /**
  * Turns a wider title row's flags into icons once it would take a second line (LOUPE-001.40), by its
- * `data-fit` alone: it is done before the resize observers measure the stage below.
+ * `data-fit` alone: it is done before the resize observers measure the stage below. Returns the
+ * row's width inside its padding, boundless until measured.
  */
-export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded: Ref<boolean>): void {
+export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded: Ref<boolean>): Readonly<Ref<number>> {
+	const room = ref(Infinity)
 	/** Tries the words first, then the icons. */
 	function fit() {
 		const element = row.value
@@ -40,6 +46,7 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		: new ResizeObserver(([entry]) => {
 				if (entry !== undefined && entry.contentRect.width !== width) {
 					width = entry.contentRect.width
+					room.value = width
 					fit()
 				}
 			})
@@ -56,4 +63,5 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		changed.disconnect()
 		resized?.disconnect()
 	})
+	return room
 }
