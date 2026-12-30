@@ -90,12 +90,26 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 	// spec: LOUPE-001.51
 	it('lets one part after the other give way, in a fixed order, until the row is one line', () => {
-		const order = ['icons', 'save-word', 'edit-words', 'copies', 'series', 'show-in-folder', 'buttons', 'edit-buttons', 'place', 'copies-chip', 'file-kind', 'edit-chips', 'name']
-		for (const steps of [0, 1, 3, 13, 14]) {
+		const order = ['icons', 'save-word', 'edit-words', 'copies', 'series', 'show-in-folder', 'buttons', 'edit-buttons', 'place', 'copies-chip', 'file-kind', 'edit-chips', 'embedded-word', 'name']
+		for (const steps of [0, 1, 3, 14, 15]) {
 			stubLines(steps)
 
 			expect(mountRow(false).find('header').attributes('data-fit'), `${steps} steps`).toBe(order.slice(0, steps).join(' ') || undefined)
 		}
+	})
+
+	// spec: LOUPE-001.28, LOUPE-001.51
+	it('shortens the embedded preview note to an icon with its name and a tooltip, late', async () => {
+		const note = async (steps: number) => {
+			stubLines(steps)
+			const wrapper = mountRow(false, { embeddedPreview: true, zoom: 100 })
+			await flushPromises()
+			const { role, 'aria-label': name, tabindex, 'data-tip': tooltip } = wrapper.find('.loupe-title-row__embedded').attributes()
+			return { role, name, tabindex, tooltip }
+		}
+
+		expect(await note(12)).toEqual({ role: 'img', name: 'Embedded preview' })
+		expect(await note(13)).toEqual({ role: 'img', name: 'Embedded preview', tabindex: '0', tooltip: 'Embedded preview' })
 	})
 
 	// spec: LOUPE-001.51
@@ -103,7 +117,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		const loupe = document.createElement('div')
 		loupe.className = 'photo-loupe'
 		document.body.append(loupe)
-		let beside = 14
+		let beside = 15
 		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(34)
 		vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
 			const given = this.parentElement?.getAttribute('data-fit')?.split(' ').length ?? 0
@@ -112,19 +126,20 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		const wrapper = mountRow(false, {}, loupe)
 		const state = () => [loupe.hasAttribute('data-row-over-panel'), wrapper.find('header').attributes('data-fit')?.split(' ').length]
 		expect(state()).toEqual([true, 2])
+		expect(loupe.style.getPropertyValue('--photo-loupe-row-over')).toBe('34px')
 
-		beside = 13
+		beside = 14
 		loupe.style.setProperty('--photo-loupe-panel', '220px')
 		await flushPromises()
 
-		expect(state()).toEqual([false, 13])
+		expect(state()).toEqual([false, 14])
 		wrapper.unmount()
 		loupe.remove()
 	})
 
 	// spec: LOUPE-001.51
 	it('takes everything back once the row has room again', () => {
-		stubLines(13)
+		stubLines(14)
 		const wrapper = mountRow(false)
 
 		stubLines(0)

@@ -122,8 +122,8 @@ export async function upload(page: Page, path: string, content: Buffer, owner?: 
 }
 
 /** Deletes the admin's file at `path` into the trash bin. */
-export async function deleteFile(page: Page, path: string): Promise<void> {
-	const response = await page.request.fetch(davUrl(path), { method: 'DELETE', headers: await apiHeaders(page) })
+export async function deleteFile(page: Page, path: string, owner?: string): Promise<void> {
+	const response = await page.request.fetch(davUrl(path, owner), { method: 'DELETE', headers: await apiHeaders(page) })
 	expect(response.status(), await response.text()).toBe(204)
 }
 

@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState, writesSettled } from './cull.ts'
-import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
+import { createFolder, deleteFile, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 import { answerLookalikes } from './loupe-open.ts'
 import { SEARCH_ENDPOINT } from './search.ts'
 import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
@@ -124,8 +124,9 @@ const COPIES = 'Copies and similar: 51 similar photos'
 /** The buttons that leave the row for More, by what `data-fit` says gave way. */
 const LEAVING = { buttons: ['Enter fullscreen', 'Toggle Nextcloud navigation'], folder: ['Show in folder', GERMAN['Show in folder']] }
 /** The order the row gives way in (LOUPE-001.51). */
-const ORDER = 'icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips name'
+const ORDER = 'icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips embedded-word name'
 const PHONE_MAX = 520
+const SECOND_LINE = 'the last button is on a second line'
 
 /** Every button of the row shows, or left it for More in the row's order, and the path does too: its last level, or the opener of the sheet that holds it. */
 async function expectAllThere(loupe: Locator, results: boolean, phone: boolean): Promise<void> {
@@ -147,14 +148,14 @@ async function expectAllThere(loupe: Locator, results: boolean, phone: boolean):
 
 /** What of the title row is cut, covered, outside the row or on a second line; empty when every part is whole. */
 function faults(loupe: Locator): Promise<string[]> {
-	return loupe.locator('header.loupe-title-row').evaluate(async (row, rounding) => {
+	return loupe.locator('header.loupe-title-row').evaluate(async (row, [rounding, secondLine]) => {
 		// The size observers that fit the row report within a frame of a change.
 		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
 		const found: string[] = []
 		const nameOf = (element: Element) => element.getAttribute('aria-label') ?? (element.textContent.trim() || element.className.toString())
 		const shown = (element: Element) => element.getBoundingClientRect().width > 0
 		const inside = (box: DOMRect, outer: DOMRect) => box.left >= outer.left - rounding && box.right <= outer.right + rounding && box.top >= outer.top - rounding && box.bottom <= outer.bottom + rounding
-		const parts = [...row.querySelectorAll('button, .loupe-context__state, .loupe-context__tail, .edit-chip, .loupe-title-row__name, .loupe-title-row__kind, .loupe-title-row__place')].filter(shown)
+		const parts = [...row.querySelectorAll('button, .loupe-context__state, .loupe-context__tail, .edit-chip, .loupe-title-row__embedded, .loupe-title-row__name, .loupe-title-row__kind, .loupe-title-row__place')].filter(shown)
 		for (const part of parts) {
 			const box = part.getBoundingClientRect()
 			for (let outer = part.parentElement; outer !== null && row.contains(outer); outer = outer.parentElement) {
@@ -174,7 +175,7 @@ function faults(loupe: Locator): Promise<string[]> {
 		}
 		const [first, last] = [row.firstElementChild!, row.lastElementChild!].map((element) => element.getBoundingClientRect())
 		if (Math.abs(first!.top - last!.top) > rounding) {
-			found.push('the last button is on a second line')
+			found.push(secondLine)
 		}
 		const panel = row.closest('.photo-loupe')!.querySelector('.loupe-info')?.getBoundingClientRect()
 		const own = row.getBoundingClientRect()
@@ -185,7 +186,7 @@ function faults(loupe: Locator): Promise<string[]> {
 			found.push('the page scrolls sideways')
 		}
 		return found
-	}, ROUNDING)
+	}, [ROUNDING, SECOND_LINE] as const)
 }
 
 /** Searches the photos, by the field a phone has behind its magnifier. */
@@ -334,4 +335,64 @@ for (const [width, height] of [[521, 800], [1024, 768]] as const) {
 			await writesSettled(page)
 		})
 	})
+}
+
+/** Landscape windows down to where even the last form of the row takes a second line; from `ONE_LINE_MIN` on it takes one. */
+const VERY_SMALL = [[[640, 360], [667, 375], [1440, 900]], [[568, 320], [521, 330]], [[560, 340], [600, 350]]] as const
+const ONE_LINE_MIN = 640
+
+for (const touch of [false, true]) {
+	for (const sizes of VERY_SMALL) {
+		test.describe(`${touch ? 'on touch' : 'with a mouse'} from ${sizes[0][0]} x ${sizes[0][1]}`, () => {
+			test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch })
+
+			/** Checks the row at each size: whole parts, one line where there is room for it, and the panel below a row that runs over it. */
+			async function expectPanelClear(page: Page, loupe: Locator) {
+				for (const [width, height] of sizes) {
+					await page.setViewportSize({ width, height })
+					await setInfo(loupe, true)
+					const found = await faults(loupe)
+					expect(width < ONE_LINE_MIN ? found.filter((fault) => fault !== SECOND_LINE) : found, `${width} x ${height}`).toEqual([])
+				}
+			}
+
+			// spec: LOUPE-001.51
+			test('starts the info panel below the title row of a pair', async ({ page }) => {
+				const loupe = await openLast(page, 'Cull', touch)
+				await expect(loupe.locator('.edit-chip')).toHaveCount(2)
+				await expectPanelClear(page, loupe)
+			})
+
+			// spec: LOUPE-001.28, LOUPE-001.51
+			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither', async ({ page }) => {
+				await deleteFile(page, `${ROOT}/${FOLDER}/${PHOTO}.jpg`, user.username)
+				const loupe = await openLast(page, 'Browse', touch)
+				const panel = loupe.getByRole('complementary', { name: 'Photo info' })
+				const row = loupe.locator('header.loupe-title-row')
+				await setInfo(loupe, true)
+				expect(await faults(loupe)).not.toContain('the row covers the info panel')
+				const fitted = [await panel.boundingBox(), await row.boundingBox()]
+				await loupe.getByRole('button', { name: 'Toggle fit and 100 percent' }).press('Enter')
+				const note = row.getByRole('img', { name: 'Embedded preview' })
+				await expect(note).toBeVisible()
+				await expectPanelClear(page, loupe)
+
+				await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] })
+				expect(await faults(loupe)).not.toContain('the row covers the info panel')
+				expect([await panel.boundingBox(), await row.boundingBox()]).toEqual(fitted)
+				const icon = (await row.getAttribute('data-fit') ?? '').includes('embedded-word')
+				expect(icon).toBe(sizes[0][0] <= 667)
+				// A tooltip opens on focus only where the keyboard moved it (APP-002.2).
+				await note.focus()
+				await page.keyboard.press('Shift+Tab')
+				await page.keyboard.press('Tab')
+				await expect(note).toBeFocused()
+				await expect(page.locator('#honeycomb-tip')).toContainText('Embedded preview')
+
+				await page.setViewportSize({ width: 1440, height: 900 })
+				await expect(note.getByText('Embedded preview')).toBeVisible()
+				await expect(note.locator('svg')).toBeHidden()
+			})
+		})
+	}
 }
