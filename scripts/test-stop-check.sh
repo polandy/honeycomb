@@ -78,8 +78,59 @@ git -C "$p" add -A; git -C "$p" commit -qm docs; stop; silent documents-committe
 fresh; echo theirs >"$p/src/a.ts"; session=s2; hook SessionStart; red p; stop
 silent dirty-before-the-start
 echo mine >"$p/docs/a.md"; stop; silent dirty-before-and-a-document; expect dirty-before-runs 0 "$(runs)"
-fresh; red p; git -C "$p" checkout -qb other; echo o >"$p/src/a.ts"
-GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -qam other; stop; silent others-commits
+
+# A branch of somebody else, only checked out to read: none of its scripts runs, whatever date its author chose.
+foreign() { # committer date; the branch `theirs` arrives by fetch, its scripts leave a mark when they run
+  rm -rf "${work:?}/clone"
+  git clone -q "$p" "$work/clone"
+  echo theirs >"$work/clone/src/a.ts"
+  sed -i '2i echo mirror >>"$FAKE/foreign"' "$work/clone/scripts/mirror.sh"
+  sed -i '2i echo tiers >>"$FAKE/foreign"' "$work/clone/scripts/verify-tiers.sh"
+  [ -z "${2-}" ] || : >"$work/clone/.gitignore"
+  GIT_COMMITTER_DATE=$1 git -C "$work/clone" commit -qam theirs
+  git -C "$p" fetch -q "$work/clone" HEAD:theirs
+}
+marks() { cat "$FAKE/foreign" 2>/dev/null | sort -u | paste -sd' '; }
+FUTURE='2035-01-01T00:00:00Z'
+for date in "$FUTURE" "$OLD_DATE"; do
+  fresh; foreign "$date"; git -C "$p" checkout -q theirs; stop; silent "read-in-the-project-$date"
+  expect "read-in-the-project-ran-$date" '' "$(marks)"
+  fresh; foreign "$date"; git -C "$p" worktree add -q "$work/side" theirs; at=$work/side; stop; silent "read-in-a-worktree-$date"
+  expect "read-in-a-worktree-ran-$date" '' "$(marks)"
+  echo mine >"$work/side/src/a.ts"; hook PostToolUse "$(jq -nc --arg f "$work/side/src/a.ts" '{tool_input: {file_path: $f}}')"
+  stop; has "edited-there-ran-$date" mirror "$(marks)"
+done
+fresh; foreign "$FUTURE"; git -C "$p" checkout -q main; git -C "$p" merge -q --ff-only theirs; stop; expect fast-forward-ran '' "$(marks)"
+fresh; foreign "$FUTURE"; git -C "$p" reset -q --hard theirs; stop; expect reset-ran '' "$(marks)"
+fresh; foreign "$FUTURE"; git -C "$p" rebase -q theirs; stop; expect rebase-without-a-pick-ran '' "$(marks)"
+fresh; foreign "$FUTURE"; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" checkout -q theirs; stop
+expect own-commit-elsewhere-ran '' "$(marks)"
+git -C "$p" checkout -q main; stop; expect own-commit-back-runs 1 "$(runs)"
+# Uncommitted code on commits of others proves no work: reported, not run; a commit of the session does.
+not_run() { blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'commits this session did not make' "$(reason)"; expect "$1-ran" '' "$(marks)"; }
+fresh; foreign "$FUTURE" no-ignore; mkdir "$p/node_modules"; echo x >"$p/node_modules/a.js"; git -C "$p" checkout -q theirs; stop; not_run dirt-of-the-branch
+stop; lets_go dirt-of-the-branch-again 'NOT CHECKED'; expect dirt-of-the-branch-never-ran '' "$(marks)"
+fresh; foreign "$FUTURE"; echo b >"$p/src/b.ts"; git -C "$p" checkout -q theirs; stop; not_run shell-edit-on-theirs
+git -C "$p" add -A; git -C "$p" commit -qm mine; stop; has commit-on-theirs-ran mirror "$(marks)"
+fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; echo b >"$p/docs/a.md"
+hook PostToolUse "$(jq -nc --arg f "$p/docs/a.md" '{tool_input: {file_path: $f}}')"; echo b >"$p/src/b.ts"; stop; not_run document-edited-on-theirs
+# The session's own work by commit, amend, cherry-pick, revert and rebase.
+own() { blocks "own-$1"; expect "own-$1-runs" "${2:-1}" "$(runs)"; }
+fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; stop; own commit
+echo c >"$p/src/a.ts"; git -C "$p" commit -qa --amend --no-edit; stop; own amend 2
+git -C "$p" revert --no-edit HEAD >/dev/null; echo c >"$p/src/c.ts"; git -C "$p" add -A; git -C "$p" commit -qm c; stop; own revert 3
+for way in 'cherry-pick theirs' 'rebase -q --force-rebase HEAD~1'; do
+  fresh; red p; foreign "$OLD_DATE"; [ "$way" = 'cherry-pick theirs' ] || git -C "$p" checkout -q theirs
+  # shellcheck disable=SC2086
+  git -C "$p" $way >/dev/null; stop; own "${way%% *}"
+done
+# Git cannot tell whose the commits are: said, and no script runs.
+unknown() { stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'git cannot tell' "$(reason)"; expect "$1-runs" 0 "$(runs)"; }
+mine() { fresh; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; }
+mine; rm "$p/.git/logs/HEAD"; unknown no-reflog
+fresh; echo b >"$p/src/a.ts"; git -C "$p" -c core.logAllRefUpdates=false commit -qam mine; rm "$p/.git/logs/HEAD"; unknown reflog-off
+mine; sed -i '$d' "$p/.git/logs/HEAD"; unknown reflog-behind-head
+mine; echo broken >"$p/.git/index"; unknown git-error
 
 # Changed code: uncommitted, untracked, deleted, committed.
 fresh; red p; echo b >"$p/src/a.ts"; stop; blocks edited
@@ -171,7 +222,7 @@ stop; blocks two-share-the-limit; has two-share-the-limit-cause 'No time left' "
 unset STOP_CHECK_LIMIT
 changed; rm "$p/scripts/mirror.sh"; unchecked missing-mirror 'No such file'
 changed; printf '#!/bin/sh\necho "PASS words 1s"\n' >"$p/scripts/mirror.sh"; unchecked old-mirror 'PASS words'
-changed; git -C "$p" update-ref -d refs/remotes/origin/main; red p changed-files 'Cannot list'; unchecked no-base 'Cannot list'
+changed; git -C "$p" update-ref -d refs/remotes/origin/main; unchecked no-base 'git cannot tell'
 fresh; red p changed-files 'Cannot list'; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" update-ref -d refs/remotes/origin/main
 stop; blocks committed-without-a-base
 # A nested repository without a commit: git cannot name the state, so none is remembered.
@@ -186,7 +237,6 @@ fresh; echo b >"$p/src/a.ts"; hook_path=$work/bin; stop; silent only-jq-is-missi
 fresh; echo b >"$p/src/a.ts"; stop; blocks no-jq; has no-jq-says 'NOT CHECKED' "$(reason)"
 stop; lets_go no-jq-again 'NOT CHECKED'
 hook PostToolUse; expect no-jq-edit '' "$out"; unset hook_path
-changed; rm "$p/scripts/verify-tiers.sh"; stop; blocks broken-module; stop; lets_go broken-module-again 'NOT CHECKED'
 changed; sed -i 's/^case $event in/if then\n&/' "$p/.claude/hooks/stop-check.sh"; stop; blocks syntax-error; stop; lets_go syntax-error-again 'NOT CHECKED'
 changed; rm -rf "${p:?}/.git/honeycomb-stop"; echo x >"$p/.git/honeycomb-stop"
 stop; blocks no-state-folder; stop '{"stop_hook_active":true}'; lets_go no-state-folder-again 'NOT CHECKED'
