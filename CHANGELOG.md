@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/polandy/honeycomb/compare/v0.24.0...v0.24.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **loupe:** the double tap that opens the loupe decides nothing ([#1209](https://github.com/polandy/honeycomb/issues/1209)) ([d0fe045](https://github.com/polandy/honeycomb/commit/d0fe045c411351b0209c7e8c3e16785dcd31908e))
+
 ## [0.24.0](https://github.com/polandy/honeycomb/compare/v0.23.0...v0.24.0) (2026-12-29)
 
 
