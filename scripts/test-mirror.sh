@@ -161,7 +161,7 @@ has src-exports ' unused-exports ' "$names"
 has src-named 'no matching change: php-cs-fixer psalm phpunit' "$last"
 has partial-named 'only changed files: eslint vitest' "$last"
 lacks src-php 'php.sh' "$ran"
-expect src-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: gate-tests markdownlint workflow-lint reuse composer-install npm-ci xmp-interop eslint-conventions build no-root-files vitest-coverage-floors php-other-versions php-coverage php-db e2e package-install mutation-safety-php mutation-safety-ts; only changed files: eslint vitest; no matching change: php-cs-fixer psalm phpunit; no commit yet: pull-request-message pre-push-check' "$last"
+expect src-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: gate-tests markdownlint workflow-lint reuse composer-install npm-ci xmp-interop eslint-conventions build no-root-files vitest-coverage-floors php-other-versions php-coverage php-db e2e package-install mutation-safety-php mutation-safety-ts raw-samples/rebuild raw-samples/samples pull-request-message/screenshots; only changed files: eslint vitest; no matching change: php-cs-fixer psalm phpunit; no commit yet: pull-request-message pre-push-check' "$last"
 for step in markdownlint reuse build no-root-files gate-tests e2e php-db vitest-coverage-floors php-other-versions; do has "last-line-$step" " $step" "$last"; done
 has last-line-words 'NOT CHECKED here, may still fail in CI:' "$last"
 
@@ -170,6 +170,8 @@ lacks no-commit-ran 'check-pr-message.sh' "$ran"
 lacks no-commit-pre-push-ran 'pre-push-check.sh' "$ran"
 has no-commit-named 'no commit yet: pull-request-message pre-push-check' "$last"
 has no-commit-goes-on ' vue-tsc ' "$names"
+base=$(in_repo commit-tree -p base -m ahead 'base^{tree}') fast
+has behind-base-named 'no commit yet: pull-request-message pre-push-check' "$last"
 in_repo commit -qam 'feat: a'; FAKE_RED='check-pr-message.sh' FAKE_OUTPUT=/dev/null fast
 expect commit-message-red 1 "$code"
 has commit-message-fails 'FAIL pull-request-message' "$out"
@@ -269,10 +271,24 @@ run "$work/steps-named" --fast
 expect named-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: two three' "$(tail -n 1 <<<"$out")"
 run "$work/steps-named"
 expect full-run-unchanged $'PASS one Ns\nPASS two Ns' "$(shape)"
-judged='changes markdown workflows reuse conventions php typescript-static typescript-tests typescript xmp-interop gate full-set nightly-issue'
+judged='changes markdown workflows reuse conventions php typescript-static typescript-tests typescript xmp-interop gate full-set nightly-issue
+  dependabot-auto-merge/auto-merge pull-request-message/title pull-request-message/description pull-request-message/spec-trailers pull-request-message/doc-duty'
 job_ids() { sed -n '/^jobs:/,$p' | sed -nE 's/^  ([A-Za-z0-9_-]+):[[:space:]]*(#.*)?$/\1/p'; }
 expect job-ids 'new_job Other-2' "$(printf '%s\n' 'on:' '  push:' 'jobs:' '  new_job:' '    name: x' '  Other-2: # why' | job_ids | paste -sd' ')"
-ci_only=$(job_ids <.github/workflows/ci.yml | grep -vxF "$(tr ' ' '\n' <<<"$judged")" | sort)
+# The jobs of every workflow a pull request starts: `<job>` in ci.yml, `<workflow>/<job>` elsewhere.
+pull_request_jobs() {
+  local file name
+  grep -lE '^(on:.*|  )pull_request\b' "$1"/*.yml | while read -r file; do
+    name=$(basename "$file" .yml)
+    job_ids <"$file" | if [ "$name" = ci ]; then cat; else sed "s#^#$name/#"; fi
+  done
+}
+mkdir "$work/workflows"
+printf 'on: [push, pull_request]\njobs:\n  one:\n' >"$work/workflows/ci.yml"
+printf 'on:\n  pull_request:\njobs:\n  two:\n' >"$work/workflows/other.yml"
+printf 'on:\n  schedule:\njobs:\n  three:\n' >"$work/workflows/nightly.yml"
+expect pull-request-jobs 'one other/two' "$(pull_request_jobs "$work/workflows" | paste -sd' ')"
+ci_only=$(pull_request_jobs .github/workflows | grep -vxF "$(xargs -n1 <<<"$judged")" | sort)
 inside_a_job='vitest-coverage-floors|php-other-versions'
 expect ci-jobs-named "$ci_only" "$(sed -n 's/^never|\([^|]*\)|.*/\1/p' <<<"$default_list" | grep -vxE "$inside_a_job" | sort)"
 
