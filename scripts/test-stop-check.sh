@@ -79,6 +79,9 @@ fresh; echo theirs >"$p/src/a.ts"; session=s2; hook SessionStart; red p; stop
 silent dirty-before-the-start
 echo mine >"$p/docs/a.md"; stop; silent dirty-before-and-a-document; expect dirty-before-runs 0 "$(runs)"
 
+fresh; echo b >"$p/src/a.ts"; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -qam before; session=s2; hook SessionStart; red p; stop
+silent committed-before-the-start; expect committed-before-runs 0 "$(runs)"
+
 # A branch of somebody else, only checked out to read: none of its scripts runs, whatever date its author chose.
 foreign() { # committer date; the branch `theirs` arrives by fetch, its scripts leave a mark when they run
   rm -rf "${work:?}/clone"
