@@ -15,6 +15,11 @@ export interface Tap {
 	readonly target?: unknown
 }
 
+/** Whether a tap comes so soon after another and so close to it that the two are one double-tap. */
+export function completesDoubleTap(first: Tap, second: Tap): boolean {
+	return second.time - first.time < DOUBLE_TAP_MS && Math.hypot(second.x - first.x, second.y - first.y) < DOUBLE_TAP_SLOP
+}
+
 /** Recognises the second of two quick taps close together on one target; a double-tap starts over. */
 export function doubleTaps() {
 	let last: Tap | null = null
@@ -22,8 +27,7 @@ export function doubleTaps() {
 	return {
 		/** Takes a tap; true when it completes a double-tap. */
 		tap(tap: Tap): boolean {
-			const double = last !== null && tap.time - last.time < DOUBLE_TAP_MS && tap.target === last.target
-				&& Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_SLOP
+			const double = last !== null && tap.target === last.target && completesDoubleTap(last, tap)
 			last = double ? null : tap
 			return double
 		},

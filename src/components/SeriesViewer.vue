@@ -36,6 +36,7 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { ignoreOpeningTap } from '../shared/opening-tap.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
@@ -72,6 +73,7 @@ const emit = defineEmits<{
 	tag: [picture: Picture<ListingEntry>]
 	close: []
 }>()
+ignoreOpeningTap()
 
 const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')

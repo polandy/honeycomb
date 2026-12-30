@@ -107,27 +107,27 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		// spec: IMMICH-008.18, IMMICH-008.23
 		test('resumes a copy a reload broke off, and copies each photo once', async ({ page }) => {
 			const dialog = await openCopy(page, viewport !== undefined)
+			const panel = page.getByRole('region', { name: 'Move to Nextcloud' })
 			let copies = 0
-			let held: Route | null = null
-			const second = new Promise<void>((resolve) => {
-				void page.route(COPY, async (route) => {
-					copies++
-					if (copies === 2) {
-						held = route
-						resolve()
-						return
-					}
-					await route.continue()
-				})
+			let reloaded = false
+			const held: Route[] = []
+			// Two copies run at once, so the third one starts as soon as the first ends: every copy after the first is held.
+			await page.route(COPY, async (route) => {
+				copies++
+				if (copies > 1 && !reloaded) {
+					held.push(route)
+					return
+				}
+				await route.continue()
 			})
 
 			await copyThree(page, dialog)
-			await second
-			// The held copy never reaches the server: the reload breaks it off while the browser still waits for it.
+			await expect(panel.locator('li[data-state="verified"]')).toHaveCount(1)
+			// The held copies never reach the server: the reload breaks them off while the browser still waits for them.
 			await page.reload()
-			await (held as Route | null)?.abort()
+			reloaded = true
+			await Promise.all(held.map((route) => route.abort()))
 
-			const panel = page.getByRole('region', { name: 'Move to Nextcloud' })
 			await expect(panel).toContainText('Paused: copied 1 of 3 photos to Nextcloud')
 			await panel.getByRole('button', { name: 'Resume' }).click()
 			await expect(panel).toContainText('Copied 3 photos to Nextcloud · ready to remove from Immich')
