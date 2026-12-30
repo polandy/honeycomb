@@ -82,8 +82,14 @@ echo mine >"$p/docs/a.md"; stop; silent dirty-before-and-a-document; expect dirt
 fresh; echo b >"$p/src/a.ts"; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -qam before; session=s2; hook SessionStart; red p; stop
 silent committed-before-the-start; expect committed-before-runs 0 "$(runs)"
 
-# A branch of somebody else, only checked out to read: none of its scripts runs, whatever date its author chose.
+# Not proven to be the session's work: said, and no script of the checkout runs.
+not_run() { # name; runs the hook
+  stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'not proven' "$(reason)"
+  expect "$1-runs" 0 "$(runs)"; expect "$1-ran" '' "$(marks)"
+}
+still_not_run() { stop; lets_go "$1" 'NOT CHECKED'; expect "$1-runs" 0 "$(runs)"; expect "$1-ran" '' "$(marks)"; } # the second time in a row
 foreign() { # committer date; the branch `theirs` arrives by fetch, its scripts leave a mark when they run
+  fresh
   rm -rf "${work:?}/clone"
   git clone -q "$p" "$work/clone"
   echo theirs >"$work/clone/src/a.ts"
@@ -94,63 +100,57 @@ foreign() { # committer date; the branch `theirs` arrives by fetch, its scripts 
   git -C "$p" fetch -q "$work/clone" HEAD:theirs
 }
 marks() { cat "$FAKE/foreign" 2>/dev/null | sort -u | paste -sd' '; }
+edit() { echo "$2" >"$1"; hook PostToolUse "$(jq -nc --arg f "$1" '{tool_input: {file_path: $f}}')"; silent edit-noted; }
+side() { in_p worktree add "$work/side" -b side origin/main; }
+in_p() { git -C "$p" "$@" >/dev/null 2>&1 || { echo "FAIL setup: git $*"; failed=1; }; }
 FUTURE='2035-01-01T00:00:00Z'
 for date in "$FUTURE" "$OLD_DATE"; do
-  fresh; foreign "$date"; git -C "$p" checkout -q theirs; stop; silent "read-in-the-project-$date"
-  expect "read-in-the-project-ran-$date" '' "$(marks)"
-  fresh; foreign "$date"; git -C "$p" worktree add -q "$work/side" theirs; at=$work/side; stop; silent "read-in-a-worktree-$date"
-  expect "read-in-a-worktree-ran-$date" '' "$(marks)"
-  echo mine >"$work/side/src/a.ts"; hook PostToolUse "$(jq -nc --arg f "$work/side/src/a.ts" '{tool_input: {file_path: $f}}')"
-  stop; has "edited-there-ran-$date" mirror "$(marks)"
+  foreign "$date"; in_p checkout theirs; not_run "read-in-the-project-$date"
+  still_not_run "read-in-the-project-again-$date"
+  foreign "$date"; in_p worktree add "$work/side" theirs; at=$work/side; not_run "read-in-a-worktree-$date"
+  edit "$work/side/src/a.ts" mine; still_not_run "edited-on-theirs-$date"
 done
-fresh; foreign "$FUTURE"; git -C "$p" checkout -q main; git -C "$p" merge -q --ff-only theirs; stop; expect fast-forward-ran '' "$(marks)"
-fresh; foreign "$FUTURE"; git -C "$p" reset -q --hard theirs; stop; expect reset-ran '' "$(marks)"
-fresh; foreign "$FUTURE"; git -C "$p" rebase -q theirs; stop; expect rebase-without-a-pick-ran '' "$(marks)"
-fresh; foreign "$FUTURE"; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" checkout -q theirs; stop
-expect own-commit-elsewhere-ran '' "$(marks)"
-git -C "$p" checkout -q main; stop; expect own-commit-back-runs 1 "$(runs)"
-# Uncommitted code on commits of others proves no work: reported, not run; a commit of the session does.
-not_run() { blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'commits this session did not make' "$(reason)"; expect "$1-ran" '' "$(marks)"; }
-fresh; foreign "$FUTURE" no-ignore; mkdir "$p/node_modules"; echo x >"$p/node_modules/a.js"; git -C "$p" checkout -q theirs; stop; not_run dirt-of-the-branch
-stop; lets_go dirt-of-the-branch-again 'NOT CHECKED'; expect dirt-of-the-branch-never-ran '' "$(marks)"
-fresh; foreign "$FUTURE"; echo b >"$p/src/b.ts"; git -C "$p" checkout -q theirs; stop; not_run shell-edit-on-theirs
-git -C "$p" add -A; git -C "$p" commit -qm mine; stop; has commit-on-theirs-ran mirror "$(marks)"
-fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; echo b >"$p/docs/a.md"
-hook PostToolUse "$(jq -nc --arg f "$p/docs/a.md" '{tool_input: {file_path: $f}}')"; echo b >"$p/src/b.ts"; stop; not_run document-edited-on-theirs
-for mode in --mixed --soft; do
-  fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; git -C "$p" reset -q "$mode" origin/main; stop; not_run "reset$mode-to-the-base"
-  git -C "$p" add -A; git -C "$p" commit -qm taken; stop; has "reset$mode-committed-ran" mirror "$(marks)"
-done
-fresh; foreign "$FUTURE"; git -C "$p" checkout -q theirs; git -C "$p" reset -q --hard origin/main; stop; silent reset-hard-to-the-base
-fresh; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" reset -q HEAD~1; stop; silent own-commit-reset; expect own-commit-reset-runs 1 "$(runs)"
-# The session's own work by commit, amend, cherry-pick, revert and rebase.
-own() { blocks "own-$1"; expect "own-$1-runs" "${2:-1}" "$(runs)"; }
-fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; stop; own commit
-echo c >"$p/src/a.ts"; git -C "$p" commit -qa --amend --no-edit; stop; own amend 2
-git -C "$p" revert --no-edit HEAD >/dev/null; echo c >"$p/src/c.ts"; git -C "$p" add -A; git -C "$p" commit -qm c; stop; own revert 3
-for way in 'cherry-pick theirs' 'rebase -q --force-rebase HEAD~1'; do
-  fresh; red p; foreign "$OLD_DATE"; [ "$way" = 'cherry-pick theirs' ] || git -C "$p" checkout -q theirs
+# However HEAD gets to the branch, and however it leaves it with the files in place.
+for move in 'merge --ff-only theirs' 'reset --hard theirs' 'rebase theirs' "pull --ff-only $work/clone HEAD" 'cherry-pick theirs'; do
   # shellcheck disable=SC2086
-  git -C "$p" $way >/dev/null; stop; own "${way%% *}"
+  foreign "$FUTURE"; in_p $move; not_run "moved-by-$move"
 done
-for way in '--rebase|' '--rebase|file://' '--no-rebase --no-edit|' '--no-rebase --no-edit|file://'; do # flags, start of the address
-  fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; git -C "$p" commit -qm mine; foreign "$OLD_DATE"
-  git -C "$work/clone" reset -q --hard origin/main
-  echo up >"$work/clone/src/up.ts"; git -C "$work/clone" add -A; git -C "$work/clone" commit -qm up; git -C "$work/clone" branch -f up
-  git -C "$p" fetch -q "$work/clone" up:refs/remotes/origin/main
+for move in 'update-ref HEAD origin/main' 'symbolic-ref HEAD refs/heads/main' 'reset --mixed origin/main' 'reset --soft origin/main'; do
   # shellcheck disable=SC2086
-  git -C "$p" pull -q ${way%|*} "${way#*|}$work/clone" up; stop; own "pull-[$way]"
+  foreign "$FUTURE"; in_p checkout theirs; in_p $move; not_run "left-by-$move"
+  in_p add -A; in_p commit -m taken; still_not_run "left-by-$move-then-committed"
 done
-fresh; foreign "$FUTURE"; git -C "$p" pull -q --ff-only "file://$work/clone" HEAD; stop; silent pull-fast-forward; expect pull-fast-forward-ran '' "$(marks)"
-fresh; red p; foreign "$OLD_DATE"; git -C "$p" format-patch -q -1 theirs --stdout >"$work/patch"; git -C "$p" am -q "$work/patch"; stop; own am
-# Git cannot tell whose the commits are: said, and no script runs.
-unknown() { stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'git cannot tell' "$(reason)"; expect "$1-runs" 0 "$(runs)"; }
-mine() { fresh; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; }
-mine; rm "$p/.git/logs/HEAD"; unknown no-reflog
-fresh; echo b >"$p/src/a.ts"; git -C "$p" -c core.logAllRefUpdates=false commit -qam mine; rm "$p/.git/logs/HEAD"; unknown reflog-off
-mine; sed -i '$d' "$p/.git/logs/HEAD"; unknown reflog-behind-head
-fresh; echo b >"$p/src/a.ts"; rm "$p/.git/logs/HEAD"; unknown no-reflog-uncommitted
-mine; echo broken >"$p/.git/index"; unknown git-error
+foreign "$FUTURE" no-ignore; mkdir "$p/node_modules"; echo x >"$p/node_modules/a.js"; in_p checkout theirs; not_run dirt-of-the-branch
+foreign "$FUTURE"; in_p symbolic-ref HEAD refs/heads/theirs; sed -i '$d' "$p/.git/logs/HEAD"; in_p add -A; in_p commit -m mine; not_run move-missing-in-the-reflog
+foreign "$FUTURE"; in_p checkout theirs; in_p checkout main; stop; silent read-and-back
+echo b >"$p/src/a.ts"; not_run edited-after-reading
+# The session's code outside of what is proven: never silent.
+foreign "$OLD_DATE"; in_p branch -D theirs; in_p worktree add -b topic "$work/side"; edit "$work/side/src/a.ts" b
+git -C "$work/side" commit -qam mine; in_p merge --ff-only topic; in_p worktree remove "$work/side"; not_run merged-from-a-removed-worktree
+mine() { fresh; echo b >"$p/src/a.ts"; in_p commit -am mine; }
+fresh; in_p checkout -b topic; echo b >"$p/src/a.ts"; in_p commit -am mine; in_p checkout main; not_run commit-left-behind
+in_p worktree add "$work/side" topic; at=$work/side; still_not_run branch-in-another-worktree
+fresh; side; echo b >"$work/side/src/a.ts"; at=$work/side; not_run standing-where-nothing-was-edited
+fresh; red p; echo b >"$p/src/a.ts"; session=unknown; not_run no-start-state
+mine; rm "$p/.git/logs/HEAD"; not_run no-reflog
+mine; sed -i '$d' "$p/.git/logs/HEAD"; not_run reflog-behind-head
+mine; sed -i 1d "$p/.git/logs/HEAD"; not_run reflog-without-the-start
+fresh; echo b >"$p/src/a.ts"; rm "$p/.git/logs/HEAD"; not_run no-reflog-uncommitted
+fresh; echo b >"$p/src/a.ts"; in_p update-ref -d refs/remotes/origin/main; not_run no-base
+# A nested repository without a commit: git cannot read the checkout.
+fresh; git init -q "$p/nested"; not_run unreadable-checkout
+
+# Proven: commits and merges made where the session began, whatever their date.
+own() { blocks "own-$1"; expect "own-$1-runs" "$2" "$(runs)"; }
+fresh; red p; in_p checkout -b topic; echo b >"$p/src/a.ts"; GIT_COMMITTER_DATE=$OLD_DATE in_p commit -am mine; stop; own old-date 1
+echo c >"$p/src/a.ts"; in_p commit -a --amend --no-edit; stop; own amend 2
+in_p stash; echo d >"$p/src/a.ts"; in_p stash; in_p stash pop; stop; own stash 3
+newer=$(git -C "$p" commit-tree -p origin/main -m newer 'origin/main^{tree}'); in_p update-ref refs/remotes/origin/main "$newer"
+in_p commit -am d; in_p merge --no-edit origin/main; stop; own merge 4
+fresh; red p; newer=$(git -C "$p" commit-tree -p origin/main -m newer 'origin/main^{tree}'); in_p update-ref refs/remotes/origin/main "$newer"
+in_p merge --ff-only origin/main; echo b >"$p/src/a.ts"; stop; own after-an-update 1
+foreign "$OLD_DATE"; in_p checkout theirs; session=s2; hook SessionStart; stop; silent began-on-a-branch
+red p; echo b >"$p/src/a.ts"; stop; own on-the-branch-it-began-on 1
 
 # Changed code: uncommitted, untracked, deleted, committed.
 fresh; red p; echo b >"$p/src/a.ts"; stop; blocks edited
@@ -170,17 +170,14 @@ stop; expect moved-base-reruns 2 "$(runs)"
 unset MIRROR_STEPS MIRROR_BASE VERIFY_BASE
 fresh; red p; git -C "$p" config status.showUntrackedFiles no; echo b >"$p/src/new.ts"; stop; blocks untracked-hidden-by-config
 fresh; red p; git -C "$p" mv src/a.ts docs/a2.md; git -C "$p" commit -qm move; stop; blocks code-moved-to-documents
-fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -qm b
-git -C "$p" checkout -q main; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -q --allow-empty -m c; git -C "$p" merge -q --no-ff -m merge topic; stop; blocks merged
 # whatsnew.md is app content that the check reads, not a document.
 fresh; red p; echo b >"$p/whatsnew.md"; stop; blocks whatsnew
 fresh; red p; echo b >"$p/whatsnew.md"; git -C "$p" add -A; git -C "$p" commit -qm whatsnew; stop; blocks whatsnew-committed
 fresh; echo theirs >"$p/whatsnew.md"; session=s2; hook SessionStart; red p; stop; silent whatsnew-before-the-start
 echo mine >"$p/whatsnew.md"; stop; blocks whatsnew-after-the-start
 fresh; red p; mkdir "$p/new"; echo b >"$p/new/a.md"; echo b >"$p/docs/ä \"b\".txt"; stop; silent documents-in-a-new-folder
-# Compacting and resuming keep the start; a session without one counts everything.
+# Compacting and resuming keep the start.
 fresh; red p; echo b >"$p/src/a.ts"; hook SessionStart '{"source":"compact"}'; silent compact; stop; blocks after-compact
-fresh; red p; echo b >"$p/src/a.ts"; session=unknown; stop; blocks no-start-state
 
 # Green is remembered for exactly this state.
 fresh; echo b >"$p/src/a.ts"; stop; silent green; stop; silent green-again; expect green-runs 1 "$(runs)"
@@ -237,17 +234,11 @@ changed; answers p 137 $'PASS words 1s\nFAIL vue-tsc 1s'; unchecked killed 'FAIL
 for step in changed-files php-ready js-ready; do changed; red p "$step" 'no tool'; unchecked "step-$step" 'no tool'; done
 changed; touch "$FAKE/hang"; export STOP_CHECK_LIMIT=1; unchecked timeout 'time limit'
 changed; touch "$FAKE/hang" "$FAKE/deaf"; STOP_CHECK_GRACE=1 stop; blocks deaf-to-term
-changed; touch "$FAKE/hang"; git -C "$p" worktree add -q "$work/side" -b side; at=$work/side; echo b >"$work/side/src/a.ts"
+changed; touch "$FAKE/hang"; side; edit "$work/side/src/a.ts" b
 stop; blocks two-share-the-limit; has two-share-the-limit-cause 'No time left' "$(reason)"; expect two-share-the-limit-one-run true "$([ "$(runs)" -le 1 ] && echo true)"
 unset STOP_CHECK_LIMIT
 changed; rm "$p/scripts/mirror.sh"; unchecked missing-mirror 'No such file'
 changed; printf '#!/bin/sh\necho "PASS words 1s"\n' >"$p/scripts/mirror.sh"; unchecked old-mirror 'PASS words'
-changed; git -C "$p" update-ref -d refs/remotes/origin/main; unchecked no-base 'git cannot tell'
-fresh; red p changed-files 'Cannot list'; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" update-ref -d refs/remotes/origin/main
-stop; blocks committed-without-a-base
-# A nested repository without a commit: git cannot name the state, so none is remembered.
-changed; git init -q "$p/nested"; stop; blocks empty-key; has empty-key-cause 'cannot name this state' "$(reason)"
-fresh; red p; git init -q "$p/nested"; echo b >"$p/src/a.ts"; stop; stop; expect empty-key-red-reruns 2 "$(runs)"
 
 # The hook's own crash: once a block, then a word to the user, also without jq.
 mkdir "$work/bin"
@@ -265,14 +256,11 @@ changed; chmod -R a-w "$p/.git/honeycomb-stop"; answers p 2 'usage'; stop; block
 stop '{"stop_hook_active":true}'; lets_go read-only-state-again 'NOT CHECKED'; chmod -R u+w "$p/.git/honeycomb-stop"
 
 # Other checkouts: an edited worktree is judged beside the session's own, any red blocks.
-side() { git -C "$p" worktree add -q "$work/side" -b side; }
-edit() { echo "$2" >"$1"; hook PostToolUse "$(jq -nc --arg f "$1" '{tool_input: {file_path: $f}}')"; silent edit-noted; }
 fresh; side; red side; edit "$work/side/src/a.ts" b; stop; blocks side-edited; has side-named "$work/side" "$(reason)"
 expect side-only 'side' "$(cut -d' ' -f1 "$FAKE/runs")"
 edit "$p/docs/a.md" b; stop; blocks side-still-red
 fresh; side; red side; edit "$work/side/src/a.ts" b; echo b >"$p/src/a.ts"; stop; blocks one-of-two-red; expect both-run 2 "$(runs)"
 green side; edit "$work/side/src/a.ts" c; stop; silent both-green
-fresh; side; red side; echo b >"$work/side/src/a.ts"; at=$work/side; stop; blocks standing-in-side
 fresh; side; red side; edit "$work/side/src/a.ts" b; git -C "$p" worktree remove --force "$work/side"; stop; silent removed-worktree
 fresh; git init -q "$work/side"; red side; edit "$work/side/b.ts" b; stop; silent foreign-repository
 
