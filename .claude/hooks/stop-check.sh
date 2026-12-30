@@ -84,7 +84,7 @@ session_steps() {
     if (reset) print "left", sha
     reset = 0
     if (at + 0 < start) next
-    if (/^(commit|cherry-pick|revert|am)( \([a-z]+\))?:|^merge [^:]*: Merge made|^(rebase|pull)[^:(]*\((pick|reword|edit|squash|fixup|continue)\)/) { print "made", sha; made = 1 }
+    if (/^(commit|cherry-pick|revert|am)( \([a-z]+\))?:|^(merge|pull)( .*)?: Merge made|^(rebase|pull)( .*)? \((pick|reword|edit|squash|fixup|continue)\):/) { print "made", sha; made = 1 }
     else reset = !made && /^reset:/
   }'
 }

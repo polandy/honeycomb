@@ -219,10 +219,11 @@ during a task becomes an issue as above.
   chooses. Anything else that looks changed is `NOT CHECKED`, also when git cannot tell: no reflog,
   no `origin/main`. So after a shell edit on a fetched or pulled branch, commit it. **What the
   session brings into its own work counts as its own**, scripts included: a merge, rebase,
-  cherry-pick or commit on top of a foreign branch, and foreign files it takes over uncommitted
-  (`git checkout <branch> -- .`, `git merge --squash`). Read a branch you do not trust by checking
-  it out, not by merging it. The hook file itself comes from the project folder, as every Claude
-  Code hook of a repository does: checking out a foreign branch there makes its hooks yours.
+  cherry-pick or commit on top of a foreign branch, foreign files it takes over uncommitted (`git
+  checkout <branch> -- .`, `git merge --squash`), and what a reset left behind once the session
+  commits anything after it. Read a branch you do not trust by checking it out, not by merging it.
+  The hook file itself comes from the project folder, as every Claude Code hook of a repository
+  does: checking out a foreign branch there makes its hooks yours.
 
   An agent that was only to write the tests ends with `BLOCKED: tests ready`, one that sees another
   session's change with `BLOCKED: not my change`. **Every `BLOCKED:` means "not green"** to whoever
