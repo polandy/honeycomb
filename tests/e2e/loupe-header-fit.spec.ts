@@ -55,14 +55,23 @@ const PLACE = {
 const ROUNDING = 0.5
 const VIEWS = ['Browse', 'Cull', 'Results'] as const
 const LANGUAGES = ['English', 'German'] as const
+const EVERY = { views: VIEWS, languages: LANGUAGES, overPanel: 0, wideFont: false } as const
 /** Landscape windows with too little room beside the info panel. */
-const SMALL = { views: ['Browse', 'Cull'], languages: ['German'], sizes: [[907, 800], [901, 700], [844, 390], [812, 375], [740, 360], [667, 375]] } as const
-/** `overPanel` is the widest window whose title row runs over the open panel, as it does not fit beside it. */
+const SMALL = { views: ['Browse', 'Cull'], languages: ['German'], wideFont: false } as const
+/**
+ * At most three sizes a test, for a slow runner. `overPanel` is the widest window whose title row runs
+ * over the open panel, as it does not fit beside it.
+ */
 const DEVICES = [
-	{ name: 'with a mouse', touch: false, views: VIEWS, languages: LANGUAGES, overPanel: 0, sizes: [[1440, 900], [1280, 800], [521, 800]] },
-	{ name: 'on touch', touch: true, views: VIEWS, languages: LANGUAGES, overPanel: 0, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [360, 740], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
-	{ name: 'with a mouse in a small window', touch: false, overPanel: 844, ...SMALL },
-	{ name: 'on touch in a small window', touch: true, overPanel: 907, ...SMALL },
+	{ ...EVERY, name: 'with a mouse', touch: false, sizes: [[1440, 900], [1280, 800], [521, 800]] },
+	{ ...EVERY, name: 'on a tablet', touch: true, sizes: [[820, 1180], [744, 1133], [1180, 820]] },
+	{ ...EVERY, name: 'on a small landscape tablet', touch: true, sizes: [[1080, 810], [1024, 768], [952, 427]] },
+	{ ...EVERY, name: 'on a phone', touch: true, sizes: [[412, 915], [390, 844], [360, 740]] },
+	{ ...EVERY, name: 'on a phone with a wide font', touch: true, views: ['Cull'], languages: ['German'], wideFont: true, sizes: [[412, 915], [360, 740]] },
+	{ ...SMALL, name: 'with a mouse in a small window', touch: false, overPanel: 844, sizes: [[907, 800], [901, 700], [844, 390]] },
+	{ ...SMALL, name: 'with a mouse in a smaller window', touch: false, overPanel: 844, sizes: [[812, 375], [740, 360], [667, 375]] },
+	{ ...SMALL, name: 'on touch in a small window', touch: true, overPanel: 907, sizes: [[907, 800], [901, 700], [844, 390]] },
+	{ ...SMALL, name: 'on touch in a smaller window', touch: true, overPanel: 907, sizes: [[812, 375], [740, 360], [667, 375]] },
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -242,6 +251,13 @@ for (const device of DEVICES) {
 					await page.addInitScript((translations) => {
 						Object.assign(window, { _oc_l10n_registry_translations: { honeycomb: translations }, _oc_l10n_registry_plural_functions: { honeycomb: (count: number) => (count === 1 ? 0 : 1) } })
 					}, language === 'German' ? GERMAN : {})
+					if (device.wideFont) {
+						await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+							const style = document.createElement('style')
+							style.textContent = '* { font-family: "DejaVu Sans", Verdana, sans-serif !important }'
+							document.head.append(style)
+						}))
+					}
 					const loupe = await openLast(page, view, device.touch)
 					await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(view === 'Results' ? 0 : 1)
 					await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(view === 'Results' ? 0 : 1)
