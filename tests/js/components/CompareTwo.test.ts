@@ -20,6 +20,7 @@ import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
 import { exposed, fakeEditContext, writeOf } from '../edit/edit-fakes.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
+import { openByTap, resetOpenByTap, secondTapOn } from '../pointer-tap.ts'
 import { ActionsStub, DialogStub } from './stubs.ts'
 
 const EXPOSURE = { exposureTime: 1 / 250, focalLength: 50, focalLength35: null, aperture: 2.8, iso: 400 }
@@ -89,6 +90,7 @@ const button = (wrapper: ReturnType<typeof mountTwo>, label: string) => wrapper.
 const text = (wrapper: ReturnType<typeof mountTwo>, selector: string) => wrapper.find(selector).text()
 
 enableAutoUnmount(afterEach)
+afterEach(resetOpenByTap)
 
 describe('CompareTwo', () => {
 	// spec: SERIES-010.13
@@ -522,5 +524,21 @@ describe('the compare of an edited photo', () => {
 
 		// The face's middle lies at a quarter of the original, so at half of the left-half crop.
 		expect(wrapper.findAllComponents(ComparePane)[0]!.props('pair').views[0]!.cx).toBeCloseTo(150)
+	})
+})
+
+describe('CompareTwo opened by a tap', () => {
+	// spec: LOUPE-002.37
+	it('decides nothing on the second tap of the double tap that opened it, and decides on the next tap', async () => {
+		openByTap()
+		const wrapper = mountTwo()
+		await flushPromises()
+		const reject = wrapper.find('[aria-label="Reject A"]').element
+
+		secondTapOn(reject)
+		expect(wrapper.emitted('decide')).toBeUndefined()
+
+		secondTapOn(reject)
+		expect(wrapper.emitted('decide')).toEqual([[0, 'rejected']])
 	})
 })

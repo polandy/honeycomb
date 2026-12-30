@@ -130,6 +130,23 @@ write of an undo is reported (XMP-003.13).
 - **And** while Edit covers the loupe, the toast keeps the loupe's top place
 - **And** the loupe bar's buttons stay inside a narrow window with a mouse too
 
+### LOUPE-002.37 – The double tap that opens the loupe decides nothing
+
+- **Given** a grid tile under the place where the loupe shows *Pick*, *Reject* or any other control,
+  in *Cull*, *Browse*, the search results or Immich, by touch or mouse
+- **When** the user double-taps the tile: the first tap opens the loupe, the second lands in it
+- **Then** the second tap does nothing: no flag, no paging, no zoom, no button, no moved focus
+- **And** the second tap is the first one after the opening, less than 320 ms after the opening tap
+  and less than 40 px from it, the same measure as every double-tap of the app; both times are the
+  browser's input times, so a slow page changes nothing. The window is needed because the browser
+  sends the second tap to the loupe as a complete tap of its own, which only its time and place tell
+  from a deliberate one
+- **And** a finger that joins the ignored tap is ignored with it until all fingers are up, so a pinch
+  right after the opening neither swipes, pages nor zooms
+- **And** every other tap acts at once, the first one in the loupe included: a tap elsewhere, a later
+  tap, the tap after the ignored one, and a key press on a control
+- **And** the same holds for the series compare, the two-photo compare and the series viewer
+
 ## Out of scope
 
 Decision keys (`P`, `X`, `U`, digits, `[`, `]`): KEYS-001. Storage of decisions: DECISIONS-001.
@@ -377,3 +394,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-24 | .11 *Edit* beside *Unflag* (EDIT-004, task T13) |
 | 2026-12-25 | .36 the toast stands below the status line instead of covering it (0.20.0 acceptance); the bar fits a narrow window with a mouse |
 | 2026-12-29 | .31 the loupe stays with its bar on an empty view; .30 the end card leaves the edges clear |
+| 2026-12-30 | .37 the second tap of the double tap that opens the loupe decides nothing (0.24.0 acceptance) |
