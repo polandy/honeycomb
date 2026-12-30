@@ -12,8 +12,8 @@ PSALM_THREADS=$(($(nproc) < PSALM_MAX_THREADS ? $(nproc) : PSALM_MAX_THREADS))
 TAIL_LINES=40
 MAX_PLACES=10
 BASE=${MIRROR_BASE:-origin/main}
-# Paths that can turn a PHP check red; FolderTallyTest reads the two TypeScript files, InfoXmlTest package.json.
-PHP_INPUTS='\.(php|phpstub)$|^(lib|templates|appinfo|tests/fixtures)/|^src/logic/(series|folder-score)\.ts$|^package\.json$|^scripts/(php|image-registry|mirror)\.sh$'
+# Paths that can turn a PHP check red; FolderTallyTest reads the two TypeScript files, InfoXmlTest package.json and the three READMEs.
+PHP_INPUTS='\.(php|phpstub)$|^(lib|templates|appinfo|tests/fixtures)/|^src/logic/(series|folder-score)\.ts$|^package\.json$|^docs/(dev|user|user/admin)/README\.md$|^scripts/(php|image-registry|mirror)\.sh$'
 # Configuration and lock files; when one changes, php-cs-fixer reads every file.
 PHP_CONFIG='^(composer\.(json|lock)|psalm[^/]*|phpunit[^/]*|\.php-cs-fixer[^/]*)$'
 # What unused-exports reads: src/, and its importers.
@@ -189,7 +189,6 @@ while IFS='|' read -r tag name command; do
 done <<<"$steps"
 
 selected=()
-declare -A partial=()
 while IFS='|' read -r tag name command; do
   case $tag in
     both) ;;
@@ -209,7 +208,6 @@ while IFS='|' read -r tag name command; do
         esac
         continue
       fi
-      [ "${full_command[$name]-$command}" = "$command" ] || partial[$name]=true
       ;;
     never) leave_out "not in --fast" "$name"; continue ;;
     *) continue ;;
@@ -220,7 +218,9 @@ done <<<"$steps"
 if [ -n "$from" ]; then
   known=false
   for entry in "${selected[@]}"; do [ "${entry%%|*}" = "$from" ] && known=true; done
-  $known || { echo "unknown step, or not needed for this change: $from" >&2; exit 2; }
+  hint=
+  ! $fast || hint=", or not needed for this change"
+  $known || { echo "unknown step$hint: $from" >&2; exit 2; }
 fi
 
 log=$(mktemp)
@@ -239,14 +239,16 @@ for entry in "${selected[@]}"; do
   (eval "$command") >"$log" 2>&1 </dev/null
   status=$?
   seconds=$(($(date +%s) - began))
+  ran=$(sed 's/ *$//' "$alone_file")
+  # A step that did not run the full run's command read less than it.
+  [ "${full_command[$name]-$ran}" = "$ran" ] || leave_out "only changed files" "$name"
   if [ "$status" -eq 0 ]; then
     echo "PASS $name ${seconds}s"
-    [ -z "${partial[$name]-}" ] || leave_out "only changed files" "$name"
   else
     echo "FAIL $name ${seconds}s"
     tail -n "$TAIL_LINES" "$log"
     failed=true
-    ! $fast || { places "$log" | sed 's/^/where: /'; sed 's/^/run alone: /; s/ *$//' "$alone_file"; }
+    ! $fast || { places "$log" | sed 's/^/where: /'; [ -z "$ran" ] || echo "run alone: $ran"; }
   fi
 done
 print_not_checked
