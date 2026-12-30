@@ -367,7 +367,8 @@ IMAGES-001.
 - **Then** the title row shows the short note *Embedded preview* after the name, because honeycomb
   culls with the preview the camera stored in the RAW, not a full development of it; fitted, or at a
   picture with a rendered member, no note shows; in a title row without room for the words the note
-  is an icon of that name, whose tooltip opens on hover, tap and keyboard focus (LOUPE-001.51)
+  is an icon of that name, whose tooltip opens on hover, tap and keyboard focus (LOUPE-001.51), and
+  zooming moves neither the row nor the info panel
 
 ### LOUPE-001.29 – The picture's name keeps room on a phone
 

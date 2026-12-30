@@ -297,7 +297,8 @@
 	color: var(--color-text-maxcontrast);
 }
 
-.loupe-title-row .loupe-title-row__embedded-mark {
+.loupe-title-row .loupe-title-row__embedded-mark,
+.loupe-title-row__embedded-room {
 	display: none;
 }
 
@@ -311,6 +312,13 @@
 	display: block;
 	width: 20px;
 	height: 20px;
+}
+
+/* The last form keeps the icon's room at a photo that is not zoomed, so zooming moves neither the row nor the panel. */
+.loupe-title-row[data-fit~='name'] .loupe-title-row__embedded-room {
+	display: block;
+	flex: none;
+	width: 20px;
 }
 
 /* The bubble opens on a tap, so the target is the row's 44 px high. */

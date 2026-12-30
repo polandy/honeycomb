@@ -265,6 +265,7 @@ const NAME_SEPARATOR = '·'
 				role="img"
 				:aria-label="t('honeycomb', 'Embedded preview')"
 				v-bind="embeddedTip"><AppIcon class="loupe-title-row__embedded-mark" name="blink" /><span class="loupe-title-row__embedded-word">{{ t('honeycomb', 'Embedded preview') }}</span></span>
+			<span v-else-if="props.embeddedPreview" class="loupe-title-row__embedded-room" aria-hidden="true" />
 			<span class="loupe-title-row__place">
 				<span class="loupe-title-row__count"><span class="loupe-title-row__count-words">{{ countText }}</span><span class="loupe-title-row__count-short" aria-hidden="true" :data-short="shortPlace" /></span>
 				<span
