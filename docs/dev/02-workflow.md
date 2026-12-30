@@ -212,13 +212,17 @@ during a task becomes an issue as above.
   | `BLOCKED:` opens the answer or a line of its last paragraph; or a subagent, workflow or teammate still runs | lets it stop; the user is told that the code is not known to be green |
   | A shell command still runs | judges as usual, but lets it stop once this state was found red |
 
-  No script of a checkout runs unless the session worked there: it judges one only when each commit
-  beyond `origin/main` was made by the session (this checkout's reflog, not the date, which the
-  author of a branch chooses), was there when it started, or was checked out when it edited code
-  there with the edit tool. Anything else that looks changed is `NOT CHECKED`, also when git cannot
-  tell: no reflog, no `origin/main`. So after a shell edit on a fetched or pulled branch, commit it.
-  The hook file itself comes from the project folder, as every Claude Code hook of a repository
-  does: checking out a foreign branch there makes its hooks yours.
+  The scripts of a branch that was only checked out to read do not run. The hook judges a checkout
+  only when each commit beyond `origin/main`, and each one a reset moved off, was made by the
+  session, was there when it started, or was checked out when it edited code there with the edit
+  tool. "Made" comes from this checkout's reflog, not from the date, which the author of a branch
+  chooses. Anything else that looks changed is `NOT CHECKED`, also when git cannot tell: no reflog,
+  no `origin/main`. So after a shell edit on a fetched or pulled branch, commit it. **What the
+  session brings into its own work counts as its own**, scripts included: a merge, rebase,
+  cherry-pick or commit on top of a foreign branch, and foreign files it takes over uncommitted
+  (`git checkout <branch> -- .`, `git merge --squash`). Read a branch you do not trust by checking
+  it out, not by merging it. The hook file itself comes from the project folder, as every Claude
+  Code hook of a repository does: checking out a foreign branch there makes its hooks yours.
 
   An agent that was only to write the tests ends with `BLOCKED: tests ready`, one that sees another
   session's change with `BLOCKED: not my change`. **Every `BLOCKED:` means "not green"** to whoever

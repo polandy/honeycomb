@@ -75,18 +75,23 @@ code_hash() {
   files=$(all_files) && code_only <<<"$files" | sha1sum
 }
 
-# Prints the commits this session made here, from the reflog on stdin: the author of a branch cannot write that, unlike a commit's date.
-# A checkout, pull, reset, fast-forward or the ends of a rebase bring the work of others.
-own_commits() {
+# Reads the reflog of this checkout, which the author of a branch cannot write, unlike a commit's date. Prints since the start
+# `made <commit>` for each commit of the session, and `left <commit>` for each one a later reset moved off: its files may still be here.
+# A checkout, fast-forward or the ends of a rebase bring the work of others.
+session_steps() {
   awk -v start="$start_time" '{
     sha = $1; at = $2; gsub(/^.*@\{|\}$/, "", at); sub(/^[^ ]+ [^ ]+ /, "")
-    if (at + 0 >= start && /^(commit|cherry-pick|revert|am)( \([a-z]+\))?:|^merge [^:]*: Merge made|^rebase[^:(]*\((pick|reword|edit|squash|fixup|continue)\)/) print sha
+    if (reset) print "left", sha
+    reset = 0
+    if (at + 0 < start) next
+    if (/^(commit|cherry-pick|revert|am)( \([a-z]+\))?:|^merge [^:]*: Merge made|^(rebase|pull)[^:(]*\((pick|reword|edit|squash|fixup|continue)\)/) { print "made", sha; made = 1 }
+    else reset = !made && /^reset:/
   }'
 }
 
 # Sets owner for the code changed in the current checkout: none (nothing changed), session (its scripts may run) or unknown, with the reason in text.
 judge_checkout() {
-  local dirty hash start_code='' head commits log='' own='' sha files foreign changed=false
+  local dirty hash start_code='' head commits log='' steps='' made='' left='' own='' sha files foreign changed=false
   owner=unknown text='git cannot tell whose work this is, so no script of it ran.'
   dirty=$(git --no-optional-locks status --porcelain --no-renames --untracked-files=all 2>/dev/null) || return 0
   if [ -n "$(cut -c4- <<<"$dirty" | code_only)" ]; then
@@ -95,10 +100,12 @@ judge_checkout() {
     [ -n "$hash" ] && [ "$hash" = "$start_code" ] || changed=true
   fi
   head=$(git rev-parse -q --verify HEAD) && commits=$(git rev-list "$BASE..HEAD" 2>/dev/null) || return 0
-  if [ -n "$commits" ]; then
+  if [ -n "$commits" ] || $changed; then
     git reflog exists HEAD && log=$(git reflog show --date=unix --format='%H %gd %gs' HEAD --) || return 0
     [ "${log%% *}" = "$head" ] || return 0
-    own=$(own_commits <<<"$log" | grep -xF "$commits")
+    steps=$(session_steps <<<"$log")
+    made=$(sed -n 's/^made //p' <<<"$steps") left=$(sed -n 's/^left //p' <<<"$steps")
+    [ -z "$commits" ] || own=$(grep -xF "$commits" <<<"$made")
     for sha in $own; do
       files=$(git show -m --no-renames --format= --name-only "$sha") || return 0
       [ -z "$(code_only <<<"$files")" ] || changed=true
@@ -107,11 +114,11 @@ judge_checkout() {
   if ! $changed; then owner=none; return 0; fi
   # What the session made, began on or edited code on is its place of work, with all it rests on.
   # shellcheck disable=SC2086
-  foreign=$(git rev-list HEAD --not "$BASE" $own $(cat "$state/start-head" "$state/edited-heads" 2>/dev/null)) || return 0
+  foreign=$(git rev-list HEAD $left --not "$BASE" $made $(cat "$state/start-head" "$state/edited-heads" 2>/dev/null)) || return 0
   if [ -z "$foreign" ]; then
     owner=session
   else
-    text='It holds commits this session did not make, and no edit or commit shows that it worked there, so no script of it ran. If you changed code there through the shell, commit it.'
+    text='It holds, or held before a reset, commits this session did not make, and no edit or commit shows that it worked there, so no script of it ran. If you changed code there through the shell, commit it.'
   fi
 }
 
