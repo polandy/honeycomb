@@ -9,6 +9,7 @@ LIMIT_SECONDS=${STOP_CHECK_LIMIT:-420} # below the hook's timeout in settings.js
 GRACE_SECONDS=${STOP_CHECK_GRACE:-10}
 MAX_TEXT=7000
 WAYS_OUT='If it is not your change, end with `BLOCKED: not my change`; if you were only to write the tests, with `BLOCKED: tests ready`; if you need an answer, with a line `BLOCKED: <question>`.'
+UNPROVEN='Its code is not proven to be the work of this session, so no script of it ran. If it is yours, run `scripts/mirror.sh --fast` there yourself.'
 NOT_GREEN='Fast check: not run; the code is not known to be green.'
 
 input=$(cat)
@@ -69,56 +70,61 @@ all_files() {
   git add -A >/dev/null 2>&1 && git ls-files -s
 }
 
-# Prints a hash of the current checkout without its documents; nothing when git cannot read it.
-code_hash() {
-  local files
-  files=$(all_files) && code_only <<<"$files" | sha1sum
+# Prints a hash of the code among the files on stdin.
+code_hash() { code_only | sha1sum; }
+
+# Lists the files of origin/main as all_files does; fails without it.
+main_files() {
+  local -x GIT_INDEX_FILE=$work/index
+  rm -f "$work/index"
+  git read-tree "$BASE" 2>/dev/null && git ls-files -s
 }
 
-# Reads the reflog of this checkout, which the author of a branch cannot write, unlike a commit's date. Prints since the start
-# `made <commit>` for each commit of the session, and `left <commit>` for each one a later reset moved off: its files may still be here.
-# A checkout, fast-forward or the ends of a rebase bring the work of others.
-session_steps() {
-  awk -v start="$start_time" '{
-    sha = $1; at = $2; gsub(/^.*@\{|\}$/, "", at); sub(/^[^ ]+ [^ ]+ /, "")
-    if (reset) print "left", sha
-    reset = 0
-    if (at + 0 < start) next
-    if (/^(commit|cherry-pick|revert|am)( \([a-z]+\))?:|^(merge|pull)( .*)?: Merge made|^(rebase|pull)( .*)? \((pick|reword|edit|squash|fixup|continue)\):/) { print "made", sha; made = 1 }
-    else reset = !made && /^reset:/
-  }'
+in_main() { [[ $1 =~ ^0+$ ]] || git merge-base --is-ancestor "$1" "$BASE" 2>/dev/null; }
+
+# Reads how HEAD moved here since the session began, or since the checkout was made. Sets committed when the session may have
+# committed; succeeds only when each move is a commit or merge made here, or leads from one commit of origin/main to another.
+only_own_moves() {
+  local file lines line old new at='' own=true
+  committed=false
+  file=$(git rev-parse --git-path logs/HEAD) && lines=$(cat "$file" 2>/dev/null) && [ -n "$lines" ] || return 1
+  if [ "$PWD" = "$start_root" ]; then
+    lines=$(START=$(cat "$state/start-log") awk '$0 == ENVIRON["START"] { found = 1 } found { print } END { exit !found }' <<<"$lines") || own=false
+    # The line the session began on was no move of it.
+    at=$(head -n 1 <<<"$lines" | cut -d' ' -f2) lines=$(tail -n +2 <<<"$lines")
+  fi
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    read -r old new _ <<<"$line"
+    [ -z "$at" ] || [ "$old" = "$at" ] || own=false
+    at=$new
+    if [[ ${line#*$'\t'} =~ ^(commit|merge\ [^\ ]+:\ Merge\ made) ]]; then
+      committed=true
+    elif [ "$old" != "$new" ]; then
+      in_main "$old" && in_main "$new" || own=false
+    fi
+  done <<<"$lines"
+  $own && [ "$at" = "$(git rev-parse -q --verify HEAD)" ]
 }
 
-# Sets owner for the code changed in the current checkout: none (nothing changed), session (its scripts may run) or unknown, with the reason in text.
+# `places` holds the checkouts the session began in or edited code in.
+# Sets owner for the current checkout: none (its code is that of origin/main or of the session's start), session (proven to be
+# its work, so the scripts may run) or unknown.
 judge_checkout() {
-  local dirty hash start_code='' head commits log='' steps='' made='' left='' own='' sha files foreign changed=false
-  owner=unknown text='git cannot tell whose work this is, so no script of it ran.'
-  dirty=$(git --no-optional-locks status --porcelain --no-renames --untracked-files=all 2>/dev/null) || return 0
-  if [ -n "$(cut -c4- <<<"$dirty" | code_only)" ]; then
-    [ "$PWD" != "$start_root" ] || start_code=$(cat "$state/start-code")
-    hash=$(code_hash)
-    [ -n "$hash" ] && [ "$hash" = "$start_code" ] || changed=true
+  local files main code own=false committed=false same=false
+  owner=unknown
+  files=$(all_files) || return 0
+  code=$(code_hash <<<"$files")
+  [ "$PWD" != "$start_root" ] || [ "$code" != "$(cat "$state/start-code")" ] || same=true
+  if main=$(main_files); then
+    [ "$code" != "$(code_hash <<<"$main")" ] || same=true
+    ! only_own_moves || own=true
   fi
-  head=$(git rev-parse -q --verify HEAD) && commits=$(git rev-list "$BASE..HEAD" 2>/dev/null) || return 0
-  if [ -n "$commits" ] || $changed; then
-    git reflog exists HEAD && log=$(git reflog show --date=unix --format='%H %gd %gs' HEAD --) || return 0
-    [ "${log%% *}" = "$head" ] || return 0
-    steps=$(session_steps <<<"$log")
-    made=$(sed -n 's/^made //p' <<<"$steps") left=$(sed -n 's/^left //p' <<<"$steps")
-    [ -z "$commits" ] || own=$(grep -xF "$commits" <<<"$made")
-    for sha in $own; do
-      files=$(git show -m --no-renames --format= --name-only "$sha") || return 0
-      [ -z "$(code_only <<<"$files")" ] || changed=true
-    done
-  fi
-  if ! $changed; then owner=none; return 0; fi
-  # What the session made, began on or edited code on is its place of work, with all it rests on.
-  # shellcheck disable=SC2086
-  foreign=$(git rev-list HEAD $left --not "$BASE" $made $(cat "$state/start-head" "$state/edited-heads" 2>/dev/null)) || return 0
-  if [ -z "$foreign" ]; then
+  if $same; then
+    # A commit left behind on another branch is still the session's code.
+    if $own || ! $committed; then owner=none; fi
+  elif $own && grep -qxF -- "$PWD" "$state/places" 2>/dev/null; then
     owner=session
-  else
-    text='It holds, or held before a reset, commits this session did not make, and no edit or commit shows that it worked there, so no script of it ran. If you changed code there through the shell, commit it.'
   fi
 }
 
@@ -147,9 +153,7 @@ run_check() {
   elif [ "$code" -eq 0 ] && [[ $last == 'NOT CHECKED here'* ]]; then
     if ! grep -q '^PASS js-ready ' "$work/out"; then
       text='scripts/mirror.sh is an older version, which checks less: merge origin/main.'
-    elif [ -z "$key" ]; then
-      text='git cannot name this state (a nested repository?).'
-    elif [ "$(state_key)" != "$key" ]; then
+    elif [ -z "$key" ] || [ "$(state_key)" != "$key" ]; then
       text='The code changed during the check.'
     else
       verdict=green
@@ -173,39 +177,36 @@ tell() { jq -nc --arg text "$1" '{systemMessage: $text}' && decided=true; exit; 
 case $event in
   SessionStart)
     # `compact` and `resume` come with the same id; the beginning stays the beginning.
-    if [ ! -e "$state/start-time" ]; then
+    if [ ! -e "$state/start-root" ]; then
       root=$(checkout "$(field .cwd)") || root=$PWD
       cd "$root" || exit 1
+      files=$(all_files) && code_hash <<<"$files" >"$state/start-code"
+      tail -n 1 "$(git rev-parse --git-path logs/HEAD)" >"$state/start-log" 2>/dev/null
+      echo "$root" >>"$state/places"
       echo "$root" >"$state/start-root"
-      code_hash >"$state/start-code"
-      git rev-parse -q --verify HEAD >"$state/start-head"
-      date +%s >"$state/start-time"
     fi
     ;;
   PostToolUse)
     file=$(field .tool_input.file_path) || exit 1
     if [ -n "$file" ] && root=$(checkout "$(dirname "$file")") && [ -n "$(code_only <<<"${file#"$root"/}")" ]; then
-      grep -qxF -- "$root" "$state/edited" 2>/dev/null || echo "$root" >>"$state/edited"
-      head=$(git -C "$root" rev-parse -q --verify HEAD) || exit 1
-      grep -qxF "$head" "$state/edited-heads" 2>/dev/null || echo "$head" >>"$state/edited-heads"
+      grep -qxF -- "$root" "$state/places" 2>/dev/null || echo "$root" >>"$state/places"
     fi
     ;;
 esac
 [ "$event" = Stop ] || { decided=true; exit 0; }
 
-start_time=$(cat "$state/start-time" 2>/dev/null || echo 0)
 start_root=$(cat "$state/start-root" 2>/dev/null)
 blocks=$(cat "$state/blocks" 2>/dev/null || echo 0)
 own=$(checkout "$(field .cwd)") || own=$PWD
-mapfile -t roots < <({ echo "$own"; echo "$start_root"; cat "$state/edited" 2>/dev/null; } | grep . | sort -u)
+mapfile -t roots < <({ echo "$own"; cat "$state/places" 2>/dev/null; } | sort -u)
 
 pending=()
-declare -A not_ours=()
+declare -A unproven=()
 for root in "${roots[@]}"; do
   cd "$root" 2>/dev/null || continue # a removed worktree
   judge_checkout
   case $owner in
-    unknown) not_ours[$root]=$text pending+=(" $root") ;;
+    unknown) unproven[$root]=1 pending+=(" $root") ;;
     session)
       key=$(state_key)
       [ -n "$key" ] && [ "$key" = "$(cat "$state/green${root//\//%}" 2>/dev/null)" ] || pending+=("$key $root")
@@ -227,8 +228,8 @@ for entry in "${pending[@]}"; do
   cd "$root" || exit 1
   # The last verdict that is not green here: its key, the verdict, the text.
   known=$state/known${root//\//%}
-  if [ -n "${not_ours[$root]-}" ]; then
-    verdict=unchecked text=${not_ours[$root]}
+  if [ -n "${unproven[$root]-}" ]; then
+    verdict=unchecked text=$UNPROVEN
   elif [ -n "$key" ] && [ "$(head -n 1 "$known" 2>/dev/null)" = "$key" ]; then
     verdict=$(sed -n 2p "$known") text=$(tail -n +3 "$known")
     [[ $verdict != red || " $background " != *' shell '* ]] || tell 'Fast check: RED for this state; work goes on in the background.'
