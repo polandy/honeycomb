@@ -81,7 +81,7 @@ final class ClassificationMapperTest extends DbTestCase {
 		$this->kinds->record('alice', 'alice-phone', [self::asset(1), self::asset(2)], 100);
 		$this->kinds->forgetUnseen('alice', 'alice-phone', 200);
 
-		$this->assertSame([self::id(1), self::id(3)], array_keys($this->decisions->find('alice', 'alice-phone', [self::id(1), self::id(2), self::id(3)])));
+		$this->assertEqualsCanonicalizing([self::id(1), self::id(3)], array_keys($this->decisions->find('alice', 'alice-phone', [self::id(1), self::id(2), self::id(3)])));
 		$this->assertSame([self::id(1), self::id(3)], array_column($this->rows('alice-phone'), 0));
 		$this->assertSame(0, $this->kinds->count('alice', 'alice-phone'));
 		$this->assertSame([1], array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters([])), 'count'), 'Only the asset no pass has seen still counts.');
@@ -162,7 +162,7 @@ final class ClassificationMapperTest extends DbTestCase {
 
 		$this->assertEquals(['screenshot' => 1, 'messenger' => 1], $counts([]));
 		$this->assertSame([self::id(1)], array_keys($this->kinds->page('alice', 'alice-phone', new ListingFilters(['kinds' => ['screenshot']]), null, 9)));
-		$this->assertSame([self::id(1), self::id(3)], array_keys($this->kinds->find('alice', 'alice-phone', array_map(self::id(...), [1, 2, 3, 9]))));
+		$this->assertEqualsCanonicalizing([self::id(1), self::id(3)], array_keys($this->kinds->find('alice', 'alice-phone', array_map(self::id(...), [1, 2, 3, 9]))));
 		$this->assertSame([], $this->kinds->find('alice', 'bob-phone', [self::id(1)]));
 	}
 
@@ -235,7 +235,7 @@ final class ClassificationMapperTest extends DbTestCase {
 
 		$this->assertEquals(new Adoption(3, 0, 0), $connections->adopt('alice', 'alice-old', 'alice-new'));
 
-		$this->assertSame([self::id(1), self::id(2), self::id(4)], array_keys($this->decisions->find('alice', 'alice-new', array_map(self::id(...), [1, 2, 3, 4]))));
+		$this->assertEqualsCanonicalizing([self::id(1), self::id(2), self::id(4)], array_keys($this->decisions->find('alice', 'alice-new', array_map(self::id(...), [1, 2, 3, 4]))));
 		$this->assertSame([
 			[self::id(1), 'screenshot', 'screenshot-name', null, 200],
 			[self::id(2), 'photo', null, null, 200],

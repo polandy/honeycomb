@@ -145,7 +145,7 @@ final class FileCacheSearchTest extends DbTestCase {
 		$photos = $home->get('Photos')->getId();
 		$day = $home->get('Photos/Day')->getId();
 
-		$this->assertSame([$photos => 3, $day => 1], $this->store()->counts([$photos, $day]));
+		$this->assertEquals([$photos => 3, $day => 1], $this->store()->counts([$photos, $day]));
 		$this->assertSame(['IMG_0042.CR3', 'IMG_0042.JPG', 'IMG_0042.xmp', 'IMG_0044.JPG'], self::names($this->store()->files([$photos, $day])));
 		$row = array_values(array_filter($this->store()->files([$photos]), static fn (SearchRow $row): bool => $row->name === 'IMG_0042.JPG'))[0];
 		$node = $home->get('Photos/IMG_0042.JPG');

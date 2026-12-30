@@ -27,7 +27,7 @@ interface ClassificationStore extends UserRowStore {
 	/**
 	 * What the passes stored of those of the assets that are visible; a decision alone classifies nothing.
 	 * @param list<string> $assetIds
-	 * @return array<string, ClassifiedAsset> by asset id
+	 * @return array<string, ClassifiedAsset> by asset id, in no particular order
 	 */
 	public function find(string $userId, string $connectionId, array $assetIds): array;
 
