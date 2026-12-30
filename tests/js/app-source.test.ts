@@ -16,7 +16,7 @@ import { NO_ACCESS } from '../../src/logic/writability.ts'
 const TRIP: FolderSet = { paths: ['/Trip'], subfolders: false }
 
 /** A folder set opening over fakes that record each step; `open` and `shown` are the starting state. */
-function opening(open: FolderSet | null = null, shown: number | null = null, hash = '', away = ref(false), listing = ref(false)) {
+function opening(open: FolderSet | null = null, shown: number | null = null, hash = '', away = ref(false), listing = ref(false), failing: (() => Promise<void>) | null = null) {
 	const steps: string[] = []
 	const written: string[] = []
 	const location: HistoryApi = { read: () => hash, write: (next) => written.push(next), push: (next) => written.push(next), entry: () => 0, back: () => undefined }
@@ -33,6 +33,10 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 		open: (set) => steps.push(`open ${set.paths.join(',')}`),
 		list: async (set, openCull, opened) => {
 			steps.push(`list ${set.paths.join(',')}`)
+			if (failing !== null) {
+				// A bound, so an endless retry fails the test instead of hanging it.
+				return steps.length > 5 ? undefined : failing()
+			}
 			openCull(set, [], NO_ACCESS)
 			opened()
 		},
@@ -138,6 +142,37 @@ describe('useFolderSetOpening', () => {
 		listing.value = false
 		await flushPromises()
 		expect(steps).toEqual(['list /Trip', 'open /Trip', 'offer'])
+	})
+
+	// spec: DELETE-002.46
+	it('waits with a reload while another folder set opens from the shown grid', async () => {
+		const listing = ref(true)
+		const { steps, source } = opening(TRIP, null, '', ref(false), listing)
+
+		source.reload(true)
+		await flushPromises()
+		expect(steps).toEqual([])
+
+		listing.value = false
+		await flushPromises()
+		expect(steps).toEqual(['list /Trip', 'open /Trip', 'offer'])
+	})
+
+	// spec: DELETE-002.46
+	it('tries a waiting reload once, also when its listing fails', async () => {
+		const away = ref(true)
+		const listing = ref(false)
+		const { steps, source } = opening(TRIP, null, '', away, listing, async () => {
+			listing.value = true
+			await Promise.resolve()
+			listing.value = false
+		})
+		source.reload(true)
+
+		away.value = false
+		await flushPromises()
+
+		expect(steps).toEqual(['list /Trip'])
 	})
 
 	// spec: DELETE-002.46

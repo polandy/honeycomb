@@ -274,6 +274,23 @@ describe('App: removing RAWs in separate subfolders', () => {
 	})
 })
 
+describe('App: deciding on a photo that waits for the trash', () => {
+	// spec: DELETE-005.26
+	it('takes a rating back and says why', async () => {
+		const { wrapper, server } = await openApp([])
+		vi.mocked(server.api.step).mockImplementation(() => new Promise(() => {}))
+		await press('Delete')
+		summaryOf(wrapper).vm.$emit('confirm')
+		await flushPromises()
+		const rating = () => wrapper.findComponent(PhotoGrid).props('decisionOf')!(wrapper.findComponent(PhotoGrid).props('pictures')[0]!).rating
+
+		await press('3')
+
+		expect(toastText(wrapper)).toContain('Could not write 1 sidecar. The photo is waiting to be moved to the trash; try again if it stays')
+		expect(rating()).toBe(0)
+	})
+})
+
 describe('App: leaving while a delete runs', () => {
 	// spec: DELETE-002.34
 	it('asks before the window closes until the server holds the run, and not before or after', async () => {

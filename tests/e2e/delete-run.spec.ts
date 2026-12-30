@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { deleteStrip, forgetDeleteRun, holdSteps, openDeletePanel } from './delete-strip.ts'
-import { createFolder, exists, JPEG, pickLabel, upload } from './files.ts'
+import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload } from './files.ts'
 import { occ } from './server.ts'
 
 const RUN = '**/apps/honeycomb/api/v1/library/rejects/run'
@@ -95,8 +95,8 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			}
 		})
 
-		// spec: DELETE-002.44
-		test('Stop leaves every photo not yet moved in place', async ({ page }) => {
+		// spec: DELETE-002.44, DELETE-005.46
+		test('Stop leaves every photo not yet moved in place, also shown after a reload', async ({ page }) => {
 			const folder = await cullRejects(page)
 			const run = await holdSteps(page)
 			await deleteRejects(page)
@@ -109,6 +109,32 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			run.release()
 
 			await expect(page.getByText('Stopped: moved 0 of 4').first()).toBeVisible()
+			expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
+
+			await page.reload()
+			await expect(deleteStrip(page, 'Stopped: moved 0 of 4')).toBeVisible()
+		})
+
+		// spec: DELETE-002.20, DELETE-005.14
+		test('files the trash bin cannot keep wait for the warning, and Cancel leaves them', async ({ page }, testInfo) => {
+			const folder = await cullRejects(page)
+			const permanent: string[] = []
+			page.on('request', (request) => request.url().endsWith('/run/permanent') && permanent.push(request.url()))
+			// The server's own run, answered as if no file fitted the trash bin; it moves nothing.
+			await page.route(`${RUN}/step`, async (route) => {
+				const { run } = await (await page.request.get('/index.php/apps/honeycomb/api/v1/library/rejects/run?after=0&full=1', { headers: await apiHeaders(page) })).json()
+				const answers = run.pictures.map(({ id, files }: { id: number, files: { fileId: number }[] }) => ({ id, files: files.map(({ fileId }) => ({ fileId, result: 'tooLarge' })) }))
+				await route.fulfill({ json: { run: { ...run, state: 'done', answered: answers.length, answers } } })
+			})
+			await deleteRejects(page)
+
+			const warning = page.getByRole('dialog', { name: /^\d+ files will be deleted permanently$/ })
+			await expect(warning).toContainText('IMG_0001.jpg')
+			await expect(warning.getByRole('button', { name: 'Cancel' })).toBeFocused()
+			await page.screenshot({ path: testInfo.outputPath(`grid-delete-warning-${name}.png`), animations: 'disabled' })
+			await warning.getByRole('button', { name: 'Cancel' }).click()
+			await expect(warning).toBeHidden()
+			expect(permanent).toEqual([])
 			expect(await left(page, folder)).toEqual([1, 2, 3, 4, 9])
 		})
 

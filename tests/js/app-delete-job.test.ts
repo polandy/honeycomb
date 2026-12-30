@@ -84,7 +84,7 @@ describe('useAppDeleteJob', () => {
 		const { deleteJob } = setup(server)
 		const written = (pictures: readonly Picture<ListingEntry>[], ..._rest: unknown[]) => Promise.resolve({ written: pictures.length, failed: [] })
 		const base = { read: vi.fn(), write: vi.fn(written), writeNow: vi.fn(written), writeTags: vi.fn(written) }
-		const sidecars = deleteJob.sparing(base)
+		const sidecars = deleteJob.sparing(base, () => {})
 		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
 		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
 		void deleteJob.start(PICTURES, NAMES)
@@ -99,10 +99,31 @@ describe('useAppDeleteJob', () => {
 		expect(sidecars.read).toBe(base.read)
 	})
 
+	it('answers a rating or tag of a photo it holds as not written, so the cull takes it back, and a flag as saved', async () => { // spec: DELETE-005.26
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.step).mockImplementation(() => new Promise(() => {}))
+		const { deleteJob } = setup(server)
+		const written = vi.fn((pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: pictures.length, failed: [] }))
+		const refused = vi.fn()
+		const sidecars = deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, refused)
+		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
+		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
+		const failure = { picture: held, path: '/Alps/IMG_0.JPG', reason: 'inTrashRun' }
+		void deleteJob.start(PICTURES, NAMES)
+		await flushPromises()
+
+		expect(await sidecars.write([held, free], () => UNDECIDED, FLAG_FIELDS)).toEqual({ written: 1, failed: [] })
+		expect(refused).not.toHaveBeenCalled()
+		expect(await sidecars.write([held, free], () => UNDECIDED, ['rating'])).toEqual({ written: 1, failed: [failure] })
+		expect(await sidecars.writeTags([held], { added: [], removed: [] })).toEqual({ written: 0, failed: [failure] })
+		expect(refused.mock.calls).toEqual([[[failure]], [[failure]]])
+		expect(written.mock.calls.flatMap(([pictures]) => pictures)).not.toContain(held)
+	})
+
 	it('adds no immediate write where the sidecar writes have none', () => { // spec: DELETE-005.26
 		const { deleteJob } = setup()
 		const written = () => Promise.resolve({ written: 0, failed: [] })
-		expect(deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }).writeNow).toBeUndefined()
+		expect(deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, () => {}).writeNow).toBeUndefined()
 	})
 
 	it('writes the sidecars of a photo that failed again, as it stays in its folder', async () => { // spec: DELETE-002.42
@@ -111,7 +132,7 @@ describe('useAppDeleteJob', () => {
 		const written = vi.fn((_pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: 1, failed: [] }))
 		const stayed = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
 
-		await deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }).write([stayed], () => UNDECIDED, FLAG_FIELDS)
+		await deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }, () => {}).write([stayed], () => UNDECIDED, FLAG_FIELDS)
 
 		expect(deleteJob.markOf([0])).toBe('failed')
 		expect(written.mock.calls[0]![0]).toEqual([stayed])
