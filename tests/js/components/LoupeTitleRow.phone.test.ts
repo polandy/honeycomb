@@ -10,9 +10,10 @@ enableAutoUnmount(afterEach)
 afterEach(() => vi.unstubAllGlobals())
 
 /** The row at a phone's width when `phone`, its save state slot reporting whether it shows the word. */
-function mountRow(phone: boolean, props: Record<string, unknown> = {}) {
+function mountRow(phone: boolean, props: Record<string, unknown> = {}, attachTo: HTMLElement = document.createElement('div')) {
 	vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 	return mount(LoupeTitleRow, {
+		attachTo,
 		props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, flags: { rejected: 22, picked: 98, allDecided: true }, ...props },
 		slots: { saveState: '<template #saveState="{ word }"><span class="probe">{{ word }}</span></template>' },
 	})
@@ -95,6 +96,30 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 			expect(mountRow(false).find('header').attributes('data-fit'), `${steps} steps`).toBe(order.slice(0, steps).join(' ') || undefined)
 		}
+	})
+
+	// spec: LOUPE-001.51
+	it('runs over the info panel only where every step is not enough, and starts the steps anew there', async () => {
+		const loupe = document.createElement('div')
+		loupe.className = 'photo-loupe'
+		document.body.append(loupe)
+		let beside = 14
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(34)
+		vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
+			const given = this.parentElement?.getAttribute('data-fit')?.split(' ').length ?? 0
+			return given < (loupe.hasAttribute('data-row-over-panel') ? 2 : beside) && this.nextElementSibling === null ? 40 : 0
+		})
+		const wrapper = mountRow(false, {}, loupe)
+		const state = () => [loupe.hasAttribute('data-row-over-panel'), wrapper.find('header').attributes('data-fit')?.split(' ').length]
+		expect(state()).toEqual([true, 2])
+
+		beside = 13
+		loupe.style.setProperty('--photo-loupe-panel', '220px')
+		await flushPromises()
+
+		expect(state()).toEqual([false, 13])
+		wrapper.unmount()
+		loupe.remove()
 	})
 
 	// spec: LOUPE-001.51

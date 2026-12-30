@@ -53,9 +53,16 @@ const PLACE = {
 }
 /** Rounding of a fractional box, in pixels. */
 const ROUNDING = 0.5
+const VIEWS = ['Browse', 'Cull', 'Results'] as const
+const LANGUAGES = ['English', 'German'] as const
+/** Landscape windows with too little room beside the info panel. */
+const SMALL = { views: ['Browse', 'Cull'], languages: ['German'], sizes: [[907, 800], [901, 700], [844, 390], [812, 375], [740, 360], [667, 375]] } as const
+/** `overPanel` is the widest window whose title row runs over the open panel, as it does not fit beside it. */
 const DEVICES = [
-	{ name: 'with a mouse', touch: false, sizes: [[1440, 900], [1280, 800], [521, 800]] },
-	{ name: 'on touch', touch: true, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [360, 740], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
+	{ name: 'with a mouse', touch: false, views: VIEWS, languages: LANGUAGES, overPanel: 0, sizes: [[1440, 900], [1280, 800], [521, 800]] },
+	{ name: 'on touch', touch: true, views: VIEWS, languages: LANGUAGES, overPanel: 0, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [360, 740], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
+	{ name: 'with a mouse in a small window', touch: false, overPanel: 844, ...SMALL },
+	{ name: 'on touch in a small window', touch: true, overPanel: 907, ...SMALL },
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -160,6 +167,11 @@ function faults(loupe: Locator): Promise<string[]> {
 		if (Math.abs(first!.top - last!.top) > rounding) {
 			found.push('the last button is on a second line')
 		}
+		const panel = row.closest('.photo-loupe')!.querySelector('.loupe-info')?.getBoundingClientRect()
+		const own = row.getBoundingClientRect()
+		if (panel !== undefined && panel.top < own.bottom - rounding && panel.left < own.right - rounding) {
+			found.push('the row covers the info panel')
+		}
 		if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
 			found.push('the page scrolls sideways')
 		}
@@ -220,11 +232,11 @@ async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch =
 }
 
 for (const device of DEVICES) {
-	for (const language of ['English', 'German'] as const) {
+	for (const language of device.languages) {
 		test.describe(`${device.name} in ${language}`, () => {
 			test.use({ viewport: { width: device.sizes[0][0], height: device.sizes[0][1] }, hasTouch: device.touch })
 
-			for (const view of ['Browse', 'Cull', 'Results'] as const) {
+			for (const view of device.views) {
 				// spec: LOUPE-001.51
 				test(`keeps every button of the title row whole in ${view}, with the info panel open and closed`, async ({ page }) => {
 					await page.addInitScript((translations) => {
@@ -251,6 +263,9 @@ for (const device of DEVICES) {
 							await setInfo(loupe, open)
 							await expectAllThere(loupe, view === 'Results', width <= PHONE_MAX)
 							expect(await faults(loupe), `${view}, ${width} x ${height}, info panel ${open ? 'open' : 'closed'}`).toEqual([])
+							if (open) {
+								await expect(page.locator('.photo-loupe[data-row-over-panel]'), `${width} x ${height}`).toHaveCount(width <= device.overPanel ? 1 : 0)
+							}
 						}
 						// Closed, as a resize that turns the sheet into the side panel brings back the remembered state a frame later (LOUPE-001.50).
 						await setInfo(loupe, false)
