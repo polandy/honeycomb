@@ -10,7 +10,15 @@ REUSE_VERSION=6.3.0              # keep equal to the reuse pin in .github/workfl
 PSALM_MAX_THREADS=8
 PSALM_THREADS=$(($(nproc) < PSALM_MAX_THREADS ? $(nproc) : PSALM_MAX_THREADS))
 TAIL_LINES=40
+MAX_PLACES=10
 BASE=${MIRROR_BASE:-origin/main}
+# Paths that can turn a PHP check red; FolderTallyTest reads the two TypeScript files, InfoXmlTest package.json.
+PHP_INPUTS='\.(php|phpstub)$|^(lib|templates|appinfo|tests/fixtures)/|^src/logic/(series|folder-score)\.ts$|^package\.json$|^scripts/(php|image-registry|mirror)\.sh$'
+# Configuration and lock files; when one changes, php-cs-fixer reads every file.
+PHP_CONFIG='^(composer\.(json|lock)|psalm[^/]*|phpunit[^/]*|\.php-cs-fixer[^/]*)$'
+# What unused-exports reads: src/, and its importers.
+EXPORT_INPUTS='^((src|tests|scripts)/.*|[^/]*\.config)\.(ts|vue|js|mjs)$'
+source scripts/verify-tiers.sh
 
 usage() {
   echo "usage: scripts/mirror.sh [--fast] [--from <step>]" >&2
@@ -19,19 +27,39 @@ usage() {
 
 # Changed files of the branch, committed or not, that still exist and match the glob $1.
 changed_files() {
-  { git diff --name-only "$BASE"; git ls-files -o --exclude-standard; } | sort -u | grep -E "$1" | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done
+  LC_ALL=C grep -E "$1" <<<"$changed" | sort -u | while IFS= read -r f; do [ ! -f "$f" ] || echo "$f"; done
+}
+
+# Runs a command and records it, so that a failure can name it.
+alone() {
+  { printf '%q ' "$@"; echo; } >"$alone_file"
+  "$@"
+}
+
+php_ready() {
+  [ -x vendor/bin/phpunit ] || { : >"$alone_file"; echo "vendor/ is missing: run scripts/php.sh composer install"; return 1; }
+  alone scripts/php.sh php -v || { echo "PHP cannot start: is Docker running?"; return 1; }
+}
+
+# The config names the folders to check; intersection keeps to them.
+php_cs_changed() {
+  local files fixer=(scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff)
+  if grep -qE "$PHP_CONFIG" <<<"$changed"; then alone "${fixer[@]}"; return; fi
+  mapfile -t files < <(changed_files '\.php$')
+  [ "${#files[@]}" -eq 0 ] || alone "${fixer[@]}" --config=.php-cs-fixer.dist.php --path-mode=intersection -- "${files[@]}"
 }
 
 eslint_changed() {
   local files
   mapfile -t files < <(changed_files '\.(ts|js|mjs|cjs|vue)$')
-  [ "${#files[@]}" -eq 0 ] || npx eslint --cache --cache-location node_modules/.cache/eslint "${files[@]}"
+  [ "${#files[@]}" -eq 0 ] || alone npx eslint --cache --cache-location node_modules/.cache/eslint "${files[@]}"
 }
 
 # Runs the test files the branch touches; none changed is a pass.
-vitest_changed() { npx vitest run --changed "$BASE" --passWithNoTests --exclude tests/js/conventions/eslint.test.ts; }
+vitest_changed() { alone npx vitest run --changed "$BASE" --passWithNoTests --exclude tests/js/conventions/eslint.test.ts; }
 
-# Tag|name|command: both = every run, full = without --fast, fast = only with --fast.
+# Tag|name|command: both = every run, full = without --fast, fast = only with --fast,
+# fast-php, fast-exports, fast-commit = with --fast when `applies` says so, never = what CI checks and no run here does.
 default_steps() {
   cat <<STEPS
 full|gate-tests|scripts/gate-tests.sh
@@ -55,17 +83,24 @@ both|release-fixture|scripts/release-fixture.sh
 both|whatsnew|scripts/whatsnew-check.sh --base $BASE
 both|release-fixture-pr|scripts/release-fixture-pr.sh
 both|audit|scripts/audit.sh
-both|pull-request-message|scripts/check-pr-message.sh
-both|pre-push-check|scripts/pre-push-check.sh
+full|pull-request-message|scripts/check-pr-message.sh
+fast-commit|pull-request-message|scripts/check-pr-message.sh
+full|pre-push-check|scripts/pre-push-check.sh
+fast-commit|pre-push-check|scripts/pre-push-check.sh
 full|markdownlint|npx --yes markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION
 full|workflow-lint|scripts/workflow-lint.sh
 full|reuse|uvx --from reuse==$REUSE_VERSION reuse lint
 full|composer-install|scripts/php.sh composer install --no-interaction --no-progress
+fast-php|php-ready|php_ready
 full|php-cs-fixer|scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff
+fast-php|php-cs-fixer|php_cs_changed
 full|psalm|scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREADS --no-progress
+fast-php|psalm|scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREADS --no-progress
 full|phpunit|scripts/php.sh vendor/bin/phpunit
+fast-php|phpunit|scripts/php.sh vendor/bin/phpunit
 full|npm-ci|npm ci
 full|unused-exports|scripts/unused-exports.sh
+fast-exports|unused-exports|scripts/unused-exports.sh
 full|eslint|npx eslint --cache --cache-location node_modules/.cache/eslint
 fast|eslint|eslint_changed
 both|vue-tsc|npx vue-tsc
@@ -75,7 +110,54 @@ full|xmp-interop|scripts/xmp-interop.sh
 full|eslint-conventions|npx vitest run tests/js/conventions/eslint.test.ts
 full|build|npx vite build
 full|no-root-files|scripts/no-root-files.sh
+never|vitest-coverage-floors|
+never|php-other-versions|
+never|php-coverage|
+never|php-db|
+never|e2e|
+never|package-install|
+never|mutation-safety-php|
+never|mutation-safety-ts|
 STEPS
+}
+
+# Whether the change asks for the steps of a conditional tag.
+applies() {
+  case $1 in
+    fast-php) grep -qE "$PHP_INPUTS|$PHP_CONFIG" <<<"$changed" ;;
+    fast-exports) grep -qE "$EXPORT_INPUTS" <<<"$changed" ;;
+    fast-commit) [ "$(git rev-list --count "$BASE..HEAD")" -gt 0 ] ;;
+  esac
+}
+
+# Why a step did not run, or only in part, in the order printed; `left_out` collects the names per reason.
+REASONS=("not in --fast" "only changed files" "no matching change" "no commit yet" "before --from" "after the failure")
+declare -A left_out=()
+leave_out() { left_out[$1]+=" $2"; }
+
+print_not_checked() {
+  local reason line=
+  $fast || return 0
+  for reason in "${REASONS[@]}"; do
+    [ -z "${left_out[$reason]-}" ] || line+="${line:+; }$reason:${left_out[$reason]}"
+  done
+  [ -z "$line" ] || echo "NOT CHECKED here, may still fail in CI: $line"
+}
+
+# Prints the file:line places of a failure log: path:line and path(line,col), a diff's first change, eslint's file heading with its lines.
+places() {
+  sed -E $'s/\x1b\\]8;;[^\x1b]*\x1b\\\\//g; s/\x1b\\[[0-9;]*m//g; s#(^|[^A-Za-z0-9_./-])/app/#\\1#g' "$1" | PREFIX="$PWD/" awk '
+    function place(at) { if (at !~ /(^|\/)(vendor|node_modules)\// && !seen[at]++) print at }
+    { while (i = index($0, ENVIRON["PREFIX"])) $0 = substr($0, 1, i - 1) substr($0, i + length(ENVIRON["PREFIX"])) }
+    /^\+\+\+ / { file = $2; next }
+    /^@@ -[0-9]/ { split($2, hunk, /[-,]/); at = hunk[2]; diff = 1; next }
+    diff && /^[-+]/ { place(file ":" at); diff = 0 }
+    diff { at++ }
+    /^[^ ]+\.(ts|vue|js|mjs|cjs)$/ { file = $0 }
+    /^ +[0-9]+:[0-9]+ +(error|warning) / { split($1, spot, ":"); place(file ":" spot[1]) }
+    { while (match($0, /[A-Za-z0-9_.\/-]+\.(phpstub|php|ts|vue|js|mjs|cjs|sh|md)[:(][0-9]+/)) {
+        at_text = substr($0, RSTART, RLENGTH); sub(/\(/, ":", at_text); place(at_text); $0 = substr($0, RSTART + RLENGTH) } }
+  ' | head -n "$MAX_PLACES"
 }
 
 fast=false from=
@@ -91,12 +173,45 @@ done
 # MIRROR_STEPS names a file of tag|name|command lines; tests put fake commands there.
 if [ -n "${MIRROR_STEPS-}" ]; then steps=$(cat "$MIRROR_STEPS"); else steps=$(default_steps); fi
 
+changed=
+if $fast && ! changed=$(VERIFY_BASE=$BASE changed_paths); then
+  echo "FAIL changed-files 0s"
+  echo "Cannot list the changes against $BASE: run git fetch origin, or rename a file whose name git has to quote."
+  exit 1
+fi
+
+declare -A full_command=() in_fast=()
+while IFS='|' read -r tag name command; do
+  case $tag in
+    full) full_command[$name]=$command ;;
+    fast | fast-*) in_fast[$name]=true ;;
+  esac
+done <<<"$steps"
+
 selected=()
+declare -A partial=()
 while IFS='|' read -r tag name command; do
   case $tag in
     both) ;;
-    full) ! $fast || continue ;;
-    fast) $fast || continue ;;
+    full)
+      if $fast; then
+        [ -n "${in_fast[$name]-}" ] || leave_out "not in --fast" "$name"
+        continue
+      fi
+      ;;
+    fast | fast-*)
+      $fast || continue
+      if [ "$tag" != fast ] && ! applies "$tag"; then
+        case $tag in
+          fast-commit) leave_out "no commit yet" "$name" ;;
+          # A step only --fast has, such as php-ready, is no check CI could fail.
+          *) [ -z "${full_command[$name]-}" ] || leave_out "no matching change" "$name" ;;
+        esac
+        continue
+      fi
+      [ "${full_command[$name]-$command}" = "$command" ] || partial[$name]=true
+      ;;
+    never) leave_out "not in --fast" "$name"; continue ;;
     *) continue ;;
   esac
   selected+=("$name|$command")
@@ -105,28 +220,34 @@ done <<<"$steps"
 if [ -n "$from" ]; then
   known=false
   for entry in "${selected[@]}"; do [ "${entry%%|*}" = "$from" ] && known=true; done
-  $known || { echo "unknown step: $from" >&2; exit 2; }
+  $known || { echo "unknown step, or not needed for this change: $from" >&2; exit 2; }
 fi
 
 log=$(mktemp)
-trap 'rm -f "${log:?}"' EXIT
+alone_file=$(mktemp)
+trap 'rm -f "${log:?}" "${alone_file:?}"' EXIT
 started=$from
 [ -n "$started" ] || started=${selected[0]%%|*}
-running=false
+running=false failed=false
 for entry in "${selected[@]}"; do
   name=${entry%%|*} command=${entry#*|}
   [ "$name" = "$started" ] && running=true
-  $running || continue
+  if ! $running; then leave_out "before --from" "$name"; continue; fi
+  if $failed; then leave_out "after the failure" "$name"; continue; fi
+  echo "$command" >"$alone_file"
   began=$(date +%s)
   (eval "$command") >"$log" 2>&1 </dev/null
   status=$?
   seconds=$(($(date +%s) - began))
   if [ "$status" -eq 0 ]; then
     echo "PASS $name ${seconds}s"
+    [ -z "${partial[$name]-}" ] || leave_out "only changed files" "$name"
   else
     echo "FAIL $name ${seconds}s"
     tail -n "$TAIL_LINES" "$log"
-    exit 1
+    failed=true
+    ! $fast || { places "$log" | sed 's/^/where: /'; sed 's/^/run alone: /; s/ *$//' "$alone_file"; }
   fi
 done
-exit 0
+print_not_checked
+! $failed

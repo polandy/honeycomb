@@ -172,8 +172,22 @@ during a task becomes an issue as above.
 - `scripts/mirror.sh` runs every non-Docker CI step in CI order and prints one line per step
   (`PASS <step> <seconds>s` or `FAIL <step> <seconds>s`), then the last 40 lines of the first
   failing step only; later steps do not run and the exit code is 0 only when every step passed.
-  `--fast` runs the convention scripts, eslint on the changed files, vue-tsc and Vitest for the
-  changed test files; `--from <step>` resumes at a step (names as printed). The pull request
+  `--from <step>` resumes at a step (names as printed). `--fast` runs the convention scripts, eslint
+  on the changed files, vue-tsc and Vitest for the changed test files, and what the change against
+  `origin/main` (committed or not, deletions included) asks for:
+  - PHP, its configuration, `appinfo/` or a file the PHP tests read (`PHP_INPUTS` in the script):
+    php-cs-fixer on the changed files (on all after a configuration change), psalm and the whole
+    PHPUnit suite, about 100 s. `php-ready` runs before them and fails without `vendor/` or when PHP
+    cannot start; they are never skipped for that.
+  - a script or component in `src/`, `tests/` or `scripts/`: unused-exports, which counts importers
+    too.
+  - a commit ahead of `origin/main`: the pull request message and pre-push steps, which judge the
+    commits; without one the code steps still run.
+
+  After a failure it adds up to 10 `where: <file>:<line>` lines and `run alone: <command>`. Its last
+  line, `NOT CHECKED here, may still fail in CI: ...`, names every step it left out or ran only on
+  changed files, and why; it is built from the step list, and `scripts/test-mirror.sh` fails when a
+  new CI job is missing there. A green `--fast` is therefore no promise of a green CI. The pull request
   message step reads the branch's commit messages itself, with no environment from the caller.
   It is the command for headless workers, which cannot run a long `$(...)` pipeline; it skips
   the Playwright and container steps, so `scripts/verify.sh` stays the full run.
