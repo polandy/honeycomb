@@ -198,18 +198,19 @@ during a task becomes an issue as above.
   with no environment from the caller. It is the command for headless workers, which cannot run a
   long `$(...)` pipeline; it skips the Playwright and container steps, so `scripts/verify.sh` stays
   the full run.
-- **The Stop hook** (`.claude/hooks/stop-check.sh`, Claude Code only) runs `scripts/mirror.sh --fast`
-  when an agent wants to end its turn and its session changed code: about 100 s for TypeScript,
-  140 s for PHP. Documents alone do not count, and a state found green is not run again. It judges
-  the session's checkout, the one it stands in and every worktree of this repository in which it
-  edited a file.
+- **The Stop hook** (`.claude/hooks/stop-check.sh`, Claude Code only) runs `scripts/mirror.sh
+  --fast` when an agent wants to end its turn and its session changed code: about 100 s for
+  TypeScript, 140 s for PHP. Documents alone (`docs/` and `*.md`, but not `whatsnew.md`) do not
+  count, and a state found green is not run again. It judges the session's checkout, the one it
+  stands in and every worktree of this repository in which it edited a file.
 
   | What it finds | What it does |
   |---|---|
   | Red | keeps the agent going with the failure; the same state is not run again, but counts |
   | Red or not finished for the 5th time since the last green | asks for a last `BLOCKED: fast check red after 5 attempts`; from then on it only tells the user |
-  | It could not check: timeout (420 s), a crash, no `jq`, `node_modules/`, `vendor/` or Docker, no `origin/main`, an older `mirror.sh` | keeps the agent going once, then stops with `NOT CHECKED` |
-  | `BLOCKED:` opens the answer or a line of its last paragraph; or work goes on in the background | lets it stop; the user is told that the code is not known to be green |
+  | It could not check: timeout (420 s), a crash, no `jq`, `node_modules/`, `vendor/` or Docker, no `origin/main`, an older `mirror.sh` | keeps the agent going once, then stops with `NOT CHECKED`; after that the same state is not tried again, even with the tool repaired |
+  | `BLOCKED:` opens the answer or a line of its last paragraph; or a subagent, workflow or teammate still runs | lets it stop; the user is told that the code is not known to be green |
+  | A shell command still runs | judges as usual, but lets it stop once this state was found red |
 
   An agent that was only to write the tests ends with `BLOCKED: tests ready`, one that sees another
   session's change with `BLOCKED: not my change`. **Every `BLOCKED:` means "not green"** to whoever

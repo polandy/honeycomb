@@ -8,7 +8,6 @@ MAX_BLOCKS=5
 LIMIT_SECONDS=${STOP_CHECK_LIMIT:-420} # below the hook's timeout in settings.json, which would count as a pass
 GRACE_SECONDS=${STOP_CHECK_GRACE:-10}
 MAX_TEXT=7000
-DOCUMENTS='^docs/|\.md$'
 WAYS_OUT='If it is not your change, end with `BLOCKED: not my change`; if you were only to write the tests, with `BLOCKED: tests ready`; if you need an answer, with a line `BLOCKED: <question>`.'
 NOT_GREEN='Fast check: not run; the code is not known to be green.'
 
@@ -24,9 +23,10 @@ on_exit() {
     exit 1
   fi
   local again=false
-  if [ -n "$state" ] && [ -d "$state" ]; then
-    [ ! -e "$state/crashed" ] || again=true
-    touch "$state/crashed"
+  if [ -n "$state" ] && [ -e "$state/crashed" ]; then
+    again=true
+  elif [ -n "$state" ] && touch "$state/crashed" 2>/dev/null; then
+    again=false
   elif grep -qE '"stop_hook_active" *: *true' <<<"$input"; then
     again=true
   fi
@@ -57,27 +57,32 @@ checkout() {
   [ "$(common_dir "$1")" = "$project_git" ] && git -C "$1" rev-parse --show-toplevel 2>/dev/null
 }
 
-# Prints the git tree of the current checkout without its documents; nothing when git cannot build one.
-code_tree() {
+# Keeps the lines whose path, all of it or after a tab, is no document; whatsnew.md is app content.
+code_only() {
+  awk '{ path = $0; sub(/^.*\t/, "", path); gsub(/^"|"$/, "", path) } path != "" && (path == "whatsnew.md" || path !~ /^docs\/|\.md$/)'
+}
+
+# Prints a hash of the current checkout without its documents; nothing when git cannot read it.
+code_hash() {
   local -x GIT_INDEX_FILE=$work/index
   rm -f "$work/index"
-  git add -A >/dev/null 2>&1 && git rm -rq --cached --ignore-unmatch -- docs '*.md' && git write-tree
+  git add -A >/dev/null 2>&1 && git ls-files -s | code_only | sha1sum
 }
 
 # Whether this session changed code in the current checkout: uncommitted, or committed since the start; in doubt it did.
 changed_code() {
-  local dirty tree commits sha seconds files start_tree=''
-  dirty=$(git --no-optional-locks status --porcelain --untracked-files=normal -- . ':(exclude)docs' ':(exclude)*.md') || return 0
-  if [ -n "$dirty" ]; then
-    [ "$PWD" != "$start_root" ] || start_tree=$(cat "$state/start-tree")
-    tree=$(code_tree)
-    [ -n "$tree" ] && [ "$tree" = "$start_tree" ] || return 0
+  local dirty hash commits sha seconds files start_code=''
+  dirty=$(git --no-optional-locks status --porcelain --no-renames --untracked-files=all) || return 0
+  if [ -n "$(cut -c4- <<<"$dirty" | code_only)" ]; then
+    [ "$PWD" != "$start_root" ] || start_code=$(cat "$state/start-code")
+    hash=$(code_hash)
+    [ -n "$hash" ] && [ "$hash" = "$start_code" ] || return 0
   fi
   commits=$(git log --format='%H %ct' origin/main..HEAD 2>/dev/null) || return 0
   while read -r sha seconds; do
     [ -n "$sha" ] && [ "$seconds" -ge "$start_time" ] || continue
     files=$(git show -m --no-renames --format= --name-only "$sha") || return 0
-    ! grep -qvE "$DOCUMENTS|^$" <<<"$files" || return 0
+    [ -z "$(code_only <<<"$files")" ] || return 0
   done <<<"$commits"
   return 1
 }
@@ -137,7 +142,7 @@ case $event in
       root=$(checkout "$(field .cwd)") || root=$PWD
       cd "$root" || exit 1
       echo "$root" >"$state/start-root"
-      code_tree >"$state/start-tree"
+      code_hash >"$state/start-code"
       date +%s >"$state/start-time"
     fi
     ;;
@@ -179,7 +184,7 @@ for entry in "${pending[@]}"; do
   known=$state/known${root//\//%}
   if [ -n "$key" ] && [ "$(head -n 1 "$known" 2>/dev/null)" = "$key" ]; then
     verdict=$(sed -n 2p "$known") text=$(tail -n +3 "$known")
-    [[ $verdict != red || " $background " != *' shell '* ]] || tell "$NOT_GREEN Work goes on in the background."
+    [[ $verdict != red || " $background " != *' shell '* ]] || tell 'Fast check: RED for this state; work goes on in the background.'
   else
     run_check "$key"
     case $verdict in
