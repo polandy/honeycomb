@@ -251,7 +251,7 @@ IMAGES-001.
 | 2026-12-29 | LOUPE-001.48: the info sheet gives way to the end card |
 | 2026-12-29 | LOUPE-001.50: the info sheet starts closed and leaves the remembered state alone (0.23.0 acceptance) |
 | 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
-| 2026-12-30 | LOUPE-001.51: the title row stays one line and cuts no button at the listed sizes, by measuring it, with a known gap in smaller windows; .40, .41 and .44 give way in its order (0.24.0 acceptance) |
+| 2026-12-30 | LOUPE-001.51: the title row stays one line and cuts no button, by measuring it, and runs over the info panel where it has no room beside it; .40, .41 and .44 give way in its order (0.24.0 acceptance) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -498,15 +498,14 @@ IMAGES-001.
   replaces the folder subtitle there; a series stays on its chip and is not repeated
 - **And** the open folder's state shows after the path as *Open* or *✓ Done* where the folder has
   one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
-- **And** the row stays one line at the sizes LOUPE-001.51 lists, not yet in the smaller windows it
-  names as a known gap: when it is short, the earlier segments shrink behind an
-  ellipsis first, then the last segment is cut in the middle so its last 14 characters stay whole,
-  then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em as
-  the last step of LOUPE-001.51 and at 520 px or less, and never sits under *Close*; a segment that
-  takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
-  row, a "…" in their place opens the sheet with every level and the state, where not even the last
-  level fits only the "…" stays, and where not even the "…" fits the row shows no path and the name
-  opens the sheet as on a phone
+- **And** the row stays one line, measured at the sizes LOUPE-001.51 lists: when it is short, the
+  earlier segments shrink behind an ellipsis first, then the last segment is cut in the middle so
+  its last 14 characters stay whole, then the name is cut in the middle so its end stays; the name
+  keeps at least 6em, 2.5em as the last step of LOUPE-001.51 and at 520 px or less, and never sits
+  under *Close*; a segment that takes taps keeps a whole 44 px target, so where one no longer fits
+  the earliest levels leave the row, a "…" in their place opens the sheet with every level and the
+  state, where not even the last level fits only the "…" stays, and where not even the "…" fits the
+  row shows no path and the name opens the sheet as on a phone
 - **And** each segment takes taps over the row's full height (44 px on touch, 34 px with a mouse)
   and leads to its level: a folder opens in *Browse*, the open folder, the filter, the results,
   the album or the month go back to the grid the loupe opened from, *Library* to *Folders*,
@@ -681,8 +680,7 @@ IMAGES-001.
 - **And** up to 520 px only the edit chips leave the row, where they do not fit beside the name
 - **And** a button that leaves the row while it has the keyboard focus hands it to *More*
 - **And** the path is fitted too when a phone that opened the loupe turns to landscape
-- **Known gap**, open in [`TODO.md`](../../../../TODO.md), item *Title row in small windows*: the
-  promise holds at the sizes above, not in every window. With the info panel open a smaller landscape
-  window, whose row beside the panel is under about 415 px wide, still puts *More* on a second or
-  third line after all 13 steps (measured at 844 × 390, 812 × 375, 740 × 360, 667 × 375, 901 × 700 and
-  907 × 800)
+- **And** where the row beside the open info panel would still wrap after all 13 steps, it runs over
+  the panel, which starts below it, and gives way anew from step 1 at that width; beside a panel it
+  fits, it stays: measured with the panel open on touch at 907 × 800, 901 × 700, 844 × 390,
+  812 × 375, 740 × 360 and 667 × 375, and with a mouse at the last four, in *Browse* and *Cull*

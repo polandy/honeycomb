@@ -109,7 +109,7 @@ watch(() => props.picture, (picture) => {
 @media (pointer: coarse) {
 	.edit-chip--elsewhere {
 		min-width: var(--default-clickable-area);
-		padding-inline: 0;
+		padding: 0;
 		min-height: var(--default-clickable-area);
 	}
 }

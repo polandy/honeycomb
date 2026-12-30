@@ -24,6 +24,9 @@ const STEP_EDIT_CHIPS = 'edit-chips'
 const ROW_STEPS = [FIT_ICONS, 'save-word', 'edit-words', 'copies', 'series', STEP_SHOW_IN_FOLDER, STEP_BUTTONS, STEP_EDIT_BUTTONS, 'place', 'copies-chip', 'file-kind', STEP_EDIT_CHIPS, 'name'] as const
 /** A phone's row has its own layout; only the edit chips can still run out of it. */
 const PHONE_STEPS = [STEP_EDIT_CHIPS] as const
+const LOUPE = '.photo-loupe'
+/** Marks a loupe whose row has no room beside the info panel, so it runs over it (LOUPE-001.51). */
+const OVER_PANEL = 'data-row-over-panel'
 /** Rounding of a fractional box, in pixels. */
 const ROUNDING = 0.5
 export type RowStep = typeof ROW_STEPS[number]
@@ -62,12 +65,25 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		if (element === null) {
 			return
 		}
-		element.removeAttribute('data-fit')
 		const order: readonly RowStep[] = folded.value ? PHONE_STEPS : ROW_STEPS
+		const overfull = () => (!folded.value && wraps(element)) || chipsRunOut(element)
 		let steps = 0
-		while (steps < order.length && ((!folded.value && wraps(element)) || chipsRunOut(element))) {
-			steps++
-			element.setAttribute('data-fit', order.slice(0, steps).join(' '))
+		/**
+		 *
+		 */
+		function giveWay() {
+			element!.removeAttribute('data-fit')
+			for (steps = 0; steps < order.length && overfull();) {
+				steps++
+				element!.setAttribute('data-fit', order.slice(0, steps).join(' '))
+			}
+		}
+		const loupe = element.closest(LOUPE)
+		loupe?.removeAttribute(OVER_PANEL)
+		giveWay()
+		if (!folded.value && loupe !== null && overfull()) {
+			loupe.setAttribute(OVER_PANEL, '')
+			giveWay()
 		}
 		// Lays the last try out now: else the stage's observer can still measure the wrapped row.
 		element.getBoundingClientRect()
@@ -92,6 +108,11 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 			window.addEventListener(WINDOW_RESIZE, fit)
 			changed.observe(row.value, { childList: true, subtree: true, characterData: true })
 			resized?.observe(row.value)
+			// A row over the panel keeps its width when the panel's changes, which only the loupe's style tells.
+			const loupe = row.value.closest(LOUPE)
+			if (loupe !== null) {
+				changed.observe(loupe, { attributeFilter: ['style'] })
+			}
 			fit()
 		}
 	})

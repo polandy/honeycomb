@@ -126,7 +126,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   overlay* and *Export* move into the **⋮** (*More*) menu, and the place shortens to "37" without the
   flags. In the narrowest rows the copies chip is in *More* only (a failed check keeps its warning
   icon, tap it to ask again), and the info panel tells the file
-  type and the edits.
+  type and the edits. In a small landscape window the row runs over the open info panel, which then
+  starts below it.
 - **Where the photo comes from:** the title row shows the folder's path after the photo's name,
   from the library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
   and then the folder's state, *Open* or *✓ Done*; over search results it starts with

@@ -77,6 +77,19 @@
 		margin-inline: var(--photo-loupe-rail) calc(var(--photo-loupe-panel) + var(--photo-loupe-rail));
 	}
 
+	/* A row without room beside the info panel runs over it, and the panel starts below (LOUPE-001.51). */
+	.photo-loupe[data-row-over-panel] .photo-loupe__top {
+		inset-inline-end: var(--photo-loupe-rail);
+	}
+
+	.photo-loupe[data-row-over-panel] .photo-loupe__top--pinned {
+		margin-inline-end: var(--photo-loupe-rail);
+	}
+
+	.photo-loupe[data-row-over-panel] .photo-loupe__top:not(.photo-loupe__top--pinned) ~ .photo-loupe__main .photo-loupe__panel {
+		margin-top: 44px;
+	}
+
 	/* One line keeps the row the height the filmstrip sits above. */
 	.photo-loupe .photo-loupe__pick-rest {
 		width: auto;
