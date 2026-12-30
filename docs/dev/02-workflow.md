@@ -179,8 +179,8 @@ during a task becomes an issue as above.
     php-cs-fixer on the changed files (on all after a configuration change), psalm and the whole
     PHPUnit suite, about 100 s. `php-ready` runs before them and fails without `vendor/` or when PHP
     cannot start; they are never skipped for that.
-  - a script or component in `src/`, `tests/` or `scripts/`: unused-exports, which counts importers
-    too.
+  - a script or component in `src/`, `tests/` or `scripts/`, or a `*.config.*` script in the root:
+    unused-exports, which counts importers too.
   - a commit ahead of `origin/main`: the pull request message and pre-push steps, which judge the
     commits; without one the code steps still run.
 

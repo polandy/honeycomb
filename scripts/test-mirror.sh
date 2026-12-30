@@ -131,7 +131,7 @@ rm "$repo/lib/Old.php"; php_runs php-deleted
 lacks php-deleted-fixer 'php-cs-fixer' "$ran"
 in_repo mv lib/Old.php docs/old.txt; php_runs php-renamed-away
 echo x >"$repo/tests/fixtures/v.json"; php_runs php-fixture
-for input in psalm.xml phpunit.xml composer.json composer.lock package.json appinfo/info.xml templates/a.txt lib/a.json tests/psalm-stubs/a.phpstub src/logic/series.ts src/logic/folder-score.ts docs/dev/README.md docs/user/README.md docs/user/admin/README.md scripts/php.sh scripts/image-registry.sh scripts/mirror.sh; do
+for input in tests/php/ATest.php psalm.xml phpunit.xml composer.json composer.lock package.json appinfo/info.xml templates/a.txt lib/a.json .php-cs-fixer.dist.php tests/fixtures/new.txt tests/psalm-stubs/a.phpstub src/logic/series.ts src/logic/folder-score.ts docs/dev/README.md docs/user/README.md docs/user/admin/README.md scripts/php.sh scripts/image-registry.sh scripts/mirror.sh; do
   mkdir -p "$(dirname "$repo/$input")"
   echo '# x' >>"$repo/$input"; php_runs "php-input-$input"
 done
@@ -147,9 +147,12 @@ lacks docs-only-ran 'php.sh' "$ran"
 lacks docs-only-exports 'unused-exports' "$names"
 has docs-only-named 'no matching change: php-cs-fixer psalm phpunit unused-exports' "$last"
 reset_repo
-mkdir "$repo/tests/js"; echo x >"$repo/tests/js/a.test.ts"; fast
-has importer-exports ' unused-exports ' "$names"
-reset_repo
+for input in src/a.ts src/A.vue tests/js/a.test.ts scripts/a.mjs scripts/a.js vite.config.ts a.config.js a.config.mjs; do
+  mkdir -p "$(dirname "$repo/$input")"
+  echo x >"$repo/$input"; fast
+  has "exports-input-$input" ' unused-exports ' "$names"
+  reset_repo
+done
 echo x >"$repo/src/a.ts"; fast
 has src-exports ' unused-exports ' "$names"
 has src-named 'no matching change: php-cs-fixer psalm phpunit' "$last"
@@ -215,6 +218,9 @@ printf '%s\n' '   1) lib/Kept.php' '--- /app/lib/Kept.php' '+++ /app/lib/Kept.ph
 FAKE_RED='vendor/bin/php-cs-fixer' fast
 expect red-diff-place 'where: lib/Kept.php:31' "$(grep '^where: ' <<<"$out")"
 expect red-diff-alone 'run alone: scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php' "$(grep '^run alone' <<<"$out")"
+for i in $(seq 12); do echo "/app/lib/Kept.php:$i"; done >"$work/output"
+FAKE_RED='vendor/bin/psalm' fast
+expect red-places-cap 10 "$(grep -c '^where: ' <<<"$out")"
 reset_repo
 echo x >"$repo/src/a.ts"
 printf '%s\n' "$repo/src/a.ts" '  12:3  error  no  rule' >"$work/output"
