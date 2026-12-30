@@ -74,6 +74,9 @@ expect from-after-failure-exit 0 "$code"
 run "$work/steps" --from nope
 expect from-unknown-exit 2 "$code"
 expect from-unknown-ran '' "$ran"
+expect from-unknown-message 'unknown step: nope' "$out"
+run "$work/steps" --fast --from slow
+expect from-not-selected 'unknown step, or not needed for this change: slow' "$out"
 
 run "$work/steps" --bogus
 expect bad-flag-exit 2 "$code"
@@ -128,7 +131,7 @@ rm "$repo/lib/Old.php"; php_runs php-deleted
 lacks php-deleted-fixer 'php-cs-fixer' "$ran"
 in_repo mv lib/Old.php docs/old.txt; php_runs php-renamed-away
 echo x >"$repo/tests/fixtures/v.json"; php_runs php-fixture
-for input in psalm.xml phpunit.xml composer.json composer.lock package.json appinfo/info.xml templates/a.txt lib/a.json tests/psalm-stubs/a.phpstub src/logic/series.ts src/logic/folder-score.ts scripts/php.sh; do
+for input in psalm.xml phpunit.xml composer.json composer.lock package.json appinfo/info.xml templates/a.txt lib/a.json tests/psalm-stubs/a.phpstub src/logic/series.ts src/logic/folder-score.ts docs/dev/README.md docs/user/README.md docs/user/admin/README.md scripts/php.sh scripts/image-registry.sh scripts/mirror.sh; do
   mkdir -p "$(dirname "$repo/$input")"
   echo '# x' >>"$repo/$input"; php_runs "php-input-$input"
 done
@@ -136,6 +139,7 @@ echo x >"$repo/lib/Ärger.php"; php_runs php-non-ascii
 has php-non-ascii-fixer 'php-cs-fixer.dist.php' "$ran"
 echo x >"$repo/.php-cs-fixer.dist.php"; php_runs php-fixer-config
 expect php-fixer-config-all 'php.sh vendor/bin/php-cs-fixer fix --dry-run --diff' "$(grep php-cs-fixer <<<"$ran")"
+has php-fixer-config-whole 'only changed files: eslint vitest;' "$last"
 
 echo x >"$repo/docs/a.md"; fast
 expect docs-only-exit 0 "$code"
@@ -216,6 +220,7 @@ echo x >"$repo/src/a.ts"
 printf '%s\n' "$repo/src/a.ts" '  12:3  error  no  rule' >"$work/output"
 FAKE_RED='npx eslint' fast
 expect red-eslint-place 'where: src/a.ts:12' "$(grep '^where: ' <<<"$out")"
+has red-partial-named 'only changed files: eslint; ' "$last"
 has red-eslint-alone 'run alone: npx eslint --cache' "$out"
 printf '%s\n' 'src/app/main.ts(4,2): error TS1: no' 'at /app/src/app/b.ts:5' >"$work/output"
 FAKE_RED='npx vue-tsc' fast
@@ -231,7 +236,9 @@ expect named-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: t
 run "$work/steps-named"
 expect full-run-unchanged $'PASS one Ns\nPASS two Ns' "$(shape)"
 judged='changes markdown workflows reuse conventions php typescript-static typescript-tests typescript xmp-interop gate full-set nightly-issue'
-ci_only=$(sed -n '/^jobs:/,$p' .github/workflows/ci.yml | sed -nE 's/^  ([a-z0-9-]+):$/\1/p' | grep -vxF "$(tr ' ' '\n' <<<"$judged")" | sort)
+job_ids() { sed -n '/^jobs:/,$p' | sed -nE 's/^  ([A-Za-z0-9_-]+):[[:space:]]*(#.*)?$/\1/p'; }
+expect job-ids 'new_job Other-2' "$(printf '%s\n' 'on:' '  push:' 'jobs:' '  new_job:' '    name: x' '  Other-2: # why' | job_ids | paste -sd' ')"
+ci_only=$(job_ids <.github/workflows/ci.yml | grep -vxF "$(tr ' ' '\n' <<<"$judged")" | sort)
 inside_a_job='vitest-coverage-floors|php-other-versions'
 expect ci-jobs-named "$ci_only" "$(sed -n 's/^never|\([^|]*\)|.*/\1/p' <<<"$default_list" | grep -vxE "$inside_a_job" | sort)"
 
