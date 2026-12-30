@@ -7,11 +7,17 @@
 languages: en
 since: 0.22.0
 
+## 0.25.0
+
+### en
+
+- **Delete and go on culling.** Close the tab while a delete from the grid runs, and restore its photos when it ends. `Cull > Review rejects`
+
 ## 0.24.0
 
 ### en
 
-- **Delete and go on culling.** The loupe stays open after a view's last photo goes. Deletes from the grid go on with the tab closed; Restore waits at the end. `Cull`
+- **Stay in the loupe.** Delete or move the last photo of a Cull view and the loupe stays open, its buttons in place, with Back to the grid. `Loupe`
 - **Cull screenshots and messenger images apart.** Two new kinds filter an Immich library, and the info panel says why a photo counts as one. `Immich > Filters`
 - **Moved photos keep tags and title.** A JPEG with stars or a flag moved from Immich keeps its tags, title and caption in the new sidecar. `Immich > Move to Nextcloud`
 - **See which photos you moved before.** Step 2 names where the earlier copy is now and skips it; Copy again takes it in. `Immich > Move to Nextcloud`
