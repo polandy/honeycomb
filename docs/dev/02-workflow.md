@@ -208,9 +208,17 @@ during a task becomes an issue as above.
   |---|---|
   | Red | keeps the agent going with the failure; the same state is not run again, but counts |
   | Red or not finished for the 5th time since the last green | asks for a last `BLOCKED: fast check red after 5 attempts`; from then on it only tells the user |
-  | It could not check: timeout (420 s), a crash, no `jq`, `node_modules/`, `vendor/` or Docker, no `origin/main`, an older `mirror.sh` | keeps the agent going once, then stops with `NOT CHECKED`; after that the same state is not tried again, even with the tool repaired |
+  | It could not check: timeout (420 s), a crash, no `jq`, `node_modules/`, `vendor/` or Docker, an older `mirror.sh` | keeps the agent going once, then stops with `NOT CHECKED`; after that the same state is not tried again, even with the tool repaired |
   | `BLOCKED:` opens the answer or a line of its last paragraph; or a subagent, workflow or teammate still runs | lets it stop; the user is told that the code is not known to be green |
   | A shell command still runs | judges as usual, but lets it stop once this state was found red |
+
+  No script of a checkout runs unless the session worked there: it judges one only when each commit
+  beyond `origin/main` was made by the session (this checkout's reflog, not the date, which the
+  author of a branch chooses), was there when it started, or was checked out when it edited code
+  there with the edit tool. Anything else that looks changed is `NOT CHECKED`, also when git cannot
+  tell: no reflog, no `origin/main`. So after a shell edit on a fetched or pulled branch, commit it.
+  The hook file itself comes from the project folder, as every Claude Code hook of a repository
+  does: checking out a foreign branch there makes its hooks yours.
 
   An agent that was only to write the tests ends with `BLOCKED: tests ready`, one that sees another
   session's change with `BLOCKED: not my change`. **Every `BLOCKED:` means "not green"** to whoever
