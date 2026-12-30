@@ -85,7 +85,7 @@ in_main() { [[ $1 =~ ^0+$ ]] || git merge-base --is-ancestor "$1" "$BASE" 2>/dev
 # Reads how HEAD moved here since the session began, or since the checkout was made. Sets committed when the session may have
 # committed; succeeds only when each move is a commit or merge made here, or leads from one commit of origin/main to another.
 only_own_moves() {
-  local file lines line old new at='' own=true
+  local file lines line old new action at='' own=true
   committed=false
   file=$(git rev-parse --git-path logs/HEAD) && lines=$(cat "$file" 2>/dev/null) && [ -n "$lines" ] || return 1
   if [ "$PWD" = "$start_root" ]; then
@@ -98,11 +98,10 @@ only_own_moves() {
     read -r old new _ <<<"$line"
     [ -z "$at" ] || [ "$old" = "$at" ] || own=false
     at=$new
-    if [[ ${line#*$'\t'} =~ ^(commit|merge\ [^\ ]+:\ Merge\ made) ]]; then
-      committed=true
-    elif [ "$old" != "$new" ]; then
-      in_main "$old" && in_main "$new" || own=false
-    fi
+    [ "$old" != "$new" ] || continue
+    action=${line#*$'\t'}
+    [[ $action == checkout:* ]] || in_main "$new" || committed=true
+    [[ $action =~ ^(commit|merge\ [^\ ]+:\ Merge\ made) ]] || { in_main "$old" && in_main "$new"; } || own=false
   done <<<"$lines"
   $own && [ "$at" = "$(git rev-parse -q --verify HEAD)" ]
 }
@@ -222,7 +221,7 @@ fi
 background=$(field '[.background_tasks[]?.type] | join(" ")') || exit 1
 [[ ! " $background " =~ \ (subagent|workflow|teammate)\  ]] || tell "$NOT_GREEN Work goes on in the background."
 
-red='' unchecked=''
+red='' unchecked='' advice=''
 for entry in "${pending[@]}"; do
   key=${entry%% *} root=${entry#* }
   cd "$root" || exit 1
@@ -244,7 +243,10 @@ for entry in "${pending[@]}"; do
   fi
   case $verdict in
     red) red+="In $root:"$'\n'"$text"$'\n\n' ;;
-    unchecked) unchecked+="NOT CHECKED: $root. $text"$'\n\n' ;;
+    unchecked)
+      unchecked+="NOT CHECKED: $root. $text"$'\n\n'
+      [ -n "${unproven[$root]-}" ] || advice+="Try once to get the check running in $root."$'\n\n'
+      ;;
   esac
 done
 
@@ -269,5 +271,5 @@ if [ "$blocks" -eq "$MAX_BLOCKS" ]; then
   [ -z "$red" ] || result=red
   block "Stop fixing. End now with the line \`BLOCKED: fast check $result after $MAX_BLOCKS attempts\` and the failures below."$'\n\n'"$red$unchecked"
 fi
-[ -n "$red" ] || block "The fast check could not finish, which need not be your code. Try once to get it running, then finish."$'\n\n'"$unchecked$WAYS_OUT"
+[ -n "$red" ] || block "Some code was not checked, which need not be your fault. Read why, then finish."$'\n\n'"$unchecked$advice$WAYS_OUT"
 block "You are not done: the fast check is red (attempt $blocks of $MAX_BLOCKS). Fix this, then finish."$'\n\n'"$red$unchecked$WAYS_OUT"
