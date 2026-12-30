@@ -133,10 +133,15 @@ for way in 'cherry-pick theirs' 'rebase -q --force-rebase HEAD~1'; do
   # shellcheck disable=SC2086
   git -C "$p" $way >/dev/null; stop; own "${way%% *}"
 done
-fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; git -C "$p" commit -qm mine; foreign "$OLD_DATE"
-git -C "$work/clone" reset -q --hard origin/main
-echo up >"$work/clone/src/up.ts"; git -C "$work/clone" add -A; git -C "$work/clone" commit -qm up; git -C "$work/clone" branch -f up
-git -C "$p" fetch -q "$work/clone" up:refs/remotes/origin/main; git -C "$p" pull -q --rebase "$work/clone" up; stop; own pull-rebase
+for way in '--rebase|' '--rebase|file://' '--no-rebase --no-edit|' '--no-rebase --no-edit|file://'; do # flags, start of the address
+  fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; git -C "$p" commit -qm mine; foreign "$OLD_DATE"
+  git -C "$work/clone" reset -q --hard origin/main
+  echo up >"$work/clone/src/up.ts"; git -C "$work/clone" add -A; git -C "$work/clone" commit -qm up; git -C "$work/clone" branch -f up
+  git -C "$p" fetch -q "$work/clone" up:refs/remotes/origin/main
+  # shellcheck disable=SC2086
+  git -C "$p" pull -q ${way%|*} "${way#*|}$work/clone" up; stop; own "pull-[$way]"
+done
+fresh; foreign "$FUTURE"; git -C "$p" pull -q --ff-only "file://$work/clone" HEAD; stop; silent pull-fast-forward; expect pull-fast-forward-ran '' "$(marks)"
 fresh; red p; foreign "$OLD_DATE"; git -C "$p" format-patch -q -1 theirs --stdout >"$work/patch"; git -C "$p" am -q "$work/patch"; stop; own am
 # Git cannot tell whose the commits are: said, and no script runs.
 unknown() { stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'git cannot tell' "$(reason)"; expect "$1-runs" 0 "$(runs)"; }
