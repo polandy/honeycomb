@@ -26,7 +26,7 @@ import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
-import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
+import { FIT_ICONS, FIT_SHORT_PLACE, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
 import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
@@ -162,7 +162,7 @@ async function refit() {
 }
 /** The line grows at the save state's own text change; it then only moves on to the next tighter fit. */
 const growth = new MutationObserver(() => {
-	if (!fitting && fit.value !== FIT_SAVE_ICON && overflowing()) {
+	if (!fitting && fit.value !== FIT_SHORT_PLACE && overflowing()) {
 		refitLogged()
 	}
 })
@@ -278,7 +278,7 @@ const NAME_SEPARATOR = '·'
 				</span>
 			</span>
 			<span v-if="folded && props.flags?.allDecided === true" class="loupe-title-row__decided">{{ t('honeycomb', 'All decided') }}</span>
-			<slot name="saveState" :word="folded && fit !== FIT_SAVE_ICON" />
+			<slot name="saveState" :word="folded && (fit === FIT_WORDS || fit === FIT_ICONS)" />
 			<LoupeLookalikeChip
 				v-if="props.lookalikes !== null"
 				:chip="props.lookalikes"

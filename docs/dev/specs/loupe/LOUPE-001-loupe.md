@@ -475,7 +475,7 @@ IMAGES-001.
   flags, "All decided" when every photo of the folder set is flagged, and the save state at the end
   with the word "Saved"; the position never gets cut: where line 2 has no room, the flags fall back
   to a flag icon with its number each, and then the save state to its icon alone,
-  with 4 px between the parts
+  and last the place to its number without the total, which a screen reader still gets
   (`src/logic/loupe-status-fit.ts`); "1,234 of 5,678" with 1,200 rejected and 1,034 picked fits
   without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
   (IMMICH-002.9) show no flags
