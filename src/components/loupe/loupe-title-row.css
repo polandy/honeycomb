@@ -58,11 +58,28 @@
 	}
 }
 
-/* A row of 740 px or less, 8 px of them padding, as beside the info panel, keeps its buttons on one line that way too (LOUPE-001.51). */
-@container (max-width: 732px) {
-	.loupe-title-row__series-word {
-		display: none;
-	}
+/* What a row without room for everything gives up, by `src/loupe/row-fit.ts` (LOUPE-001.51); the buttons are in More then. */
+.loupe-title-row[data-fit~='series'] .loupe-title-row__series-word,
+.loupe-title-row[data-fit~='show-in-folder'] .loupe-title-row__show-in-folder,
+.loupe-title-row[data-fit~='buttons'] .loupe-title-row__leaving,
+.loupe-title-row[data-fit~='edit-buttons'] .loupe-title-row__edit,
+.loupe-title-row[data-fit~='file-kind'] .loupe-title-row__kind,
+.loupe-title-row[data-fit~='edit-chips'] :deep(.edit-chips) {
+	display: none;
+}
+
+.loupe-title-row[data-fit~='save-word'] :deep(.save-state__text),
+.loupe-title-row[data-fit~='edit-words'] :deep(.edit-chip__word),
+.loupe-title-row[data-fit~='place'] .loupe-title-row__count-words {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.loupe-title-row[data-fit~='place'] .loupe-title-row__count-short::after {
+	content: attr(data-short);
 }
 
 .loupe-title-row {
@@ -146,13 +163,14 @@
 	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
-/* A row too short for the flags in words: the name gives way first, then they turn into icons under the position (LOUPE-001.40). */
-.loupe-title-row[data-fit='icons'] .loupe-title-row__source,
-.loupe-title-row[data-fit='icons'] .loupe-title-row__name {
+/* The name gives way last (LOUPE-001.51). */
+.loupe-title-row[data-fit~='name'] .loupe-title-row__source,
+.loupe-title-row[data-fit~='name'] .loupe-title-row__name {
 	min-width: 2.5em;
 }
 
-.loupe-title-row[data-fit='icons'] .loupe-title-row__place {
+/* A row too short for the flags in words shows them as icons under the position (LOUPE-001.40). */
+.loupe-title-row[data-fit~='icons'] .loupe-title-row__place {
 	flex-direction: column;
 	flex-wrap: nowrap;
 	gap: 0;
@@ -167,27 +185,31 @@
 		display: none;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flags {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flags {
 		display: inline-flex;
 		gap: 6px;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flag {
 		display: inline-flex;
 		gap: 2px;
 		align-items: center;
+	}
+
+	.loupe-title-row[data-fit~='place'] .loupe-title-row__flag {
+		display: none;
 	}
 
 	.loupe-title-row__flag::after {
 		content: attr(data-count);
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag :deep(.app-icon) {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flag :deep(.app-icon) {
 		width: 14px;
 		height: 14px;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__words {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__words {
 		position: absolute;
 		width: 1px;
 		height: 1px;

@@ -2,15 +2,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Ref, ShallowRef } from 'vue'
 
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { FIT_ICONS } from '../logic/loupe-status-fit.ts'
 
 /** The window's resize event, which fires before the resize observers measure. */
 export const WINDOW_RESIZE = 'resize'
 
-/** Up to these widths inside its padding a row, 8 px wider, has no room for every icon button, or for the words *Show in folder* (LOUPE-001.51). */
-export const NARROW_FOR_ICONS = 792
-export const NARROW_FOR_WORDS = 952
+/** The steps that move a button into More. */
+export const STEP_SHOW_IN_FOLDER = 'show-in-folder'
+export const STEP_BUTTONS = 'buttons'
+export const STEP_EDIT_BUTTONS = 'edit-buttons'
+const STEP_EDIT_CHIPS = 'edit-chips'
+
+/**
+ * What gives way when the title row would take a second line, in this order (LOUPE-001.51): the
+ * flags turn into icons, the save state, the edit chips, the copies chip and the series chip drop
+ * their words, *Show in folder* and then the icon buttons move into More, the place keeps only its
+ * number, the copies chip leaves for its entry in More, the file kind and the edit chips leave for
+ * the info panel, and last the name is cut below 6em.
+ */
+const ROW_STEPS = [FIT_ICONS, 'save-word', 'edit-words', 'copies', 'series', STEP_SHOW_IN_FOLDER, STEP_BUTTONS, STEP_EDIT_BUTTONS, 'place', 'copies-chip', 'file-kind', STEP_EDIT_CHIPS, 'name'] as const
+/** A phone's row has its own layout; only the edit chips can still run out of it. */
+const PHONE_STEPS = [STEP_EDIT_CHIPS] as const
+/** Rounding of a fractional box, in pixels. */
+const ROUNDING = 0.5
+export type RowStep = typeof ROW_STEPS[number]
 
 /** Whether the row's last control has left the line of its first. */
 function wraps(row: HTMLElement): boolean {
@@ -18,24 +34,46 @@ function wraps(row: HTMLElement): boolean {
 	return first instanceof HTMLElement && last instanceof HTMLElement && last.offsetTop > first.offsetTop + first.offsetHeight / 2
 }
 
+/** Whether the edit chips run out of the box of the name and the path, which wraps nothing. */
+function chipsRunOut(row: HTMLElement): boolean {
+	const chips = row.querySelector('.edit-chips')
+	const box = chips?.parentElement
+	return chips !== null && box instanceof HTMLElement && chips.getBoundingClientRect().right > box.getBoundingClientRect().right + ROUNDING
+}
+
+/** Hands the keyboard focus of a button that left the row to More, which holds it now. */
+function keepFocus(row: HTMLElement): void {
+	const focused = document.activeElement
+	if (focused instanceof HTMLElement && row.contains(focused) && focused.getClientRects().length === 0) {
+		row.querySelector<HTMLElement>(':scope > :last-child button')?.focus({ preventScroll: true })
+	}
+}
+
 /**
- * Turns a wider title row's flags into icons once it would take a second line (LOUPE-001.40), by its
- * `data-fit` alone: it is done before the resize observers measure the stage below. Returns the
- * row's width inside its padding, boundless until measured.
+ * Keeps a wider title row on one line: from the whole row on it lets one part after the other give
+ * way, by the row's `data-fit` alone, so it is done before the resize observers measure the stage
+ * below. Returns what gave way.
  */
-export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded: Ref<boolean>): Readonly<Ref<number>> {
-	const room = ref(Infinity)
-	/** Tries the words first, then the icons. */
+export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded: Ref<boolean>): Readonly<Ref<readonly RowStep[]>> {
+	const given = shallowRef<readonly RowStep[]>([])
+	/** Tries the whole row first; every try lays the row out anew. */
 	function fit() {
 		const element = row.value
 		if (element === null) {
 			return
 		}
 		element.removeAttribute('data-fit')
-		if (!folded.value && wraps(element)) {
-			element.setAttribute('data-fit', FIT_ICONS)
-			// Lays the icons out now: else the stage's observer can still measure the wrapped row.
-			element.getBoundingClientRect()
+		const order: readonly RowStep[] = folded.value ? PHONE_STEPS : ROW_STEPS
+		let steps = 0
+		while (steps < order.length && ((!folded.value && wraps(element)) || chipsRunOut(element))) {
+			steps++
+			element.setAttribute('data-fit', order.slice(0, steps).join(' '))
+		}
+		// Lays the last try out now: else the stage's observer can still measure the wrapped row.
+		element.getBoundingClientRect()
+		keepFocus(element)
+		if (steps !== given.value.length || order[0] !== given.value[0]) {
+			given.value = order.slice(0, steps)
 		}
 	}
 	const changed = new MutationObserver(fit)
@@ -46,7 +84,6 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		: new ResizeObserver(([entry]) => {
 				if (entry !== undefined && entry.contentRect.width !== width) {
 					width = entry.contentRect.width
-					room.value = width
 					fit()
 				}
 			})
@@ -63,5 +100,5 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		changed.disconnect()
 		resized?.disconnect()
 	})
-	return room
+	return given
 }

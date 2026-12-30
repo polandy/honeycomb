@@ -111,10 +111,30 @@ const text = computed(() => lookalikeChipText(props.chip))
 	}
 }
 
-/* In a title row of 900 px or less the chip is its icon, the word is in the name; the query leaves out the row's 8 px of padding (LOUPE-001.44). */
-@container (max-width: 892px) {
+/* In a title row without room for its words the chip is its icon, the words are in the name (LOUPE-001.44). */
+.loupe-title-row[data-fit~='copies'] .loupe-title-row__lookalikes {
+	width: var(--default-clickable-area, 44px);
+	padding: 0;
+}
+
+.loupe-title-row[data-fit~='copies'] .loupe-title-row__lookalikes-word {
+	display: none;
+}
+
+.loupe-title-row[data-fit~='copies'] .loupe-title-row__lookalikes-mark {
+	display: block;
+}
+
+/* After that the chip is its entry in More; its status is still spoken (LOUPE-001.51). */
+.loupe-title-row[data-fit~='copies-chip'] .loupe-title-row__lookalikes {
+	display: none;
+}
+
+/* On a phone the chip is its icon in the 28 px status line (LOUPE-001.44). */
+@media (max-width: 520px) {
 	.loupe-title-row .loupe-title-row__lookalikes {
-		width: var(--default-clickable-area, 44px);
+		width: 28px;
+		height: 28px;
 		padding: 0;
 	}
 
@@ -124,14 +144,6 @@ const text = computed(() => lookalikeChipText(props.chip))
 
 	.loupe-title-row__lookalikes-mark {
 		display: block;
-	}
-}
-
-/* On a phone the chip sits in the 28 px status line (LOUPE-001.44). */
-@media (max-width: 520px) {
-	.loupe-title-row .loupe-title-row__lookalikes {
-		width: 28px;
-		height: 28px;
 	}
 }
 

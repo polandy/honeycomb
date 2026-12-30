@@ -27,7 +27,7 @@ import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
 import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
-import { NARROW_FOR_ICONS, NARROW_FOR_WORDS, useRowFit } from '../loupe/row-fit.ts'
+import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -115,24 +115,29 @@ const PHONE_QUERY = '(max-width: 520px)'
 const fullscreen = useFullscreenState()
 /** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
 const folded = useMediaQuery(PHONE_QUERY)
+/** The numbers of the place: the shown photo's, null where only the total is known, and the total. */
+const place = computed(() => ({
+	position: props.results !== null || props.counter === null ? (props.count === 0 ? null : props.index + 1) : props.counter.position,
+	total: props.results !== null || props.counter === null ? props.count : props.counter.total,
+}))
 const countText = computed(() => {
+	const { position, total } = place.value
+	const count = formatNumber(total)
+	if (position === null) {
+		return n('honeycomb', '{count} photo', '{count} photos', total, { count }, PLAIN_TEXT)
+	}
+	const numbers = { position: formatNumber(position), count }
 	if (props.results !== null) {
-		const place = { position: formatNumber(props.index + 1), count: formatNumber(props.count) }
 		return props.results.running
-			? t('honeycomb', '{position} / {count} found so far', place, undefined, PLAIN_TEXT)
-			: t('honeycomb', '{position} / {count} results', place, undefined, PLAIN_TEXT)
+			? t('honeycomb', '{position} / {count} found so far', numbers, undefined, PLAIN_TEXT)
+			: t('honeycomb', '{position} / {count} results', numbers, undefined, PLAIN_TEXT)
 	}
-	if (props.counter === null && props.count === 0) {
-		return n('honeycomb', '{count} photo', '{count} photos', 0, { count: formatNumber(0) }, PLAIN_TEXT)
-	}
-	if (props.counter === null) {
-		return t('honeycomb', '{position} of {count}', { position: formatNumber(props.index + 1), count: formatNumber(props.count) }, undefined, PLAIN_TEXT)
-	}
-	const { position, total } = props.counter
-	return position === null
-		? n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) }, PLAIN_TEXT)
-		: t('honeycomb', '{position} / {count}', { position: formatNumber(position), count: formatNumber(total) }, undefined, PLAIN_TEXT)
+	return props.counter === null
+		? t('honeycomb', '{position} of {count}', numbers, undefined, PLAIN_TEXT)
+		: t('honeycomb', '{position} / {count}', numbers, undefined, PLAIN_TEXT)
 })
+/** The place without its total, the last thing a full row falls back to (LOUPE-001.51). */
+const shortPlace = computed(() => formatNumber(place.value.position ?? place.value.total))
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
 	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
@@ -176,11 +181,11 @@ onBeforeUnmount(() => {
 watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
 const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
 const row = useTemplateRef<HTMLElement>('row')
-const room = useRowFit(row, folded)
-/** Whether fullscreen and the Nextcloud navigation are in the More menu: on a phone and in a narrow row (LOUPE-001.51). */
-const inMenu = computed(() => folded.value || room.value <= NARROW_FOR_ICONS)
-/** The same for *Show in folder*, whose words need more room. */
-const folderInMenu = computed(() => folded.value || room.value <= NARROW_FOR_WORDS)
+const given = useRowFit(row, folded)
+/** Whether fullscreen and the Nextcloud navigation, the info overlay and *Export*, and *Show in folder* are in the More menu: on a phone, or once they left the row (LOUPE-001.51). */
+const inMenu = computed(() => folded.value || given.value.includes(STEP_BUTTONS))
+const editInMenu = computed(() => folded.value || given.value.includes(STEP_EDIT_BUTTONS))
+const folderInMenu = computed(() => folded.value || given.value.includes(STEP_SHOW_IN_FOLDER))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
 /** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
@@ -254,7 +259,7 @@ const NAME_SEPARATOR = '·'
 				:aria-label="t('honeycomb', 'Not saved yet')" />
 			<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
 			<span class="loupe-title-row__place">
-				<span class="loupe-title-row__count">{{ countText }}</span>
+				<span class="loupe-title-row__count"><span class="loupe-title-row__count-words">{{ countText }}</span><span class="loupe-title-row__count-short" aria-hidden="true" :data-short="shortPlace" /></span>
 				<span
 					v-if="flagsText !== null"
 					class="loupe-title-row__flags"
@@ -281,7 +286,8 @@ const NAME_SEPARATOR = '·'
 				@retry="emit('retryLookalikes')" />
 		</div>
 		<NcButton
-			v-if="props.results !== null && !folderInMenu"
+			v-if="props.results !== null && !folded"
+			class="loupe-title-row__show-in-folder"
 			variant="secondary"
 			v-bind="tip(t('honeycomb', 'Show in folder'))"
 			@click="emit('showInFolder')">
@@ -326,10 +332,11 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
-		<InfoOverlayButton v-if="!folded" />
-		<ExportButton v-if="!folded" />
+		<InfoOverlayButton v-if="!folded" class="loupe-title-row__edit" />
+		<ExportButton v-if="!folded" class="loupe-title-row__edit" />
 		<NcButton
-			v-if="fullscreen.available && !inMenu"
+			v-if="fullscreen.available && !folded"
+			class="loupe-title-row__leaving"
 			variant="tertiary"
 			:aria-label="fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen')"
 			v-bind="tip(fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen'), keyCap('fullscreen'))"
@@ -340,7 +347,8 @@ const NAME_SEPARATOR = '·'
 			</template>
 		</NcButton>
 		<NcButton
-			v-if="!inMenu"
+			v-if="!folded"
+			class="loupe-title-row__leaving"
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle Nextcloud navigation')"
 			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
@@ -360,8 +368,8 @@ const NAME_SEPARATOR = '·'
 			:fullscreen="inMenu && fullscreen.available ? fullscreen.active.value : null"
 			:navigationShown="inMenu ? props.navigationShown : null"
 			:copySettings="!folded"
-			:exportCopy="folded"
-			:infoOverlay="folded"
+			:exportCopy="editInMenu"
+			:infoOverlay="editInMenu"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
 			:showInFolder="folderInMenu && props.results !== null"
@@ -385,7 +393,6 @@ const NAME_SEPARATOR = '·'
 <style scoped>
 /* Beside the edit's chips the name is shortened before the path or a button gives way. */
 .loupe-title-row .loupe-title-row__name:has(+ .edit-chips) {
-	flex: 0 1 auto;
-	min-width: 2.5em;
+	flex-shrink: 1;
 }
 </style>
