@@ -32,6 +32,7 @@ const REJECTED = 300
 const PICKED = '1,197'
 const FIRST_ID = 9_000_000
 const ENTRIES = '**/apps/honeycomb/api/v1/entries**'
+const LOOKUPS = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
 const IMAGES = '**/api/v1/image?*'
 /** The header's words in German, longer than most of the English ones; the repository ships no catalogue (ADR 0007). */
 const GERMAN = {
@@ -54,7 +55,7 @@ const PLACE = {
 const ROUNDING = 0.5
 const DEVICES = [
 	{ name: 'with a mouse', touch: false, sizes: [[1440, 900], [1280, 800], [521, 800]] },
-	{ name: 'on touch', touch: true, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
+	{ name: 'on touch', touch: true, sizes: [[820, 1180], [744, 1133], [412, 915], [390, 844], [360, 740], [1180, 820], [1080, 810], [1024, 768], [952, 427]] },
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -186,6 +187,38 @@ async function setInfo(loupe: Locator, open: boolean): Promise<void> {
 	await expect(info).toHaveAttribute('aria-pressed', String(open))
 }
 
+/** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
+async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false): Promise<Locator> {
+	if (view === 'Cull') {
+		for (const sidecar of ['IMG_0003.jpg.xmp', 'IMG_0003.xmp']) {
+			await upload(page, `${ROOT}/${FOLDER}/${sidecar}`, Buffer.from(SIDECAR), user.username)
+		}
+	}
+	await listMany(page)
+	await page.goto('/index.php/apps/honeycomb/')
+	await appSettled(page)
+	// Browse opens the folder the cull then takes over.
+	await switchView(page, 'Browse')
+	await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
+	await expect(page.getByRole('gridcell').first()).toBeVisible()
+	if (view === 'Cull') {
+		await switchView(page, view)
+		await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Cull')
+		await expect(page.getByRole('gridcell').first()).toBeVisible()
+	}
+	const toggle = page.locator('.app-navigation-toggle')
+	if (touch && await toggle.getAttribute('aria-expanded') === 'true') {
+		await toggle.click()
+	}
+	if (view === 'Results') {
+		await searchPhotos(page)
+	}
+	await page.getByRole('gridcell').first().focus()
+	await page.keyboard.press('End')
+	await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
+	return page.getByRole('dialog', { name: 'Loupe' })
+}
+
 for (const device of DEVICES) {
 	for (const language of ['English', 'German'] as const) {
 		test.describe(`${device.name} in ${language}`, () => {
@@ -197,34 +230,7 @@ for (const device of DEVICES) {
 					await page.addInitScript((translations) => {
 						Object.assign(window, { _oc_l10n_registry_translations: { honeycomb: translations }, _oc_l10n_registry_plural_functions: { honeycomb: (count: number) => (count === 1 ? 0 : 1) } })
 					}, language === 'German' ? GERMAN : {})
-					if (view === 'Cull') {
-						for (const sidecar of ['IMG_0003.jpg.xmp', 'IMG_0003.xmp']) {
-							await upload(page, `${ROOT}/${FOLDER}/${sidecar}`, Buffer.from(SIDECAR), user.username)
-						}
-					}
-					await listMany(page)
-					await page.goto('/index.php/apps/honeycomb/')
-					await appSettled(page)
-					// Browse opens the folder the cull then takes over.
-					await switchView(page, 'Browse')
-					await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
-					await expect(page.getByRole('gridcell').first()).toBeVisible()
-					if (view === 'Cull') {
-						await switchView(page, view)
-						await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Cull')
-						await expect(page.getByRole('gridcell').first()).toBeVisible()
-					}
-					const toggle = page.locator('.app-navigation-toggle')
-					if (device.touch && await toggle.getAttribute('aria-expanded') === 'true') {
-						await toggle.click()
-					}
-					if (view === 'Results') {
-						await searchPhotos(page)
-					}
-					await page.getByRole('gridcell').first().focus()
-					await page.keyboard.press('End')
-					await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
-					const loupe = page.getByRole('dialog', { name: 'Loupe' })
+					const loupe = await openLast(page, view, device.touch)
 					await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(view === 'Results' ? 0 : 1)
 					await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(view === 'Results' ? 0 : 1)
 					await expect(loupe.locator('.loupe-title-row__count')).toHaveText(PLACE[language][view])
@@ -261,15 +267,7 @@ test.describe('with the keyboard', () => {
 
 	// spec: LOUPE-001.51
 	test('hands the focus of a button that leaves the row to More', async ({ page }) => {
-		await listMany(page)
-		await page.goto('/index.php/apps/honeycomb/')
-		await appSettled(page)
-		await switchView(page, 'Browse')
-		await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
-		await page.getByRole('gridcell').first().focus()
-		await page.keyboard.press('End')
-		await page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) }).click()
-		const row = page.getByRole('dialog', { name: 'Loupe' }).locator('header.loupe-title-row')
+		const row = (await openLast(page, 'Browse')).locator('header.loupe-title-row')
 		const leaving = row.getByRole('button', { name: 'Toggle Nextcloud navigation' })
 		await leaving.focus()
 		await expect(leaving).toBeFocused()
@@ -281,3 +279,28 @@ test.describe('with the keyboard', () => {
 		await writesSettled(page)
 	})
 })
+
+for (const [width, height] of [[521, 800], [1024, 768]] as const) {
+	test.describe(`with a failed look-up at ${width} px`, () => {
+		test.use({ viewport: { width, height } })
+
+		// spec: LOUPE-001.44, LOUPE-001.51
+		test('keeps the warning of the copies chip in the full row, and a tap asks again', async ({ page }) => {
+			await page.route(LOOKUPS, (route) => route.fulfill({ status: 500, json: {} }))
+			const loupe = await openLast(page, 'Cull')
+			await setInfo(loupe, true)
+			const row = loupe.locator('header.loupe-title-row')
+			await expect(row).toHaveAttribute('data-fit', /copies-chip/)
+			const failed = row.getByRole('button', { name: 'Copies and similar: check failed, try again', exact: true })
+			await expect(failed).toBeVisible()
+			await expect(failed.locator('svg')).toBeVisible()
+			await expect(failed.getByText('Check failed')).toBeHidden()
+			expect(await faults(loupe)).toEqual([])
+
+			const asked = page.waitForRequest(LOOKUPS)
+			await failed.press('Enter')
+			await asked
+			await writesSettled(page)
+		})
+	})
+}
