@@ -209,6 +209,15 @@ async function setInfo(loupe: Locator, open: boolean): Promise<void> {
 	await expect(info).toHaveAttribute('aria-pressed', String(open))
 }
 
+/** Draws every text in a wide font, as some systems do. */
+async function useWideFont(page: Page): Promise<void> {
+	await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+		const style = document.createElement('style')
+		style.textContent = '* { font-family: "DejaVu Sans", Verdana, sans-serif !important }'
+		document.head.append(style)
+	}))
+}
+
 /** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
 async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false): Promise<Locator> {
 	if (view === 'Cull') {
@@ -253,11 +262,7 @@ for (const device of DEVICES) {
 						Object.assign(window, { _oc_l10n_registry_translations: { honeycomb: translations }, _oc_l10n_registry_plural_functions: { honeycomb: (count: number) => (count === 1 ? 0 : 1) } })
 					}, language === 'German' ? GERMAN : {})
 					if (device.wideFont) {
-						await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-							const style = document.createElement('style')
-							style.textContent = '* { font-family: "DejaVu Sans", Verdana, sans-serif !important }'
-							document.head.append(style)
-						}))
+						await useWideFont(page)
 					}
 					const loupe = await openLast(page, view, device.touch)
 					await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(view === 'Results' ? 0 : 1)
@@ -365,21 +370,30 @@ for (const touch of [false, true]) {
 
 			// spec: LOUPE-001.28, LOUPE-001.51
 			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither', async ({ page }) => {
+				await useWideFont(page)
 				await deleteFile(page, `${ROOT}/${FOLDER}/${PHOTO}.jpg`, user.username)
 				const loupe = await openLast(page, 'Browse', touch)
 				const panel = loupe.getByRole('complementary', { name: 'Photo info' })
 				const row = loupe.locator('header.loupe-title-row')
-				await setInfo(loupe, true)
-				expect(await faults(loupe)).not.toContain('the row covers the info panel')
-				const fitted = [await panel.boundingBox(), await row.boundingBox()]
-				await loupe.getByRole('button', { name: 'Toggle fit and 100 percent' }).press('Enter')
 				const note = row.getByRole('img', { name: 'Embedded preview' })
-				await expect(note).toBeVisible()
+				const zoom = loupe.getByRole('button', { name: 'Toggle fit and 100 percent' })
+				await setInfo(loupe, true)
+				for (const [width, height] of sizes) {
+					await page.setViewportSize({ width, height })
+					expect(await faults(loupe)).not.toContain('the row covers the info panel')
+					const fitted = [await panel.boundingBox(), await row.boundingBox()]
+					await zoom.press('Enter')
+					await expect(note).toBeVisible()
+					expect(await faults(loupe)).not.toContain('the row covers the info panel')
+					expect([await panel.boundingBox(), await row.boundingBox()], `${width} x ${height}`).toEqual(fitted)
+					await zoom.press('Enter')
+					await expect(note).toBeHidden()
+				}
+				await zoom.press('Enter')
 				await expectPanelClear(page, loupe)
 
 				await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] })
-				expect(await faults(loupe)).not.toContain('the row covers the info panel')
-				expect([await panel.boundingBox(), await row.boundingBox()]).toEqual(fitted)
+				await faults(loupe)
 				const icon = (await row.getAttribute('data-fit') ?? '').includes('embedded-word')
 				expect(icon).toBe(sizes[0][0] <= 667)
 				// A tooltip opens on focus only where the keyboard moved it (APP-002.2).
