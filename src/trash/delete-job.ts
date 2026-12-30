@@ -10,7 +10,7 @@ import type { Outcome } from './delete-job-view.ts'
 import type { PlannedDelete } from './delete-start.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { applyAnswers, endRest, goneFiles, QUEUE_END, queueEnd, queueOfRun, runMarks, stopQueue } from '../logic/delete-queue.ts'
+import { applyAnswers, endRest, goneFiles, QUEUE_END, queueEnd, queueOfRun, runMarks, STOPPED_STATES, stopQueue } from '../logic/delete-queue.ts'
 import { TRASH_STOPS } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -84,7 +84,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			armStall(!SERVER_ENDS.has(run.state))
 		}
 		cursor = run.answered
-		changed(run.state === 'stopping' || run.state === 'stopped' ? stopQueue(answered) : answered)
+		changed(STOPPED_STATES.has(run.state) ? stopQueue(answered) : answered)
 	}
 
 	/** Shows an end; one with a problem brings a hidden strip back. */

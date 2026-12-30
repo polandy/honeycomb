@@ -85,19 +85,23 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 		await cull.list(set, fileId === null ? openFolderSet : open, () => fileId !== null && cull.resumeAt(fileId))
 	}
 
+	/** Whether another screen covers the grid, or a folder set on its way to open, which a reload would abort. */
+	const covered = () => cull.away?.() === true || cull.opening?.() === true
+
 	/** Lists the open folder set again, keeping the loupe's picture (DECISIONS-002.18); with `inPlace` it never leaves another screen for the grid, but waits until that closes (DELETE-002.46). */
 	function reload(inPlace = false) {
 		const shown = cull.folderSet()
-		if (inPlace && cull.away?.() === true) {
+		if (inPlace && covered()) {
 			stale = shown
 		} else if (shown !== null) {
 			fireAndLog(openAt(shown, cull.shownFileId()), 'Could not open the picture of the address')
 		}
 	}
-	// A folder set on its way to open covers the grid too: a reload would abort it.
-	watch(() => cull.away?.() === true || cull.opening?.() === true, (covered) => {
+	watch(covered, (still) => {
 		const shown = cull.folderSet()
-		if (!covered && stale !== null && shown !== null && folderSetKey(stale) === folderSetKey(shown)) {
+		if (!still && stale !== null && shown !== null && folderSetKey(stale) === folderSetKey(shown)) {
+			// Cleared first: a listing that fails is not tried again.
+			stale = null
 			reload()
 		}
 	})

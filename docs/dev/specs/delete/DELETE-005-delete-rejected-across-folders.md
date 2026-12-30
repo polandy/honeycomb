@@ -290,6 +290,8 @@ every device. Restore and the strip's states after the end live in the tab only.
   folder's photos not answered yet show dimmed with a *queued* badge and leave the grid as their
   answer lands, and flags still save; no sidecar is written for a photo the run holds, so a move
   under way never reports its sidecar as gone
+- **Then** a flag given to such a photo is in its sidecar from the next visit on; a rating, label
+  or tag is taken back, and the message says that the photo waits for the trash
 
 ### DELETE-005.27 – A second delete joins the running run
 
@@ -615,3 +617,4 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - 2026-12-29: .27 covers the grid: *Review rejects*, *Delete…* and *Remove RAWs…* join the run (ADR
   0138); .29 and .53: *Try again* also after a run that moved nothing, and for the photos of a part
   that did not start.
+- 2026-12-30: .26: a rating, label or tag of a waiting photo is refused instead of lost.

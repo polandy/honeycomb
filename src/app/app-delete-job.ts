@@ -2,17 +2,22 @@ import type { RejectsRunApi } from '../api/rejects-run.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RestoreResponseFile } from '../api/rejects.ts'
+import type { DecisionField } from '../logic/decision.ts'
 import type { RestoreRequest } from '../logic/delete-queue.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TrashResponseFile } from '../logic/trash-report.ts'
 import type { Jobs } from '../shared/jobs.ts'
 
 import { isOriginalsProtected } from '../api/core.ts'
+import { FLAG_FIELDS } from '../logic/decision.ts'
+import { imageMember } from '../logic/image-tiers.ts'
 import { memberIds } from '../logic/pairing.ts'
+import { IN_TRASH_RUN } from '../logic/sidecar-sync.ts'
 import { TRASH_MARK } from '../logic/trash-mark.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useDeleteJob } from '../trash/delete-job.ts'
@@ -99,15 +104,26 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 
 	jobs.register(queue.job)
 
-	/** Wraps the sidecar writes so a photo the run holds gets none: its files are on their way to the trash (DELETE-005.26). */
-	function sparing<Writes extends SidecarWrites>(sidecars: Writes): Writes {
-		const free = (pictures: readonly Picture<ListingEntry>[]) => pictures.filter((picture) => !HELD.has(queue.markOf(memberIds(picture))))
+	/** Wraps the sidecar writes so a photo the run holds gets none: its files are on their way to the trash (DELETE-005.26). A flag is saved in Nextcloud and written at the next visit; any other change is answered as not written and told to `refused`. */
+	function sparing<Writes extends SidecarWrites>(sidecars: Writes, refused: (failed: SidecarFailure[]) => void): Writes {
+		const isHeld = (picture: Picture<ListingEntry>) => HELD.has(queue.markOf(memberIds(picture)))
+		/** Writes the free pictures and refuses the held ones, but for their flags. */
+		async function spared(pictures: readonly Picture<ListingEntry>[], fields: readonly DecisionField[] | null, write: (free: readonly Picture<ListingEntry>[]) => ReturnType<SidecarWrites['write']>) {
+			const held = fields?.every((field) => FLAG_FIELDS.includes(field)) === true ? [] : pictures.filter(isHeld)
+			const failed = held.map((picture): SidecarFailure => ({ picture, path: (picture.sidecars[0] ?? imageMember(picture)).path, reason: IN_TRASH_RUN }))
+			const answer = await write(pictures.filter((picture) => !isHeld(picture)))
+			// After the answer, as any failure: the step's own toast would cover an earlier one.
+			if (failed.length > 0) {
+				refused(failed)
+			}
+			return { ...answer, failed: [...answer.failed, ...failed] }
+		}
 		const writeNow = sidecars.writeNow
 		return {
 			...sidecars,
-			write: (pictures, ...rest) => sidecars.write(free(pictures), ...rest),
-			writeNow: writeNow === undefined ? undefined : (pictures, ...rest) => writeNow(free(pictures), ...rest),
-			writeTags: (pictures, ...rest) => sidecars.writeTags(free(pictures), ...rest),
+			write: (pictures, decisionOf, fields, ...rest) => spared(pictures, fields, (free) => sidecars.write(free, decisionOf, fields, ...rest)),
+			writeNow: writeNow === undefined ? undefined : (pictures, decisionOf, fields, ...rest) => spared(pictures, fields, (free) => writeNow(free, decisionOf, fields, ...rest)),
+			writeTags: (pictures, ...rest) => spared(pictures, null, (free) => sidecars.writeTags(free, ...rest)),
 		}
 	}
 

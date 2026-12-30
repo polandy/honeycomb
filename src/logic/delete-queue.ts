@@ -115,9 +115,14 @@ export interface ServerRun {
 	readonly queued?: readonly PictureId[]
 }
 
+/** The state of a run whose *Stop* waits for the photos under way. */
+const RUN_STOPPING = 'stopping'
+/** The states of a run the user stopped. */
+export const STOPPED_STATES: ReadonlySet<ServerRun['state']> = new Set([RUN_STOPPING, QUEUE_END.stopped])
+
 /** The tab's queue of a run answered in full: every picture, its answer, and those still queued waiting again. */
 export function queueOfRun(run: ServerRun): DeleteQueue {
-	const empty: DeleteQueue = { runId: run.id, entries: (run.pictures ?? []).map(queued), stopping: run.state === 'stopping', answeredMs: 0, answeredPictures: 0 }
+	const empty: DeleteQueue = { runId: run.id, entries: (run.pictures ?? []).map(queued), stopping: STOPPED_STATES.has(run.state), answeredMs: 0, answeredPictures: 0 }
 	const waiting = new Set(run.queued ?? [])
 	const answered = applyAnswers(empty, run.answers, 0)
 	return { ...answered, entries: answered.entries.map((entry) => (waiting.has(entry.picture.id) ? queued(entry.picture) : entry)), answeredPictures: 0 }

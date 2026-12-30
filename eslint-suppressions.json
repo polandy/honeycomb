@@ -1077,11 +1077,6 @@
       "count": 4
     }
   },
-  "src/logic/delete-queue.ts": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
   "src/logic/delete-summary.ts": {
     "literals/no-magic-string": {
       "count": 4
@@ -2107,7 +2102,7 @@
   },
   "src/trash/delete-job.ts": {
     "literals/no-magic-string": {
-      "count": 8
+      "count": 6
     }
   },
   "src/trash/library-rejects-flow.ts": {

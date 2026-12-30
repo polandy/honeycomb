@@ -74,7 +74,9 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    it goes on at the next background job run (within five minutes with system cron; with *AJAX* cron
    only while someone uses Nextcloud). Nextcloud's activity lists these files as deleted by you,
    as it does with the page open. **Stop** ends the run after the photos in progress; what
-   moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
+   moved stays in the trash bin. A photo you rescue meanwhile stays where it is; its sidecar gets
+   the new flag the next time you open the folder. A rating, label or tag you give a photo that
+   still waits is not kept, and a message says so.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason; each reason has its own words, and a delete the
    server did not take says so for the whole run. When a step of the run moves no file, the server
