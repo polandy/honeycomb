@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState, writesSettled } from './cull.ts'
-import { apiHeaders, createFolder, davUrl, JPEG, RAW, upload, withCaptureTime } from './files.ts'
+import { apiHeaders, createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 import { answerLookalikes } from './loupe-open.ts'
 import { SEARCH_ENDPOINT } from './search.ts'
 import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
@@ -374,7 +374,7 @@ for (const touch of [false, true]) {
 			// spec: LOUPE-001.28, LOUPE-001.51
 			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither', async ({ page }) => {
 				await useWideFont(page)
-				const deleted = await page.request.delete(davUrl(`${ROOT}/${FOLDER}/${PHOTO}.jpg`, user.username), { headers: await apiHeaders(page) })
+				const deleted = await page.request.delete(`/remote.php/dav/files/${user.username}/${ROOT}/${FOLDER}/${PHOTO}.jpg`, { headers: await apiHeaders(page) })
 				expect(deleted.status()).toBe(204)
 				const loupe = await openLast(page, 'Browse', touch)
 				const panel = loupe.getByRole('complementary', { name: 'Photo info' })
