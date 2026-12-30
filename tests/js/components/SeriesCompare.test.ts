@@ -12,6 +12,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import PickRestButton from '../../../src/components/PickRestButton.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
+import { openByTap, resetOpenByTap, secondTapOn } from '../pointer-tap.ts'
 import { mountSeriesCompare, SERIES } from './mount-compare.ts'
 import { DialogStub } from './stubs.ts'
 
@@ -24,10 +25,24 @@ const cards = (wrapper: ReturnType<typeof mountCompare>) => wrapper.findAll('.se
 const button = (wrapper: ReturnType<typeof mountCompare>, label: string) => wrapper.findAllComponents(NcButton).find((found: { text: () => string }) => plain(found.text()) === label)!
 
 enableAutoUnmount(afterEach)
+afterEach(resetOpenByTap)
 
 describe('SeriesCompare', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
+
+	// spec: LOUPE-002.37
+	it('decides nothing on the second tap of the double tap that opened it, and decides on the next tap', () => {
+		openByTap()
+		const wrapper = mountCompare()
+		const reject = cards(wrapper)[2]!.find('[aria-label$="Reject"]').element
+
+		secondTapOn(reject)
+		expect(wrapper.emitted('decide')).toBeUndefined()
+
+		secondTapOn(reject)
+		expect(wrapper.emitted('decide')).toEqual([[{ kind: 'flag', flag: 'rejected' }, SERIES[2]]])
+	})
 
 	// spec: KEYS-001.8
 	it('marks its dialog as a hotkey screen, so the modal-dialog guard of the key listener leaves its keys alone', () => {

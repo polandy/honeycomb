@@ -30,6 +30,7 @@ import { seriesSubtitle } from '../series/series-subtitle.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { ignoreOpeningTap } from '../shared/opening-tap.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
@@ -77,6 +78,7 @@ const emit = defineEmits<{
 	compareTwo: []
 	close: []
 }>()
+ignoreOpeningTap()
 
 const title = computed(() => (props.series === null
 	? t('honeycomb', 'Compare series')

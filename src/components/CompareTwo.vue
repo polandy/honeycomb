@@ -37,6 +37,7 @@ import { useCompareStage } from '../series/compare-stage.ts'
 import { useCompareTools } from '../series/compare-tools.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatDateTimeSeconds, t } from '../shared/l10n.ts'
+import { ignoreOpeningTap } from '../shared/opening-tap.ts'
 
 const props = defineProps<{
 	pictures: readonly [Picture<ListingEntry>, Picture<ListingEntry>]
@@ -72,6 +73,7 @@ const emit = defineEmits<{
 	undo: []
 	close: []
 }>()
+ignoreOpeningTap()
 
 /** Below this width the photos stack and the EXIF table starts hidden (SERIES-010.14). */
 const NARROW = 560

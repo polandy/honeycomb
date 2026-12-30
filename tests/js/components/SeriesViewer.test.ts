@@ -22,6 +22,7 @@ import { exposed, fakeEditContext, photo } from '../edit/edit-fakes.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
+import { openByTap, resetOpenByTap, secondTapOn } from '../pointer-tap.ts'
 import { pointer, tap } from './loupe-pointer.ts'
 
 const SERIES = picturesOf([1, 2, 3].map((id) => listingEntry(id, `/Trip/IMG_${id}.JPG`, { width: 3000, height: 2000 }))) as Picture<ListingEntry>[]
@@ -77,12 +78,26 @@ const indices = (wrapper: Awaited<ReturnType<typeof mountViewer>>['wrapper']) =>
 const zoomText = (wrapper: Awaited<ReturnType<typeof mountViewer>>['wrapper']) => plain(label(wrapper, 'Toggle fit and 100 percent').text())
 
 enableAutoUnmount(afterEach)
+afterEach(resetOpenByTap)
 
 describe('SeriesViewer', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(() => {
 		uninstallMarkedCatalogue()
 		listeners.splice(0).forEach((listener) => document.removeEventListener('keydown', listener))
+	})
+
+	// spec: LOUPE-002.37
+	it('decides nothing on the second tap of the double tap that opened it, and decides on the next tap', async () => {
+		openByTap()
+		const { wrapper, decided } = await mountViewer(1)
+		const reject = label(wrapper, 'Reject').element
+
+		secondTapOn(reject)
+		expect(decided).toEqual([])
+
+		secondTapOn(reject)
+		expect(decided).toEqual([[{ kind: 'flag', flag: 'rejected' }, 'IMG_2']])
 	})
 
 	// spec: SERIES-002.1

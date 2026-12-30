@@ -11,9 +11,11 @@ import { reactive } from 'vue'
 import { VIEW_PRESETS } from '../../../src/logic/browse-preset.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
+import { openByTap, resetOpenByTap, secondTapOn } from '../pointer-tap.ts'
 import { button, indices, mountLoupe, PICTURES } from './mount-loupe.ts'
 
 enableAutoUnmount(afterEach)
+afterEach(resetOpenByTap)
 
 const DOLOMITES = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
 const SERIES = PICTURES.slice(3, 6)
@@ -54,6 +56,24 @@ const bar = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrap
 const card = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrapper.find('.loupe-end-card')
 
 describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
+	// spec: LOUPE-002.37
+	it('decides and pages nothing on the second tap of the double tap that opened it, on any control, and acts on the next tap', async () => {
+		for (const name of ['Reject', 'Next', 'Pick'] as const) {
+			openByTap()
+			const { wrapper, decided } = await mountBar(4)
+			const control = name === 'Pick' ? wrapper.find('button.pick-toggle') : bar(wrapper).find(`[aria-label="${name}"]`)
+
+			secondTapOn(control.element)
+			await flushPromises()
+			expect([decided, indices(wrapper)], name).toEqual([[], undefined])
+
+			secondTapOn(control.element)
+			await flushPromises()
+			expect(decided.length + (indices(wrapper)?.length ?? 0), name).toBeGreaterThan(0)
+			wrapper.unmount()
+		}
+	})
+
 	// spec: LOUPE-002.21
 	it('holds Undo, Reject and Next in this order in the Cull view, in place of Pick, Unflag, Reject', async () => {
 		const { wrapper } = await mountBar(4)

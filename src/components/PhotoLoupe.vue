@@ -50,6 +50,7 @@ import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { ignoreOpeningTap } from '../shared/opening-tap.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	seriesOf: () => new Map(),
@@ -80,6 +81,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
+ignoreOpeningTap()
 /** Paging, and whether the end card shows over the last photo (LOUPE-001.37). */
 const { endShown, go, forward } = useLoupePaging(props, (index) => emit('update:index', index))
 
