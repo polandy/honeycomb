@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { appSettled } from './cull.ts'
-import { openBrowse, SEARCH_ENDPOINT, useSearchLibrary } from './search.ts'
+import { openBrowse, SEARCH_ENDPOINT, showInFolder, useSearchLibrary } from './search.ts'
 
 // A phone, a small tablet and a laptop, as the results' filters are checked on.
 const DEVICES = [{ name: 'phone-390', width: 390, height: 844, touch: true }, { name: 'ipad-mini-portrait', width: 744, height: 1133, touch: true }, { name: 'laptop', width: 1280, height: 800, touch: false }]
@@ -92,7 +92,7 @@ for (const { name, width, height, touch } of DEVICES) {
 				await cells(page).nth(2).click()
 				const loupe = page.getByRole('dialog', { name: 'Loupe' })
 				await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
-				await loupe.getByRole('button', { name: 'Show in folder' }).click()
+				await showInFolder(page)
 				await expectFolder(page, DAY_2, 1)
 				await expect(chip(page)).toBeVisible()
 

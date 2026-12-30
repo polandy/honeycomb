@@ -251,6 +251,7 @@ IMAGES-001.
 | 2026-12-29 | LOUPE-001.48: the info sheet gives way to the end card |
 | 2026-12-29 | LOUPE-001.50: the info sheet starts closed and leaves the remembered state alone (0.23.0 acceptance) |
 | 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
+| 2026-12-30 | LOUPE-001.51: no button of the title row is cut beside the info panel; .41, .44 follow the row's width, not the window's (0.24.0 acceptance) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -450,7 +451,7 @@ IMAGES-001.
 - **Given** the results of a finished search with 52 photos
 - **When** the user opens the 7th
 - **Then** the position reads "7 / 52 results", the subtitle names the photo's folder and the
-  title row holds *Show in folder*
+  title row holds *Show in folder*, in its More menu where it has no room (LOUPE-001.51)
 
 ### LOUPE-001.39 – A photo without a preview shows its original, else a fallback
 
@@ -497,7 +498,7 @@ IMAGES-001.
 - **And** the open folder's state shows after the path as *Open* or *✓ Done* where the folder has
   one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
 - **And** the row stays one line: when it is short, the earlier segments shrink behind an
-  ellipsis first, then the last segment is cut in the middle so its last 14 characters stay,
+  ellipsis first, then the last segment is cut in the middle so its last 14 characters stay whole,
   then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em once
   the flags have turned into icons (LOUPE-001.40), and never sits under *Close*; a segment that
   takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
@@ -555,11 +556,11 @@ IMAGES-001.
   count or the failure; the quiet none-found icon is not spoken, so paging through plain photos
   stays silent)
 - **And** the chip has a slot of 148 px from the moment the photo shows, so the answer moves
-  nothing and the title row never wraps because of it; at 900 px or less the slot is an icon of
-  the button height and the words are in the name only; on a phone (520 px or less) the chip sits
-  in the 28 px line 2 of LOUPE-001.35 and is 28 px high, so the row keeps the name its 5 em beside
-  the series chip; the chip's 40 px may turn the flags of line 2 into icons on a 360 px phone
-  (LOUPE-001.40)
+  nothing and the title row never wraps because of it; in a title row of 900 px or less, on a
+  narrow window or beside the info panel, the slot is an icon of the button height and the words
+  are in the name only; on a phone (520 px or less) the chip sits in the 28 px line 2 of
+  LOUPE-001.35 and is 28 px high, so the row keeps the name its 5 em beside the series chip; the
+  chip's 40 px may turn the flags of line 2 into icons on a 360 px phone (LOUPE-001.40)
 - **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip: the group
   view of LOUPE-005.6
 
@@ -639,3 +640,20 @@ IMAGES-001.
 - **Then** the sheet is closed
 - **When** the viewport turns from the sheet to the side panel
 - **Then** the side panel shows as remembered (LOUPE-001.13)
+
+### LOUPE-001.51 – No button of the title row is cut
+
+- **Given** the loupe on a RAW+JPEG pair of a series with copies or similar photos, opened from a folder
+  with a long name in *Browse* or *Cull*, or on such a pair from the search results, which show
+  neither chip, at place 1,234 of 5,678, in English or with longer German words
+- **When** the window is 1440 or 1280 px wide with a mouse, or 1180 × 820, 820 × 1180, 744 × 1133
+  or 412 × 915 on touch, the info panel open or closed
+- **Then** each button, the position and, where it shows, the folder state lie whole inside the
+  row, none over another, all buttons on one line, and the page does not scroll sideways
+- **And** the path gives way first: a level that has no room for its own end leaves the row, never
+  running under the state beside it; with the last level the state leaves too, and the sheet holds
+  both (LOUPE-001.41); then the copies chip is its icon (LOUPE-001.44), in a row of 800 px or less
+  *Fullscreen* and *Nextcloud navigation* are entries of the More menu as on a phone
+  (LOUPE-001.35), and at 740 px or less the series chip drops its word; *Show in folder* over
+  search results, a button of words, is an entry of the More menu in a row of 960 px or less
+- **And** the path is fitted too when a phone that opened the loupe turns to landscape

@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 
 enableAutoUnmount(afterEach)
@@ -39,6 +40,23 @@ describe('LoupeTitleRow: the status line of a phone', () => {
 		expect(wrapper.find('.loupe-title-row__decided').exists()).toBe(false)
 		expect(wrapper.find('.loupe-title-row__status').attributes('data-fit')).toBeUndefined()
 		expect(wrapper.find('.probe').text()).toBe('false')
+	})
+})
+
+describe('LoupeTitleRow: Show in folder over the search results', () => {
+	const inRow = (wrapper: ReturnType<typeof mountRow>) => wrapper.findAll('button').filter((each) => each.text() === 'Show in folder').length
+
+	// spec: LOUPE-001.51
+	it('is in the More menu on a phone and hands its press on, else a button of the row', () => {
+		const results = { query: 'dolo', running: false }
+		const phone = mountRow(true, { results })
+		const wide = mountRow(false, { results })
+
+		expect([inRow(phone), phone.findComponent(LoupeMoreMenu).props('showInFolder')]).toEqual([0, true])
+		expect([inRow(wide), wide.findComponent(LoupeMoreMenu).props('showInFolder')]).toEqual([1, false])
+		phone.findComponent(LoupeMoreMenu).vm.$emit('showInFolder')
+		expect(phone.emitted('showInFolder')).toHaveLength(1)
+		expect(mountRow(true).findComponent(LoupeMoreMenu).props('showInFolder')).toBe(false)
 	})
 })
 
