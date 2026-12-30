@@ -158,6 +158,7 @@ has src-exports ' unused-exports ' "$names"
 has src-named 'no matching change: php-cs-fixer psalm phpunit' "$last"
 has partial-named 'only changed files: eslint vitest' "$last"
 lacks src-php 'php.sh' "$ran"
+expect src-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: gate-tests markdownlint workflow-lint reuse composer-install npm-ci xmp-interop eslint-conventions build no-root-files vitest-coverage-floors php-other-versions php-coverage php-db e2e package-install mutation-safety-php mutation-safety-ts; only changed files: eslint vitest; no matching change: php-cs-fixer psalm phpunit; no commit yet: pull-request-message pre-push-check' "$last"
 for step in markdownlint reuse build no-root-files gate-tests e2e php-db vitest-coverage-floors php-other-versions; do has "last-line-$step" " $step" "$last"; done
 has last-line-words 'NOT CHECKED here, may still fail in CI:' "$last"
 
@@ -194,9 +195,11 @@ export FAKE_OUTPUT="$work/output"
 FAKE_RED='php.sh php -v' fast
 expect no-container-exit 1 "$code"
 has no-container-reason 'failed to connect to the docker API' "$out"
+has no-container-alone 'run alone: scripts/php.sh php -v' "$out"
 has no-container-hint 'PHP cannot start: is Docker running?' "$out"
 base=gone fast
 expect no-base-exit 1 "$code"
+has no-base-line 'FAIL changed-files 0s' "$out"
 has no-base-hint 'git fetch origin' "$out"
 expect no-base-ran '' "$ran"
 
@@ -223,15 +226,30 @@ FAKE_RED='vendor/bin/psalm' fast
 expect red-places-cap 10 "$(grep -c '^where: ' <<<"$out")"
 reset_repo
 echo x >"$repo/src/a.ts"
-printf '%s\n' "$repo/src/a.ts" '  12:3  error  no  rule' >"$work/output"
+printf '%s\n' "$repo/src/a.ts" '  12:3  error  no  rule' '  14:1  warning  no  rule' >"$work/output"
 FAKE_RED='npx eslint' fast
-expect red-eslint-place 'where: src/a.ts:12' "$(grep '^where: ' <<<"$out")"
+expect red-eslint-place $'where: src/a.ts:12\nwhere: src/a.ts:14' "$(grep '^where: ' <<<"$out")"
 has red-partial-named 'only changed files: eslint; ' "$last"
 has red-eslint-alone 'run alone: npx eslint --cache' "$out"
+for extension in ts vue js mjs cjs; do
+  printf '%s\n' "$repo/src/b.$extension" '  12:3  error  no  rule' >"$work/output"
+  FAKE_RED='npx eslint' fast
+  expect "red-heading-$extension" "where: src/b.$extension:12" "$(grep '^where: ' <<<"$out")"
+done
+for extension in phpstub php ts vue js mjs cjs sh md; do
+  echo "at src/b.$extension:5 no" >"$work/output"
+  FAKE_RED='npx vue-tsc' fast
+  expect "red-place-$extension" "where: src/b.$extension:5" "$(grep '^where: ' <<<"$out")"
+done
 printf '%s\n' 'src/app/main.ts(4,2): error TS1: no' 'at /app/src/app/b.ts:5' >"$work/output"
 FAKE_RED='npx vue-tsc' fast
 expect red-app-folder $'where: src/app/main.ts:4\nwhere: src/app/b.ts:5' "$(grep '^where: ' <<<"$out")"
-fast --from vue-tsc
+printf '%s\n' ' ❯ tests/js/a.test.ts:7:3' ' ❯ node_modules/vitest/a.js:1:2' ' ❯ tests/js/a.test.ts:7:9' 'scripts/a.sh:3: no' 'docs/a.md:4 no' >"$work/output"
+FAKE_RED='npx vitest' fast
+expect red-vitest-places $'where: tests/js/a.test.ts:7\nwhere: scripts/a.sh:3\nwhere: docs/a.md:4' "$(grep '^where: ' <<<"$out")"
+has red-vitest-alone 'run alone: npx vitest run --changed base --passWithNoTests' "$out"
+mkdir "$work/tmp"; TMPDIR=$work/tmp fast --from vue-tsc
+expect no-temp-files '' "$(ls "$work/tmp")"
 has from-named 'before --from: ' "$last"
 has from-named-eslint ' eslint' "${last#*before --from:}"
 
