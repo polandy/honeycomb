@@ -121,6 +121,11 @@ Tap a tile to open the **loupe**: one photo full screen.
   and how many photos of the folder you rejected and picked, such as "22 rejected · 1 picked".
   The place counts the photos your filters show; the flags count the whole folder. On a phone the
   flags sit under the place.
+  Where the title row is full, for example beside the info panel, it gives up parts so the others stay
+  whole: words become icons, then *Show in folder*, *Fullscreen*, *Nextcloud navigation*, *Photo info
+  overlay* and *Export* move into the **⋮** (*More*) menu, and the place shortens to "37" without the
+  flags. In the narrowest rows the copies chip is in *More* only, and the info panel tells the file
+  type and the edits.
 - **Where the photo comes from:** the line under the title row shows the folder's path from the
   library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
   and the folder's state, *Open* or *✓ Done*, at its right; over search results it starts with
