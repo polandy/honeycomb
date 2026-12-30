@@ -84,7 +84,7 @@ silent committed-before-the-start; expect committed-before-runs 0 "$(runs)"
 
 # Not proven to be the session's work: said, and no script of the checkout runs.
 not_run() { # name; runs the hook
-  stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'not proven' "$(reason)"
+  stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" 'not proven' "$(reason)"; lacks "$1-no-push-to-run" 'Try once' "$(reason)"
   expect "$1-runs" 0 "$(runs)"; expect "$1-ran" '' "$(marks)"
 }
 still_not_run() { stop; lets_go "$1" 'NOT CHECKED'; expect "$1-runs" 0 "$(runs)"; expect "$1-ran" '' "$(marks)"; } # the second time in a row
@@ -130,6 +130,8 @@ git -C "$work/side" commit -qam mine; in_p merge --ff-only topic; in_p worktree 
 mine() { fresh; echo b >"$p/src/a.ts"; in_p commit -am mine; }
 fresh; in_p checkout -b topic; echo b >"$p/src/a.ts"; in_p commit -am mine; in_p checkout main; not_run commit-left-behind
 in_p worktree add "$work/side" topic; at=$work/side; still_not_run branch-in-another-worktree
+foreign "$OLD_DATE"; in_p checkout -b topic; in_p cherry-pick theirs; in_p checkout main; not_run cherry-pick-left-behind
+foreign "$OLD_DATE"; in_p checkout -b topic; git -C "$p" format-patch -q -1 theirs --stdout >"$work/patch"; in_p am "$work/patch"; in_p checkout main; not_run am-left-behind
 fresh; side; echo b >"$work/side/src/a.ts"; at=$work/side; not_run standing-where-nothing-was-edited
 fresh; red p; echo b >"$p/src/a.ts"; session=unknown; not_run no-start-state
 mine; rm "$p/.git/logs/HEAD"; not_run no-reflog
@@ -149,6 +151,7 @@ newer=$(git -C "$p" commit-tree -p origin/main -m newer 'origin/main^{tree}'); i
 in_p commit -am d; in_p merge --no-edit origin/main; stop; own merge 4
 fresh; red p; newer=$(git -C "$p" commit-tree -p origin/main -m newer 'origin/main^{tree}'); in_p update-ref refs/remotes/origin/main "$newer"
 in_p merge --ff-only origin/main; echo b >"$p/src/a.ts"; stop; own after-an-update 1
+foreign "$OLD_DATE"; in_p update-ref refs/remotes/origin/main theirs; in_p merge --ff-only origin/main; stop; silent only-an-update; expect only-an-update-runs 0 "$(runs)"
 foreign "$OLD_DATE"; in_p checkout theirs; session=s2; hook SessionStart; stop; silent began-on-a-branch
 red p; echo b >"$p/src/a.ts"; stop; own on-the-branch-it-began-on 1
 
@@ -218,7 +221,7 @@ fresh; red p; echo b >"$p/src/a.ts"; stop "$shell_task"; blocks shell-first; sto
 
 # Could not check: never green, blocks once, then NOT CHECKED; tried again only for a new state.
 unchecked() { # name, words of the cause
-  stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-cause" "$2" "$(reason)"
+  stop; blocks "$1"; has "$1-says" 'NOT CHECKED' "$(reason)"; has "$1-advice" 'Try once' "$(reason)"; has "$1-cause" "$2" "$(reason)"
   stop; lets_go "$1-again" 'NOT CHECKED'
 }
 changed() { fresh; echo b >"$p/src/a.ts"; }
