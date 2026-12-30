@@ -253,6 +253,10 @@
 		white-space: nowrap;
 	}
 
+	.loupe-title-row .loupe-title-row__status[data-fit='saveIcon'] {
+		gap: var(--default-grid-baseline);
+	}
+
 	.loupe-title-row .loupe-title-row__status .save-state {
 		margin-inline-start: auto;
 	}

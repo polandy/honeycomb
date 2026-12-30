@@ -474,7 +474,8 @@ IMAGES-001.
 - **And** at 520 px or less line 2 reads, left to right, the file kind chip, the position, the
   flags, "All decided" when every photo of the folder set is flagged, and the save state at the end
   with the word "Saved"; the position never gets cut: where line 2 has no room, the flags fall back
-  to a flag icon with its number each, and then the save state to its icon alone
+  to a flag icon with its number each, and then the save state to its icon alone,
+  with 4 px between the parts
   (`src/logic/loupe-status-fit.ts`); "1,234 of 5,678" with 1,200 rejected and 1,034 picked fits
   without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
   (IMMICH-002.9) show no flags
@@ -501,7 +502,7 @@ IMAGES-001.
   names as a known gap: when it is short, the earlier segments shrink behind an
   ellipsis first, then the last segment is cut in the middle so its last 14 characters stay whole,
   then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em as
-  the last step of LOUPE-001.51, and never sits under *Close*; a segment that
+  the last step of LOUPE-001.51 and at 520 px or less, and never sits under *Close*; a segment that
   takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
   row, a "…" in their place opens the sheet with every level and the state, where not even the last
   level fits only the "…" stays, and where not even the "…" fits the row shows no path and the name
@@ -567,7 +568,8 @@ IMAGES-001.
 
 - **Given** the look-up failed
 - **When** the chip shows
-- **Then** it reads *Check failed* (in words, with a warning icon), and a tap asks again at once
+- **Then** it reads *Check failed* (in words, with a warning icon; without room for the words the icon
+  alone, never leaving the row, the words in its name), and a tap asks again at once
   instead of opening the group
 
 ### LOUPE-001.45 – The loupe plays a video with native controls
@@ -648,8 +650,8 @@ IMAGES-001.
   photos, opened from a folder with a long name in *Browse* or *Cull*, or from the search results,
   which show neither chip, in English or with longer German words
 - **When** the window is 1440, 1280 or 521 px wide with a mouse, or 1180 × 820, 1080 × 810,
-  1024 × 768, 952 × 427, 820 × 1180, 744 × 1133, 412 × 915 or 390 × 844 on touch, the info panel open
-  or closed, the photo with or without the chips *Edited* and *Edited elsewhere* (EDIT-004)
+  1024 × 768, 952 × 427, 820 × 1180, 744 × 1133, 412 × 915, 390 × 844 or 360 × 740 on touch, the info
+  panel open or closed, the photo with or without the chips *Edited* and *Edited elsewhere* (EDIT-004)
 - **Then** each button, the name, the edit chips, the file kind, the position and, where it shows, the
   folder state lie whole inside the row, none over another, all buttons on one line, and the page does
   not scroll sideways
@@ -671,7 +673,8 @@ IMAGES-001.
      (EDIT-008.1, EDIT-009.2)
   9. the total of the place, so "1,234 of 1,500" reads "1,234", and the flags; a screen reader still
      gets both whole
-  10. the copies chip, whose entry the More menu has
+  10. the copies chip, whose entry the More menu has; a failed look-up stays as its warning icon,
+      where a tap asks again (LOUPE-001.44)
   11. the file kind, which the files in the info panel show
   12. the edit chips, whose notes the info panel has
   13. the name beyond 2.5em
@@ -680,7 +683,6 @@ IMAGES-001.
 - **And** the path is fitted too when a phone that opened the loupe turns to landscape
 - **Known gap**, open in [`TODO.md`](../../../../TODO.md), item *Title row in small windows*: the
   promise holds at the sizes above, not in every window. With the info panel open a smaller landscape
-  window, whose row beside the panel is under about 415 px wide, still puts *More* on a second line
-  after all 13 steps (measured at 844 × 390, 812 × 375, 740 × 360, 667 × 375, 901 × 700 and
-  907 × 800); on a 360 × 740 phone with German words and four-digit counts the status line cuts the
-  copies chip
+  window, whose row beside the panel is under about 415 px wide, still puts *More* on a second or
+  third line after all 13 steps (measured at 844 × 390, 812 × 375, 740 × 360, 667 × 375, 901 × 700 and
+  907 × 800)

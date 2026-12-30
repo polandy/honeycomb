@@ -33,7 +33,7 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] Title row in small windows (LOUPE-001.41, LOUPE-001.51): with the info panel open and every part given up, *More* still takes a second line where the row beside the panel is under about 415 px wide, measured on touch at 844 × 390, 812 × 375, 740 × 360, 667 × 375, 901 × 700 and 907 × 800 and with a mouse at 844 × 390, 740 × 360 and 667 × 375 (915 × 800 and 952 × 427 are fine); decide what else leaves the row or whether the panel lies over the photo there. And on a 360 × 740 phone with German words and four-digit counts the status line cuts the copies chip (375 px is fine) (2026-12-30)
+- [ ] Title row in small windows (LOUPE-001.41, LOUPE-001.51): with the info panel open and every part given up, *More* still takes a second or third line where the row beside the panel is under about 415 px wide, measured on touch at 844 × 390, 812 × 375, 740 × 360, 667 × 375, 901 × 700 and 907 × 800 and with a mouse at 844 × 390, 740 × 360 and 667 × 375 (915 × 800 and 952 × 427 are fine); decide what else leaves the row or whether the panel lies over the photo there. (2026-12-30)
 - [ ] Radio options: the tooltip of a chosen option can lie over the next option (2026-12-28)
 - [ ] The verify-honeycomb map needs its upkeep pass (2026-12-28)
 - [ ] Photo editing R12 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R12): Full-size export of a RAW on a computer; spec EDIT-012.7; after R11, on the owner's request; model opus

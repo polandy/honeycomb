@@ -124,13 +124,14 @@ Tap a tile to open the **loupe**: one photo full screen.
   Where the title row is full, for example beside the info panel, it gives up parts so the others stay
   whole: words become icons, then *Show in folder*, *Fullscreen*, *Nextcloud navigation*, *Photo info
   overlay* and *Export* move into the **⋮** (*More*) menu, and the place shortens to "37" without the
-  flags. In the narrowest rows the copies chip is in *More* only, and the info panel tells the file
+  flags. In the narrowest rows the copies chip is in *More* only (a failed check keeps its warning
+  icon, tap it to ask again), and the info panel tells the file
   type and the edits.
-- **Where the photo comes from:** the line under the title row shows the folder's path from the
-  library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
-  and the folder's state, *Open* or *✓ Done*, at its right; over search results it starts with
-  the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. On a
-  phone only the last part shows; **…** opens the whole path and the state.
+- **Where the photo comes from:** the title row shows the folder's path after the photo's name,
+  from the library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
+  and then the folder's state, *Open* or *✓ Done*; over search results it starts with
+  the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. Where
+  the row is short, **…** opens the whole path and the state; on a phone, tap the photo's name.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
   the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness

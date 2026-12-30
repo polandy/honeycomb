@@ -125,8 +125,8 @@ const text = computed(() => lookalikeChipText(props.chip))
 	display: block;
 }
 
-/* After that the chip is its entry in More; its status is still spoken (LOUPE-001.51). */
-.loupe-title-row[data-fit~='copies-chip'] .loupe-title-row__lookalikes {
+/* After that the chip is its entry in More, but a failed check keeps its warning icon and its retry (LOUPE-001.51). */
+.loupe-title-row[data-fit~='copies-chip'] .loupe-title-row__lookalikes:not(.loupe-title-row__lookalikes--failed) {
 	display: none;
 }
 
