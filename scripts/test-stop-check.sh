@@ -101,6 +101,12 @@ fresh; red p; git -C "$p" config status.showUntrackedFiles no; echo b >"$p/src/n
 fresh; red p; git -C "$p" mv src/a.ts docs/a2.md; git -C "$p" commit -qm move; stop; blocks code-moved-to-documents
 fresh; red p; git -C "$p" checkout -qb topic; echo b >"$p/src/b.ts"; git -C "$p" add -A; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -qm b
 git -C "$p" checkout -q main; GIT_COMMITTER_DATE=$OLD_DATE git -C "$p" commit -q --allow-empty -m c; git -C "$p" merge -q --no-ff -m merge topic; stop; blocks merged
+# whatsnew.md is app content that the check reads, not a document.
+fresh; red p; echo b >"$p/whatsnew.md"; stop; blocks whatsnew
+fresh; red p; echo b >"$p/whatsnew.md"; git -C "$p" add -A; git -C "$p" commit -qm whatsnew; stop; blocks whatsnew-committed
+fresh; echo theirs >"$p/whatsnew.md"; session=s2; hook SessionStart; red p; stop; silent whatsnew-before-the-start
+echo mine >"$p/whatsnew.md"; stop; blocks whatsnew-after-the-start
+fresh; red p; mkdir "$p/new"; echo b >"$p/new/a.md"; echo b >"$p/docs/ä \"b\".txt"; stop; silent documents-in-a-new-folder
 # Compacting and resuming keep the start; a session without one counts everything.
 fresh; red p; echo b >"$p/src/a.ts"; hook SessionStart '{"source":"compact"}'; silent compact; stop; blocks after-compact
 fresh; red p; echo b >"$p/src/a.ts"; session=unknown; stop; blocks no-start-state
@@ -140,7 +146,7 @@ for type in subagent workflow teammate; do
   fresh; red p; echo b >"$p/src/a.ts"; stop "{\"background_tasks\":[{\"type\":\"$type\"}]}"; lets_go "waits-$type" 'not known to be green'
 done
 shell_task='{"background_tasks":[{"type":"shell"}]}'
-fresh; red p; echo b >"$p/src/a.ts"; stop "$shell_task"; blocks shell-first; stop "$shell_task"; lets_go shell-known-red 'not known to be green'
+fresh; red p; echo b >"$p/src/a.ts"; stop "$shell_task"; blocks shell-first; stop "$shell_task"; lets_go shell-known-red 'RED'
 
 # Could not check: never green, blocks once, then NOT CHECKED; tried again only for a new state.
 unchecked() { # name, words of the cause
@@ -166,6 +172,8 @@ unset STOP_CHECK_LIMIT
 changed; rm "$p/scripts/mirror.sh"; unchecked missing-mirror 'No such file'
 changed; printf '#!/bin/sh\necho "PASS words 1s"\n' >"$p/scripts/mirror.sh"; unchecked old-mirror 'PASS words'
 changed; git -C "$p" update-ref -d refs/remotes/origin/main; red p changed-files 'Cannot list'; unchecked no-base 'Cannot list'
+fresh; red p changed-files 'Cannot list'; echo b >"$p/src/a.ts"; git -C "$p" commit -qam mine; git -C "$p" update-ref -d refs/remotes/origin/main
+stop; blocks committed-without-a-base
 # A nested repository without a commit: git cannot name the state, so none is remembered.
 changed; git init -q "$p/nested"; stop; blocks empty-key; has empty-key-cause 'cannot name this state' "$(reason)"
 fresh; red p; git init -q "$p/nested"; echo b >"$p/src/a.ts"; stop; stop; expect empty-key-red-reruns 2 "$(runs)"
@@ -173,13 +181,18 @@ fresh; red p; git init -q "$p/nested"; echo b >"$p/src/a.ts"; stop; stop; expect
 # The hook's own crash: once a block, then a word to the user, also without jq.
 mkdir "$work/bin"
 for tool in bash cat git grep sed dirname basename date mkdir mktemp rm sha1sum cut head tail awk sort timeout env touch; do ln -s "$(command -v "$tool")" "$work/bin/$tool"; done
-fresh; echo b >"$p/src/a.ts"; hook_path=$work/bin; stop; blocks no-jq; has no-jq-says 'NOT CHECKED' "$(reason)"
+ln -s "$(command -v jq)" "$work/bin/jq"
+fresh; echo b >"$p/src/a.ts"; hook_path=$work/bin; stop; silent only-jq-is-missing-below; rm "$work/bin/jq"
+fresh; echo b >"$p/src/a.ts"; stop; blocks no-jq; has no-jq-says 'NOT CHECKED' "$(reason)"
 stop; lets_go no-jq-again 'NOT CHECKED'
 hook PostToolUse; expect no-jq-edit '' "$out"; unset hook_path
 changed; rm "$p/scripts/verify-tiers.sh"; stop; blocks broken-module; stop; lets_go broken-module-again 'NOT CHECKED'
 changed; sed -i 's/^case $event in/if then\n&/' "$p/.claude/hooks/stop-check.sh"; stop; blocks syntax-error; stop; lets_go syntax-error-again 'NOT CHECKED'
 changed; rm -rf "${p:?}/.git/honeycomb-stop"; echo x >"$p/.git/honeycomb-stop"
 stop; blocks no-state-folder; stop '{"stop_hook_active":true}'; lets_go no-state-folder-again 'NOT CHECKED'
+
+changed; chmod -R a-w "$p/.git/honeycomb-stop"; answers p 2 'usage'; stop; blocks read-only-state
+stop '{"stop_hook_active":true}'; lets_go read-only-state-again 'NOT CHECKED'; chmod -R u+w "$p/.git/honeycomb-stop"
 
 # Other checkouts: an edited worktree is judged beside the session's own, any red blocks.
 side() { git -C "$p" worktree add -q "$work/side" -b side; }
