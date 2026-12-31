@@ -252,7 +252,7 @@ IMAGES-001.
 | 2026-12-29 | LOUPE-001.50: the info sheet starts closed and leaves the remembered state alone (0.23.0 acceptance) |
 | 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
 | 2026-12-30 | LOUPE-001.51: the title row stays one line and cuts no button, by measuring it, and runs over the info panel where it has no room beside it; .40, .41 and .44 give way in its order (0.24.0 acceptance) |
-| 2026-12-31 | LOUPE-001.51: the flag counts and the decided count keep the room of the total above 520 px, so a decision that adds a digit moves no button; a rejection that takes the shown photo out of its series still may |
+| 2026-12-31 | LOUPE-001.51: the flag counts and the decided count keep the room of the total above 520 px, so a decision that adds a digit moves no button; one exception: a decision that changes the shown photo's series, and with it the series chip |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -484,7 +484,7 @@ IMAGES-001.
   without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
   (IMMICH-002.9) show no flags
 - **And** above 520 px, where the row would take a second line, the flags turn into the same icons,
-  stacked under the position, the first step of LOUPE-001.51
+  stacked under the position, a step of LOUPE-001.51
 
 ### LOUPE-001.41 – The title row shows where the photo comes from
 
@@ -700,9 +700,6 @@ IMAGES-001.
   of the folder set's total, so a count that gains a digit (999 to 1,000) takes no more; at 520 px or
   less the counts keep no such room, so a digit more can turn the flags into icons or the save state
   into its icon (LOUPE-001.40), and the save state and the copies chip keep to the end of line 2
-- **But** a decision that takes the shown photo out of its series or back into it changes the row's
-  content, and buttons may move: a rejected photo is in no series, so its series chip
-  (LOUPE-001.25) leaves the row, and comes back when the rejection is lifted. This shows only while
-  the loupe stays on the photo: *Auto-advance* is off or no undecided photo follows, or the decision
-  lifts the rejection. Above 520 px the row is then measured anew, so parts may also return or give
-  way, and beside an open info panel the row may move between over the panel and beside it
+- **But** one exception: a decision that changes the shown photo's series, as rejecting it or others
+  of the series does, or lifting such a rejection, adds, removes or renumbers the series chip
+  (LOUPE-001.25), and the row may then move
