@@ -214,7 +214,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   `aria-live="polite"` and carries `data-settled="true"` exactly when the count is 0; it switches
   to *All saved* only when the count reaches 0, with no timer; below 1200 px, or in a grid
   toolbar narrower than 1280 px (GRID-001.34), it shows the icon alone with the text as its name
-  and tooltip; the Immich cull does not show it
+  and tooltip; the busy icon has the check icon's size and the shown text the room of its longest
+  wording, so a save moves nothing beside it; the Immich cull does not show it
 
 ### XMP-008.23 – Leaving the cull inside the app asks while a save is pending
 
@@ -326,3 +327,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-26 | No decision is lost while a save is on its way: a rating waiting for its sidecar read counts and is waited for (.19, .22, .24); the flags sent on hiding are measured as sent (.20); the loupe's group saves through the cull's queue (.27); failed writes go back to the last value kept (.28) |
 | 2026-12-26 | A single file shared read only is not rateable, whatever its folder grants (.29) |
 | 2026-12-29 | Starting a search writes what waits before it asks the server; a failed write does not stop the search and opens no dialog, as the user leaves no folder (.25 implemented) |
+| 2026-12-31 | The save state keeps its room while a save runs (.22, LOUPE-001.51) |

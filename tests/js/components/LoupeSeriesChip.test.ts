@@ -101,7 +101,7 @@ describe('LoupeTitleRow: the Not saved yet ring', () => {
 		expect(wrapper.find('.loupe-title-row__unsaved').exists()).toBe(false)
 	})
 
-	// spec: LOUPE-001.27
+	// spec: LOUPE-001.51
 	it('leaves its room to a hidden stand-in, never both', async () => {
 		const wrapper = mountRow(false)
 		const room = '.loupe-title-row__source + .loupe-title-row__status > .loupe-title-row__unsaved-room[aria-hidden="true"]'

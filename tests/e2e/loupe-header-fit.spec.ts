@@ -458,7 +458,7 @@ for (const { touch, sizes } of SAVING) {
 	test.describe(`while a decision is saved ${touch ? 'on touch' : 'with a mouse'} from ${sizes[0][0]} x ${sizes[0][1]}`, () => {
 		test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch })
 
-		// spec: LOUPE-001.27, LOUPE-001.51
+		// spec: LOUPE-001.51
 		test('moves no button and leaves the info panel scrolled to its end', async ({ page }) => {
 			let release = () => {}
 			let held = Promise.resolve()
