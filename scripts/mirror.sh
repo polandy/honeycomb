@@ -198,6 +198,10 @@ done
 # MIRROR_STEPS names a file of tag|name|command lines; tests put fake commands there.
 if [ -n "${MIRROR_STEPS-}" ]; then steps=$(cat "$MIRROR_STEPS"); else steps=$(default_steps); fi
 
+# Only a complete run may leave the mark that the Stop hook looks for; the id comes before the list of changes, so a later edit voids it.
+code_id=
+[ -n "$from${MIRROR_STEPS-}${MIRROR_BASE-}" ] || code_id=$(.claude/hooks/stop-check.sh id)
+
 changed=
 if $fast && ! changed=$(VERIFY_BASE=$BASE changed_paths); then
   echo "FAIL changed-files 0s"
@@ -276,5 +280,6 @@ for entry in "${selected[@]}"; do
     ! $fast || { places "$log" | sed 's/^/where: /'; [ -z "$ran" ] || echo "run alone: $ran"; }
   fi
 done
+$failed || [ -z "$code_id" ] || .claude/hooks/stop-check.sh mark "$code_id"
 print_not_checked
 ! $failed
