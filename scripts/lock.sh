@@ -27,9 +27,9 @@ SUPPRESSION='eslint-disable|/\*\s*eslint\s|@ts-(ignore|expect-error|nocheck)|@vu
 SUPPRESSION+='|\b(v8|c8|istanbul)\s+ignore|Stryker\s+disable|@infection-ignore-all|codeCoverageIgnore|@php-cs-fixer-ignore'
 SUPPRESSION+="|@psalm-ignore-|@psalm-suppress\s++(?!$UNUSED(\s*,\s*$UNUSED)*(?!\s*,|\w))"
 SKIP='(?-i:\b(it|test|describe|suite)\b(\s*\.\s*\w+)*?\s*(\.\s*|\[\s*["'\''`])(skip|only|todo|fixme|fails?|skipIf|runIf)\b(?![ \t]+\w)'
-SKIP+='|\b(testInfo|info\(\)|context|ctx|t)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\bretries\s*:\s*[1-9])'
+SKIP+='|\b(testInfo|info\(\)|context|ctx|t)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\b(skip|only|todo)\s*:\s*true\b|\bretries\s*:\s*[1-9])'
 # The options after a test's title; anything but a plain false or 0 counts.
-SKIP+='|(?-i:["'\''`]\s*,\s*\{[^{}]*\b(skip|only|todo|fails|retry)["'\'']?\s*:\s*+(?!(false|0)\b))'
+SKIP+='|(?-i:["'\''`]\s*,\s*\{([^{}]*(,|\n|\*/))?\s*["'\''`]?(skip|only|todo|fails|retry)["'\'']?\s*:\s*+(?!(false|0)\b))'
 SKIP+='|markTest(Skipped|Incomplete)|expectNotToPerformAssertions|#\[[^\]]*\b(Requires|DoesNotPerformAssertions)'
 
 scratch=$(mktemp -d) && mkdir "$scratch/objects" || unknown "no temporary folder"
