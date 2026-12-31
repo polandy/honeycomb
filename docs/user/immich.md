@@ -94,7 +94,7 @@ The loupe's title row says after the photo's name where the photo comes from: *I
 name* in an album, *Immich › 2014 › July 2014* for a month of the time filter. Tap *Immich* to go
 back to the library (from an album) or its whole time, a year to show that year, the last part to
 go back to the grid. Where the row is short, **…** opens the whole path; on a phone, and
-in a row beside the info panel without room for the path or **…**, tap the photo's name.
+wherever the row has no room for the path or **…**, tap the photo's name.
 
 **Select**, a long-press or `Ctrl+A` starts selection mode; the action bar at the bottom then
 decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *Keep RAW* and no

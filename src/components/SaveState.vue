@@ -21,6 +21,10 @@ const props = withDefaults(defineProps<{
 const settled = computed(() => props.pending === 0)
 const failed = computed(() => settled.value && props.notSaved)
 const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : failed.value ? t('honeycomb', 'Not saved') : (props.word ? t('honeycomb', 'Saved') : t('honeycomb', 'All saved'))))
+/** The widest of these keeps its room, so a save moves nothing beside the state. */
+const rooms = [t('honeycomb', 'Saving…'), t('honeycomb', 'All saved'), t('honeycomb', 'Not saved')]
+/** The size of the other icons, so the busy one takes no other room. */
+const ICON_SIZE = 20
 </script>
 
 <template>
@@ -31,9 +35,14 @@ const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : fail
 		aria-live="polite"
 		:data-settled="settled ? 'true' : undefined"
 		v-bind="tip(text)">
-		<NcLoadingIcon v-if="!settled" :size="16" />
+		<NcLoadingIcon v-if="!settled" :size="ICON_SIZE" />
 		<AppIcon v-else :name="failed ? 'info' : 'check'" />
-		<span class="save-state__text">{{ text }}</span>
+		<span class="save-state__text">{{ text }}<span
+			v-for="room in rooms"
+			:key="room"
+			class="save-state__room"
+			aria-hidden="true"
+			:data-room="room" /></span>
 	</span>
 </template>
 
@@ -45,6 +54,23 @@ const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : fail
 	gap: var(--default-grid-baseline);
 	color: var(--color-text-maxcontrast);
 	white-space: nowrap;
+}
+
+/* Drawn, so the text is not there twice; it takes width but no line. */
+.save-state__room {
+	display: block;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+}
+
+.save-state__room::after {
+	content: attr(data-room);
+}
+
+/* A phone's status line has no room to spare; there the state keeps to the line's end. */
+.save-state--word .save-state__room {
+	display: none;
 }
 
 .save-state--failed {

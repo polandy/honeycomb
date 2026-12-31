@@ -693,3 +693,6 @@ IMAGES-001.
 - **And** in a landscape window narrower than 640 px (measured at 600, 568, 560 and 521 px) the row
   may still take a second line; the panel starts below that too, so the row never covers it
 - **And** a change of the row over the panel, such as another flag, leaves the panel's scroll position
+- **And** saving a decision moves no button of the row, neither while it waits or is written nor after:
+  above 520 px the *Not saved yet* ring (LOUPE-001.27) and the longest wording of the save state keep
+  their room, and on a phone the save state and the copies chip keep to the end of line 2

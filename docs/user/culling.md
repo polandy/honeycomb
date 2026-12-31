@@ -132,8 +132,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   from the library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
   and then the folder's state, *Open* or *✓ Done*; over search results it starts with
   the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. Where
-  the row is short, **…** opens the whole path and the state; on a phone, and in a row beside the
-  info panel without room for the path or **…**, tap the photo's name.
+  the row is short, **…** opens the whole path and the state; on a phone, and wherever the row has no
+  room for the path or **…**, tap the photo's name.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
   the RAW, not a full development of it, and the title row says so (by an eye icon with that

@@ -259,6 +259,7 @@ const NAME_SEPARATOR = '·'
 				class="loupe-title-row__unsaved"
 				role="img"
 				:aria-label="t('honeycomb', 'Not saved yet')" />
+			<span v-else class="loupe-title-row__unsaved-room" aria-hidden="true" />
 			<span
 				v-if="props.embeddedPreview && props.zoom !== null"
 				class="loupe-title-row__embedded"

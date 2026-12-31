@@ -256,7 +256,8 @@
 		white-space: nowrap;
 	}
 
-	.loupe-title-row .loupe-title-row__status .save-state {
+	/* The slot's state has its page's scope. It and the copies chip keep to the line's end, whatever the state says. */
+	.loupe-title-row .loupe-title-row__status :deep(.save-state) {
 		margin-inline-start: auto;
 	}
 
@@ -284,12 +285,25 @@
 	}
 }
 
-.loupe-title-row__unsaved {
+/* A photo without the ring keeps the ring's room, so a decision moves no button, nor the row or the panel. */
+.loupe-title-row__unsaved,
+.loupe-title-row__unsaved-room {
 	flex-shrink: 0;
 	width: 10px;
 	height: 10px;
-	border: 2px solid var(--color-main-text);
+	border: 2px solid transparent;
 	border-radius: 50%;
+}
+
+.loupe-title-row__unsaved {
+	border-color: var(--color-main-text);
+}
+
+/* A phone's status line has no room to spare. */
+@media (max-width: 520px) {
+	.loupe-title-row__unsaved-room {
+		display: none;
+	}
 }
 
 .loupe-title-row__embedded {
