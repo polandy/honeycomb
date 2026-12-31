@@ -18,8 +18,10 @@ verify_record_dir() { echo "$(git rev-parse --git-common-dir)/honeycomb-verify";
 # Prints a key for the working tree as it is now (tracked, untracked, uncommitted), the base --changed compares with and the branch's commit messages.
 verify_key() {
   local index tree
+  # With a split index git would delete the checkout's own shared index file.
+  local own_index=(git -c core.splitIndex=false)
   index=$(mktemp -u)
-  tree=$(GIT_INDEX_FILE=$index git add -A >/dev/null 2>&1 && GIT_INDEX_FILE=$index git write-tree) || tree=
+  tree=$(GIT_INDEX_FILE=$index "${own_index[@]}" add -A >/dev/null 2>&1 && GIT_INDEX_FILE=$index "${own_index[@]}" write-tree) || tree=
   rm -f "$index"
   [ -n "$tree" ] || return 1
   { echo "$tree"; git rev-parse "${VERIFY_BASE:-origin/main}" 2>/dev/null; git log --format=%B "${VERIFY_BASE:-origin/main}..HEAD" 2>/dev/null; } | sha1sum | cut -d' ' -f1
