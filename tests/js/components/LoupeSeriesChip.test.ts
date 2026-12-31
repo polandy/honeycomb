@@ -100,6 +100,16 @@ describe('LoupeTitleRow: the Not saved yet ring', () => {
 		await wrapper.setProps({ unsaved: false })
 		expect(wrapper.find('.loupe-title-row__unsaved').exists()).toBe(false)
 	})
+
+	// spec: LOUPE-001.27
+	it('leaves its room to a hidden stand-in, never both', async () => {
+		const wrapper = mountRow(false)
+		const room = '.loupe-title-row__source + .loupe-title-row__status > .loupe-title-row__unsaved-room[aria-hidden="true"]'
+
+		expect(wrapper.find(room).exists()).toBe(true)
+		await wrapper.setProps({ unsaved: true })
+		expect(wrapper.find(room).exists()).toBe(false)
+	})
 })
 
 describe('LoupeTitleRow: the embedded preview note', () => {

@@ -34,6 +34,7 @@ const FIRST_ID = 9_000_000
 const ENTRIES = '**/apps/honeycomb/api/v1/entries**'
 const LOOKUPS = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
 const IMAGES = '**/api/v1/image?*'
+const SIDECARS = '**/apps/honeycomb/api/v1/sidecars'
 /** The header's words in German, longer than most of the English ones; the repository ships no catalogue (ADR 0007). */
 const GERMAN = {
 	Open: 'Offen',
@@ -428,31 +429,77 @@ for (const touch of [false, true]) {
 	}
 }
 
-test.describe('with the info panel scrolled to its end', () => {
-	test.use({ viewport: { width: 844, height: 390 }, hasTouch: true })
+function widthOf(part: Locator): Promise<number> {
+	return part.evaluate((element) => element.getBoundingClientRect().width)
+}
 
-	// spec: LOUPE-001.51
-	test('leaves the panel where it is when a decision changes the row over it', async ({ page }) => {
-		const loupe = await openLast(page, 'Cull', true)
-		const panel = loupe.getByRole('complementary', { name: 'Photo info' })
-		const flags = loupe.locator('header .loupe-title-row__flags')
-		await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
-		for (const [width, height] of [[844, 390], [667, 375]] as const) {
-			await page.setViewportSize({ width, height })
-			await setInfo(loupe, true)
-			await faults(loupe)
-			await expect(page.locator('.photo-loupe[data-row-over-panel]')).toHaveCount(1)
-			await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight))
-			const end = await panel.evaluate((element) => element.scrollTop)
-			expect(end).toBeGreaterThan(await loupe.locator('header.loupe-title-row').evaluate((row) => row.clientHeight))
-			for (const key of ['p', 'u']) {
-				const before = await flags.textContent()
-				await page.keyboard.press(key)
-				await expect(flags).not.toHaveText(before ?? '')
+/** What a decision must leave where it is: every button of the row, the row's place against the panel, and the panel's scroll. */
+async function layoutOf(loupe: Locator): Promise<unknown> {
+	await faults(loupe)
+	return {
+		buttons: await buttonPlaces(loupe.locator('header.loupe-title-row')),
+		overPanel: await loupe.page().locator('.photo-loupe[data-row-over-panel]').count(),
+		scroll: await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTop),
+	}
+}
+
+/** Windows whose row is close to giving way, beside the info panel and over it, and a phone; two a test, as each saves four decisions. */
+const SAVING = [
+	{ touch: true, sizes: [[1440, 900], [915, 800]] },
+	{ touch: true, sizes: [[907, 800], [600, 350]] },
+	{ touch: true, sizes: [[844, 390], [667, 375]] },
+	{ touch: true, sizes: [[1180, 820], [412, 915]] },
+	{ touch: false, sizes: [[880, 800], [1440, 900]] },
+	{ touch: false, sizes: [[1200, 800], [600, 350]] },
+] as const
+const DECISIONS = ['p', 'u', '3', '0']
+
+for (const { touch, sizes } of SAVING) {
+	test.describe(`while a decision is saved ${touch ? 'on touch' : 'with a mouse'} from ${sizes[0][0]} x ${sizes[0][1]}`, () => {
+		test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch })
+
+		// spec: LOUPE-001.27, LOUPE-001.51
+		test('moves no button and leaves the info panel scrolled to its end', async ({ page }) => {
+			let release = () => {}
+			let held = Promise.resolve()
+			await page.route(SIDECARS, async (route) => {
+				if (route.request().method() === 'PUT') {
+					await held
+				}
+				await route.continue()
+			})
+			const loupe = await openLast(page, 'Cull', touch)
+			const row = loupe.locator('header.loupe-title-row')
+			const ring = row.getByRole('img', { name: 'Not saved yet' })
+			const state = row.locator('.save-state')
+			await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
+			for (const [width, height] of sizes) {
+				await page.setViewportSize({ width, height })
+				await setInfo(loupe, true)
 				await faults(loupe)
-				expect(await panel.evaluate((element) => element.scrollTop), `${key} at ${width} x ${height}`).toBe(end)
+				await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight))
+				const before = await layoutOf(loupe)
+				const room = width > PHONE_MAX ? await widthOf(row.locator('.loupe-title-row__unsaved-room')) : null
+				for (const key of DECISIONS) {
+					const step = `${key} at ${width} x ${height}`
+					held = new Promise<void>((resolve) => (release = resolve))
+					const sent = page.waitForRequest((request) => request.url().endsWith(SIDECARS.slice(2)) && request.method() === 'PUT')
+					await page.keyboard.press(key)
+					await expect(ring).toBeVisible()
+					if (room !== null) {
+						expect.soft(await widthOf(ring), step).toBe(room)
+					}
+					expect.soft(await layoutOf(loupe), `${step}, waiting`).toEqual(before)
+					await sent
+					await expect(ring).toBeHidden()
+					await expect(state).not.toHaveAttribute('data-settled', 'true')
+					expect.soft(await layoutOf(loupe), `${step}, saving`).toEqual(before)
+					release()
+					await expect(state).toHaveAttribute('data-settled', 'true')
+					expect.soft(await layoutOf(loupe), `${step}, saved`).toEqual(before)
+				}
+				await setInfo(loupe, false)
 			}
-		}
-		await writesSettled(page)
+		})
 	})
-})
+}
