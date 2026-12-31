@@ -12,7 +12,7 @@ repo=$work/repo tree=$work/tree trace=$work/trace
 marks=$repo/.git/honeycomb-checked
 # The hook unsets GIT_*, so a git on PATH shuts out the developer's own git config.
 mkdir "$work/git"
-printf '#!/bin/sh\nGIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null exec "%s" "$@"\n' "$(command -v git)" >"$work/git/git"
+printf '#!/bin/sh\nXDG_CONFIG_HOME="%s" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null exec "%s" "$@"\n' "$work/no-config" "$(command -v git)" >"$work/git/git"
 chmod +x "$work/git/git"; PATH=$work/git:$PATH
 failed=0
 expect() { # name, want, got
