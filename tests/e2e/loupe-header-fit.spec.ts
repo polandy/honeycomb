@@ -3,38 +3,10 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
-import { appSettled, putSettings, resetViewState, writesSettled } from './cull.ts'
-import { apiHeaders, createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
-import { answerLookalikes } from './loupe-open.ts'
-import { SEARCH_ENDPOINT } from './search.ts'
-import { addUser, deleteUser, logIn, withoutSampleFiles } from './server.ts'
-import { switchView } from './view-switch.ts'
+import { writesSettled } from './cull.ts'
+import { apiHeaders } from './files.ts'
+import { buttonPlaces, faults, FOLDER, headerUser, LOOKUPS, openLast, PHONE_MAX, PHOTO, PICKED, ROOT, SECOND_LINE, setInfo, withHeaderPhotos } from './loupe-header.ts'
 
-/** A sidecar with an edit honeycomb shows and one it does not, so the photo carries both edit chips. */
-const SIDECAR = `<x:xmpmeta xmlns:x="adobe:ns:meta/">
- <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
-   <crs:HasSettings>True</crs:HasSettings>
-   <crs:Exposure2012>+0.50</crs:Exposure2012>
-   <crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>128, 140</rdf:li><rdf:li>255, 255</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
-  </rdf:Description>
- </rdf:RDF>
-</x:xmpmeta>`
-
-const ROOT = 'Photos'
-const FOLDER = '2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'
-/** The last of the folder's photos, a RAW+JPEG pair of a series of three. */
-const PHOTO = 'IMG_0003'
-/** The photos listed before the uploaded ones, a minute apart, so the place and the flag counts have four digits. */
-const LISTED = 1497
-const REJECTED = 300
-const PICKED = '1,197'
-const FIRST_ID = 9_000_000
-const ENTRIES = '**/apps/honeycomb/api/v1/entries**'
-const LOOKUPS = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
-const IMAGES = '**/api/v1/image?*'
-const SIDECARS = '**/apps/honeycomb/api/v1/sidecars'
 /** The header's words in German, longer than most of the English ones; the repository ships no catalogue (ADR 0007). */
 const GERMAN = {
 	Open: 'Offen',
@@ -52,8 +24,6 @@ const PLACE = {
 	English: { Browse: /^1,\d{3} of 1,\d{3}$/, Cull: /^1,\d{3} of 1,\d{3}$/, Results: /^1,500 \/ 1,500 results$/ },
 	German: { Browse: /^1,\d{3} von 1,\d{3}$/, Cull: /^1,\d{3} von 1,\d{3}$/, Results: /^1,500 \/ 1,500 Ergebnisse$/ },
 }
-/** Rounding of a fractional box, in pixels. */
-const ROUNDING = 0.5
 const VIEWS = ['Browse', 'Cull', 'Results'] as const
 const LANGUAGES = ['English', 'German'] as const
 const EVERY = { views: VIEWS, languages: LANGUAGES, overPanel: 0, wideFont: false } as const
@@ -75,48 +45,7 @@ const DEVICES = [
 	{ ...SMALL, name: 'on touch in a smaller window', touch: true, overPanel: 907, sizes: [[812, 375], [740, 360], [667, 375]] },
 ] as const
 
-test.use({ storageState: { cookies: [], origins: [] } })
-withoutSampleFiles()
-
-let user = { username: '', password: '' }
-test.beforeEach(async ({ page }) => {
-	user = { username: `header-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
-	await addUser(user)
-	await logIn(page, user)
-	await page.goto('/index.php/apps/honeycomb/')
-	await resetViewState(page, true, { gesture_guide_seen: true })
-	await createFolder(page, ROOT, user.username)
-	await createFolder(page, `${ROOT}/${FOLDER}`, user.username)
-	for (const second of [1, 2, 3]) {
-		await upload(page, `${ROOT}/${FOLDER}/IMG_000${second}.jpg`, withCaptureTime(JPEG, `2026:07:18 10:00:0${second}`), user.username)
-		await upload(page, `${ROOT}/${FOLDER}/IMG_000${second}.CR3`, RAW, user.username)
-	}
-	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
-	await answerLookalikes(page)
-})
-test.afterEach(async ({ page }) => {
-	await deleteUser(user.username, page)
-})
-
-/** Lists `LISTED` more photos before the uploaded ones, in the folder and in a search. */
-async function listMany(page: Page): Promise<void> {
-	await page.route(IMAGES, (route) => route.fulfill({ body: JPEG, contentType: 'image/jpeg' }))
-	await page.route(ENTRIES, async (route) => {
-		const body = await (await route.fetch()).json() as { entries: { path: string, captureTime: number }[] }
-		const first = body.entries.find((entry) => entry.path.endsWith('/IMG_0001.jpg'))
-		if (first === undefined) {
-			throw new Error('The listing lacks the uploaded photos')
-		}
-		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, fileId: FIRST_ID + at, path: first.path.replace('IMG_0001', `IMG_0000_${at}`), captureTime: first.captureTime - (LISTED - at + 1) * 60, visualHash: null, flag: at < REJECTED ? 'rejected' : 'picked', keepRaw: false, flagUpdated: first.captureTime }))
-		await route.fulfill({ json: { ...body, entries: [...more, ...body.entries] } })
-	})
-	await page.route(`**${SEARCH_ENDPOINT}?**`, async (route) => {
-		const body = await (await route.fetch()).json() as { matches: { name: string, files: { fileId: number, name: string }[] }[] }
-		const first = body.matches[0]!
-		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, name: `IMG_0000_${at}`, files: [{ ...first.files.find((file) => file.name.endsWith('.jpg'))!, fileId: FIRST_ID + at, name: `IMG_0000_${at}.jpg` }] }))
-		await route.fulfill({ json: { ...body, matches: [...more, ...body.matches] } })
-	})
-}
+withHeaderPhotos()
 
 /** The buttons every width shows, and what the loupe over search results has otherwise: no chips, and its own words to close. */
 const BUTTONS = ['Toggle fit and 100 percent', 'Toggle info panel', 'More']
@@ -126,8 +55,6 @@ const COPIES = 'Copies and similar: 51 similar photos'
 const LEAVING = { buttons: ['Enter fullscreen', 'Toggle Nextcloud navigation'], folder: ['Show in folder', GERMAN['Show in folder']] }
 /** The order the row gives way in (LOUPE-001.51). */
 const ORDER = 'embedded-word icons save-word edit-words copies series show-in-folder buttons edit-buttons place copies-chip file-kind edit-chips name'
-const PHONE_MAX = 520
-const SECOND_LINE = 'the last button is on a second line'
 
 /** Every button of the row shows, or left it for More in the row's order, and the path does too: its last level, or the opener of the sheet that holds it. */
 async function expectAllThere(loupe: Locator, results: boolean, phone: boolean): Promise<void> {
@@ -147,78 +74,6 @@ async function expectAllThere(loupe: Locator, results: boolean, phone: boolean):
 	await expect(row.locator('.loupe-context__segment--last, .loupe-context__more, .loupe-title-row__name button').first()).toBeVisible()
 }
 
-/** What of the title row is cut, covered, outside the row or on a second line; empty when every part is whole. */
-function faults(loupe: Locator): Promise<string[]> {
-	return loupe.locator('header.loupe-title-row').evaluate(async (row, [rounding, secondLine]) => {
-		// The size observers that fit the row report within a frame of a change.
-		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
-		const found: string[] = []
-		const nameOf = (element: Element) => element.getAttribute('aria-label') ?? (element.textContent.trim() || element.className.toString())
-		const shown = (element: Element) => element.getBoundingClientRect().width > 0
-		const inside = (box: DOMRect, outer: DOMRect) => box.left >= outer.left - rounding && box.right <= outer.right + rounding && box.top >= outer.top - rounding && box.bottom <= outer.bottom + rounding
-		const parts = [...row.querySelectorAll('button, .loupe-context__state, .loupe-context__tail, .edit-chip, .loupe-title-row__embedded, .loupe-title-row__name, .loupe-title-row__kind, .loupe-title-row__place')].filter(shown)
-		for (const part of parts) {
-			const box = part.getBoundingClientRect()
-			for (let outer = part.parentElement; outer !== null && row.contains(outer); outer = outer.parentElement) {
-				if (getComputedStyle(outer).display !== 'contents' && !inside(box, outer.getBoundingClientRect())) {
-					found.push(`${nameOf(part)} is cut by ${outer.className}`)
-				}
-			}
-			for (const other of parts.slice(parts.indexOf(part) + 1).filter((candidate) => !part.contains(candidate))) {
-				const next = other.getBoundingClientRect()
-				if (Math.min(box.right, next.right) - Math.max(box.left, next.left) > rounding && Math.min(box.bottom, next.bottom) - Math.max(box.top, next.top) > rounding) {
-					found.push(`${nameOf(part)} overlaps ${nameOf(other)}`)
-				}
-			}
-		}
-		if (row.querySelector('nav.loupe-context:not([data-fitted])') !== null) {
-			found.push('the path is not fitted yet')
-		}
-		const [first, last] = [row.firstElementChild!, row.lastElementChild!].map((element) => element.getBoundingClientRect())
-		if (Math.abs(first!.top - last!.top) > rounding) {
-			found.push(secondLine)
-		}
-		const panel = row.closest('.photo-loupe')!.querySelector('.loupe-info')?.getBoundingClientRect()
-		const own = row.getBoundingClientRect()
-		if (panel !== undefined && panel.top < own.bottom - rounding && panel.left < own.right - rounding) {
-			found.push('the row covers the info panel')
-		}
-		if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
-			found.push('the page scrolls sideways')
-		}
-		return found
-	}, [ROUNDING, SECOND_LINE] as const)
-}
-
-/** Searches the photos, by the field a phone has behind its magnifier. */
-async function searchPhotos(page: Page): Promise<void> {
-	const field = page.getByRole('searchbox', { name: 'Search folders and photos' })
-	if (!await field.isVisible()) {
-		await page.locator('.grid-toolbar').getByRole('button', { name: 'Search', exact: true }).click()
-	}
-	await field.fill('img')
-	await field.press('Enter')
-	await expect(page.getByRole('heading', { name: 'Photos (1,500)' })).toBeVisible()
-}
-
-/** Opens or closes the info panel by key: the loupe fades its idle controls, which then take no click (LOUPE-001.11). */
-async function setInfo(loupe: Locator, open: boolean): Promise<void> {
-	const info = loupe.getByRole('button', { name: 'Toggle info panel' })
-	if (await info.getAttribute('aria-pressed') !== String(open)) {
-		await info.press('Enter')
-	}
-	await expect(info).toHaveAttribute('aria-pressed', String(open))
-}
-
-/** The place of each button after the name and the path. */
-function buttonPlaces(row: Locator): Promise<string[]> {
-	return row.locator(':scope > :not(.loupe-title-row__source)').evaluateAll((parts) => parts
-		.flatMap((part) => [...(part.matches('button') ? [part] : part.querySelectorAll('button'))])
-		.map((button) => ({ button, box: button.getBoundingClientRect() }))
-		.filter(({ box }) => box.width > 0)
-		.map(({ button, box }) => `${button.getAttribute('aria-label') ?? button.textContent.trim()} ${[box.x, box.y, box.width, box.height].map(Math.round).join(' ')}`))
-}
-
 /** Draws every text in a wide font, as some systems do. */
 async function useWideFont(page: Page): Promise<void> {
 	await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
@@ -226,52 +81,6 @@ async function useWideFont(page: Page): Promise<void> {
 		style.textContent = '* { font-family: "DejaVu Sans", Verdana, sans-serif !important }'
 		document.head.append(style)
 	}))
-}
-
-/** Waits until the navigation has slid out and the grid took its room: the new layout replaces a tile focused before, and the focus goes with it. */
-async function navigationClosed(page: Page): Promise<void> {
-	await expect(page.locator('.app-navigation-toggle')).toHaveAttribute('aria-expanded', 'false')
-	await page.locator('.app-navigation').evaluate(async (navigation) => {
-		await Promise.all(navigation.getAnimations().map((slide) => slide.finished))
-		// The size observer reports within a frame.
-		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
-	})
-}
-
-/** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
-async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false): Promise<Locator> {
-	if (view === 'Cull') {
-		for (const sidecar of ['IMG_0003.jpg.xmp', 'IMG_0003.xmp']) {
-			await upload(page, `${ROOT}/${FOLDER}/${sidecar}`, Buffer.from(SIDECAR), user.username)
-		}
-	}
-	await listMany(page)
-	await page.goto('/index.php/apps/honeycomb/')
-	await appSettled(page)
-	// Browse opens the folder the cull then takes over.
-	await switchView(page, 'Browse')
-	await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
-	await expect(page.getByRole('gridcell').first()).toBeVisible()
-	if (view === 'Cull') {
-		await switchView(page, view)
-		await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Cull')
-		await expect(page.getByRole('gridcell').first()).toBeVisible()
-	}
-	const toggle = page.locator('.app-navigation-toggle')
-	if (touch && await toggle.getAttribute('aria-expanded') === 'true') {
-		await toggle.click()
-		await navigationClosed(page)
-	}
-	if (view === 'Results') {
-		await searchPhotos(page)
-	}
-	await page.getByRole('gridcell').first().focus()
-	await page.keyboard.press('End')
-	// By key: the focus opens a tooltip, which can lie over the photo and close under a click.
-	const photo = page.getByRole('gridcell', { name: new RegExp(`^${PHOTO}`) })
-	await expect(photo).toBeFocused()
-	await photo.press('Enter')
-	return page.getByRole('dialog', { name: 'Loupe' })
 }
 
 for (const device of DEVICES) {
@@ -396,7 +205,7 @@ for (const touch of [false, true]) {
 			// spec: LOUPE-001.28, LOUPE-001.51
 			test('starts the info panel below the title row of a RAW-only photo at 100 %, and zooming moves neither, nor a button', async ({ page }) => {
 				await useWideFont(page)
-				const deleted = await page.request.delete(`/remote.php/dav/files/${user.username}/${ROOT}/${FOLDER}/${PHOTO}.jpg`, { headers: await apiHeaders(page) })
+				const deleted = await page.request.delete(`/remote.php/dav/files/${headerUser()}/${ROOT}/${FOLDER}/${PHOTO}.jpg`, { headers: await apiHeaders(page) })
 				expect(deleted.status()).toBe(204)
 				const loupe = await openLast(page, 'Browse', touch)
 				const panel = loupe.getByRole('complementary', { name: 'Photo info' })
@@ -438,70 +247,4 @@ for (const touch of [false, true]) {
 			})
 		})
 	}
-}
-
-function widthOf(part: Locator): Promise<number> {
-	return part.evaluate((element) => element.getBoundingClientRect().width)
-}
-
-/** What a decision must leave where it is: every button of the row, the row's place against the panel, and the panel's scroll. */
-async function layoutOf(loupe: Locator): Promise<unknown> {
-	await faults(loupe)
-	return {
-		buttons: await buttonPlaces(loupe.locator('header.loupe-title-row')),
-		overPanel: await loupe.page().locator('.photo-loupe[data-row-over-panel]').count(),
-		scroll: await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTop),
-	}
-}
-
-/** Windows whose row is close to giving way, beside the info panel and over it, and a phone; one a test, as each decision waits about two seconds for its write. */
-const SAVING = [
-	{ touch: true, sizes: [[1440, 900], [1180, 820], [915, 800], [907, 800], [844, 390], [667, 375], [600, 350], [412, 915]] },
-	{ touch: false, sizes: [[1440, 900], [1200, 800], [880, 800], [600, 350]] },
-] as const
-const DECISIONS = ['p', 'u', '3', '0']
-
-for (const [touch, width, height] of SAVING.flatMap(({ touch, sizes }) => sizes.map(([width, height]) => [touch, width, height] as const))) {
-	test.describe(`while a decision is saved ${touch ? 'on touch' : 'with a mouse'} at ${width} x ${height}`, () => {
-		test.use({ viewport: { width, height }, hasTouch: touch })
-
-		// spec: LOUPE-001.51
-		test('moves no button and leaves the info panel scrolled to its end', async ({ page }) => {
-			let release = () => {}
-			let held = Promise.resolve()
-			await page.route(SIDECARS, async (route) => {
-				if (route.request().method() === 'PUT') {
-					await held
-				}
-				await route.continue()
-			})
-			const loupe = await openLast(page, 'Cull', touch)
-			const row = loupe.locator('header.loupe-title-row')
-			const ring = row.getByRole('img', { name: 'Not saved yet' })
-			const state = row.locator('.save-state')
-			await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
-			await setInfo(loupe, true)
-			await faults(loupe)
-			await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight))
-			const before = await layoutOf(loupe)
-			const room = width > PHONE_MAX ? await widthOf(row.locator('.loupe-title-row__unsaved-room')) : null
-			for (const key of DECISIONS) {
-				held = new Promise<void>((resolve) => (release = resolve))
-				const sent = page.waitForRequest((request) => request.url().endsWith(SIDECARS.slice(2)) && request.method() === 'PUT')
-				await page.keyboard.press(key)
-				await expect(ring).toBeVisible()
-				if (room !== null) {
-					expect.soft(await widthOf(ring), key).toBe(room)
-				}
-				expect.soft(await layoutOf(loupe), `${key}, waiting`).toEqual(before)
-				await sent
-				await expect(ring).toBeHidden()
-				await expect(state).not.toHaveAttribute('data-settled', 'true')
-				expect.soft(await layoutOf(loupe), `${key}, saving`).toEqual(before)
-				release()
-				await expect(state).toHaveAttribute('data-settled', 'true')
-				expect.soft(await layoutOf(loupe), `${key}, saved`).toEqual(before)
-			}
-		})
-	})
 }
