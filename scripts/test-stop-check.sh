@@ -133,7 +133,7 @@ rm -f "$marks/sessions/s1.start"; call start; expect split-index-start 0 "$code"
 echo y >"$repo/src/a.ts"; answer split-index block
 expect split-index-kept "$shared" "$(cd "$repo/.git" && ls sharedindex.* 2>&1)"
 expect split-index-status ' M src/a.ts' "$(in_repo status --porcelain 2>&1)"
-in_repo update-index --no-split-index; in_repo config --unset core.splitIndex; reset_repo
+in_repo config --unset core.splitIndex; in_repo update-index --no-split-index; reset_repo
 
 # Nothing of the checkout and nothing git is configured with runs.
 printf '#!/bin/sh\necho "$0" >>"%s"\n' "$trace" | tee "$work/program" "$repo/.git/hooks/post-index-change" >"$repo/scripts/other.sh"

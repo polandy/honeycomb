@@ -9,7 +9,7 @@ unset "${!GIT_@}"
 # Exit 1 lets the stop through and shows the error; git's own code could be 2, which blocks.
 fail() { echo "stop check: $1" >&2; exit 1; }
 
-# Prints the hash of mode, blob and path of every code file in checkout $1, or in its commit $2; git runs no hook or filter of a checkout.
+# Prints the hash of mode, blob and path of every code file in checkout $1, or in its commit $2; git runs no hook or filter a branch brings.
 code_id() (
   cd "$1" || exit 1
   objects=$(git rev-parse --path-format=absolute --git-path objects) || exit 1
@@ -18,7 +18,7 @@ code_id() (
   trap 'rm -rf "${scratch:?}"' EXIT
   mkdir "$scratch/objects" || exit 1
   export GIT_INDEX_FILE=$scratch/index GIT_OBJECT_DIRECTORY=$scratch/objects GIT_ALTERNATE_OBJECT_DIRECTORIES=$objects
-  safe=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false --attr-source="$no_attributes")
+  safe=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.splitIndex=false --attr-source="$no_attributes")
   if [ $# -gt 1 ]; then "${safe[@]}" read-tree "$2"; else "${safe[@]}" add -A; fi || exit 1
   { "${safe[@]}" ls-files -sz -- . ':(exclude)docs/' ':(exclude)*.md' && "${safe[@]}" ls-files -sz -- whatsnew.md; } | git hash-object --stdin
 )

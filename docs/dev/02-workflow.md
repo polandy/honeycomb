@@ -207,14 +207,17 @@ during a task becomes an issue as above.
   that of the session start blocks the stop once. The next stop goes through and tells the user,
   and so does the first with a line `BLOCKED: <reason>` in the last paragraph, a running subagent
   or a `mirror.sh` in the background. A branch whose `mirror.sh` leaves no mark yet is only
-  reported: merge `origin/main`. An error of the hook never blocks. The hook runs no script, git
-  hook or filter of a checkout (`scripts/test-stop-check.sh`). It is a reminder, CI stays the
+  reported: merge `origin/main`. An error of the hook never blocks. The hook runs no script or git
+  hook of a checkout and no filter a branch brings, only filters bound in the clone's own git
+  config or `info/attributes` (`scripts/test-stop-check.sh`). It is a reminder, CI stays the
   gate. It does not see:
   - `git stash`, a commit on a branch that was left, a removed or moved worktree, or one changed
     only by shell where the session does not stand;
   - code from before the session or `/clear`, a subagent's stop, a timeout of the hook, other tools;
   - ignored files, tracked files that `.gitignore` matches, installs, nested repositories, other clones;
-  - the steps `--fast` skips before the first commit, as a commit keeps the hash.
+  - the steps `--fast` skips before the first commit, as a commit keeps the hash;
+  - files flagged skip-worktree or assume-unchanged, which `--fast` does not list as changed;
+  - a run with `BASE_REF` set, and a commit or index that differs from the checked working tree.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
