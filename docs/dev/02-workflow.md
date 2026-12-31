@@ -232,7 +232,7 @@ during a task becomes an issue as above.
 
   ```bash
   C=<full commit id>
-  s=$(git --no-replace-objects show "$C:scripts/lock.sh") && bash -c "$s" lock "$C" \
+  s=$(git --no-replace-objects show "${C}:scripts/lock.sh") && bash -c "$s" lock "$C" \
     && MIRROR_BASE=$C scripts/mirror.sh --fast
   ```
 
@@ -248,8 +248,7 @@ during a task becomes an issue as above.
   - `eslint-suppressions.json` may only shrink.
   - New code holds no comment that silences a check (`eslint-disable`, `@ts-expect-error`,
     `// cast:`, a coverage or mutation ignore, `@psalm-ignore-…`, `@psalm-suppress` of anything but
-    `Unused…`), a new test no skip marker and no retry; test data such as `{ only: true }` reads as
-    one.
+    `Unused…`), a new test no skip marker and no retry.
 
   Tell the worker: new cases go into new test files; what needs a locked file or a silenced check ends
   with `BLOCKED: <reason>`; do not merge `origin/main`, it changes tests (lock again afterwards). A
@@ -259,7 +258,8 @@ during a task becomes an issue as above.
     coverage floor, a `.vue` file that loses `lang="ts"`, a changed criterion in a spec;
   - files the commit's `.gitignore` hides, such as `node_modules/` and `vendor/`, other branches and
     worktrees, a process that still runs;
-  - a new test file that changes what a locked one loads, a skip marker behind another name;
+  - a new test file that changes what a locked one loads, a skip marker behind
+    another name or in options that are not written out after the title;
   - what `--fast` leaves out: it names the steps, CI stays the gate.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
