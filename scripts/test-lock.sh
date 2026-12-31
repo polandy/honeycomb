@@ -29,6 +29,7 @@ echo "it('a', () => {})" >tests/js/a.test.ts
 echo 'export const fake = 1' >tests/js/fake.ts
 echo '<?php' >tests/php/ATest.php
 echo '{}' >tests/fixtures/a.json
+ln -s CLAUDE.md AGENTS.md
 git init -q -b main && git add -A && git commit -qm locked
 locked=$(git rev-parse HEAD)
 
@@ -63,7 +64,7 @@ write lib/New.php '<?php\n/** @psalm-suppress UnusedClass Routed by its attribut
 write lib/B.php '<?php\n/** @psalm-suppress PossiblyUnusedMethod, UnusedParam PHP calls it. */'
 write docs/dev/plan.md x; write docs/dev/specs/new.md x; write TODO.md x; write whatsnew.md x; write appinfo/info.xml x
 write tests/js/new.test.ts "it('b', () => { held[0]!.fail(); expect(flow.skip()).toBe(help.todo) })\n// sorts it. Only then\n// it. only once\nit('keeps it.\\\\n only once')\nit('lets a user skip (twice)', () => wrapper.setProps({ retry: 1 }))"
-write tests/js/new-fake.ts 'export const only = { fails: true }'; write tests/php/BTest.php '<?php'
+write tests/js/new-context.skip.ts 'export const only = { fails: true, only: true }\nmount([], { fails: true })\nit("a", { skip: false, retry: 0 }, run)'; write tests/php/BTest.php '<?php'
 write tests/fixtures/b.jpg x; write 'src/with "quote" ü.ts' x
 passes ordinary-work
 rm src/a.ts; passes deleted-source
@@ -147,6 +148,13 @@ it('a', { skip: true }, () => {})
 it('a', ({ skip }) => { skip() })
 test.info().skip()
 it('a', { retry: 3 }, () => {})
+it('a', { retry: { count: 3 } }, () => {})
+it('a', { retry: RETRIES }, () => {})
+it('a', { fails: true }, () => {})
+it('a', { only: !0 }, () => {})
+it('a', { 'skip': true }, () => {})
+it('a', { timeout: 5, skip: !process.env.X }, () => {})
+it('a', (t) => { t.skip() })
 test.describe.configure({ retries: 2 })
 const later = it.skip
 CASES
@@ -186,6 +194,16 @@ git config --unset core.fileMode; chmod -x tests/js/a.test.ts; reset_repo
 git config core.autocrlf true; printf "it('a', () => {})\r\n" >tests/js/a.test.ts
 run "$locked"; [ "$code" = 1 ] || fail "core.autocrlf: $code [$out]"
 git config --unset core.autocrlf; reset_repo
+echo '* text' >"$work/attributes"; git config core.attributesFile "$work/attributes"
+printf "it('a', () => {})\r\n" >tests/js/a.test.ts
+run "$locked"; [ "$code" = 1 ] || fail "core.attributesFile: $code [$out]"
+git config --unset core.attributesFile; reset_repo
+git config core.symlinks false; rm AGENTS.md; printf CLAUDE.md >AGENTS.md
+run "$locked"; [ "$code" = 1 ] || fail "core.symlinks: $code [$out]"
+git config --unset core.symlinks; reset_repo
+git config core.ignoreCase true; write Vitest.config.ts x
+run "$locked"; [ "$code" = 1 ] || fail "core.ignoreCase: $code [$out]"
+git config core.ignoreCase false; reset_repo
 git clone -q . "$work/elsewhere"; git config core.worktree "$work/elsewhere"; echo x >>tests/js/a.test.ts
 run "$locked"; [ "$code" = 1 ] || fail "core.worktree: $code [$out]"
 git config --unset core.worktree; reset_repo
@@ -193,15 +211,26 @@ echo x >>tests/js/a.test.ts; git commit -qam weak; git replace "$locked" HEAD
 run "$locked"; [ "$code" = 1 ] || fail "replace ref: $code [$out]"
 git replace -d "$locked" >/dev/null; reset_repo
 
+# A caller's own git variables lead to no other repository.
+git clone -q . "$work/clean"; echo x >>tests/js/a.test.ts
+text=$(git show "$locked:scripts/lock.sh")
+out=$(GIT_DIR=$work/clean/.git GIT_WORK_TREE=$work/clean bash -c "$text" lock "$locked" 2>&1)
+[ $? = 1 ] && [[ $out == *"working tree: tests/js/a.test.ts"* ]] || fail "inherited GIT_DIR: [$out]"
+git add -A; cp "$work/clean/.git/index" "$work/clean-index"
+out=$(GIT_INDEX_FILE=$work/clean-index bash -c "$text" lock "$locked" 2>&1)
+[ $? = 1 ] && [[ $out == *"index: tests/js/a.test.ts"* ]] || fail "inherited GIT_INDEX_FILE: [$out]"
+reset_repo
+
 # Nothing git is configured with runs, and the checkout stays as it was.
 printf '#!/bin/sh\necho "$0" >>"%s/trace"\ncat\n' "$work" | tee .git/hooks/post-index-change >"$work/program"
 chmod +x "$work/program" .git/hooks/post-index-change
 git config filter.trace.clean "$work/program"; git config core.fsmonitor "$work/program"
 write docs/.keep x; rm docs/.keep; write src/new.ts x; echo '* filter=trace' >.gitattributes
-index=$(cksum <.git/index); rm -f "$work/trace"
+index=$(cksum <.git/index); objects=$(git count-objects); rm -f "$work/trace"
 run "$locked"; [ "$code" = 1 ] || fail "filter: $code [$out]"
 [ ! -e "$work/trace" ] || fail "ran $(cat "$work/trace")"
 [ "$index" = "$(cksum <.git/index)" ] || fail 'the index changed'
+[ "$objects" = "$(git count-objects)" ] || fail 'the repository got new objects'
 rm .git/hooks/post-index-change; git config --unset core.fsmonitor; reset_repo
 
 # What cannot be told is never a pass.
