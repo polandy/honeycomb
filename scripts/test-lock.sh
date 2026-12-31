@@ -64,7 +64,7 @@ write lib/New.php '<?php\n/** @psalm-suppress UnusedClass Routed by its attribut
 write lib/B.php '<?php\n/** @psalm-suppress PossiblyUnusedMethod, UnusedParam PHP calls it. */'
 write docs/dev/plan.md x; write docs/dev/specs/new.md x; write TODO.md x; write whatsnew.md x; write appinfo/info.xml x
 write tests/js/new.test.ts "it('b', () => { held[0]!.fail(); expect(flow.skip()).toBe(help.todo) })\n// sorts it. Only then\n// it. only once\nit('keeps it.\\\\n only once')\nit('lets a user skip (twice)', () => wrapper.setProps({ retry: 1 }))"
-write tests/js/new-context.skip.ts 'export const only = { fails: true, only: true }\nmount([], { fails: true })\nit("a", { skip: false, retry: 0 }, run)'; write tests/php/BTest.php '<?php'
+write tests/js/new-context.skip.ts 'export const only = { fails: true, only: 0 }\nmount([], { fails: true })\nmount("a", { "data-hover-only": x })\nit("a", { skip: false, retry: 0 }, run)'; write tests/php/BTest.php '<?php'
 write tests/fixtures/b.jpg x; write 'src/with "quote" ü.ts' x
 passes ordinary-work
 rm src/a.ts; passes deleted-source
@@ -153,6 +153,12 @@ it('a', { retry: RETRIES }, () => {})
 it('a', { fails: true }, () => {})
 it('a', { only: !0 }, () => {})
 it('a', { 'skip': true }, () => {})
+it('a', { meta: {}, only: true }, () => {})
+it('a', /* why */ { skip: true }, () => {})
+it(NAME, { skip: true }, () => {})
+it('a', {\n// flaky\nretry: 2,\n}, () => {})
+it('a', { timeout: 5, // slow\nretry: 3 }, () => {})
+it('a', { /* why */ fails: true }, () => {})
 it('a', { timeout: 5, skip: !process.env.X }, () => {})
 it('a', (t) => { t.skip() })
 test.describe.configure({ retries: 2 })
