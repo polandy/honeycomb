@@ -77,6 +77,16 @@ check "verify.sh records the key it started from" "$(grep -c '^verify_finish "$m
 # A moved base changes which tests --changed picks, so the record does not outlive it.
 git -C "$repo" branch -f main "$(git -C "$repo" commit-tree -m moved -p main "$(git -C "$repo" rev-parse 'main^{tree}')")"
 check "moved base" "$(run 'verify_reuse tiered "$(verify_key)"; echo $?')" 1
+# With a split index git deletes expired shared index files, the live one of the checkout too.
+git -C "$repo" config core.splitIndex true
+git -C "$repo" config splitIndex.sharedIndexExpire now
+git -C "$repo" update-index --split-index
+shared=$(cd "$repo/.git" && ls sharedindex.*)
+check "a split index is live" "${shared%%.*}" sharedindex
+echo four >>"$repo/a"
+check "a split index can be keyed" "$(run 'verify_key >/dev/null; echo $?')" 0
+check "the key keeps the shared index" "$(cd "$repo/.git" && ls sharedindex.* 2>&1)" "$shared"
+check "the checkout stays readable" "$(git -C "$repo" status --porcelain --untracked-files=no 2>&1)" " M a"
 nogit="$work/nogit"
 mkdir "$nogit"
 check "unkeyable tree: no reuse" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_reuse tiered \"\$(verify_key)\" 2>/dev/null; echo \$?")" 1

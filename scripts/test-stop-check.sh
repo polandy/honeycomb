@@ -10,7 +10,10 @@ work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 repo=$work/repo tree=$work/tree trace=$work/trace
 marks=$repo/.git/honeycomb-checked
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+# The hook unsets GIT_*, so a git on PATH shuts out the developer's own git config.
+mkdir "$work/git"
+printf '#!/bin/sh\nGIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null exec "%s" "$@"\n' "$(command -v git)" >"$work/git/git"
+chmod +x "$work/git/git"; PATH=$work/git:$PATH
 failed=0
 expect() { # name, want, got
   [ "$2" = "$3" ] || { echo "FAIL $1: want [$2] got [$3]"; failed=1; }
@@ -108,6 +111,9 @@ answer worktree-edited block
 has worktree-path "$tree" "$out"
 in_repo worktree remove --force "$tree"
 answer worktree-removed silent
+in_repo worktree add -q "$tree " other; echo x >"$tree /src/a.ts"; edited "$tree /src/a.ts"
+answer worktree-ending-in-a-space block
+in_repo worktree remove --force "$tree "
 git init -q "$work/foreign"; echo x >"$work/foreign/a.ts"; edited "$work/foreign/a.ts"
 answer other-repository silent "$(jq -n --arg cwd "$work/foreign" '{cwd: $cwd}')"
 answer no-repository silent '{"cwd": "/"}'
@@ -115,13 +121,22 @@ answer no-repository silent '{"cwd": "/"}'
 # An error never blocks: exit 1, not git's own code, which could be the blocking 2.
 real_git=$(command -v git)
 mkdir "$work/bin"
-for part in rev-parse add merge-base; do
-  printf '#!/bin/sh\ncase " $* " in *" %s "*) exit 2 ;; esac\nexec "%s" "$@"\n' "$part" "$real_git" >"$work/bin/git"
+break_git() { # the command that fails
+  printf '#!/bin/sh\ncase " $* " in *" %s "*) exit 2 ;; esac\nexec "%s" "$@"\n' "$1" "$real_git" >"$work/bin/git"
   chmod +x "$work/bin/git"
+}
+for part in rev-parse add merge-base; do
+  break_git "$part"
   echo x >"$repo/src/a.ts"
   PATH=$work/bin:$PATH call stop
   expect "failing-git-$part" 1 "$code"
 done
+
+# A start after a failed one must not take the session's own code for the code at the start.
+rm -f "$marks/sessions/s1.start"; break_git add
+PATH=$work/bin:$PATH call start; expect failed-start 1 "$code"
+call start; expect start-after-a-failed-one 0 "$code"
+answer own-code-after-a-failed-start block
 reset_repo
 
 # With a split index git deletes expired shared index files, the live one of the checkout too.
