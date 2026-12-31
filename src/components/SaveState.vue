@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AppIcon from './AppIcon.vue'
+import TextRoom from './TextRoom.vue'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -37,12 +38,11 @@ const ICON_SIZE = 20
 		v-bind="tip(text)">
 		<NcLoadingIcon v-if="!settled" :size="ICON_SIZE" />
 		<AppIcon v-else :name="failed ? 'info' : 'check'" />
-		<span class="save-state__text">{{ text }}<span
+		<span class="save-state__text">{{ text }}<TextRoom
 			v-for="room in rooms"
 			:key="room"
 			class="save-state__room"
-			aria-hidden="true"
-			:data-room="room" /></span>
+			:text="room" /></span>
 	</span>
 </template>
 
@@ -54,18 +54,6 @@ const ICON_SIZE = 20
 	gap: var(--default-grid-baseline);
 	color: var(--color-text-maxcontrast);
 	white-space: nowrap;
-}
-
-/* Drawn, so the text is not there twice; it takes width but no line. */
-.save-state__room {
-	display: block;
-	height: 0;
-	overflow: hidden;
-	visibility: hidden;
-}
-
-.save-state__room::after {
-	content: attr(data-room);
 }
 
 /* A phone's status line has no room to spare; there the state keeps to the line's end. */

@@ -252,6 +252,7 @@ IMAGES-001.
 | 2026-12-29 | LOUPE-001.50: the info sheet starts closed and leaves the remembered state alone (0.23.0 acceptance) |
 | 2026-12-29 | LOUPE-001.49: a zoom pressed before the stage has a size is kept, and a new size keeps the zoom |
 | 2026-12-30 | LOUPE-001.51: the title row stays one line and cuts no button, by measuring it, and runs over the info panel where it has no room beside it; .40, .41 and .44 give way in its order (0.24.0 acceptance) |
+| 2026-12-31 | LOUPE-001.51: the flag counts and the decided count keep the room of the total, so a decision that adds a digit moves no button |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -695,4 +696,6 @@ IMAGES-001.
 - **And** a change of the row over the panel, such as another flag, leaves the panel's scroll position
 - **And** saving a decision moves no button of the row, neither while it waits or is written nor after:
   above 520 px the *Not saved yet* ring (LOUPE-001.27) and the longest wording of the save state keep
-  their room, and on a phone the save state and the copies chip keep to the end of line 2
+  their room, and the rejected, the picked and the decided count (BROWSE-002.18) each keep the room
+  of the folder set's total, so a count that gains a digit (999 to 1,000) takes no more; on a phone
+  the save state and the copies chip keep to the end of line 2

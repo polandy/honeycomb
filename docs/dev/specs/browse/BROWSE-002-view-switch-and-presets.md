@@ -196,6 +196,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
   tap) reads "Cull view · 7 of 10 decided"; in *Browse* the word is "Browse" and the bubble
   "Browse view"; on a phone below 390 px the toolbar hides it while *Resume* is offered
   (GRID-001.30)
+- **And** the label with its words keeps the room of every photo decided ("10/10"), so a decision does
+  not change its width (LOUPE-001.51)
 
 ## Out of scope
 
@@ -211,3 +213,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 | 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0127, honeycomb-603). |
 | 2026-12-25 | Below 390 px the toolbar hides the mode label while *Resume* is offered (.18, honeycomb-717). |
 | 2026-12-29 | .9 names the grid, .10 the series `Shift+P` acts on (KEYS-001.13), .13 the resume position and the active time of a cull before; *Mark done* only in *Cull* (FOLDERS-008.35). |
+| 2026-12-31 | .18: the mode label keeps the room of every photo decided (LOUPE-001.51). |

@@ -25,6 +25,7 @@ import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
+import TextRoom from './TextRoom.vue'
 import { cutMiddle } from '../logic/context-line.ts'
 import { FIT_ICONS, FIT_SHORT_PLACE, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
 import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_EMBEDDED, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
@@ -77,8 +78,8 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { running: boolean } | null
-	/** How many photos of the open folder set are rejected and picked, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
-	flags?: { rejected: number, picked: number, allDecided?: boolean } | null
+	/** How many photos of the open folder set are rejected and picked, of how many, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
+	flags?: { rejected: number, picked: number, total: number, allDecided?: boolean } | null
 	/** The copies and similar chip: its state, or null where the source looks nothing up (LOUPE-001.44). */
 	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
@@ -138,9 +139,10 @@ const countText = computed(() => {
 })
 /** The place without its total, the last thing a full row falls back to (LOUPE-001.51). */
 const shortPlace = computed(() => formatNumber(place.value.position ?? place.value.total))
+const flagsWords = (rejected: number, picked: number) => t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(rejected), picked: formatNumber(picked) }, undefined, PLAIN_TEXT)
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
-	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
+	: flagsWords(props.flags.rejected, props.flags.picked))
 /** The status line of a phone, whose content gives way to its width in the order of LOUPE-001.40. */
 const statusLine = useTemplateRef<HTMLElement>('statusLine')
 const fit = ref<StatusFit>(FIT_WORDS)
@@ -280,9 +282,9 @@ const NAME_SEPARATOR = '·'
 					</template>
 					<template v-else-if="folded">{{ flagsText }}</template>
 					<template v-else-if="props.flags !== null">
-						<span class="loupe-title-row__words">{{ flagsText }}</span>
-						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.rejected)"><AppIcon name="flagX" /></span>
-						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.picked)"><AppIcon name="flagPick" /></span>
+						<span class="loupe-title-row__words">{{ flagsText }}<TextRoom :text="flagsWords(props.flags.total, props.flags.total)" /></span>
+						<span class="loupe-title-row__flag" aria-hidden="true"><AppIcon name="flagX" /><span class="loupe-title-row__flag-count" :data-count="formatNumber(props.flags.rejected)"><TextRoom :text="formatNumber(props.flags.total)" /></span></span>
+						<span class="loupe-title-row__flag" aria-hidden="true"><AppIcon name="flagPick" /><span class="loupe-title-row__flag-count" :data-count="formatNumber(props.flags.picked)"><TextRoom :text="formatNumber(props.flags.total)" /></span></span>
 					</template>
 				</span>
 			</span>

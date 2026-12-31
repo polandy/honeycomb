@@ -203,7 +203,7 @@
 		display: none;
 	}
 
-	.loupe-title-row__flag::after {
+	.loupe-title-row__flag-count::before {
 		content: attr(data-count);
 	}
 

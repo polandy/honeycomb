@@ -6,6 +6,7 @@
 import type { PageView } from '../logic/browse-preset.ts'
 
 import AppIcon from './AppIcon.vue'
+import TextRoom from './TextRoom.vue'
 import { modeHintText, modeProgressText, viewEntryName } from '../browse/view-text.ts'
 import { BROWSE_VIEW, CULL_VIEW } from '../logic/browse-preset.ts'
 import { tapTip } from '../shared/tooltip-flow.ts'
@@ -21,7 +22,7 @@ const props = defineProps<{
 	<span class="mode-label" tabindex="0" v-bind="tapTip(modeHintText(props.view, props.progress))">
 		<AppIcon :name="props.view === BROWSE_VIEW ? 'browse' : 'flag'" />
 		<span class="mode-label__word">{{ viewEntryName(props.view) }}</span>
-		<span v-if="props.view === CULL_VIEW && props.progress !== null" class="mode-label__progress">{{ ` ${modeProgressText(props.progress.decided, props.progress.total)}` }}</span>
+		<span v-if="props.view === CULL_VIEW && props.progress !== null" class="mode-label__progress">{{ ` ${modeProgressText(props.progress.decided, props.progress.total)}` }}<TextRoom :text="modeProgressText(props.progress.total, props.progress.total)" /></span>
 	</span>
 </template>
 

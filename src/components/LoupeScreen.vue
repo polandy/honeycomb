@@ -82,7 +82,7 @@ const folderEnd = computed<LoupeFolderEnd | null>(() => {
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {
 	const { rejected, picked, unflagged } = flagTally(cull.pictures.value, cull.decisionOf)
-	return { rejected, picked, allDecided: unflagged === 0 && rejected + picked > 0 }
+	return { rejected, picked, total: rejected + picked + unflagged, allDecided: unflagged === 0 && rejected + picked > 0 }
 })
 /** Where the shown photo comes from, for the line under the title row (LOUPE-001.41). */
 const context = computed(() => {
