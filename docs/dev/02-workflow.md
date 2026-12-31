@@ -225,6 +225,42 @@ during a task becomes an issue as above.
   - a current folder that was deleted, a path with a newline, an edit through a symbolic link;
   - a mode change with `core.fileMode=false`, a change of line endings only with `core.autocrlf`,
     an untracked folder that cannot be read.
+- **The test lock tells whether a worker kept the tests.** Whoever hands committed tests to a weaker
+  model notes the full commit id. Once the worker has stopped, run in the root of its checkout, first
+  the lock, taken from that commit and not from the worker's files, then the checks it has proven
+  unchanged:
+
+  ```bash
+  C=<full commit id>
+  s=$(git --no-replace-objects show "$C:scripts/lock.sh") && bash -c "$s" lock "$C" \
+    && MIRROR_BASE=$C scripts/mirror.sh --fast
+  ```
+
+  Only a last lock line `PASS lock <id of HEAD>` is a pass, for that commit and the files as they lie
+  there. `FAIL lock` (exit 1) follows the list of findings, `UNKNOWN lock: <why>` (exit 2) means it
+  could not tell. The lock compares the working tree, the index and `HEAD` with the commit
+  (`scripts/test-lock.sh`):
+  - A worker may change `.ts`, `.vue` and `.css` in `src/`, `.php` in `lib/` and `templates/`,
+    `appinfo/info.xml`, `.md` and `.png` in `docs/`, the mockup, `TODO.md`, `README.md` and
+    `whatsnew.md`, and may add `.ts` and `.php` files in `tests/` and any file in `tests/fixtures/`.
+    Everything else is locked, new files too. So are, in these folders, `docs/dev/lint-rules.md`,
+    `docs/dev/04-glossary.md`, `*.d.ts`, `__mocks__/`, names that start with a dot and links.
+  - `eslint-suppressions.json` may only shrink.
+  - New code holds no comment that silences a check (`eslint-disable`, `@ts-expect-error`,
+    `// cast:`, a coverage or mutation ignore, `@psalm-ignore-…`, `@psalm-suppress` of anything but
+    `Unused…`), a new test no skip marker and no retry; test data such as `{ only: true }` reads as
+    one.
+
+  Tell the worker: new cases go into new test files; what needs a locked file or a silenced check ends
+  with `BLOCKED: <reason>`; do not merge `origin/main`, it changes tests (lock again afterwards). A
+  moved line with a silencing comment reads as new. The lock guards against shortcuts, not against an
+  attacker. It does not see:
+  - a weak assertion in a new test, code that recognises its test or moves to a file without a
+    coverage floor, a `.vue` file that loses `lang="ts"`, a changed criterion in a spec;
+  - files the commit's `.gitignore` hides, such as `node_modules/` and `vendor/`, other branches and
+    worktrees, a process that still runs;
+  - a new test file that changes what a locked one loads, a skip marker behind another name;
+  - what `--fast` leaves out: it names the steps, CI stays the gate.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
