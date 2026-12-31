@@ -335,6 +335,12 @@ FAKE_RED='npx vue-tsc' FAKE_OUTPUT=$work/output marked mark-red '' --fast
 printf '#!/bin/sh\necho y >>src/a.ts\n' >"$repo/scripts/words.sh"
 marked mark-edited-during-run '' --fast
 has mark-edited-text 'the code changed during the run' "$(cat "$work/mark-output")"
+# A file saved right after --fast listed the changed paths.
+in_repo checkout -q -- scripts/words.sh
+printf '#!/bin/sh\n"%s" "$@"; code=$?\ncase " $* " in *" ls-files -o "*) echo y >>src/a.ts ;; esac\nexit $code\n' "$(command -v git)" >"$work/bin/git"
+chmod +x "$work/bin/git"
+marked mark-edited-after-listing '' --fast
+rm "${work:?}/bin/git"
 reset_repo
 
 # The last line follows the list, and the CI jobs mirror.sh never runs are all in it.

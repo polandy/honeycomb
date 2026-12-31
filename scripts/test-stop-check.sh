@@ -124,6 +124,17 @@ for part in rev-parse add merge-base; do
 done
 reset_repo
 
+# With a split index git deletes expired shared index files, the live one of the checkout too.
+in_repo config core.splitIndex true; in_repo config splitIndex.sharedIndexExpire now
+in_repo update-index --split-index; echo x >"$repo/src/a.ts"
+shared=$(cd "$repo/.git" && ls sharedindex.*)
+has split-index-live sharedindex. "$shared"
+rm -f "$marks/sessions/s1.start"; call start; expect split-index-start 0 "$code"
+echo y >"$repo/src/a.ts"; answer split-index block
+expect split-index-kept "$shared" "$(cd "$repo/.git" && ls sharedindex.* 2>&1)"
+expect split-index-status ' M src/a.ts' "$(in_repo status --porcelain 2>&1)"
+in_repo update-index --no-split-index; in_repo config --unset core.splitIndex; reset_repo
+
 # Nothing of the checkout and nothing git is configured with runs.
 printf '#!/bin/sh\necho "$0" >>"%s"\n' "$trace" | tee "$work/program" "$repo/.git/hooks/post-index-change" >"$repo/scripts/other.sh"
 chmod +x "$work/program" "$repo/.git/hooks/post-index-change" "$repo/scripts/other.sh"
