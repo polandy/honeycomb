@@ -64,7 +64,8 @@ write lib/New.php '<?php\n/** @psalm-suppress UnusedClass Routed by its attribut
 write lib/B.php '<?php\n/** @psalm-suppress PossiblyUnusedMethod, UnusedParam PHP calls it. */'
 write docs/dev/plan.md x; write docs/dev/specs/new.md x; write TODO.md x; write whatsnew.md x; write appinfo/info.xml x
 write tests/js/new.test.ts "it('b', () => { held[0]!.fail(); expect(flow.skip()).toBe(help.todo) })\n// sorts it. Only then\n// it. only once\nit('keeps it.\\\\n only once')\nit('lets a user skip (twice)', () => wrapper.setProps({ retry: 1 }))"
-write tests/js/new-context.skip.ts 'export const only = { fails: true, only: 0 }\nmount([], { fails: true })\nmount("a", { "data-hover-only": x })\nit("a", { skip: false, retry: 0 }, run)'; write tests/php/BTest.php '<?php'
+write tests/js/new-context.skip.ts 'export const only = { fails: true, only: 0 }\nmount([], { fails: true })\nmount("a", { "data-hover-only": x, onlyRaw, skipped })\ninterface Row { retries: number, retries: string }\n// it retries: twice\nconst { retries } = row\nrun({ retries: 0 })\nit("a", { skip: false, retry: 0 }, run)'; write tests/php/BTest.php '<?php'
+write tests/js/comments.test.ts "const a = ['a',\n$(printf '// see https://example.org/a\\n/* b */ /* c */\\n%.0s' {1..40})'b']\nf('a', $(printf '/%.0s' {1..80})\n'b')"
 write tests/fixtures/b.jpg x; write 'src/with "quote" ü.ts' x
 passes ordinary-work
 rm src/a.ts; passes deleted-source
@@ -88,7 +89,8 @@ rm src/a.ts; ln -s ../tests/js/fake.ts src/a.ts; red file-to-link src/a.ts
 
 # The suppression baseline may only shrink.
 for text in '{"src/a.ts": {"rule/x": {"count": 3}}}' '{"src/b.ts": {"rule/x": {"count": 1}}}' '{"src/a.ts": {"rule/z": {"count": 1}}}' \
-  '{"src/a.ts": {"rule/x": {"count": "1"}}}' '{"src/a.ts": {"rule/x": {}}}' '{"src/a.ts": {"rule/x": {"count": -1}}}' '[]' '{} {}' '{' ''; do
+  '{"src/a.ts": {"rule/x": {"count": "1"}}}' '{"src/a.ts": {"rule/x": {}}}' '{"src/a.ts": {"rule/x": {"count": -1}}}' \
+  '{"src/a.ts": {"rule/x": {"count": 1}, "rule/y": {"count": 2}}}' '[]' '{} {}' '{' ''; do
   echo "$text" >eslint-suppressions.json; red "baseline $text" eslint-suppressions.json
 done
 rm eslint-suppressions.json; red baseline-deleted eslint-suppressions.json
@@ -109,6 +111,8 @@ done <<'CASES'
 <!-- @vue-skip -->
 const a = b as C // cast: why
 /* v8 ignore next */
+/* node:coverage ignore next -- @preserve */
+/* node:coverage disable */
 /* c8 ignore next */
 /* istanbul ignore next */
 // Stryker disable all
@@ -162,6 +166,15 @@ it('a', { /* why */ fails: true }, () => {})
 it('a', { timeout: 5, skip: !process.env.X }, () => {})
 it('a', (t) => { t.skip() })
 test.describe.configure({ retries: 2 })
+test.describe.configure({ retries: RETRIES })
+test.describe.configure({ mode: 'serial', 'retries': process.env.CI ? 2 : 0 })
+test.describe.configure({\n// slow\nretries: many })
+test.describe.configure({ retries })
+it('a', { retry }, () => {})
+it('a', { timeout: 5, skip }, () => {})
+it('a', { fails, timeout: 5 }, () => {})
+it('a', /* why */ { retry: 3 }, () => {})
+it('a', // why\n{ retry: 3 }, () => {})
 const later = it.skip
 CASES
 while IFS= read -r text; do
@@ -248,6 +261,8 @@ unknown tree 'full commit id' "$(git rev-parse "$locked^{tree}")"
 cd src || exit 1; unknown subfolder root "$locked"; cd ..
 echo '* -text' >.git/info/attributes; unknown attributes info/attributes "$locked"; rm .git/info/attributes
 git init -q src/nested; echo x >src/nested/a.ts; unknown nested-repository 'working tree' "$locked"; rm -rf src/nested
+echo x >>tests/js/a.test.ts; chmod 644 tests/js
+unknown unsearchable-folder 'working tree' "$locked"; chmod 755 tests/js; reset_repo
 mkdir src/closed; chmod 000 src/closed; unknown unreadable-folder 'working tree' "$locked"; rmdir src/closed
 mkdir "$work/bin"
 real_git=$(command -v git)
