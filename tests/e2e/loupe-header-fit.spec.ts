@@ -454,20 +454,16 @@ async function layoutOf(loupe: Locator): Promise<unknown> {
 	}
 }
 
-/** Windows whose row is close to giving way, beside the info panel and over it, and a phone; two a test, as each saves four decisions. */
+/** Windows whose row is close to giving way, beside the info panel and over it, and a phone; one a test, as each decision waits about two seconds for its write. */
 const SAVING = [
-	{ touch: true, sizes: [[1440, 900], [915, 800]] },
-	{ touch: true, sizes: [[907, 800], [600, 350]] },
-	{ touch: true, sizes: [[844, 390], [667, 375]] },
-	{ touch: true, sizes: [[1180, 820], [412, 915]] },
-	{ touch: false, sizes: [[880, 800], [1440, 900]] },
-	{ touch: false, sizes: [[1200, 800], [600, 350]] },
+	{ touch: true, sizes: [[1440, 900], [1180, 820], [915, 800], [907, 800], [844, 390], [667, 375], [600, 350], [412, 915]] },
+	{ touch: false, sizes: [[1440, 900], [1200, 800], [880, 800], [600, 350]] },
 ] as const
 const DECISIONS = ['p', 'u', '3', '0']
 
-for (const { touch, sizes } of SAVING) {
-	test.describe(`while a decision is saved ${touch ? 'on touch' : 'with a mouse'} from ${sizes[0][0]} x ${sizes[0][1]}`, () => {
-		test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch })
+for (const [touch, width, height] of SAVING.flatMap(({ touch, sizes }) => sizes.map(([width, height]) => [touch, width, height] as const))) {
+	test.describe(`while a decision is saved ${touch ? 'on touch' : 'with a mouse'} at ${width} x ${height}`, () => {
+		test.use({ viewport: { width, height }, hasTouch: touch })
 
 		// spec: LOUPE-001.51
 		test('moves no button and leaves the info panel scrolled to its end', async ({ page }) => {
@@ -484,32 +480,27 @@ for (const { touch, sizes } of SAVING) {
 			const ring = row.getByRole('img', { name: 'Not saved yet' })
 			const state = row.locator('.save-state')
 			await expect(loupe.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toHaveCount(1)
-			for (const [width, height] of sizes) {
-				await page.setViewportSize({ width, height })
-				await setInfo(loupe, true)
-				await faults(loupe)
-				await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight))
-				const before = await layoutOf(loupe)
-				const room = width > PHONE_MAX ? await widthOf(row.locator('.loupe-title-row__unsaved-room')) : null
-				for (const key of DECISIONS) {
-					const step = `${key} at ${width} x ${height}`
-					held = new Promise<void>((resolve) => (release = resolve))
-					const sent = page.waitForRequest((request) => request.url().endsWith(SIDECARS.slice(2)) && request.method() === 'PUT')
-					await page.keyboard.press(key)
-					await expect(ring).toBeVisible()
-					if (room !== null) {
-						expect.soft(await widthOf(ring), step).toBe(room)
-					}
-					expect.soft(await layoutOf(loupe), `${step}, waiting`).toEqual(before)
-					await sent
-					await expect(ring).toBeHidden()
-					await expect(state).not.toHaveAttribute('data-settled', 'true')
-					expect.soft(await layoutOf(loupe), `${step}, saving`).toEqual(before)
-					release()
-					await expect(state).toHaveAttribute('data-settled', 'true')
-					expect.soft(await layoutOf(loupe), `${step}, saved`).toEqual(before)
+			await setInfo(loupe, true)
+			await faults(loupe)
+			await loupe.getByRole('complementary', { name: 'Photo info' }).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight))
+			const before = await layoutOf(loupe)
+			const room = width > PHONE_MAX ? await widthOf(row.locator('.loupe-title-row__unsaved-room')) : null
+			for (const key of DECISIONS) {
+				held = new Promise<void>((resolve) => (release = resolve))
+				const sent = page.waitForRequest((request) => request.url().endsWith(SIDECARS.slice(2)) && request.method() === 'PUT')
+				await page.keyboard.press(key)
+				await expect(ring).toBeVisible()
+				if (room !== null) {
+					expect.soft(await widthOf(ring), key).toBe(room)
 				}
-				await setInfo(loupe, false)
+				expect.soft(await layoutOf(loupe), `${key}, waiting`).toEqual(before)
+				await sent
+				await expect(ring).toBeHidden()
+				await expect(state).not.toHaveAttribute('data-settled', 'true')
+				expect.soft(await layoutOf(loupe), `${key}, saving`).toEqual(before)
+				release()
+				await expect(state).toHaveAttribute('data-settled', 'true')
+				expect.soft(await layoutOf(loupe), `${key}, saved`).toEqual(before)
 			}
 		})
 	})
