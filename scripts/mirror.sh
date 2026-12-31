@@ -248,6 +248,10 @@ if [ -n "$from" ]; then
   $known || { echo "unknown step$hint: $from" >&2; exit 2; }
 fi
 
+# Only a complete run may leave the mark that the Stop hook looks for.
+code_id=
+[ -n "$from${MIRROR_STEPS-}${MIRROR_BASE-}" ] || code_id=$(.claude/hooks/stop-check.sh id)
+
 log=$(mktemp)
 alone_file=$(mktemp)
 trap 'rm -f "${log:?}" "${alone_file:?}"' EXIT
@@ -276,5 +280,6 @@ for entry in "${selected[@]}"; do
     ! $fast || { places "$log" | sed 's/^/where: /'; [ -z "$ran" ] || echo "run alone: $ran"; }
   fi
 done
+$failed || [ -z "$code_id" ] || .claude/hooks/stop-check.sh mark "$code_id"
 print_not_checked
 ! $failed
