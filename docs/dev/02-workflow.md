@@ -179,10 +179,16 @@ during a task becomes an issue as above.
     php-cs-fixer on the changed files (on all after a configuration change), psalm and the whole
     PHPUnit suite, about 100 s. `php-ready` runs before them and fails without `vendor/` or when PHP
     cannot start; they are never skipped for that.
+  - `package.json`, `composer.json` or their lock files: `audit`, which asks the network. Otherwise
+    CI's *Convention gates* job alone runs it.
   - a script or component in `src/`, `tests/` or `scripts/`, or a `*.config.*` script in the root:
     unused-exports, which counts importers too.
   - a commit ahead of `origin/main`: the pull request message and pre-push steps, which judge the
     commits; without one the code steps still run.
+
+  `js-ready` fails without the installed tools, which `npx` would replace with other versions. Vitest
+  also runs the tests that read files or start programs, as no import leads to them (all tests after
+  a change in `tests/fixtures/`), and refuses a `.only`, which would hide other tests.
 
   After a failure it adds up to 10 `where: <file>:<line>` lines and `run alone: <command>`. Its last
   line, `NOT CHECKED here, may still fail in CI: ...`, names every step it left out or ran only on
