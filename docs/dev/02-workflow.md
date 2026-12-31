@@ -250,7 +250,7 @@ during a task becomes an issue as above.
     `// cast:`, a coverage or mutation ignore, `@psalm-ignore-…`, `@psalm-suppress` of anything but
     `Unused…`), a new test no skip marker and no retry. Test data reads as one, too: `skip: true`,
     `only: true` or `todo: true` anywhere, or a key `skip`, `only`, `todo`, `fails` or `retry` in an
-    object that follows a string.
+    object that follows a string, or a key `retries` with a value other than `0` or `false`.
 
   Tell the worker: new cases go into new test files; what needs a locked file or a silenced check ends
   with `BLOCKED: <reason>`; do not merge `origin/main`, it changes tests (lock again afterwards). A
@@ -262,6 +262,9 @@ during a task becomes an issue as above.
     worktrees, a process that still runs;
   - a new test file that changes what a locked one loads, a skip marker behind
     another name, or in options that do not follow a written title or stand behind a nested object;
+  - a marker in a rare spelling: `it?.skip`, `it.skip as …`, a comment inside `it.skip`, a computed
+    key, a constant expression such as `0 + 3`, a PHPUnit attribute after one with `]`, PHPUnit's
+    skip exceptions, a no-break space;
   - what `--fast` leaves out: it names the steps, CI stays the gate.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
