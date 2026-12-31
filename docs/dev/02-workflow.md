@@ -179,10 +179,16 @@ during a task becomes an issue as above.
     php-cs-fixer on the changed files (on all after a configuration change), psalm and the whole
     PHPUnit suite, about 100 s. `php-ready` runs before them and fails without `vendor/` or when PHP
     cannot start; they are never skipped for that.
+  - `package.json`, `composer.json` or their lock files: `audit`, which asks the network. Otherwise
+    CI's *Convention gates* job alone runs it.
   - a script or component in `src/`, `tests/` or `scripts/`, or a `*.config.*` script in the root:
     unused-exports, which counts importers too.
   - a commit ahead of `origin/main`: the pull request message and pre-push steps, which judge the
     commits; without one the code steps still run.
+
+  `js-ready` fails without the installed tools, which `npx` would replace with other versions. Vitest
+  also runs the tests that read files or start programs, as no import leads to them (all tests after
+  a change in `tests/fixtures/`), and refuses a `.only`, which would hide other tests.
 
   After a failure it adds up to 10 `where: <file>:<line>` lines and `run alone: <command>`. Its last
   line, `NOT CHECKED here, may still fail in CI: ...`, names every step it left out or ran only on
@@ -192,6 +198,74 @@ during a task becomes an issue as above.
   with no environment from the caller. It is the command for headless workers, which cannot run a
   long `$(...)` pipeline; it skips the Playwright and container steps, so `scripts/verify.sh` stays
   the full run.
+- **The Stop hook asks for that run.** A complete green `scripts/mirror.sh` (no `--from`,
+  `MIRROR_STEPS` or `MIRROR_BASE`, no edit during the run) leaves a mark in
+  `<git-common-dir>/honeycomb-checked`, named by a hash of the code files: all but `docs/` and
+  `*.md`, `whatsnew.md` counts. `.claude/hooks/stop-check.sh` looks for it when Claude Code
+  stops, in the checkout the session started in, the current one and each one edited with the
+  edit tool. Code that has no mark and is neither that of the merge base with `origin/main` nor
+  that of the session start blocks the stop once. The next stop goes through and tells the user,
+  and so does the first with a line `BLOCKED: <reason>` in the last paragraph, a running subagent
+  or a `mirror.sh` in the background. A branch whose `mirror.sh` leaves no mark yet is only
+  reported: merge `origin/main`. An error of the hook never blocks. The hook runs no script or git
+  hook of a checkout and no filter a branch brings, only filters bound in the git config of the
+  system, the user or the clone, or in `info/attributes` (`scripts/test-stop-check.sh`). It is a
+  reminder, CI stays the gate. It does not see:
+  - `git stash`, a commit on a branch that was left, a removed or moved worktree, or one changed
+    only by shell where the session does not stand;
+  - code from before the session or `/clear`, a subagent's stop, a timeout of the hook, other tools;
+  - ignored files, tracked files that `.gitignore` matches, installs, nested repositories, other clones;
+  - the steps `--fast` skips before the first commit, as a commit keeps the hash;
+  - files flagged skip-worktree or assume-unchanged, which `--fast` does not list as changed;
+  - a commit or index that differs from the checked working tree;
+  - a run with a variable set that changes what a step compares, reads or runs: `BASE_REF`,
+    `BASE_FILE`, `BASELINE`, `BASELINE_SEEDS`, `SPECS_BASE`, `SPECS_DIR`, `TESTS_DIR`, `TODO_FILE`,
+    `ADR_DIR`, `E2E_DIR`, `SHARDS_FILE`, `WHATSNEW_ROOT`, `AUDIT_COMPOSER`, `MARKDOWNLINT_CMD` and
+    the like, or `GIT_DIR` and `GIT_WORK_TREE`;
+  - a current folder that was deleted, a path with a newline, an edit through a symbolic link;
+  - a mode change with `core.fileMode=false`, a change of line endings only with `core.autocrlf`,
+    an untracked folder that cannot be read.
+- **The test lock tells whether a worker kept the tests.** Whoever hands committed tests to a weaker
+  model notes the full commit id. Once the worker has stopped, run in the root of its checkout, first
+  the lock, taken from that commit and not from the worker's files, then the checks it has proven
+  unchanged:
+
+  ```bash
+  C=<full commit id>
+  s=$(git --no-replace-objects show "${C}:scripts/lock.sh") && bash -c "$s" lock "$C" \
+    && MIRROR_BASE=$C scripts/mirror.sh --fast
+  ```
+
+  Only a last lock line `PASS lock <id of HEAD>` is a pass, for that commit and the files as they lie
+  there. `FAIL lock` (exit 1) follows the list of findings, `UNKNOWN lock: <why>` (exit 2) means it
+  could not tell. The lock compares the working tree, the index and `HEAD` with the commit
+  (`scripts/test-lock.sh`):
+  - A worker may change `.ts`, `.vue` and `.css` in `src/`, `.php` in `lib/` and `templates/`,
+    `appinfo/info.xml`, `.md` and `.png` in `docs/`, the mockup, `TODO.md`, `README.md` and
+    `whatsnew.md`, and may add `.ts` and `.php` files in `tests/` and any file in `tests/fixtures/`.
+    Everything else is locked, new files too. So are, in these folders, `docs/dev/lint-rules.md`,
+    `docs/dev/04-glossary.md`, `*.d.ts`, `__mocks__/`, names that start with a dot and links.
+  - `eslint-suppressions.json` may only shrink.
+  - New code holds no comment that silences a check (`eslint-disable`, `@ts-expect-error`,
+    `// cast:`, a coverage or mutation ignore, `@psalm-ignore-…`, `@psalm-suppress` of anything but
+    `Unused…`), a new test no skip marker and no retry. Test data reads as one, too: `skip: true`,
+    `only: true` or `todo: true` anywhere, or a key `skip`, `only`, `todo`, `fails` or `retry` in an
+    object that follows a string, or a key `retries` with a value other than `0` or `false`.
+
+  Tell the worker: new cases go into new test files; what needs a locked file or a silenced check ends
+  with `BLOCKED: <reason>`; do not merge `origin/main`, it changes tests (lock again afterwards). A
+  moved line with a silencing comment reads as new. The lock guards against shortcuts, not against an
+  attacker. It does not see:
+  - a weak assertion in a new test, code that recognises its test or moves to a file without a
+    coverage floor, a `.vue` file that loses `lang="ts"`, a changed criterion in a spec;
+  - files the commit's `.gitignore` hides, such as `node_modules/` and `vendor/`, other branches and
+    worktrees, a process that still runs;
+  - a new test file that changes what a locked one loads, a skip marker behind
+    another name, or in options that do not follow a written title or stand behind a nested object;
+  - a marker in a rare spelling: `it?.skip`, `it.skip as …`, a comment inside `it.skip`, a computed
+    key, a constant expression such as `0 + 3`, a PHPUnit attribute after one with `]`, PHPUnit's
+    skip exceptions, a no-break space;
+  - what `--fast` leaves out: it names the steps, CI stays the gate.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`

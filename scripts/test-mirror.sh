@@ -86,7 +86,7 @@ expect default-order 'gate-tests source-sizes' "$(MIRROR_STEPS= bash -c 'source 
 
 # --fast on a real change: the script in its own repository, every step command a fake that logs its call.
 repo="$work/repo"
-mkdir -p "$repo/scripts" "$repo/lib" "$repo/src" "$repo/docs" "$repo/tests/fixtures" "$repo/vendor/bin"
+mkdir -p "$repo/scripts" "$repo/lib" "$repo/src" "$repo/docs" "$repo/tests/fixtures" "$repo/vendor/bin" "$repo/node_modules/.bin" "$repo/.claude/hooks"
 default_list=$(BASE=origin/main PSALM_THREADS=1 MARKDOWNLINT_CLI2_VERSION=0 REUSE_VERSION=0 bash -c 'source <(sed -n "/^default_steps()/,/^}/p" scripts/mirror.sh); default_steps')
 cat >"$work/fake" <<'FAKE'
 #!/usr/bin/env bash
@@ -99,9 +99,11 @@ grep -oE 'scripts/[a-z0-9-]+\.sh' <<<"$default_list" | sort -u | while read -r s
 for tool in npx npm uvx; do cp "$work/fake" "$work/bin/$tool"; done
 cp "$work/fake" "$repo/scripts/php.sh"
 cp scripts/mirror.sh scripts/verify-tiers.sh "$repo/scripts/"
+cp .claude/hooks/stop-check.sh "$repo/.claude/hooks/"
 touch "$repo/vendor/bin/phpunit" "$repo/lib/Old.php" "$repo/lib/Kept.php" "$repo/src/a.ts" "$repo/docs/a.md" "$repo/tests/fixtures/v.json"
-chmod +x "$repo/vendor/bin/phpunit"
-echo /vendor/ >"$repo/.gitignore"
+for tool in eslint vue-tsc vitest; do touch "$repo/node_modules/.bin/$tool"; done
+chmod +x "$repo/vendor/bin/phpunit" "$repo"/node_modules/.bin/*
+printf '%s\n' /vendor/ /node_modules/ >"$repo/.gitignore"
 in_repo() { git -C "$repo" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@"; }
 in_repo init -q -b main && in_repo add -A && in_repo commit -qm base && in_repo branch base
 fast() { # args...; sets out, code, ran, names (steps that passed or failed), last
@@ -117,7 +119,9 @@ has() { [[ $3 == *"$2"* ]] || { echo "FAIL $1: [$2] missing in [$3]"; failed=1; 
 lacks() { [[ $3 != *"$2"* ]] || { echo "FAIL $1: unwanted [$2] in [$3]"; failed=1; }; }
 # Every call of the last run on one line, without the machine's thread count and the pinned versions.
 calls() { sed -E 's/ +$//; s/--threads=[0-9]+/--threads=N/; s/(@|==)[0-9.]+/\1V/' "$work/ran" | paste -sd';'; }
-conventions='source-sizes.sh;thumbnails.sh;pins.sh;check-playwright-image.sh;docker-user.sh;image-mirrors.sh;e2e-shards.sh check;e2e-waits.sh;e2e-user-delete.sh;words.sh;specs.sh;unique-lines.sh;adr-numbers.sh;assertion-baseline.sh;nextcloud-versions.sh;release-version.sh;release-fixture.sh;whatsnew-check.sh --base BASE;release-fixture-pr.sh;audit.sh;check-pr-message.sh;pre-push-check.sh'
+conventions='source-sizes.sh;thumbnails.sh;pins.sh;check-playwright-image.sh;docker-user.sh;image-mirrors.sh;e2e-shards.sh check;e2e-waits.sh;e2e-user-delete.sh;words.sh;specs.sh;unique-lines.sh;adr-numbers.sh;assertion-baseline.sh;nextcloud-versions.sh;release-version.sh;release-fixture.sh;whatsnew-check.sh --base BASE;release-fixture-pr.sh'
+commit_steps='check-pr-message.sh;pre-push-check.sh'
+vitest_changed='npx vitest run --changed base --passWithNoTests --allowOnly=false --exclude tests/js/conventions/eslint.test.ts'
 php_steps=' php-ready php-cs-fixer psalm phpunit '
 
 php_runs() { # name; the working tree holds the change
@@ -148,7 +152,7 @@ echo x >"$repo/docs/a.md"; fast
 expect docs-only-exit 0 "$code"
 lacks docs-only-ran 'php.sh' "$ran"
 lacks docs-only-exports 'unused-exports' "$names"
-has docs-only-named 'no matching change: php-cs-fixer psalm phpunit unused-exports' "$last"
+has docs-only-named 'no matching change: audit php-cs-fixer psalm phpunit unused-exports' "$last"
 reset_repo
 for input in src/a.ts src/A.vue tests/js/a.test.ts scripts/a.mjs scripts/a.js vite.config.ts a.config.js a.config.mjs; do
   mkdir -p "$(dirname "$repo/$input")"
@@ -158,10 +162,10 @@ for input in src/a.ts src/A.vue tests/js/a.test.ts scripts/a.mjs scripts/a.js vi
 done
 echo x >"$repo/src/a.ts"; fast
 has src-exports ' unused-exports ' "$names"
-has src-named 'no matching change: php-cs-fixer psalm phpunit' "$last"
+has src-named 'no matching change: audit php-cs-fixer psalm phpunit' "$last"
 has partial-named 'only changed files: eslint vitest' "$last"
 lacks src-php 'php.sh' "$ran"
-expect src-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: gate-tests markdownlint workflow-lint reuse composer-install npm-ci xmp-interop eslint-conventions build no-root-files vitest-coverage-floors php-other-versions php-coverage php-db e2e package-install mutation-safety-php mutation-safety-ts raw-samples/rebuild raw-samples/samples pull-request-message/screenshots; only changed files: eslint vitest; no matching change: php-cs-fixer psalm phpunit; no commit yet: pull-request-message pre-push-check' "$last"
+expect src-last-line 'NOT CHECKED here, may still fail in CI: not in --fast: gate-tests markdownlint workflow-lint reuse composer-install npm-ci xmp-interop eslint-conventions build no-root-files vitest-coverage-floors php-other-versions php-coverage php-db e2e package-install mutation-safety-php mutation-safety-ts raw-samples/rebuild raw-samples/samples pull-request-message/screenshots; only changed files: eslint vitest; no matching change: audit php-cs-fixer psalm phpunit; no commit yet: pull-request-message pre-push-check' "$last"
 for step in markdownlint reuse build no-root-files gate-tests e2e php-db vitest-coverage-floors php-other-versions; do has "last-line-$step" " $step" "$last"; done
 has last-line-words 'NOT CHECKED here, may still fail in CI:' "$last"
 
@@ -177,7 +181,7 @@ expect commit-message-red 1 "$code"
 has commit-message-fails 'FAIL pull-request-message' "$out"
 lacks commit-not-named 'no commit yet' "$last"
 fast
-expect commit-calls "${conventions//BASE/base};unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint src/a.ts;npx vue-tsc;npx vitest run --changed base --passWithNoTests --exclude tests/js/conventions/eslint.test.ts" "$(calls)"
+expect commit-calls "${conventions//BASE/base};$commit_steps;unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint src/a.ts;npx vue-tsc;$vitest_changed" "$(calls)"
 has commit-message-runs ' pull-request-message pre-push-check ' "$names"
 reset_repo
 
@@ -186,12 +190,57 @@ reset_repo
 out=$("$repo/scripts/mirror.sh" 2>&1)
 expect full-real-exit 0 "$?"
 expect full-real-steps 'gate-tests source-sizes thumbnails pins playwright-image docker-user image-mirrors e2e-shards e2e-waits e2e-user-delete words specs union-lists adr-numbers assertion-baseline nextcloud-versions release-version release-fixture whatsnew release-fixture-pr audit pull-request-message pre-push-check markdownlint workflow-lint reuse composer-install php-cs-fixer psalm phpunit npm-ci unused-exports eslint vue-tsc vitest xmp-interop eslint-conventions build no-root-files' "$(sed -nE 's/^PASS ([a-z0-9-]+) [0-9]+s$/\1/p' <<<"$out" | paste -sd' ')"
-expect full-real-calls "gate-tests.sh;${conventions//BASE/origin/main};npx --yes markdownlint-cli2@V;workflow-lint.sh;uvx --from reuse==V reuse lint;php.sh composer install --no-interaction --no-progress;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npm ci;unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint;npx vue-tsc;npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts;xmp-interop.sh;npx vitest run tests/js/conventions/eslint.test.ts;npx vite build;no-root-files.sh" "$(calls)"
+expect full-real-calls "gate-tests.sh;${conventions//BASE/origin/main};audit.sh;$commit_steps;npx --yes markdownlint-cli2@V;workflow-lint.sh;uvx --from reuse==V reuse lint;php.sh composer install --no-interaction --no-progress;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npm ci;unused-exports.sh;npx eslint --cache --cache-location node_modules/.cache/eslint;npx vue-tsc;npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts;xmp-interop.sh;npx vitest run tests/js/conventions/eslint.test.ts;npx vite build;no-root-files.sh" "$(calls)"
 lacks full-real-last 'NOT CHECKED' "$out"
 
 # Every PHP command --fast runs.
 echo x >"$repo/lib/Kept.php"; fast --from php-ready
-expect php-calls 'php.sh php -v;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npx vue-tsc;npx vitest run --changed base --passWithNoTests --exclude tests/js/conventions/eslint.test.ts' "$(calls)"
+expect php-calls 'php.sh php -v;php.sh vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php --path-mode=intersection -- lib/Kept.php;php.sh vendor/bin/psalm --no-cache --threads=N --no-progress;php.sh vendor/bin/phpunit;npx vue-tsc;'"$vitest_changed" "$(calls)"
+reset_repo
+
+# audit asks the network, so --fast runs it only for a change of what it reads.
+for input in composer.json composer.lock package.json package-lock.json; do
+  echo '{}' >"$repo/$input"; fast
+  has "audit-$input" ' audit ' "$names"
+  reset_repo
+done
+for input in src/package.ts src/package.json composer.md; do
+  echo '{}' >"$repo/$input"; fast
+  lacks "no-audit-$input" ' audit ' "$names"
+  reset_repo
+done
+
+# Vitest follows imports; the tests that read files or start programs run beside the affected ones.
+mkdir -p "$repo/tests/js/conventions"
+echo "readFileSync('a')" >"$repo/tests/js/reads.test.ts"
+for call in 'readFile(' readdirSync globSync spawnSync execFileSync; do echo "$call" >"$repo/tests/js/${call%(}.test.ts"; done
+echo "readFileSync('a')" | tee "$repo/tests/js/helper.ts" >"$repo/tests/js/conventions/eslint.test.ts"
+echo "expect(1)" >"$repo/tests/js/plain.test.ts"
+fast --from vitest
+expect reading-tests "$vitest_changed;npx vitest run --allowOnly=false tests/js/execFileSync.test.ts tests/js/globSync.test.ts tests/js/readFile.test.ts tests/js/readdirSync.test.ts tests/js/reads.test.ts tests/js/spawnSync.test.ts" "$(calls)"
+FAKE_RED='--changed' FAKE_OUTPUT=/dev/null fast --from vitest
+expect affected-red-exit 1 "$code"
+expect affected-red-stops "$vitest_changed" "$(calls)"
+FAKE_RED='reads.test.ts' FAKE_OUTPUT=/dev/null fast --from vitest
+expect reading-red-exit 1 "$code"
+has reading-red-alone 'run alone: npx vitest run --allowOnly=false tests/js/execFileSync.test.ts' "$out"
+reset_repo
+
+# A fixture is read through helpers too, so its change runs every test.
+echo x >"$repo/tests/fixtures/v.json"; fast --from vitest
+expect fixture-all-tests 'npx vitest run --allowOnly=false --exclude tests/js/conventions/eslint.test.ts' "$(calls)"
+reset_repo
+
+# Without the installed tools npx would fetch other versions.
+echo x >"$repo/src/a.ts"
+for tool in eslint vue-tsc vitest; do
+  mv "$repo/node_modules/.bin/$tool" "$work/tool"; fast
+  expect "no-$tool-exit" 1 "$code"
+  has "no-$tool-step" 'FAIL js-ready' "$out"
+  has "no-$tool-hint" 'node_modules/ is missing or incomplete: run npm ci' "$out"
+  lacks "no-$tool-npx" 'npx' "$ran"
+  mv "$work/tool" "$repo/node_modules/.bin/$tool"
+done
 reset_repo
 
 # Failure paths: no vendor/, no PHP, no base.
@@ -228,7 +277,7 @@ has red-alone 'run alone: scripts/php.sh vendor/bin/psalm --no-cache' "$out"
 expect red-last-lines 'run alone: / NOT CHECKED' "$(tail -n 2 <<<"$out" | sed -E 's/^(run alone: |NOT CHECKED).*/\1/' | paste -sd/ | sed 's#/#/ #')"
 expect red-tail 'noise 21' "$(grep -m1 noise <<<"$out")"
 lacks red-stops 'vendor/bin/phpunit' "$ran"
-has red-not-reached 'after the failure: phpunit eslint vue-tsc vitest' "$last"
+has red-not-reached 'after the failure: phpunit js-ready eslint vue-tsc vitest' "$last"
 printf '%s\n' '   1) lib/Kept.php' '--- /app/lib/Kept.php' '+++ /app/lib/Kept.php' '@@ -29,7 +29,7 @@' ' a' ' b' '-c' '+d' >"$work/output"
 FAKE_RED='vendor/bin/php-cs-fixer' fast
 expect red-diff-place 'where: lib/Kept.php:31' "$(grep '^where: ' <<<"$out")"
@@ -264,6 +313,35 @@ mkdir "$work/tmp"; TMPDIR=$work/tmp fast --from vue-tsc
 expect no-temp-files '' "$(ls "$work/tmp")"
 has from-named 'before --from: ' "$last"
 has from-named-eslint ' eslint' "${last#*before --from:}"
+
+# The mark for the Stop hook: only a complete green run leaves one, for the code it read.
+in_repo update-ref refs/remotes/origin/main base
+marks=$repo/.git/honeycomb-checked
+echo x >"$repo/src/a.ts"; code_id=$(cd "$repo" && .claude/hooks/stop-check.sh id)
+marked() { # name, want, args...
+  local name=$1 want=$2
+  shift 2
+  rm -rf "${marks:?}"
+  "$repo/scripts/mirror.sh" "$@" >"$work/mark-output" 2>&1
+  expect "$name" "$want" "$(ls "$marks" 2>/dev/null)"
+}
+marked mark-fast "$code_id" --fast
+has mark-last-line 'NOT CHECKED here' "$(tail -n 1 "$work/mark-output")"
+marked mark-full "$code_id"
+marked mark-from '' --fast --from vue-tsc
+MIRROR_STEPS=$work/steps marked mark-steps '' --fast
+MIRROR_BASE=base marked mark-base '' --fast
+FAKE_RED='npx vue-tsc' FAKE_OUTPUT=$work/output marked mark-red '' --fast
+printf '#!/bin/sh\necho y >>src/a.ts\n' >"$repo/scripts/words.sh"
+marked mark-edited-during-run '' --fast
+has mark-edited-text 'the code changed during the run' "$(cat "$work/mark-output")"
+# A file saved right after --fast listed the changed paths.
+in_repo checkout -q -- scripts/words.sh
+printf '#!/bin/sh\n"%s" "$@"; code=$?\ncase " $* " in *" ls-files -o "*) echo y >>src/a.ts ;; esac\nexit $code\n' "$(command -v git)" >"$work/bin/git"
+chmod +x "$work/bin/git"
+marked mark-edited-after-listing '' --fast
+rm "${work:?}/bin/git"
+reset_repo
 
 # The last line follows the list, and the CI jobs mirror.sh never runs are all in it.
 printf '%s\n' 'both|one|step-ok one' 'full|two|step-ok two' 'never|three|' >"$work/steps-named"

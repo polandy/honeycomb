@@ -15,7 +15,7 @@ GLOSSARY=docs/dev/04-glossary.md
 [[ -f $GLOSSARY ]] || { echo "$GLOSSARY is missing"; exit 1; }
 
 # Each pair is "word<TAB>term": a word the glossary says not to use, and what to say.
-pairs=()
+pairs=() patterns=()
 while IFS= read -r clause; do
   clause=${clause#*Not: }
   left=${clause%% → *}
@@ -23,17 +23,17 @@ while IFS= read -r clause; do
   term=${term%%|*}
   term=$(sed -E 's/[*[:space:]]+$//; s/^[*[:space:]]+//; s/[*]*\.$//; s/\*//g' <<<"$term")
   while IFS= read -r word; do
-    pairs+=("${word//\*/}"$'\t'"$term")
+    word=${word//\*/}
+    pairs+=("$word"$'\t'"$term")
+    patterns+=("(^|[^[:alnum:]])$(sed 's/[][\.*^$+?(){}|]/\\&/g' <<<"${word,,}")([^[:alnum:]]|\$)")
   done < <(grep -oE '\*[^*]+\*' <<<"$left")
 done < <(grep -E 'Not: .* → ' "$GLOSSARY" | grep -v '`Not:')
 
 # Prints "word<TAB>term" for each glossary word found in $1.
 glossary_hits() {
-  local text=${1,,} pair word pattern
-  for pair in "${pairs[@]}"; do
-    word=${pair%%$'\t'*}
-    pattern="(^|[^[:alnum:]])$(sed 's/[][\.*^$+?(){}|]/\\&/g' <<<"${word,,}")([^[:alnum:]]|\$)"
-    [[ $text =~ $pattern ]] && echo "$pair"
+  local text=${1,,} i
+  for i in "${!patterns[@]}"; do
+    [[ $text =~ ${patterns[i]} ]] && echo "${pairs[i]}"
   done
 }
 

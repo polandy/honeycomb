@@ -16,6 +16,10 @@ BASE=${MIRROR_BASE:-origin/main}
 PHP_INPUTS='\.(php|phpstub)$|^(lib|templates|appinfo|tests/fixtures)/|^src/logic/(series|folder-score)\.ts$|^package\.json$|^docs/(dev|user|user/admin)/README\.md$|^scripts/(php|image-registry|mirror)\.sh$'
 # Configuration and lock files; when one changes, php-cs-fixer reads every file.
 PHP_CONFIG='^(composer\.(json|lock)|psalm[^/]*|phpunit[^/]*|\.php-cs-fixer[^/]*)$'
+# What scripts/audit.sh reads.
+AUDIT_INPUTS='^(composer\.(json|lock)|package(-lock)?\.json)$'
+# Tests that read files or start programs, so no import leads from a change to them.
+READING_TESTS='readFileSync|readFile\(|readdirSync|globSync|spawnSync|execFileSync'
 # What unused-exports reads: src/, and its importers.
 EXPORT_INPUTS='^((src|tests|scripts)/.*|[^/]*\.config)\.(ts|vue|js|mjs)$'
 source scripts/verify-tiers.sh
@@ -41,6 +45,15 @@ php_ready() {
   alone scripts/php.sh php -v || { echo "PHP cannot start: is Docker running?"; return 1; }
 }
 
+# Without the installed tools npx would fetch other versions.
+js_ready() {
+  local tool
+  : >"$alone_file"
+  for tool in eslint vue-tsc vitest; do
+    [ -x "node_modules/.bin/$tool" ] || { echo "node_modules/ is missing or incomplete: run npm ci"; return 1; }
+  done
+}
+
 # The config names the folders to check; intersection keeps to them.
 php_cs_changed() {
   local files fixer=(scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff)
@@ -55,11 +68,17 @@ eslint_changed() {
   [ "${#files[@]}" -eq 0 ] || alone npx eslint --cache --cache-location node_modules/.cache/eslint "${files[@]}"
 }
 
-# Runs the test files the branch touches; none changed is a pass.
-vitest_changed() { alone npx vitest run --changed "$BASE" --passWithNoTests --exclude tests/js/conventions/eslint.test.ts; }
+# Runs the test files the branch touches, none changed is a pass, then the reading ones, or all after a fixture's change; a `.only` would hide other tests.
+vitest_changed() {
+  local slow=tests/js/conventions/eslint.test.ts readers
+  if grep -q '^tests/fixtures/' <<<"$changed"; then alone npx vitest run --allowOnly=false --exclude "$slow"; return; fi
+  alone npx vitest run --changed "$BASE" --passWithNoTests --allowOnly=false --exclude "$slow" || return 1
+  mapfile -t readers < <(grep -rlE "$READING_TESTS" tests/js --include='*.test.ts' | grep -vxF "$slow" | LC_ALL=C sort)
+  [ "${#readers[@]}" -eq 0 ] || alone npx vitest run --allowOnly=false "${readers[@]}"
+}
 
 # Tag|name|command: both = every run, full = without --fast, fast = only with --fast,
-# fast-php, fast-exports, fast-commit = with --fast when `applies` says so, never = what CI checks and no run here does.
+# fast-audit, fast-php, fast-exports, fast-commit = with --fast when `applies` says so, never = what CI checks and no run here does.
 default_steps() {
   cat <<STEPS
 full|gate-tests|scripts/gate-tests.sh
@@ -82,7 +101,8 @@ both|release-version|scripts/release-version.sh
 both|release-fixture|scripts/release-fixture.sh
 both|whatsnew|scripts/whatsnew-check.sh --base $BASE
 both|release-fixture-pr|scripts/release-fixture-pr.sh
-both|audit|scripts/audit.sh
+full|audit|scripts/audit.sh
+fast-audit|audit|scripts/audit.sh
 full|pull-request-message|scripts/check-pr-message.sh
 fast-commit|pull-request-message|scripts/check-pr-message.sh
 full|pre-push-check|scripts/pre-push-check.sh
@@ -99,6 +119,7 @@ fast-php|psalm|scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREA
 full|phpunit|scripts/php.sh vendor/bin/phpunit
 fast-php|phpunit|scripts/php.sh vendor/bin/phpunit
 full|npm-ci|npm ci
+fast|js-ready|js_ready
 full|unused-exports|scripts/unused-exports.sh
 fast-exports|unused-exports|scripts/unused-exports.sh
 full|eslint|npx eslint --cache --cache-location node_modules/.cache/eslint
@@ -128,6 +149,7 @@ STEPS
 applies() {
   case $1 in
     fast-php) grep -qE "$PHP_INPUTS|$PHP_CONFIG" <<<"$changed" ;;
+    fast-audit) grep -qE "$AUDIT_INPUTS" <<<"$changed" ;;
     fast-exports) grep -qE "$EXPORT_INPUTS" <<<"$changed" ;;
     fast-commit) [ "$(git rev-list --count "$BASE..HEAD")" -gt 0 ] ;;
   esac
@@ -175,6 +197,10 @@ done
 
 # MIRROR_STEPS names a file of tag|name|command lines; tests put fake commands there.
 if [ -n "${MIRROR_STEPS-}" ]; then steps=$(cat "$MIRROR_STEPS"); else steps=$(default_steps); fi
+
+# Only a complete run may leave the mark that the Stop hook looks for; the id comes before the list of changes, so a later edit voids it.
+code_id=
+[ -n "$from${MIRROR_STEPS-}${MIRROR_BASE-}" ] || code_id=$(.claude/hooks/stop-check.sh id)
 
 changed=
 if $fast && ! changed=$(VERIFY_BASE=$BASE changed_paths); then
@@ -254,5 +280,6 @@ for entry in "${selected[@]}"; do
     ! $fast || { places "$log" | sed 's/^/where: /'; [ -z "$ran" ] || echo "run alone: $ran"; }
   fi
 done
+$failed || [ -z "$code_id" ] || .claude/hooks/stop-check.sh mark "$code_id"
 print_not_checked
 ! $failed

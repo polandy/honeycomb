@@ -51,4 +51,10 @@ mkdir -p "$work/src" && printf '%s\n' "t('honeycomb', 'No discard here')" >"$wor
 out=$(cd "$work" && "$OLDPWD/words.sh")
 [[ $out == *"src/m.ts:1: UI text says discard, the glossary says Pick, Reject or Unflag"* ]] || { echo "FAIL message: $out"; failed=1; }
 
+# each word is reported with its own term, also with several in one text
+printf '%s\n' "t('honeycomb', 'unreject and renamings')" >"$work/src/m.ts"
+out=$(cd "$work" && "$OLDPWD/words.sh")
+want=$'src/m.ts:1: UI text says renamings, the glossary says New names: \'unreject and renamings\'\nsrc/m.ts:1: UI text says unreject, the glossary says Pick, Reject or Unflag: \'unreject and renamings\''
+[ "$out" = "$want" ] || { echo "FAIL several words: $out"; failed=1; }
+
 exit $failed
