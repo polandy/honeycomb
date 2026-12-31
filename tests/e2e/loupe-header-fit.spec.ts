@@ -228,6 +228,16 @@ async function useWideFont(page: Page): Promise<void> {
 	}))
 }
 
+/** Waits until the navigation has slid out and the grid took its room: the new layout replaces a tile focused before, and the focus goes with it. */
+async function navigationClosed(page: Page): Promise<void> {
+	await expect(page.locator('.app-navigation-toggle')).toHaveAttribute('aria-expanded', 'false')
+	await page.locator('.app-navigation').evaluate(async (navigation) => {
+		await Promise.all(navigation.getAnimations().map((slide) => slide.finished))
+		// The size observer reports within a frame.
+		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
+	})
+}
+
 /** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
 async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false): Promise<Locator> {
 	if (view === 'Cull') {
@@ -250,6 +260,7 @@ async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch =
 	const toggle = page.locator('.app-navigation-toggle')
 	if (touch && await toggle.getAttribute('aria-expanded') === 'true') {
 		await toggle.click()
+		await navigationClosed(page)
 	}
 	if (view === 'Results') {
 		await searchPhotos(page)
