@@ -26,7 +26,7 @@ code_id() (
 # Prints the root of the checkout that holds folder $1, if it is one of this repository.
 checkout_of() {
   local root common
-  { read -r root && read -r common; } < <(git -C "$1" rev-parse --path-format=absolute --show-toplevel --git-common-dir 2>/dev/null)
+  { IFS= read -r root && IFS= read -r common; } < <(git -C "$1" rev-parse --path-format=absolute --show-toplevel --git-common-dir 2>/dev/null)
   [ "${common-}" = "$common_dir" ] && echo "$root"
 }
 
@@ -56,6 +56,8 @@ case $event in
   start)
     # Also fires after compact and resume, where a new id would hide this session's own code.
     [ ! -e "$state.start" ] || exit 0
+    # Stays empty after a failure or a timeout, so that a later start does not take the session's own code.
+    : >"$state.start" || fail "cannot write the session state"
     id=$(code_id "$project") && echo "$id" >"$state.start" || fail "cannot note the code at the start"
     exit ;;
   edited)
