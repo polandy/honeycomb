@@ -24,12 +24,13 @@ CODE='\.(ts|vue|php)$'
 # Perl expressions, matched over line breaks; case counts only for the JavaScript skip markers, whose words prose uses too.
 UNUSED='(Possibly)?Unused\w*'
 SUPPRESSION='eslint-disable|/\*\s*eslint\s|@ts-(ignore|expect-error|nocheck)|@vue-(ignore|expect-error|nocheck|skip)|//\s*cast:'
-SUPPRESSION+='|\b(v8|c8|istanbul)\s+ignore|Stryker\s+disable|@infection-ignore-all|codeCoverageIgnore|@php-cs-fixer-ignore'
+SUPPRESSION+='|\b(v8|c8|istanbul)\s+ignore|node:coverage\s+(ignore|disable)|Stryker\s+disable|@infection-ignore-all|codeCoverageIgnore|@php-cs-fixer-ignore'
 SUPPRESSION+="|@psalm-ignore-|@psalm-suppress\s++(?!$UNUSED(\s*,\s*$UNUSED)*(?!\s*,|\w))"
 SKIP='(?-i:\b(it|test|describe|suite)\b(\s*\.\s*\w+)*?\s*(\.\s*|\[\s*["'\''`])(skip|only|todo|fixme|fails?|skipIf|runIf)\b(?![ \t]+\w)'
-SKIP+='|\b(testInfo|info\(\)|context|ctx|t)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\b(skip|only|todo)\s*:\s*true\b|\bretries\s*:\s*[1-9])'
-# The options after a test's title; anything but a plain false or 0 counts.
-SKIP+='|(?-i:["'\''`]\s*,\s*\{([^{}]*(,|\n|\*/))?\s*["'\''`]?(skip|only|todo|fails|retry)["'\'']?\s*:\s*+(?!(false|0)\b))'
+SKIP+='|\b(testInfo|info\(\)|context|ctx|t)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\b(skip|only|todo)\s*:\s*true\b)'
+# Playwright's retries, not a type or prose; then the options after a test's title. Anything but a plain false or 0 counts.
+SKIP+='|(?-i:([{,\n]|\*/)\s*["'\''`]?retries["'\''`]?\s*:\s*+(?!(false|0|number|string)\b)|\bconfigure\(\s*\{[^{}]*\bretries\s*[,}])'
+SKIP+='|(?-i:["'\''`]\s*,\s*(?>/\*(?s:.*?)\*/\s*|//[^\n]*\s*)*+\{([^{}]*(,|\n|\*/))?\s*["'\''`]?(skip|only|todo|fails|retry)["'\''`]?\s*+(:\s*+(?!(false|0)\b)|[,}]))'
 SKIP+='|markTest(Skipped|Incomplete)|expectNotToPerformAssertions|#\[[^\]]*\b(Requires|DoesNotPerformAssertions)'
 
 scratch=$(mktemp -d) && mkdir "$scratch/objects" || unknown "no temporary folder"
@@ -49,9 +50,9 @@ red() { printf '%s: %q: %s\n' "$@"; failed=true; } # state, path, why
 # Prints the working tree as a tree object; it starts from the commit, so flags in the checkout's index hide nothing.
 working_tree() (
   export GIT_INDEX_FILE=$scratch/index
-  git show "$commit:.gitignore" >"$scratch/ignore" && "${git[@]}" read-tree "$commit" && "${git[@]}" add -u || exit 1
+  git show "$commit:.gitignore" >"$scratch/ignore" && "${git[@]}" read-tree "$commit" || exit 1
   # Git only warns about a folder it cannot read and a nested repository it skips.
-  { "${git[@]}" ls-files -o -z --exclude-from="$scratch/ignore" >"$scratch/new" && "${git[@]}" update-index --add -z --stdin <"$scratch/new"; } 2>"$scratch/errors" \
+  { "${git[@]}" add -u && "${git[@]}" ls-files -o -z --exclude-from="$scratch/ignore" >"$scratch/new" && "${git[@]}" update-index --add -z --stdin <"$scratch/new"; } 2>"$scratch/errors" \
     && [ ! -s "$scratch/errors" ] && "${git[@]}" write-tree
 )
 
