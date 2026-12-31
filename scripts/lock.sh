@@ -27,7 +27,9 @@ SUPPRESSION='eslint-disable|/\*\s*eslint\s|@ts-(ignore|expect-error|nocheck)|@vu
 SUPPRESSION+='|\b(v8|c8|istanbul)\s+ignore|Stryker\s+disable|@infection-ignore-all|codeCoverageIgnore|@php-cs-fixer-ignore'
 SUPPRESSION+="|@psalm-ignore-|@psalm-suppress\s++(?!$UNUSED(\s*,\s*$UNUSED)*(?!\s*,|\w))"
 SKIP='(?-i:\b(it|test|describe|suite)\b(\s*\.\s*\w+)*?\s*(\.\s*|\[\s*["'\''`])(skip|only|todo|fixme|fails?|skipIf|runIf)\b(?![ \t]+\w)'
-SKIP+='|\b(testInfo|info\(\)|context|ctx)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\b(skip|only|todo)\s*:\s*true\b|,\s*\{[^{}]*\bretry\s*:\s*[1-9]|\bretries\s*:\s*[1-9])'
+SKIP+='|\b(testInfo|info\(\)|context|ctx|t)\s*\.\s*(skip|fixme|fail)\b|(?<![.\w])skip\(|\bretries\s*:\s*[1-9])'
+# The options after a test's title; anything but a plain false or 0 counts.
+SKIP+='|(?-i:["'\''`]\s*,\s*\{[^{}]*\b(skip|only|todo|fails|retry)["'\'']?\s*:\s*+(?!(false|0)\b))'
 SKIP+='|markTest(Skipped|Incomplete)|expectNotToPerformAssertions|#\[[^\]]*\b(Requires|DoesNotPerformAssertions)'
 
 scratch=$(mktemp -d) && mkdir "$scratch/objects" || unknown "no temporary folder"
@@ -91,7 +93,7 @@ judge() {
     case $mode in 100644 | 100755 | 000000) ;; *) red "$state" "$path" "a link or a nested repository"; continue ;; esac
     [[ $path =~ $CODE && $path != docs/* && $status != D ]] || continue
     "${git[@]}" diff-tree -r -p -U0 --text --no-renames --no-ext-diff --no-textconv "$commit" "$tree" -- ":(literal)$path" >"$scratch/patch" \
-      && sed -n 's/^+//p' "$scratch/patch" >"$scratch/added" || unknown "cannot compare $path"
+      && sed -n '1,/^@@/d; s/^+//p' "$scratch/patch" >"$scratch/added" || unknown "cannot compare $path"
     refuse "$state" "$path" "$SUPPRESSION" "new suppression"
     [[ $path != tests/* ]] || refuse "$state" "$path" "$SKIP" "skip marker"
   done <"$scratch/changes"
