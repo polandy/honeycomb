@@ -13,8 +13,8 @@ function overflowBelow(fits: number, asked: string[] = []) {
 }
 
 describe('the drop order of the loupe status line', () => {
-	it('drops the words first, then the flags to icons, then the save state to its icon', () => {
-		expect(STATUS_FITS).toEqual(['words', 'icons', 'saveIcon'])
+	it('drops the words first, then the flags to icons, then the save state to its icon, then the total of the place', () => {
+		expect(STATUS_FITS).toEqual(['words', 'icons', 'saveIcon', 'shortPlace'])
 	})
 
 	// spec: LOUPE-001.40
@@ -37,9 +37,9 @@ describe('the drop order of the loupe status line', () => {
 	})
 
 	// spec: LOUPE-001.40
-	it('stops at the save icon when nothing fits, never asking past it', async () => {
+	it('stops at the short place when nothing fits, never asking past it', async () => {
 		const asked: string[] = []
-		expect(await settleStatusFit(overflowBelow(3, asked))).toBe('saveIcon')
-		expect(asked).toEqual(['words', 'icons', 'saveIcon'])
+		expect(await settleStatusFit(overflowBelow(4, asked))).toBe('shortPlace')
+		expect(asked).toEqual(['words', 'icons', 'saveIcon', 'shortPlace'])
 	})
 })

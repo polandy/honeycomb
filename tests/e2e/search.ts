@@ -61,3 +61,16 @@ export async function openBrowse(page: Page): Promise<void> {
 		await toggle.click()
 	}
 }
+
+/** Presses *Show in folder*: a button of the loupe's title row, in More where the row has no room for it (LOUPE-001.51). */
+export async function showInFolder(page: Page): Promise<void> {
+	const row = page.getByRole('dialog', { name: 'Loupe' }).locator('header.loupe-title-row')
+	const button = row.getByRole('button', { name: 'Show in folder' })
+	await expect(row).toBeVisible()
+	if (await button.isVisible()) {
+		await button.click()
+		return
+	}
+	await row.getByRole('button', { name: 'More', exact: true }).click()
+	await page.getByRole('menuitem', { name: 'Show in folder' }).click()
+}

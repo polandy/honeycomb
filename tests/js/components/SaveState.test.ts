@@ -53,4 +53,12 @@ describe('SaveState', () => {
 		expect(wrapper.find('.save-state__text').text()).toBe('All saved')
 		expect(wrapper.attributes('data-tip')).toBe('All saved')
 	})
+
+	// spec: XMP-008.22
+	it.each([[1, false], [0, false], [0, true]])('keeps the same room with %i writes open, not saved %s', (pending, notSaved) => {
+		const wrapper = mountState(pending, notSaved)
+
+		expect(wrapper.findAll('.save-state__text [data-room]').map((room) => room.attributes('data-room'))).toEqual(['Saving…', 'All saved', 'Not saved'])
+		expect(mountState(1).findComponent(NcLoadingIcon).props('size')).toBe(20)
+	})
 })

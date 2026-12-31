@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { openBrowse, PHONES, ROOT, SEARCH_ENDPOINT, TABLETS, useSearchLibrary, WIDE } from './search.ts'
+import { openBrowse, PHONES, ROOT, SEARCH_ENDPOINT, showInFolder, TABLETS, useSearchLibrary, WIDE } from './search.ts'
 
 /** The DOM may hold this many elements below the results for 1,100 photo results (SEARCH-003.4). */
 const RESULT_ELEMENTS_MAX = 600
@@ -88,7 +88,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await expect(results(page).getByRole('gridcell').nth(2)).toBeInViewport()
 
 			await page.keyboard.press('Enter')
-			await loupe.getByRole('button', { name: 'Show in folder' }).click()
+			await showInFolder(page)
 			await expect(loupe).toHaveCount(0)
 			const chip = page.getByRole('button', { name: '← Results “img”' })
 			await expect(chip).toBeVisible()
@@ -141,7 +141,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await page.keyboard.press('Shift+X')
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('4 / 4 results')
 			await shot('loupe')
-			await loupe.getByRole('button', { name: 'Show in folder' }).click()
+			await showInFolder(page)
 			await expect(page.getByRole('button', { name: '← Results “img”' })).toBeVisible()
 			await expect(loupe).toBeHidden()
 			await expect(results(page).getByRole('gridcell')).toHaveCount(1)

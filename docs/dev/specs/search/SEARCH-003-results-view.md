@@ -112,8 +112,8 @@ every result opens and comes back to the same place.
 - **Given** the results of a finished search with 52 photos
 - **When** the user opens the 7th photo
 - **Then** the loupe shows "7 / 52 results", the photo's folder path in its context line
-  (LOUPE-001.41) and *Show in folder*, and Right Arrow goes to the 8th result even when it lies
-  in another folder
+  (LOUPE-001.41) and *Show in folder*, in a narrow row as an entry of More (LOUPE-001.51), and
+  Right Arrow goes to the 8th result even when it lies in another folder
 
 ### SEARCH-003.7 – Esc returns to the same tile
 

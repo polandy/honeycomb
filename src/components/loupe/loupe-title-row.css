@@ -58,6 +58,33 @@
 	}
 }
 
+/* What a row without room for everything gives up, by `src/loupe/row-fit.ts` (LOUPE-001.51); the buttons are in More then. */
+.loupe-title-row[data-fit~='series'] .loupe-title-row__series-word,
+.loupe-title-row[data-fit~='show-in-folder'] .loupe-title-row__show-in-folder,
+.loupe-title-row[data-fit~='buttons'] .loupe-title-row__leaving,
+.loupe-title-row[data-fit~='edit-buttons'] .loupe-title-row__edit,
+.loupe-title-row[data-fit~='file-kind'] .loupe-title-row__kind,
+.loupe-title-row[data-fit~='edit-chips'] :deep(.edit-chips) {
+	display: none;
+}
+
+.loupe-title-row[data-fit~='save-word'] :deep(.save-state__text),
+.loupe-title-row[data-fit~='edit-words'] :deep(.edit-chip__word),
+.loupe-title-row[data-fit~='place'] .loupe-title-row__count-words,
+.loupe-title-row[data-fit~='embedded-word'] .loupe-title-row__embedded-word,
+.loupe-title-row__status[data-fit='shortPlace'] .loupe-title-row__count-words {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.loupe-title-row[data-fit~='place'] .loupe-title-row__count-short::after,
+.loupe-title-row__status[data-fit='shortPlace'] .loupe-title-row__count-short::after {
+	content: attr(data-short);
+}
+
 .loupe-title-row {
 	position: relative;
 	display: flex;
@@ -139,13 +166,14 @@
 	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
-/* A row too short for the flags in words: the name gives way first, then they turn into icons under the position (LOUPE-001.40). */
-.loupe-title-row[data-fit='icons'] .loupe-title-row__source,
-.loupe-title-row[data-fit='icons'] .loupe-title-row__name {
+/* The name gives way last (LOUPE-001.51). */
+.loupe-title-row[data-fit~='name'] .loupe-title-row__source,
+.loupe-title-row[data-fit~='name'] .loupe-title-row__name {
 	min-width: 2.5em;
 }
 
-.loupe-title-row[data-fit='icons'] .loupe-title-row__place {
+/* A row too short for the flags in words shows them as icons under the position (LOUPE-001.40). */
+.loupe-title-row[data-fit~='icons'] .loupe-title-row__place {
 	flex-direction: column;
 	flex-wrap: nowrap;
 	gap: 0;
@@ -160,27 +188,31 @@
 		display: none;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flags {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flags {
 		display: inline-flex;
 		gap: 6px;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flag {
 		display: inline-flex;
 		gap: 2px;
 		align-items: center;
 	}
 
-	.loupe-title-row__flag::after {
+	.loupe-title-row[data-fit~='place'] .loupe-title-row__flag {
+		display: none;
+	}
+
+	.loupe-title-row__flag-count::before {
 		content: attr(data-count);
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag :deep(.app-icon) {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__flag :deep(.app-icon) {
 		width: 14px;
 		height: 14px;
 	}
 
-	.loupe-title-row[data-fit='icons'] .loupe-title-row__words {
+	.loupe-title-row[data-fit~='icons'] .loupe-title-row__words {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -224,7 +256,8 @@
 		white-space: nowrap;
 	}
 
-	.loupe-title-row .loupe-title-row__status .save-state {
+	/* The slot's state has its page's scope. It and the copies chip keep to the line's end, whatever the state says. */
+	.loupe-title-row .loupe-title-row__status :deep(.save-state) {
 		margin-inline-start: auto;
 	}
 
@@ -252,17 +285,63 @@
 	}
 }
 
-.loupe-title-row__unsaved {
+/* A photo without the ring keeps the ring's room, so a decision moves no button, nor the row or the panel. */
+.loupe-title-row__unsaved,
+.loupe-title-row__unsaved-room {
 	flex-shrink: 0;
 	width: 10px;
 	height: 10px;
-	border: 2px solid var(--color-main-text);
+	border: 2px solid transparent;
 	border-radius: 50%;
+}
+
+.loupe-title-row__unsaved {
+	border-color: var(--color-main-text);
+}
+
+/* A phone's status line has no room to spare. */
+@media (max-width: 520px) {
+	.loupe-title-row__unsaved-room {
+		display: none;
+	}
 }
 
 .loupe-title-row__embedded {
 	flex-shrink: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+.loupe-title-row .loupe-title-row__embedded-mark,
+.loupe-title-row__embedded-room {
+	display: none;
+}
+
+.loupe-title-row[data-fit~='embedded-word'] .loupe-title-row__embedded {
+	position: relative;
+	display: flex;
+	cursor: help;
+}
+
+.loupe-title-row[data-fit~='embedded-word'] .loupe-title-row__embedded-mark {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+
+/* A photo that is not zoomed keeps the icon's room, so zooming moves no button, nor the row or the panel. */
+@media (min-width: 521px) {
+	.loupe-title-row .loupe-title-row__embedded-room {
+		display: block;
+		flex: none;
+		width: 20px;
+	}
+}
+
+/* The bubble opens on a tap, so the target is the row's 44 px high. */
+.loupe-title-row[data-fit~='embedded-word'] .loupe-title-row__embedded::after {
+	content: '';
+	position: absolute;
+	inset: -12px -4px;
 }
 
 .loupe-title-row__place {

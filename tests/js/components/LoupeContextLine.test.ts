@@ -211,6 +211,53 @@ describe('LoupeContextLine', () => {
 		expect(wrapper.find('nav.loupe-context').classes()).not.toContain('loupe-context--crowded')
 		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([false])
 	})
+
+	// spec: LOUPE-001.41
+	it('lets levels leave while the last one is narrower than its own end, though the line itself does not overflow', async () => {
+		const box = stubWidths(1000)
+		vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function(this: HTMLElement) {
+			return this.classList.contains('loupe-context__segment--last') ? 98 : 0
+		})
+		const wrapper = mountWide(box)
+		await flushPromises()
+
+		expect(shown(wrapper)).toEqual([])
+		expect(wrapper.find('.loupe-context__more').exists()).toBe(true)
+		expect(wrapper.find('.loupe-context__state').exists()).toBe(false)
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([false])
+	})
+
+	// spec: LOUPE-001.41
+	it('stays crowded where the "…" fits only without the "·" that joins the row with it', async () => {
+		const box = stubWidths(50)
+		const wrapper = mountWide(box)
+		await wrapper.setProps({ onCrowded: (crowded: boolean) => void (box.width = crowded ? 100 : 90) })
+		box.report(60)
+		await flushPromises()
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([true])
+
+		box.report(100)
+		await flushPromises()
+
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([true])
+		expect(wrapper.find('nav.loupe-context').classes()).toContain('loupe-context--crowded')
+	})
+
+	// spec: LOUPE-001.41
+	it('fits the path when a phone that opened the loupe turns to landscape', async () => {
+		const box = stubWidths(250)
+		const media = Object.assign(new EventTarget(), { matches: true })
+		const wrapper = mountWide(box, media)
+		await flushPromises()
+		expect(wrapper.find('nav').exists()).toBe(false)
+
+		media.matches = false
+		media.dispatchEvent(Object.assign(new Event('change'), { matches: false }))
+		await flushPromises()
+
+		expect(shown(wrapper)).toEqual([LONG])
+		expect(wrapper.find('nav').attributes('data-fitted')).toBe('true')
+	})
 })
 
 /** The row's width as the size observer reports it; each shown level and the "…" take 100 px. */
@@ -225,9 +272,9 @@ function stubWidths(width: number) {
 	return box
 }
 
-/** The breadcrumb on a wide screen whose size observer reports through `box`. */
-function mountWide(box: ReturnType<typeof stubWidths>) {
-	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+/** The breadcrumb on a wide screen, or as `media` says, whose size observer reports through `box`. */
+function mountWide(box: ReturnType<typeof stubWidths>, media: object = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) {
+	vi.stubGlobal('matchMedia', () => media)
 	const observeSize = (_element: Element, onSize: (width: number, height: number) => void) => {
 		box.report = (width) => onSize(width, 44)
 		onSize(box.width, 44)

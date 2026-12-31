@@ -63,7 +63,7 @@ watch(() => props.picture, (picture) => {
 			</p>
 		</template>
 	</template>
-	<span v-else-if="isElsewhere || namesEdit" class="edit-chips">
+	<span v-else-if="isElsewhere || namesEdit" class="edit-chips" :class="{ 'edit-chips--edit': props.edit }">
 		<span v-if="namesEdit" class="edit-chip">
 			<EditGlyph name="sliders" />
 			<span class="edit-chip__word">{{ t('honeycomb', 'Edited') }}</span>
@@ -109,13 +109,28 @@ watch(() => props.picture, (picture) => {
 @media (pointer: coarse) {
 	.edit-chip--elsewhere {
 		min-width: var(--default-clickable-area);
-		padding-inline: 0;
+		padding: 0;
 		min-height: var(--default-clickable-area);
 	}
 }
 
-/* A narrow row shows the glyph; the word stays the accessible name. */
+/* Edit's narrow title row, and a phone's, show the glyph; the word stays the accessible name. The loupe's row measures (LOUPE-001.51). */
 @container (max-width: 1100px) {
+	.edit-chips--edit .edit-chip__word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@media (max-width: 520px) {
+	/* The glyph alone, so both chips fit beside a series chip at 412 px. */
+	.edit-chips:not(.edit-chips--edit) .edit-chip:not(.edit-chip--elsewhere) {
+		padding-inline: 2px;
+	}
+
 	.edit-chip__word {
 		position: absolute;
 		width: 1px;

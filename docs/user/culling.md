@@ -121,14 +121,23 @@ Tap a tile to open the **loupe**: one photo full screen.
   and how many photos of the folder you rejected and picked, such as "22 rejected · 1 picked".
   The place counts the photos your filters show; the flags count the whole folder. On a phone the
   flags sit under the place.
-- **Where the photo comes from:** the line under the title row shows the folder's path from the
-  library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
-  and the folder's state, *Open* or *✓ Done*, at its right; over search results it starts with
-  the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. On a
-  phone only the last part shows; **…** opens the whole path and the state.
+  Where the title row is full, for example beside the info panel, it gives up parts so the others stay
+  whole: words become icons, then *Show in folder*, *Fullscreen*, *Nextcloud navigation*, *Photo info
+  overlay* and *Export* move into the **⋮** (*More*) menu, and the place shortens to "37" without the
+  flags. In the narrowest rows the copies chip is in *More* only (a failed check keeps its warning
+  icon, tap it to ask again), and the info panel tells the file
+  type and the edits. In a small landscape window the row runs over the open info panel, which then
+  starts below it.
+- **Where the photo comes from:** the title row shows the folder's path after the photo's name,
+  from the library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
+  and then the folder's state, *Open* or *✓ Done*; over search results it starts with
+  the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. Where
+  the row is short, **…** opens the whole path and the state; on a phone, and wherever the row has no
+  room for the path or **…**, tap the photo's name.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
-  the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness
+  the RAW, not a full development of it, and the title row says so (by an eye icon with that
+  name where the row is short). That is enough to judge sharpness
   and focus, which is what honeycomb is for; a picture with a JPEG shows the JPEG.
 - **No preview:** Nextcloud renders no preview of a very large image (such as 10,000 × 14,000 px).
   Its tile then shows its name, file type and *No preview*; a first tap tries the preview again,

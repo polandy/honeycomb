@@ -25,15 +25,16 @@ import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
+import TextRoom from './TextRoom.vue'
 import { cutMiddle } from '../logic/context-line.ts'
-import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
-import { useRowFit } from '../loupe/row-fit.ts'
+import { FIT_ICONS, FIT_SHORT_PLACE, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
+import { STEP_BUTTONS, STEP_EDIT_BUTTONS, STEP_EMBEDDED, STEP_SHOW_IN_FOLDER, useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
@@ -77,8 +78,8 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { running: boolean } | null
-	/** How many photos of the open folder set are rejected and picked, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
-	flags?: { rejected: number, picked: number, allDecided?: boolean } | null
+	/** How many photos of the open folder set are rejected and picked, of how many, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
+	flags?: { rejected: number, picked: number, total: number, allDecided?: boolean } | null
 	/** The copies and similar chip: its state, or null where the source looks nothing up (LOUPE-001.44). */
 	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
@@ -115,27 +116,33 @@ const PHONE_QUERY = '(max-width: 520px)'
 const fullscreen = useFullscreenState()
 /** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
 const folded = useMediaQuery(PHONE_QUERY)
+/** The numbers of the place: the shown photo's, null where only the total is known, and the total. */
+const place = computed(() => ({
+	position: props.results !== null || props.counter === null ? (props.count === 0 ? null : props.index + 1) : props.counter.position,
+	total: props.results !== null || props.counter === null ? props.count : props.counter.total,
+}))
 const countText = computed(() => {
+	const { position, total } = place.value
+	const count = formatNumber(total)
+	if (position === null) {
+		return n('honeycomb', '{count} photo', '{count} photos', total, { count }, PLAIN_TEXT)
+	}
+	const numbers = { position: formatNumber(position), count }
 	if (props.results !== null) {
-		const place = { position: formatNumber(props.index + 1), count: formatNumber(props.count) }
 		return props.results.running
-			? t('honeycomb', '{position} / {count} found so far', place, undefined, PLAIN_TEXT)
-			: t('honeycomb', '{position} / {count} results', place, undefined, PLAIN_TEXT)
+			? t('honeycomb', '{position} / {count} found so far', numbers, undefined, PLAIN_TEXT)
+			: t('honeycomb', '{position} / {count} results', numbers, undefined, PLAIN_TEXT)
 	}
-	if (props.counter === null && props.count === 0) {
-		return n('honeycomb', '{count} photo', '{count} photos', 0, { count: formatNumber(0) }, PLAIN_TEXT)
-	}
-	if (props.counter === null) {
-		return t('honeycomb', '{position} of {count}', { position: formatNumber(props.index + 1), count: formatNumber(props.count) }, undefined, PLAIN_TEXT)
-	}
-	const { position, total } = props.counter
-	return position === null
-		? n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) }, PLAIN_TEXT)
-		: t('honeycomb', '{position} / {count}', { position: formatNumber(position), count: formatNumber(total) }, undefined, PLAIN_TEXT)
+	return props.counter === null
+		? t('honeycomb', '{position} of {count}', numbers, undefined, PLAIN_TEXT)
+		: t('honeycomb', '{position} / {count}', numbers, undefined, PLAIN_TEXT)
 })
+/** The place without its total, the last thing a full row falls back to (LOUPE-001.51). */
+const shortPlace = computed(() => formatNumber(place.value.position ?? place.value.total))
+const flagsWords = (rejected: number, picked: number) => t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(rejected), picked: formatNumber(picked) }, undefined, PLAIN_TEXT)
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
-	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
+	: flagsWords(props.flags.rejected, props.flags.picked))
 /** The status line of a phone, whose content gives way to its width in the order of LOUPE-001.40. */
 const statusLine = useTemplateRef<HTMLElement>('statusLine')
 const fit = ref<StatusFit>(FIT_WORDS)
@@ -157,7 +164,7 @@ async function refit() {
 }
 /** The line grows at the save state's own text change; it then only moves on to the next tighter fit. */
 const growth = new MutationObserver(() => {
-	if (!fitting && fit.value !== FIT_SAVE_ICON && overflowing()) {
+	if (!fitting && fit.value !== FIT_SHORT_PLACE && overflowing()) {
 		refitLogged()
 	}
 })
@@ -176,7 +183,13 @@ onBeforeUnmount(() => {
 watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
 const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
 const row = useTemplateRef<HTMLElement>('row')
-useRowFit(row, folded)
+const given = useRowFit(row, folded)
+/** Whether fullscreen and the Nextcloud navigation, the info overlay and *Export*, and *Show in folder* are in the More menu: on a phone, or once they left the row (LOUPE-001.51). */
+const inMenu = computed(() => folded.value || given.value.includes(STEP_BUTTONS))
+const editInMenu = computed(() => folded.value || given.value.includes(STEP_EDIT_BUTTONS))
+const folderInMenu = computed(() => folded.value || given.value.includes(STEP_SHOW_IN_FOLDER))
+/** As an icon the note names itself on hover, tap and focus (LOUPE-001.28). */
+const embeddedTip = computed(() => (given.value.includes(STEP_EMBEDDED) ? { tabindex: 0, ...tapTip(t('honeycomb', 'Embedded preview')) } : {}))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
 /** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
@@ -248,9 +261,16 @@ const NAME_SEPARATOR = '·'
 				class="loupe-title-row__unsaved"
 				role="img"
 				:aria-label="t('honeycomb', 'Not saved yet')" />
-			<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
+			<span v-else class="loupe-title-row__unsaved-room" aria-hidden="true" />
+			<span
+				v-if="props.embeddedPreview && props.zoom !== null"
+				class="loupe-title-row__embedded"
+				role="img"
+				:aria-label="t('honeycomb', 'Embedded preview')"
+				v-bind="embeddedTip"><AppIcon class="loupe-title-row__embedded-mark" name="blink" /><span class="loupe-title-row__embedded-word">{{ t('honeycomb', 'Embedded preview') }}</span></span>
+			<span v-else-if="props.embeddedPreview" class="loupe-title-row__embedded-room" aria-hidden="true" />
 			<span class="loupe-title-row__place">
-				<span class="loupe-title-row__count">{{ countText }}</span>
+				<span class="loupe-title-row__count"><span class="loupe-title-row__count-words">{{ countText }}</span><span class="loupe-title-row__count-short" aria-hidden="true" :data-short="shortPlace" /></span>
 				<span
 					v-if="flagsText !== null"
 					class="loupe-title-row__flags"
@@ -262,14 +282,14 @@ const NAME_SEPARATOR = '·'
 					</template>
 					<template v-else-if="folded">{{ flagsText }}</template>
 					<template v-else-if="props.flags !== null">
-						<span class="loupe-title-row__words">{{ flagsText }}</span>
-						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.rejected)"><AppIcon name="flagX" /></span>
-						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.picked)"><AppIcon name="flagPick" /></span>
+						<span class="loupe-title-row__words">{{ flagsText }}<TextRoom :text="flagsWords(props.flags.total, props.flags.total)" /></span>
+						<span class="loupe-title-row__flag" aria-hidden="true"><AppIcon name="flagX" /><span class="loupe-title-row__flag-count" :data-count="formatNumber(props.flags.rejected)"><TextRoom :text="formatNumber(props.flags.total)" /></span></span>
+						<span class="loupe-title-row__flag" aria-hidden="true"><AppIcon name="flagPick" /><span class="loupe-title-row__flag-count" :data-count="formatNumber(props.flags.picked)"><TextRoom :text="formatNumber(props.flags.total)" /></span></span>
 					</template>
 				</span>
 			</span>
 			<span v-if="folded && props.flags?.allDecided === true" class="loupe-title-row__decided">{{ t('honeycomb', 'All decided') }}</span>
-			<slot name="saveState" :word="folded && fit !== FIT_SAVE_ICON" />
+			<slot name="saveState" :word="folded && (fit === FIT_WORDS || fit === FIT_ICONS)" />
 			<LoupeLookalikeChip
 				v-if="props.lookalikes !== null"
 				:chip="props.lookalikes"
@@ -277,7 +297,8 @@ const NAME_SEPARATOR = '·'
 				@retry="emit('retryLookalikes')" />
 		</div>
 		<NcButton
-			v-if="props.results !== null"
+			v-if="props.results !== null && !folded"
+			class="loupe-title-row__show-in-folder"
 			variant="secondary"
 			v-bind="tip(t('honeycomb', 'Show in folder'))"
 			@click="emit('showInFolder')">
@@ -322,10 +343,11 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
-		<InfoOverlayButton v-if="!folded" />
-		<ExportButton v-if="!folded" />
+		<InfoOverlayButton v-if="!folded" class="loupe-title-row__edit" />
+		<ExportButton v-if="!folded" class="loupe-title-row__edit" />
 		<NcButton
 			v-if="fullscreen.available && !folded"
+			class="loupe-title-row__leaving"
 			variant="tertiary"
 			:aria-label="fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen')"
 			v-bind="tip(fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen'), keyCap('fullscreen'))"
@@ -337,6 +359,7 @@ const NAME_SEPARATOR = '·'
 		</NcButton>
 		<NcButton
 			v-if="!folded"
+			class="loupe-title-row__leaving"
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle Nextcloud navigation')"
 			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
@@ -353,15 +376,17 @@ const NAME_SEPARATOR = '·'
 			:downloadBusy="props.downloadBusy"
 			:filmstripOpen="props.filmstripOpen"
 			:flagButtonsShown="props.flagButtonsShown"
-			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
-			:navigationShown="folded ? props.navigationShown : null"
+			:fullscreen="inMenu && fullscreen.available ? fullscreen.active.value : null"
+			:navigationShown="inMenu ? props.navigationShown : null"
 			:copySettings="!folded"
-			:exportCopy="folded"
-			:infoOverlay="folded"
+			:exportCopy="editInMenu"
+			:infoOverlay="editInMenu"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
+			:showInFolder="folderInMenu && props.results !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"
 			@switchView="emit('switchView')"
+			@showInFolder="emit('showInFolder')"
 			@lookalikes="emit('openLookalikes')"
 			@compareWith="emit('compareWith', $event)"
 			@toggleFullscreen="emit('toggleFullscreen')"
@@ -379,7 +404,6 @@ const NAME_SEPARATOR = '·'
 <style scoped>
 /* Beside the edit's chips the name is shortened before the path or a button gives way. */
 .loupe-title-row .loupe-title-row__name:has(+ .edit-chips) {
-	flex: 0 1 auto;
-	min-width: 2.5em;
+	flex-shrink: 1;
 }
 </style>

@@ -8,7 +8,7 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, rotatable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[], switchFrom: 'browse' | 'cull' | null }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, rotatable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[], showInFolder: boolean, switchFrom: 'browse' | 'cull' | null }> = {}) {
 	return mount(LoupeMoreMenu, {
 		props: { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
@@ -35,6 +35,15 @@ describe('LoupeMoreMenu', () => {
 		await boxes[3]!.setValue(false)
 		expect(wrapper.emitted('toggleFullscreen')).toHaveLength(1)
 		expect(wrapper.emitted('update:navigationShown')).toEqual([[false]])
+	})
+
+	// spec: LOUPE-001.51
+	it('offers Show in folder when the header folds it in, and asks for it', async () => {
+		const wrapper = mountMenu({ showInFolder: true })
+
+		expect(entries(wrapper)[0]).toBe('Show in folder')
+		await wrapper.findAll('button')[0]!.trigger('click')
+		expect(wrapper.emitted('showInFolder')).toHaveLength(1)
 	})
 
 	// spec: BROWSE-002.1

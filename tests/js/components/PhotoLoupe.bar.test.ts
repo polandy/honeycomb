@@ -328,7 +328,7 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 })
 
 describe('the title row over the bar loupe', () => {
-	const TALLY = { rejected: 22, picked: 1 }
+	const TALLY = { rejected: 22, picked: 1, total: 120 }
 
 	// spec: LOUPE-001.40
 	it('reads the position and the flags of the open folder set in Cull', async () => {
