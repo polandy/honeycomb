@@ -27,7 +27,12 @@ export const FOLDER = '2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'
 export const PHOTO = 'IMG_0003'
 /** The photos listed before the uploaded ones, a minute apart, so the place and the flag counts have four digits. */
 const LISTED = 1497
-const REJECTED = 300
+/** How many of the listed photos are flagged; the others are undecided. */
+interface ListedFlags {
+	rejected: number
+	picked: number
+}
+const LISTED_FLAGS: ListedFlags = { rejected: 300, picked: 1197 }
 export const PICKED = '1,197'
 const FIRST_ID = 9_000_000
 const ENTRIES = '**/apps/honeycomb/api/v1/entries**'
@@ -69,7 +74,8 @@ export function withHeaderPhotos(): void {
 export const headerUser = (): string => user.username
 
 /** Lists `LISTED` more photos before the uploaded ones, in the folder and in a search. */
-async function listMany(page: Page): Promise<void> {
+async function listMany(page: Page, { rejected, picked }: ListedFlags): Promise<void> {
+	const flagAt = (at: number) => (at < rejected ? 'rejected' : at < rejected + picked ? 'picked' : null)
 	await page.route(IMAGES, (route) => route.fulfill({ body: JPEG, contentType: 'image/jpeg' }))
 	await page.route(ENTRIES, async (route) => {
 		const body = await (await route.fetch()).json() as { entries: { path: string, captureTime: number }[] }
@@ -77,7 +83,7 @@ async function listMany(page: Page): Promise<void> {
 		if (first === undefined) {
 			throw new Error('The listing lacks the uploaded photos')
 		}
-		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, fileId: FIRST_ID + at, path: first.path.replace('IMG_0001', `IMG_0000_${at}`), captureTime: first.captureTime - (LISTED - at + 1) * 60, visualHash: null, flag: at < REJECTED ? 'rejected' : 'picked', keepRaw: false, flagUpdated: first.captureTime }))
+		const more = Array.from({ length: LISTED }, (_, at) => ({ ...first, fileId: FIRST_ID + at, path: first.path.replace('IMG_0001', `IMG_0000_${at}`), captureTime: first.captureTime - (LISTED - at + 1) * 60, visualHash: null, flag: flagAt(at), keepRaw: false, flagUpdated: flagAt(at) === null ? null : first.captureTime }))
 		await route.fulfill({ json: { ...body, entries: [...more, ...body.entries] } })
 	})
 	await page.route(`**${SEARCH_ENDPOINT}?**`, async (route) => {
@@ -171,13 +177,13 @@ async function navigationClosed(page: Page): Promise<void> {
 }
 
 /** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
-export async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false): Promise<Locator> {
+export async function openLast(page: Page, view: 'Browse' | 'Cull' | 'Results', touch = false, flags = LISTED_FLAGS): Promise<Locator> {
 	if (view === 'Cull') {
 		for (const sidecar of ['IMG_0003.jpg.xmp', 'IMG_0003.xmp']) {
 			await upload(page, `${ROOT}/${FOLDER}/${sidecar}`, Buffer.from(SIDECAR), user.username)
 		}
 	}
-	await listMany(page)
+	await listMany(page, flags)
 	await page.goto('/index.php/apps/honeycomb/')
 	await appSettled(page)
 	// Browse opens the folder the cull then takes over.

@@ -14,7 +14,7 @@ function mountRow(phone: boolean, props: Record<string, unknown> = {}, attachTo:
 	vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 	return mount(LoupeTitleRow, {
 		attachTo,
-		props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, flags: { rejected: 22, picked: 98, allDecided: true }, ...props },
+		props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, flags: { rejected: 22, picked: 98, total: 120, allDecided: true }, ...props },
 		slots: { saveState: '<template #saveState="{ word }"><span class="probe">{{ word }}</span></template>' },
 	})
 }
@@ -31,7 +31,7 @@ describe('LoupeTitleRow: the status line of a phone', () => {
 
 	// spec: LOUPE-001.40
 	it('says nothing of it while a photo is undecided', () => {
-		expect(mountRow(true, { flags: { rejected: 22, picked: 97, allDecided: false } }).find('.loupe-title-row__decided').exists()).toBe(false)
+		expect(mountRow(true, { flags: { rejected: 22, picked: 97, total: 120, allDecided: false } }).find('.loupe-title-row__decided').exists()).toBe(false)
 	})
 
 	// spec: LOUPE-001.35
@@ -187,7 +187,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')
 		expect(wrapper.find('.loupe-title-row__words').text()).toBe('22 rejected · 98 picked')
-		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => [flag.attributes('data-count'), flag.attributes('aria-hidden')])).toEqual([['22', 'true'], ['98', 'true']])
+		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => [flag.find('.loupe-title-row__flag-count').attributes('data-count'), flag.attributes('aria-hidden')])).toEqual([['22', 'true'], ['98', 'true']])
 	})
 
 	// spec: LOUPE-001.40
@@ -208,7 +208,7 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 		const wrapper = mountRow(false)
 
 		stubLines(2)
-		await wrapper.setProps({ flags: { rejected: 1234, picked: 98 } })
+		await wrapper.setProps({ flags: { rejected: 1234, picked: 98, total: 1332 } })
 		await flushPromises()
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('embedded-word icons')

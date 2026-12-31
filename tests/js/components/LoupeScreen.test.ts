@@ -155,7 +155,7 @@ describe('LoupeScreen', () => {
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf } }, { PhotoLoupe: true })
 
 		expect(all.length).toBeGreaterThan(2)
-		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1, allDecided: false })
+		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1, total: all.length, allDecided: false })
 	})
 
 	// spec: LOUPE-001.40
@@ -167,7 +167,7 @@ describe('LoupeScreen', () => {
 		fake.opening.loupe.value = { pictures: all, index: 0 }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf } }, { PhotoLoupe: true })
 
-		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 0, picked: all.length, allDecided: true })
+		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 0, picked: all.length, total: all.length, allDecided: true })
 	})
 
 	// spec: LOUPE-001.41

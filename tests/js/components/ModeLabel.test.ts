@@ -21,6 +21,15 @@ describe('ModeLabel', () => {
 		expect(label('cull', null).find('svg').exists()).toBe(true)
 	})
 
+	// spec: LOUPE-001.51
+	it('keeps the room of every photo decided', () => {
+		const room = (wrapper: ReturnType<typeof label>) => wrapper.find('[data-room]')
+
+		expect(room(label('cull', { decided: 0, total: 1500 })).attributes('data-room')).toBe('· 1,500/1,500')
+		expect(room(label('cull', { decided: 0, total: 0 })).attributes('data-room')).toBe('· 0/0')
+		expect(room(label('cull', null)).exists()).toBe(false)
+	})
+
 	// spec: BROWSE-002.18
 	it('opens a bubble with the word and the progress on focus and on a tap', () => {
 		const hint = (wrapper: ReturnType<typeof label>) => wrapper.attributes('data-tip')
