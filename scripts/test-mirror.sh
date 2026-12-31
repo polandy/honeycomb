@@ -86,7 +86,7 @@ expect default-order 'gate-tests source-sizes' "$(MIRROR_STEPS= bash -c 'source 
 
 # --fast on a real change: the script in its own repository, every step command a fake that logs its call.
 repo="$work/repo"
-mkdir -p "$repo/scripts" "$repo/lib" "$repo/src" "$repo/docs" "$repo/tests/fixtures" "$repo/vendor/bin" "$repo/node_modules/.bin"
+mkdir -p "$repo/scripts" "$repo/lib" "$repo/src" "$repo/docs" "$repo/tests/fixtures" "$repo/vendor/bin" "$repo/node_modules/.bin" "$repo/.claude/hooks"
 default_list=$(BASE=origin/main PSALM_THREADS=1 MARKDOWNLINT_CLI2_VERSION=0 REUSE_VERSION=0 bash -c 'source <(sed -n "/^default_steps()/,/^}/p" scripts/mirror.sh); default_steps')
 cat >"$work/fake" <<'FAKE'
 #!/usr/bin/env bash
@@ -99,6 +99,7 @@ grep -oE 'scripts/[a-z0-9-]+\.sh' <<<"$default_list" | sort -u | while read -r s
 for tool in npx npm uvx; do cp "$work/fake" "$work/bin/$tool"; done
 cp "$work/fake" "$repo/scripts/php.sh"
 cp scripts/mirror.sh scripts/verify-tiers.sh "$repo/scripts/"
+cp .claude/hooks/stop-check.sh "$repo/.claude/hooks/"
 touch "$repo/vendor/bin/phpunit" "$repo/lib/Old.php" "$repo/lib/Kept.php" "$repo/src/a.ts" "$repo/docs/a.md" "$repo/tests/fixtures/v.json"
 for tool in eslint vue-tsc vitest; do touch "$repo/node_modules/.bin/$tool"; done
 chmod +x "$repo/vendor/bin/phpunit" "$repo"/node_modules/.bin/*
@@ -312,6 +313,29 @@ mkdir "$work/tmp"; TMPDIR=$work/tmp fast --from vue-tsc
 expect no-temp-files '' "$(ls "$work/tmp")"
 has from-named 'before --from: ' "$last"
 has from-named-eslint ' eslint' "${last#*before --from:}"
+
+# The mark for the Stop hook: only a complete green run leaves one, for the code it read.
+in_repo update-ref refs/remotes/origin/main base
+marks=$repo/.git/honeycomb-checked
+echo x >"$repo/src/a.ts"; code_id=$(cd "$repo" && .claude/hooks/stop-check.sh id)
+marked() { # name, want, args...
+  local name=$1 want=$2
+  shift 2
+  rm -rf "${marks:?}"
+  "$repo/scripts/mirror.sh" "$@" >"$work/mark-output" 2>&1
+  expect "$name" "$want" "$(ls "$marks" 2>/dev/null)"
+}
+marked mark-fast "$code_id" --fast
+has mark-last-line 'NOT CHECKED here' "$(tail -n 1 "$work/mark-output")"
+marked mark-full "$code_id"
+marked mark-from '' --fast --from vue-tsc
+MIRROR_STEPS=$work/steps marked mark-steps '' --fast
+MIRROR_BASE=base marked mark-base '' --fast
+FAKE_RED='npx vue-tsc' FAKE_OUTPUT=$work/output marked mark-red '' --fast
+printf '#!/bin/sh\necho y >>src/a.ts\n' >"$repo/scripts/words.sh"
+marked mark-edited-during-run '' --fast
+has mark-edited-text 'the code changed during the run' "$(cat "$work/mark-output")"
+reset_repo
 
 # The last line follows the list, and the CI jobs mirror.sh never runs are all in it.
 printf '%s\n' 'both|one|step-ok one' 'full|two|step-ok two' 'never|three|' >"$work/steps-named"
