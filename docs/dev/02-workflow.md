@@ -198,40 +198,6 @@ during a task becomes an issue as above.
   with no environment from the caller. It is the command for headless workers, which cannot run a
   long `$(...)` pipeline; it skips the Playwright and container steps, so `scripts/verify.sh` stays
   the full run.
-- **The Stop hook** (`.claude/hooks/stop-check.sh`, Claude Code only) runs `scripts/mirror.sh
-  --fast` when an agent wants to end its turn and its session changed code: about 100 s for
-  TypeScript, 140 s for PHP. Documents alone (`docs/` and `*.md`, but not `whatsnew.md`) do not
-  count, and a state found green is not run again. It judges the session's checkout, the one it
-  stands in and every worktree of this repository in which it edited a file.
-
-  | What it finds | What it does |
-  |---|---|
-  | Red | keeps the agent going with the failure; the same state is not run again, but counts |
-  | Red or not finished for the 5th time since the last green | asks for a last `BLOCKED: fast check red after 5 attempts`; from then on it only tells the user |
-  | It could not check: timeout (420 s), a crash, no `jq`, `node_modules/`, `vendor/` or Docker, an older `mirror.sh` | keeps the agent going once, then stops with `NOT CHECKED`; after that the same state is not tried again, even with the tool repaired |
-  | `BLOCKED:` opens the answer or a line of its last paragraph; or a subagent, workflow or teammate still runs | lets it stop; the user is told that the code is not known to be green |
-  | A shell command still runs | judges as usual, but lets it stop once this state was found red |
-
-  The hook runs the scripts of a checkout only when three things prove its code to be the session's:
-  the code differs from `origin/main` and from the start of the session; the session began there or
-  edited code there with the edit tool; and, by the checkout's reflog, `HEAD` has since moved only
-  by commits and merges made there or between commits of `origin/main`. Any other checkout that
-  differs, or that the session committed in and left, is `NOT CHECKED`: a branch checked out to
-  read, one that was rebased, pulled, reset or cherry-picked onto, and a new worktree edited only
-  through the shell. If the code is yours, run `scripts/mirror.sh --fast` there yourself. A foreign
-  branch you merge, or whose files you copy in, counts as your work, scripts included. The hook file
-  itself comes from the project folder, as every Claude Code hook of a repository does: checking out
-  a foreign branch there makes its hooks yours.
-
-  An agent that was only to write the tests ends with `BLOCKED: tests ready`, one that sees another
-  session's change with `BLOCKED: not my change`. **Every `BLOCKED:` means "not green"** to whoever
-  started the task. The hook leaves the screenshots part of `pre-push-check.sh`
-  (`PRE_PUSH_SCREENSHOTS=skip`) to the *Pull request message* workflow, as no code change cures an
-  unreachable GitHub. It does not see: a worktree it neither edited with the edit tool nor stands
-  in, one that was removed, code left uncommitted before a new session or `/clear`, files git
-  ignores, an edit inside `node_modules/` or `vendor/`, a subagent's stop (its parent's answers for
-  it), a hook that was switched off, and tools other than Claude Code. State is in
-  `<git-common-dir>/honeycomb-stop`. `scripts/test-stop-check.sh` holds the cases.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`

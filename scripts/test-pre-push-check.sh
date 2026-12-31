@@ -164,8 +164,6 @@ fi
 GH_PR=7 GH_BODY=$shot expect 'open UI pull request with screenshots in the description' pass
 GH_PR=7 GH_COMMENTS=$shot expect 'open UI pull request with screenshots in a comment' pass
 GH_FAILS=1 expect 'pushed UI branch and the pull request cannot be read' fail
-GH_FAILS=1 PRE_PUSH_SCREENSHOTS=skip expect 'the Stop hook leaves the screenshots to CI' pass
-GH_PR=7 PRE_PUSH_SCREENSHOTS=skip expect 'a bad title stays red without the screenshots' fail 'Add a thing'
 
 fresh
 commit 'test(grid): cover the thing' tests/js/a.test.ts
