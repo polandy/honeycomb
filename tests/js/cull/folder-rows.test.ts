@@ -17,7 +17,7 @@ function setup(start: { reading?: boolean, open?: boolean } = {}) {
 describe('useFolderRows', () => {
 	// spec: DECISIONS-002.26
 	it('starts without rows and holds the count final before the first take', () => {
-		const { rows, countState } = setup()
+		const { rows, countState } = setup({ open: true })
 		expect(rows()).toEqual([])
 		expect(countState.value).toBe(COUNT_STATE.FINAL)
 	})
@@ -69,6 +69,23 @@ describe('useFolderRows', () => {
 		open.value = false
 		take(() => [row()], () => true)
 		expect(countState.value).toBe(COUNT_STATE.FINAL)
+	})
+
+	// spec: DECISIONS-002.26
+	it('reads the taken rows and their state anew after one take', () => {
+		const { take, rows, countState } = setup({ open: true })
+		const taken = ref([row({ fileId: 1 })])
+		const settled = ref(false)
+		const failed = ref(false)
+		take(() => taken.value, () => settled.value, () => failed.value)
+		expect(countState.value).toBe(COUNT_STATE.SETTLING)
+
+		taken.value = []
+		expect(rows()).toEqual([])
+		settled.value = true
+		expect(countState.value).toBe(COUNT_STATE.FINAL)
+		failed.value = true
+		expect(countState.value).toBe(COUNT_STATE.UNKNOWN)
 	})
 
 	it('takes rows, settled and failed defaulting to read and whole', () => {
