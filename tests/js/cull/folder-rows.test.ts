@@ -73,7 +73,7 @@ describe('useFolderRows', () => {
 
 	// spec: DECISIONS-002.26
 	it('reads the taken rows and their state anew after one take', () => {
-		const { take, rows, countState } = setup({ open: true })
+		const { open, take, rows, countState } = setup({ open: true })
 		const taken = ref([row({ fileId: 1 })])
 		const settled = ref(false)
 		const failed = ref(false)
@@ -85,6 +85,10 @@ describe('useFolderRows', () => {
 		settled.value = true
 		expect(countState.value).toBe(COUNT_STATE.FINAL)
 		failed.value = true
+		expect(countState.value).toBe(COUNT_STATE.UNKNOWN)
+		open.value = false
+		expect(countState.value).toBe(COUNT_STATE.FINAL)
+		open.value = true
 		expect(countState.value).toBe(COUNT_STATE.UNKNOWN)
 	})
 
