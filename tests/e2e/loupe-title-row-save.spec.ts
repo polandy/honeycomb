@@ -3,6 +3,7 @@
 import type { Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { BUNDLE_IDLE_MS } from '../../src/logic/picture-bundle.ts'
 import { buttonPlaces, faults, openLast, PHONE_MAX, setInfo, withHeaderPhotos } from './loupe-header.ts'
 
 const SIDECARS = '**/apps/honeycomb/api/v1/sidecars'
@@ -23,7 +24,7 @@ async function layoutOf(loupe: Locator): Promise<unknown> {
 	}
 }
 
-/** Windows whose row is close to giving way, beside the info panel and over it, and a phone; one a test, as each decision waits about two seconds for its write. */
+/** Windows whose row is close to giving way, beside the info panel and over it, and a phone. */
 const SAVING = [
 	{ touch: true, sizes: [[1440, 900], [915, 800], [907, 800], [844, 390], [667, 375], [600, 350], [412, 915]] },
 	{ touch: false, sizes: [[2560, 1440], [880, 800]] },
@@ -46,6 +47,8 @@ for (const [touch, width, height] of SAVING.flatMap(({ touch, sizes }) => sizes.
 				}
 				await route.continue()
 			})
+			// The clock runs as usual; each decision skips the app's pause before its write.
+			await page.clock.install()
 			const loupe = await openLast(page, 'Cull', touch)
 			const row = loupe.locator('header.loupe-title-row')
 			const ring = row.getByRole('img', { name: 'Not saved yet' })
@@ -70,6 +73,7 @@ for (const [touch, width, height] of SAVING.flatMap(({ touch, sizes }) => sizes.
 					expect.soft(await widthOf(ring), key).toBe(room)
 				}
 				expect.soft(await layoutOf(loupe), `${key}, waiting`).toEqual(before)
+				await page.clock.fastForward(BUNDLE_IDLE_MS)
 				await sent
 				await expect(ring).toBeHidden()
 				await expect(state).not.toHaveAttribute('data-settled', 'true')
@@ -99,6 +103,7 @@ for (const { count, flags, touch, width, height, words, before, after } of DIGIT
 
 		// spec: LOUPE-001.51
 		test('moves no button', async ({ page }) => {
+			await page.clock.install()
 			const loupe = await openLast(page, 'Cull', touch, flags)
 			const row = loupe.locator('header.loupe-title-row')
 			const flagged = row.locator('.loupe-title-row__flags')
@@ -113,6 +118,7 @@ for (const { count, flags, touch, width, height, words, before, after } of DIGIT
 			for (const [key, text] of [['p', after], ['u', before]] as const) {
 				await page.keyboard.press(key)
 				await expect(row).toContainText(text)
+				await page.clock.fastForward(BUNDLE_IDLE_MS)
 				await expect(row.locator('.save-state')).toHaveAttribute('data-settled', 'true')
 				expect.soft(await layout(), key).toEqual(at)
 			}

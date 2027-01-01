@@ -53,8 +53,7 @@ export function withHeaderPhotos(): void {
 	test.beforeEach(async ({ page }) => {
 		user = { username: `header-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 		await addUser(user)
-		await logIn(page, user)
-		await page.goto('/index.php/apps/honeycomb/')
+		await logIn(page, user, '/index.php/apps/honeycomb/')
 		await resetViewState(page, true, { gesture_guide_seen: true })
 		await createFolder(page, ROOT, user.username)
 		await createFolder(page, `${ROOT}/${FOLDER}`, user.username)
