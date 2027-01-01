@@ -53,8 +53,7 @@ export function withHeaderPhotos(): void {
 	test.beforeEach(async ({ page }) => {
 		user = { username: `header-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 		await addUser(user)
-		await logIn(page, user)
-		await page.goto('/index.php/apps/honeycomb/')
+		await logIn(page, user, '/index.php/apps/honeycomb/')
 		await resetViewState(page, true, { gesture_guide_seen: true })
 		await createFolder(page, ROOT, user.username)
 		await createFolder(page, `${ROOT}/${FOLDER}`, user.username)
@@ -94,11 +93,29 @@ async function listMany(page: Page, { rejected, picked }: ListedFlags): Promise<
 	})
 }
 
+/** Waits for two rendering steps, so the size observers have reported; not by `requestAnimationFrame`, which an installed page clock fakes. */
+async function rendered(part: Locator): Promise<void> {
+	await part.evaluate(async (element) => {
+		for (let step = 0; step < 2; step++) {
+			await new Promise<void>((done) => {
+				const observer = new ResizeObserver(() => {
+					observer.disconnect()
+					// A task of its own, so the next observer is not served by the same step.
+					const after = new MessageChannel()
+					after.port1.onmessage = () => done()
+					after.port2.postMessage(null)
+				})
+				observer.observe(element)
+			})
+		}
+	})
+}
+
 /** What of the title row is cut, covered, outside the row or on a second line; empty when every part is whole. */
-export function faults(loupe: Locator): Promise<string[]> {
-	return loupe.locator('header.loupe-title-row').evaluate(async (row, [rounding, secondLine]) => {
-		// The size observers that fit the row report within a frame of a change.
-		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
+export async function faults(loupe: Locator): Promise<string[]> {
+	const header = loupe.locator('header.loupe-title-row')
+	await rendered(header)
+	return header.evaluate((row, [rounding, secondLine]) => {
 		const found: string[] = []
 		const nameOf = (element: Element) => element.getAttribute('aria-label') ?? (element.textContent.trim() || element.className.toString())
 		const shown = (element: Element) => element.getBoundingClientRect().width > 0
@@ -169,11 +186,11 @@ export function buttonPlaces(row: Locator): Promise<string[]> {
 /** Waits until the navigation has slid out and the grid took its room: the new layout replaces a tile focused before, and the focus goes with it. */
 async function navigationClosed(page: Page): Promise<void> {
 	await expect(page.locator('.app-navigation-toggle')).toHaveAttribute('aria-expanded', 'false')
-	await page.locator('.app-navigation').evaluate(async (navigation) => {
-		await Promise.all(navigation.getAnimations().map((slide) => slide.finished))
-		// The size observer reports within a frame.
-		await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)))
+	const navigation = page.locator('.app-navigation')
+	await navigation.evaluate(async (element) => {
+		await Promise.all(element.getAnimations().map((slide) => slide.finished))
 	})
+	await rendered(navigation)
 }
 
 /** Opens the last of the 1,500 photos in a view, with both edit chips in *Cull*. */
