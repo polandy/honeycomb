@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2](https://github.com/polandy/honeycomb/compare/v0.24.1...v0.24.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **loupe:** no button of the title row is cut beside the info panel ([#1210](https://github.com/polandy/honeycomb/issues/1210)) ([d9519ad](https://github.com/polandy/honeycomb/commit/d9519adaa05243f15aa3f946088fef3b3adaa10c))
+
 ## [0.24.1](https://github.com/polandy/honeycomb/compare/v0.24.0...v0.24.1) (2026-12-30)
 
 
