@@ -4,7 +4,8 @@
 - Date: 2026-12-15
 - Amended by: [0115](0115-removable-raws-listing-and-raw-run.md) (a run picture may name files
   to keep; RAW pictures go with `expect: rawRemovable`; each picture is re-checked right before
-  its move)
+  its move), [0138](0138-chosen-photos-and-grid-raws-in-the-server-run.md) (chosen photos with
+  their flag, RAWs across subfolders, steps of 3 s)
 - Supersedes in part: [0093](0093-delete-runs-as-a-client-background-job.md) (the client job, its
   requests, `localStorage` resume, Web Lock and leave guard; the job strip and *Restore* stay)
 - Extends: [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) (same store, lock, lease and cron

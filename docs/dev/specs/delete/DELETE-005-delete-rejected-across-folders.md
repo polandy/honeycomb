@@ -299,6 +299,12 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Then** the server adds the 17 others to the same run, there is still one job and one strip, the
   total becomes 231, the second run's folders are added to the panel, and the 3 photos are not
   sent twice; a delete confirmed after the run ended starts a new run
+- A delete confirmed while the run stops (DELETE-005.12) moves its own photos only: those the run
+  had not sent yet answer `skipped` and stay, and the panel says *Stop* came before them; a file
+  that went meanwhile counts for the later delete when that holds it, and a confirm to delete for
+  good that was not sent yet is taken back
+- *Try again* and a confirmed permanent delete after *Stop* send only the photos they name, never
+  those *Stop* held back
 
 ### DELETE-005.28 – Rescuing a photo of the run keeps it in place
 
@@ -403,7 +409,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 
 - **Given** a running run and the page open
 - **When** the page asks `POST …/run/step` with its cursor
-- **Then** the server moves chunks for at most 10 s, saving after each, and answers the run with
+- **Then** the server moves chunks for at most 3 s, saving after each, and answers the run with
   the answers landed after the cursor; while another worker holds the run it moves nothing and the
   page asks again after 2 s
 - The cursor counts every answer landed, so a picture sent again counts again; each picture
@@ -498,6 +504,8 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   and opens a run that ended `done` meanwhile again, so its pictures move in the same run; a part
   whose run is gone (dismissed, or replaced on another device) answers 404 `job-not-found` and
   stores nothing
+- A part of a stopped start that arrives after another confirm lifted the Stop joins and moves: the
+  server cannot tell it from a part of that confirm (ADR 0138)
 - Each part is sent once more without an answer (DELETE-005.52). A part that fails after the run
   started ends its photos and those of the parts after it failed with the reason of DELETE-005.50
   (`Could not reach the server, so the delete did not start`, or the server's refusal), while the
@@ -599,3 +607,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   production: 680 files recorded as deleted by a "remote account", one notification each).
 - 2026-12-29: .5: the listing reads the user's shares once instead of once per folder (ADR 0135); .58
   added: shares that cannot be read fail it.
+- 2026-12-29: .45: a step takes at most 3 s instead of 10, so the counts and the grid follow; a run
+  picture may carry the flag of a chosen photo and the subfolder names of a RAW (ADR 0138); .27: a
+  delete confirmed while the run stops, *Try again* and the permanent delete no longer send the
+  photos *Stop* held back.

@@ -16,7 +16,11 @@ use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCP\Files\FileInfo;
+use OCP\Files\Folder;
 use OCP\IUser;
+use OCP\Lock\LockedException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -283,6 +287,230 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame(['stopped', 10], [$this->current()['state'], $this->current()['answered']]);
 	}
 
+	// spec: DELETE-005.12, DELETE-005.27
+	public function testADeleteConfirmedWhileTheRunStopsMovesOnlyItsOwnPhotos(): void {
+		$this->rejectedFiles(...range(1, 13));
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function (): void {
+			$this->assertSame('stopping', self::runOf($this->job()->stop($this->user(), 0))['state']);
+			$this->assertSame('running', self::runOf($this->job()->start($this->user(), self::pictures(13)))['state']);
+		});
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([...range(1, 10), 13], $this->trashed);
+		$this->assertSame(['done', 13], [$run['state'], $run['total']]);
+		$this->assertSame([[11, ['skipped']], [12, ['skipped']]], array_values(array_filter(self::answers($run), static fn (array $answer): bool => $answer[1] !== ['trashed'])));
+
+		$this->assertSame('done', self::runOf($this->job()->retry($this->user(), 0))['state']);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([...range(1, 10), 13], $this->trashed);
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAPhotoMovedForAStoppedDeleteCountsForTheLaterConfirmThatHoldsItsFile(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2, 1], $this->trashed());
+		$this->assertSame(['done', 1, [[1, ['trashed', 'trashed']]]], [$run['state'], $run['total'], self::answers($run)]);
+		$this->assertSame($run['answers'], $this->current()['answers']);
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testALaterConfirmOfAFileJustMovedIsAnsweredWithoutAnotherTrashCall(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function (): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), self::pictures(2));
+		});
+		$this->job()->start($this->user(), [$pair]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame(['done', [[2, ['trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.27
+	public function testAFileALaterConfirmAddsToAPhotoInFlightStillGoes(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: function () use ($pair): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+		});
+		$this->job()->start($this->user(), self::pictures(1));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame(['done', [[1, ['trashed', 'trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.12, DELETE-005.27
+	public function testAPhotoStoppedTwiceTellsWhichOfItsFilesWentMeanwhile(): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$read = 0;
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair, &$read): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+			$this->job()->stop($this->user(), 0);
+			$read = self::runOf($this->job()->start($this->user(), self::pictures(3)))['answered'];
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+		$this->job()->step($this->user(), 0);
+		$news = self::runOf($this->job()->status($this->user(), $read, false));
+
+		$this->assertSame(['skipped', 'trashed'], array_column(self::answers($news), 1, 0)[1] ?? null);
+		$this->assertNotContains(1, $this->trashed);
+	}
+
+	/** @return iterable<string, array{bool}> whether the second *Stop* comes while the first chunk is in flight */
+	public static function secondStops(): iterable {
+		yield 'in the chunk' => [true];
+		yield 'after the chunk' => [false];
+	}
+
+	// spec: DELETE-005.12, DELETE-005.29
+	#[DataProvider('secondStops')]
+	public function testARunStoppedTwiceTellsTheFileThatWentAndTryAgainSendsTheRest(bool $inTheChunk): void {
+		$this->rejectedFiles(1, 2);
+		$pair = ['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0];
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function () use ($pair, $inTheChunk): void {
+			$this->job()->stop($this->user(), 0);
+			$this->job()->start($this->user(), [$pair]);
+			if ($inTheChunk) {
+				$this->job()->stop($this->user(), 0);
+			}
+		});
+		$this->job()->start($this->user(), self::pictures(2));
+
+		$this->job()->step($this->user(), 0);
+		$run = self::runOf($this->job()->stop($this->user(), 0));
+
+		$this->assertSame(['stopped', [[1, ['skipped', 'trashed']]]], [$run['state'], self::answers($run)]);
+		$this->assertSame([2], $this->trashed);
+
+		$this->job()->retry($this->user(), 0);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([2, 1], $this->trashed());
+	}
+
+	// spec: DELETE-005.12, DELETE-005.29
+	public function testTryAgainAfterStopSendsAPhotoWhoseFirstTryAgainWasStopped(): void {
+		$this->rejectedFiles(1);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', onDelete: static fn () => throw new LockedException('IMG_1.JPG'));
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		$this->job()->retry($this->user(), 0);
+		$this->assertSame('stopped', self::runOf($this->job()->stop($this->user(), 0))['state']);
+
+		$this->assertSame('running', self::runOf($this->job()->retry($this->user(), 0))['state']);
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([1], $this->trashed);
+	}
+
+	// spec: DELETE-005.14, DELETE-005.27
+	public function testStopTakesBackAConfirmToDeleteForGoodThatWasNotSent(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', trashBin: false);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+		$this->job()->permanently($this->user(), [1], 0);
+		$this->job()->stop($this->user(), 0);
+		$this->assertSame('stopped', $this->current()['state']);
+		$this->assertSame('running', self::runOf($this->job()->permanently($this->user(), [1], 0))['state']);
+
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$this->assertSame([1], $stored['permanent']);
+		$stored['stop'] = true;
+		$this->runs->stored['alice'] = json_encode($stored, JSON_THROW_ON_ERROR);
+		$this->job()->start($this->user(), self::pictures(2));
+		$this->assertSame([], ((array)json_decode($this->runs->stored['alice'], true))['permanent']);
+		$this->job()->start($this->user(), self::pictures(1));
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2], $this->trashed);
+		$this->assertSame([[2, ['trashed']], [1, ['noTrashBin']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.14, DELETE-005.27
+	public function testStopTakesBackAConfirmToDeleteForGoodAlsoOnAPartlyMovedPhoto(): void {
+		$this->rejectedFiles(1, 2);
+		$this->nodes[2] = $this->file(2, 'IMG_1.CR3', trashBin: false, onDelete: static fn () => throw new LockedException('IMG_1.CR3'));
+		$this->job()->start($this->user(), [['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0]]);
+		$this->job()->step($this->user(), 10);
+		$this->job()->permanently($this->user(), [2], 0);
+		$this->assertSame([[1, ['trashed', 'locked']]], self::answers(self::runOf($this->job()->step($this->user(), 10))));
+		$this->nodes[2] = $this->file(2, 'IMG_1.CR3', trashBin: false);
+
+		$this->job()->retry($this->user(), 0);
+		$this->job()->stop($this->user(), 0);
+		$this->job()->retry($this->user(), 0);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([[1, ['trashed', 'noTrashBin']]], self::answers($run));
+		$this->assertSame([1], $this->trashed);
+	}
+
+	// spec: DELETE-005.13, DELETE-005.27
+	public function testAPartlyMovedPhotoStopHeldBackKeepsWhatItsFilesAnswered(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', failure: new LockedException('IMG_2.JPG'));
+		$this->job()->start($this->user(), [['files' => [['fileId' => 1, 'etag' => 'etag-1'], ['fileId' => 2, 'etag' => 'etag-2']]] + self::pictures(1)[0]]);
+		$before = self::answers(self::runOf($this->job()->step($this->user(), 10)));
+		$this->assertSame([[1, ['trashed', 'locked']]], $before);
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$this->runs->stored['alice'] = json_encode(['queued' => [1], 'stop' => true, 'end' => null] + $stored, JSON_THROW_ON_ERROR);
+
+		$run = self::runOf($this->job()->start($this->user(), self::pictures(3)));
+
+		$this->assertSame([[1, ['trashed', 'locked']]], self::answers($run));
+	}
+
+	/** @return iterable<string, array{string, string}> what holds photo 1 back in a stopped run, and the answer after the confirm */
+	public static function confirmsAfterStop(): iterable {
+		yield 'delete for good' => ['permanently', 'deleted'];
+		yield 'try again' => ['retry', 'trashed'];
+	}
+
+	// spec: DELETE-005.12, DELETE-005.14, DELETE-005.29
+	#[DataProvider('confirmsAfterStop')]
+	public function testAConfirmAfterStopSendsOnlyThePhotoItNamesAndNoneThatStopHeldBack(string $confirm, string $after): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->nodes[1] = $confirm === 'permanently'
+			? $this->file(1, 'IMG_1.JPG', size: 5000)
+			: $this->file(1, 'IMG_1.JPG', onDelete: static fn () => throw new LockedException('IMG_1.JPG'));
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function (): void {
+			$this->job()->stop($this->user(), 0);
+		});
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+		$this->assertSame('stopped', self::runOf($this->job()->step($this->user(), 10))['state']);
+		if ($confirm === 'retry') {
+			$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		}
+
+		$confirm === 'permanently' ? $this->job()->permanently($this->user(), [1], 0) : $this->job()->retry($this->user(), 0);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([...range(2, 10), 1], $this->trashed);
+		$this->assertSame('done', $run['state']);
+		$answers = array_column(self::answers($run), 1, 0);
+		$this->assertSame([[$after], ['skipped'], ['skipped']], [$answers[1], $answers[11], $answers[12]]);
+	}
+
 	// spec: DELETE-005.33
 	public function testProtectedOriginalsRefuseTheStartAndEndARunningRunFailed(): void {
 		$this->rejectedFiles(1);
@@ -505,6 +733,123 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([[1, ['noTrashBin']]], self::answers($asked));
 		$this->assertSame([], $this->trashed);
 		$this->assertSame([1, ['decisionChanged']], array_slice(self::answers($run), -1)[0] ?? null);
+	}
+
+	// spec: DELETE-002.49
+	public function testAChosenPhotoGoesWhateverItsFlagWhileTheFlagStaysAsItWas(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->flags()->rows[2] = new FileFlag(2, Flag::Picked, false, 100);
+		unset($this->flags()->rows[3]);
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), self::chosen(2, 'picked'), self::chosen(3, 'unflagged')]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2, 3], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [2, ['trashed']], [3, ['trashed']]], self::answers($run));
+	}
+
+	/** @return iterable<string, array{?Flag, ?Flag, bool}> the row at the start, the row at the move and whether the photo goes */
+	public static function flagsSetMeanwhile(): iterable {
+		yield 'a reject rescued' => [Flag::Rejected, Flag::Unflagged, false];
+		yield 'a reject rescued, its row cleaned up' => [Flag::Rejected, null, false];
+		yield 'a reject without a row rescued' => [null, Flag::Unflagged, false];
+		yield 'an undecided photo picked' => [null, Flag::Picked, false];
+		yield 'a pick taken back' => [Flag::Picked, Flag::Unflagged, false];
+		yield 'an undecided photo rejected' => [null, Flag::Rejected, true];
+		yield 'an unflagged row cleaned up' => [Flag::Unflagged, null, true];
+	}
+
+	// spec: DELETE-002.49, DELETE-005.28
+	#[DataProvider('flagsSetMeanwhile')]
+	public function testAChosenPhotoDecidedAnewWhileItIsQueuedStays(?Flag $atStart, ?Flag $atMove, bool $goes): void {
+		$this->rejectedFiles(1, 2);
+		$this->setRow(1, $atStart);
+		$this->job()->start($this->user(), [self::chosen(1, $atStart === null ? 'rejected' : $atStart->value), ...self::pictures(2)]);
+		$this->setRow(1, $atMove);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame($goes, in_array(1, $this->trashed, true));
+		$this->assertContains(2, $this->trashed);
+		$this->assertSame([1, [$goes ? 'trashed' : 'decisionChanged']], self::answers($run)[0]);
+	}
+
+	// spec: DELETE-002.49, DELETE-005.53
+	public function testAPhotoDecidedAnewBeforeItsPartArrivedStays(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$run = self::runOf($this->job()->start($this->user(), [self::chosen(1, 'rejected')]));
+		$this->setRow(2, Flag::Picked);
+		$this->setRow(3, Flag::Unflagged);
+		$this->job()->add($this->user(), $run['id'], [self::chosen(2, 'unflagged'), self::chosen(3, 'picked')]);
+
+		$end = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [2, ['decisionChanged']], [3, ['decisionChanged']]], self::answers($end));
+	}
+
+	// spec: DELETE-002.49
+	public function testAChosenPhotoOfALaterPartIsHeldByItsFlagTooAndTryAgainKeepsTheCheck(): void {
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', failure: new \RuntimeException('disk'));
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG');
+		$run = self::runOf($this->job()->start($this->user(), [self::chosen(1, 'unflagged')]));
+		$this->job()->add($this->user(), $run['id'], [self::chosen(2, 'unflagged')]);
+		$this->setRow(2, Flag::Picked);
+		$first = self::runOf($this->job()->step($this->user(), 10));
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG');
+		$this->setRow(1, Flag::Picked);
+
+		$this->job()->retry($this->user(), 0);
+		$again = self::runOf($this->job()->step($this->user(), 10, $first['answered']));
+
+		$this->assertSame([[1, ['failed']], [2, ['decisionChanged']]], self::answers($first));
+		$this->assertSame([[1, ['decisionChanged']]], self::answers($again));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-002.49
+	public function testOnlyTheFilesOfTheConfirmedPicturesAreEverTouched(): void {
+		$this->rejectedFiles(1, 2, 3, 4);
+		$this->job()->start($this->user(), [self::chosen(1, 'rejected'), ...self::pictures(3)]);
+
+		self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([3, 1], $this->trashed);
+	}
+
+	// spec: DELETE-002.49
+	public function testAStartWithAFlagOrSubfoldersItCannotReadStoresNothing(): void {
+		$one = self::pictures(1)[0];
+		foreach ([['flag' => 'maybe'], ['flag' => null], ['flag' => 'rejected', 'keep' => [2]], ['subfolders' => ['RAW']], ['subfolders' => ['RAW', '']], ['subfolders' => 'RAW']] as $extra) {
+			try {
+				$this->job()->start($this->user(), [$one + $extra]);
+				$this->fail('Stored a start with ' . json_encode($extra, JSON_THROW_ON_ERROR));
+			} catch (InvalidRequestException) {
+				$this->assertSame([], $this->runs->stored);
+			}
+		}
+	}
+
+	// spec: DELETE-002.49, DELETE-003.6
+	public function testARawAcrossSubfoldersGoesOnlyWithTheSubfolderNamesOfItsPairing(): void {
+		$inside = function (int $id, string $path): Folder {
+			$folder = $this->createStub(Folder::class);
+			$folder->method('getId')->willReturn($id);
+			$folder->method('getPath')->willReturn($path);
+			$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+			return $folder;
+		};
+		foreach ([1, 3] as $raw) {
+			$this->nodes[$raw] = $this->file($raw, "IMG_$raw.RAF", 'image/x-fuji-raf', folder: $inside(11, '/alice/files/P/RAW'));
+			$this->nodes[$raw + 1] = $this->file($raw + 1, "IMG_$raw.JPG", folder: $inside(12, '/alice/files/P/JPEG'));
+		}
+		$raw = static fn (int $id): array => ['id' => $id, 'folder' => 'P', 'files' => [['fileId' => $id, 'etag' => "etag-$id"]], 'bytes' => 1, 'keep' => [$id + 1]];
+		$this->job()->start($this->user(), [$raw(1) + ['subfolders' => ['RAW', 'JPEG']], $raw(3)]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [3, ['decisionChanged']]], self::answers($run));
 	}
 
 	// spec: DELETE-005.47

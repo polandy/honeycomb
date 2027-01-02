@@ -22,8 +22,8 @@ use OCP\IUser;
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class RejectsRunController extends Controller {
-	/** The seconds one step request of the page moves pictures, well inside a proxy's time limit (DELETE-005.45). */
-	public const int STEP_SECONDS = 10;
+	/** The seconds one step request of the page moves pictures, short enough that the counts and the grid follow (DELETE-005.45). */
+	public const int STEP_SECONDS = 3;
 
 	public function __construct(
 		string $appName,

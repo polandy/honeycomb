@@ -68,7 +68,7 @@ interface Outcome {
 	readonly protectedEnd: boolean
 }
 
-const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, skipped: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
+const EMPTY_PROGRESS: QueueProgress = { total: 0, done: 0, moved: 0, skipped: 0, heldBack: 0, unkept: 0, failed: 0, files: 0, bytes: 0, folders: [] }
 
 /** The app's delete-rejected run on the server, mirrored in the tab: its strip, panel, marks and job row (ADR 0108, DELETE-005.23 to .29, .44 to .49). */
 export function useDeleteJob(hooks: DeleteJobHooks) {

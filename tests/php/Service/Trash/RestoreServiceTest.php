@@ -145,6 +145,27 @@ final class RestoreServiceTest extends TestCase {
 		$this->assertSame([[102]], $this->flags->findCalls);
 	}
 
+	// spec: DELETE-002.49
+	public function testAChosenPhotoComesBackWithTheFlagItHadNotRejected(): void {
+		foreach ([101, 102, 103] as $fileId) {
+			$this->trashed($fileId, "/Photos/Trip/IMG_$fileId.JPG");
+		}
+
+		$results = $this->service()->restore($this->user(), [['files' => [101], 'flag' => 'picked'], ['files' => [102], 'flag' => 'unflagged'], ['files' => [103], 'flag' => 'rejected']]);
+
+		$this->assertSame([[[101, 'restored']], [[102, 'restored']], [[103, 'restored']]], self::plain($results));
+		$this->assertSame([101 => Flag::Picked, 103 => Flag::Rejected], array_map(static fn (FileFlag $row): Flag => $row->flag, $this->flags->rows));
+	}
+
+	// spec: DELETE-002.49
+	public function testRefusesAFlagItDoesNotKnow(): void {
+		$service = $this->service();
+		$user = $this->user();
+
+		$this->assertSame(Reason::BadValue, ReasonOf::call(fn () => $service->restore($user, [['files' => [101], 'flag' => 'maybe']])));
+		$this->assertSame(Reason::NotAList, ReasonOf::call(fn () => $service->restore($user, [['files' => [101], 'keep' => [102], 'flag' => 'picked']])));
+	}
+
 	// spec: DELETE-006.13
 	public function testRefusesAKeepThatIsNoListOfFileIds(): void {
 		$this->trashed(101, '/Photos/Trip/IMG_1.CR2');

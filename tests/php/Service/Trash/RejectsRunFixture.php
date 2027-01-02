@@ -58,7 +58,7 @@ trait RejectsRunFixture {
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'token-' . ++$this->tokens);
 		$logger ??= $this->createStub(LoggerInterface::class);
-		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock()), new FakeTransactions(), $logger), $this->runTime(), $random, $apps, $this->originalsGuard(), $logger);
+		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock()), new FakeTransactions(), $logger), $this->runTime(), $random, $apps, $this->originalsGuard(), $this->userPhotos($this->nodes), $this->flags(), $logger);
 	}
 
 	/**
@@ -67,5 +67,17 @@ trait RejectsRunFixture {
 	 */
 	private static function pictures(int ...$fileIds): array {
 		return array_values(array_map(static fn (int $id): array => ['id' => $id, 'folder' => 'P', 'files' => [['fileId' => $id, 'etag' => "etag-$id"]], 'bytes' => 1], $fileIds));
+	}
+
+	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, flag: string} */
+	private static function chosen(int $fileId, string $flag): array {
+		return self::pictures($fileId)[0] + ['flag' => $flag];
+	}
+
+	private function setRow(int $fileId, ?Flag $flag): void {
+		unset($this->flags()->rows[$fileId]);
+		if ($flag !== null) {
+			$this->flags()->rows[$fileId] = new FileFlag($fileId, $flag, false, 100);
+		}
 	}
 }
